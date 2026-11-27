@@ -255,6 +255,29 @@ check("SPEC_LINK_RETIRED" in codes(spec.regression_links(d, rows("MCH-2"))), "(l
 check("LINK" in codes(spec.regression_links(d, rows("ZZZZ-1"))) or "SPEC_LINK_UNKNOWN" in codes(spec.regression_links(d, rows("ZZZZ-1"))),
       "done line 4: a toy row with an unknown ID fails")
 
+
+# the two check loosenings, scoped (TD2434; PR notes name them): spec.quiet drops only DOC-19 LINKS on spec pages and
+# only the routines.tsv FORMAT finding of a routine whose page is a pointer page
+d = build(pages=2, floor=2)
+os.makedirs(os.path.join(d, ".loop"), exist_ok=True)
+open(os.path.join(d, ".loop", "routines.tsv"), "w").write("# routine\tpage\nround-a\tMachines\nround-b\tOtherPage\n")
+links = ("LINKS", "spec-MACH", "DOC-19 line 5 holds 'https://x.example/', outside this repo. Fix: say it in words")
+gone = [
+    links,
+    ("LINKS", "Documentation", "DOC-19 line 5 holds 'https://x.example/', outside this repo. Fix: say it in words"),
+    ("SECTIONS", "spec-MACH", "DOC-25 missing sections"),
+    ("FORMAT", "routines.tsv:2", "Runbook: DOC-16 a routine on a feature page (got 'round-a'). Fix: x"),
+    ("FORMAT", "routines.tsv:3", "Runbook: DOC-16 a routine on a feature page (got 'round-b'). Fix: x"),
+    ("FORMAT", "Home:1", "Runbook: DOC-16 a routine on a feature page (got 'round-a'). Fix: x"),
+]
+kept = spec.quiet(d, gone)
+check(links not in kept, "loosening 1: a DOC-19 LINKS finding on a spec page is dropped")
+check(gone[1] in kept, "loosening 1 scope: a LINKS finding on any other page is kept")
+check(gone[2] in kept, "loosening 1 scope: any other finding on a spec page is kept")
+check(gone[3] not in kept, "loosening 2: the routines.tsv FORMAT finding of a routine on a pointer page is dropped")
+check(gone[4] in kept and gone[5] in kept, "loosening 2 scope: a routine on another page, and a FORMAT finding elsewhere, are kept")
+check(spec.quiet(tempfile.mkdtemp(), gone) == gone, "no spec data in the repo: nothing is dropped")
+
 # the real repo: 34 pages, 181 IDs, every old ID resolves, every old page a pointer (wiki present only after the build)
 real = os.path.join(root, "docs", "wiki")
 n = len([x for x in os.listdir(real) if re.match(r"spec-[A-Z]+\.md$", x)]) if os.path.isdir(real) else 0
