@@ -46,7 +46,7 @@ def page_text(title, principle, ids, order=None):
     for s in order or SECTIONS:
         out += ["### %s" % s, ""]
         if s == "Functional requirements":
-            out += ["- %s: **Unreviewed** text of %s" % (i, i) for i in ids] + [""]
+            out += ["- **%s** (New) text of %s" % (i, i) for i in ids] + [""]
     return "\n".join(out) + "\n"
 
 
@@ -125,6 +125,15 @@ def dup_id(texts, data):
 f = run(build(pages=2, floor=2, mutate=dup_id))
 check("SPEC_ID_DUPLICATE" in codes(f) and any("spec-MACH.md" in x and "spec-OTH1.md" in x for x in f),
       "an ID on two pages names both places")
+
+# build note 20: the source form `- **ID** (Status) text` is found once; an ID written twice on one page is caught
+def twice(texts, data):
+    texts["spec-OTH1.md"] = texts["spec-OTH1.md"].replace("- **OTH1-2** (New) text of OTH1-2", "- **OTH1-2** (New) text of OTH1-2\n- **OTH1-2** (New) again")
+
+
+f = run(build(pages=2, floor=2, mutate=twice))
+check("SPEC_ID_DUPLICATE" in codes(f), "an ID written twice on one page is a SPEC_ID_DUPLICATE finding")
+check(run(build(pages=2, floor=2)) == [], "a spec page in the source form `- **ID** (New) text` finds each ID once")
 
 # done line 2: FEAT-1 sections in order, one principle per page, at most 5 per principle
 swap = SECTIONS[:]
