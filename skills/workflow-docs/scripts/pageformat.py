@@ -177,7 +177,8 @@ def frontdoor(page, text, listing, ids, kind="README", old=()):
         wrong = [i for i in ids if IDREF.fullmatch(i) and i not in seen] + [i for i in seen if i not in ids] + [c[0] for _, c in rows if len(c) != 2 or not c[1]]
         links = "".join(x for _, x in sec[2])
         hw = lambda x: "How-to-use-" + x[5:].strip().replace(" ", "-")
-        wrong += [hw(x) for _, x in sec[2] if kind == "Home" and x.startswith("#### ") and hw(x) not in links]
+        block = lambda k: "".join(y for _, y in sec[2][k + 1:][:next((j for j, (_, y) in enumerate(sec[2][k + 1:]) if y.startswith("#### ")), None)])
+        wrong += [hw(x) for k, (_, x) in enumerate(sec[2]) if kind == "Home" and x.startswith("#### ") and hw(x) not in links and "](spec-" not in block(k)]
         sec[0] and not wrong or fail(sec[1], "every requirement, and on Home a How-to link per feature", "%d wrong: %s" % (len(wrong), ", ".join(wrong[:3]) or "no section"), "regenerate it")
     if more:
         fail(more[0][1], "no section after the principles", short(more[0][0]), "move it to the wiki")

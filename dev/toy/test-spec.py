@@ -278,6 +278,31 @@ check(gone[3] not in kept, "loosening 2: the routines.tsv FORMAT finding of a ro
 check(gone[4] in kept and gone[5] in kept, "loosening 2 scope: a routine on another page, and a FORMAT finding elsewhere, are kept")
 check(spec.quiet(tempfile.mkdtemp(), gone) == gone, "no spec data in the repo: nothing is dropped")
 
+
+# loosening 3 (TD2434 A): Home's DOC-23 "a How-to link per feature" accepts a #### heading whose own block links a spec page
+sys.path.insert(0, os.path.join(root, "skills", "workflow-docs", "scripts"))
+import shutil
+import render  # noqa: E402
+
+
+def home_findings(change):
+    t = tempfile.mkdtemp()
+    shutil.copytree(os.path.join(root, "docs", "wiki"), os.path.join(t, "docs", "wiki"))
+    shutil.copy(os.path.join(root, "README.md"), t)
+    for rel in (".loop/config.json", ".loop/docs.tsv", "skills/workflow-health/references/commands.md"):
+        os.makedirs(os.path.dirname(os.path.join(t, rel)), exist_ok=True)
+        shutil.copy(os.path.join(root, rel), os.path.join(t, rel))
+    home = os.path.join(t, "docs", "wiki", "Home.md")
+    text = change(open(home).read())
+    open(home, "w").write(text)
+    return [x for x in render.front(t, []) if x[1].startswith("Home")]
+
+
+got = home_findings(lambda h: h)
+check(got == [], "loosening 3: Home with spec-page headings that link their spec page passes: %s" % got[:1])
+bogus = lambda h: h.replace("#### Goals\n", "#### Goals\n\n#### Nothing here\n\nno link at all\n", 1)
+check(len(home_findings(bogus)) == 1, "loosening 3 scope: a #### heading with neither a How-to link nor a spec-page link still fails")
+
 # the real repo: 34 pages, 181 IDs, every old ID resolves, every old page a pointer (wiki present only after the build)
 real = os.path.join(root, "docs", "wiki")
 n = len([x for x in os.listdir(real) if re.match(r"spec-[A-Z]+\.md$", x)]) if os.path.isdir(real) else 0
