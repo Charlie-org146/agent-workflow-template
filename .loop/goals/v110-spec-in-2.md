@@ -19,3 +19,7 @@ Frozen. A wrong done line needs a new goal.
 ## Verify by hand
 
 <!-- Numbered steps for a person, each with an Expect: line. A release needs this. -->
+
+## PR notes
+- Excluded text: the Decisions page's 11th section "Where each requirement came from" (aspect source lines 2322 to 2329, five bullets quoting the owner's words on DCID-1 to DCID-8) is not on spec-DCID.md. It is an `excluded` row in spec_data.tsv with its line range and sha; the text stays in the source file (top, TD2426, DOC-2; same as the Findings table).
+- Principles.md stays as the front door, unchanged (owner o1108); a later goal moves the front door to spec-PRIN.md. Its tables show the old IDs until then.
