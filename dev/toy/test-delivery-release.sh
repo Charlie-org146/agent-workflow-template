@@ -5,10 +5,9 @@
 # reads: skills/workflow-release/scripts/release.py
 # reads: skills/workflow-release/scripts/wiki.py skills/workflow-setup/scripts/setup.py
 # reads: skills/workflow-release/SKILL.md skills/loop-files.md skills/ skills/workflow-release/scripts/
-# The release half of delivery-prd (DEL-5, DEL-9, issues 129, 134, 154, 170) on a throwaway toy repo, with a
+# The release half of delivery-prd (DEL-9, issue 129; the per-merge release cases of DEL-5 and issues 134, 154, 170 are gone, a merge makes no release) on a throwaway toy repo, with a
 # test-local gh shim (dev/toy/release-gh.py) around dev/toy/fakegh and a pre-receive hook in the toy origin that stands in for a protected main.
-# usage: test-delivery-release.sh [CASE]   CASE: patch removed bump protected rules review pending nomatch crash
-#        dirty mismatch exists latebump private wikiname firstpage wikinull docs (default: all). Prints PASS:/FAIL: lines; exits non-zero on any FAIL.
+# usage: test-delivery-release.sh [CASE]   CASE: norelease private wikiname firstpage wikinull docs (default: all). Prints PASS:/FAIL: lines; exits non-zero on any FAIL.
 unset LOOP_SESSION_TOOL LOOP_OPERATION_SESSION LOOP_BATCH LOOP_PRIVATE_NAMES TOY_PROTECT TOY_PR_MODE  # its cases write the home's list (a row's explicit empty one would hide it)
 set -u
 export LOOP_ROLE=worker
@@ -81,140 +80,17 @@ PY
   bash "$here/dev/toy/flow-done.sh" "$slug" && $goal pr "$slug" >/dev/null || bad "goal $slug did not reach a pull request"
 }
 
-if want patch; then
-  echo "== DEL-5: patch by default"
+if want norelease; then
+  echo "== a merge makes no release (v110-spec-in-2): not on an open base, not on a protected base"
   finish fixone; v=$(remote_file VERSION)
   out=$(merge fixone); echo "$out" | tail -3
-  [ "$(state fixone release_part)" = patch ] && [ "$(remote_file VERSION)" = "$(bumped "$v" patch)" ] && grep -q "patch by default" <<<"$(state fixone release_reason)" \
-    && ok "DEL-5: a code change releases a patch by default" || bad "DEL-5: patch default"
-fi
-
-if want removed; then
-  echo "== #170: a removed file is named, never major or ask"
-  PRE="git rm -q old.py" finish rmold; v=$(remote_file VERSION)
-  out=$(merge rmold); echo "$out" | tail -3
-  [ "$(state rmold release_part)" = patch ] && [ "$(remote_file VERSION)" = "$(bumped "$v" patch)" ] && grep -q "removes old.py" <<<"$(state rmold release_reason)" \
-    && ok "#170: a removed file releases a patch, the removal named in the reason" || bad "#170: removed file"
-fi
-
-if want bump; then
-  echo "== DEL-5: the goal's own bump (goal.py set --bump minor writes the sidecar)"
-  finish minorone; v=$(remote_file VERSION)
-  python3 - "$R/minorone.extra.json" <<'PY'
-import json, os, sys
-data = json.load(open(sys.argv[1])) if os.path.exists(sys.argv[1]) else {}
-data.setdefault("set", {})["bump"] = "minor"
-json.dump(data, open(sys.argv[1], "w"))
-PY
-  out=$(merge minorone); echo "$out" | tail -3
-  [ "$(state minorone release_part)" = minor ] && [ "$(remote_file VERSION)" = "$(bumped "$v" minor)" ] \
-    && ok "DEL-5: goal.py set --bump minor (the sidecar) releases a minor" || bad "DEL-5: set bump"
-fi
-
-if want protected; then
-  echo "== #134: a protected main releases through the release PR"
-  finish prot; v=$(remote_file VERSION); x=$(bumped "$v" patch)
-  out=$(TOY_PROTECT=1 merge prot); echo "$out" | tail -4
-  oid=$(origin_main)
-  [ "$(remote_file VERSION)" = "$x" ] && remote_file CHANGELOG.md | grep -q "^## v$x " && [ -s "$d/origin.git/refused.log" ] \
-    && ok "#134: a protected base lands VERSION and CHANGELOG through the release PR" || bad "#134: release PR landing"
-  [ "$(releases "v$x")" = 1 ] && [ "$(releases "v$x" "$oid")" = 1 ] && [ "$(git log -1 --format=%p "$oid" | wc -w)" -eq 2 ] \
-    && ok "#134: exactly one GitHub release, at the release PR's merge commit" || bad "#134: one release at the merge commit"
-  grep -Eq "^(NO CHANGE|PUBLISHED)" <<<"$out" && [ -z "$(state prot wiki_error)" ] && ok "#134: the wiki publish still runs after the release PR" || bad "#134: wiki publish"
-  python3 -c "import json,sys;p=json.load(open('$d/gh/rpr.json'));assert any(v['head']=='release/v$x-prot' and v['title']=='Release v$x (prot)' and v['state']=='MERGED' for v in p.values())" \
-    && ok "#134: the release PR is release/vX-<slug>, titled Release vX (<slug>)" || bad "#134: release PR name"
-  grep -q "^pr merge https://example.test/pull/1[0-9][0-9] --merge$" "$d/gh/calls.log" && ! grep -q -- "--admin" "$d/gh/calls.log" \
-    && ok "#154: the loop merges the release PR itself with gh pr merge --merge, never --admin" || bad "#154: loop merge"
-fi
-
-if want rules; then
-  echo "== #134: a pull_request rule takes the release PR path up front"
-  finish ruled; x=$(bumped "$(remote_file VERSION)" patch); before=$(cat "$d/origin.git/refused.log" 2>/dev/null | wc -l)
-  echo '[{"type": "pull_request", "parameters": {}}]' > "$d/gh/rules.json"
-  out=$(TOY_PROTECT=1 merge ruled); echo "$out" | tail -3; rm -f "$d/gh/rules.json"
-  [ "$(cat "$d/origin.git/refused.log" 2>/dev/null | wc -l)" = "$before" ] && [ "$(remote_file VERSION)" = "$x" ] && [ "$(state ruled release)" = cut ] \
-    && ok "#134: a pull_request rule takes the release PR path with no direct push" || bad "#134: rules endpoint"
-fi
-
-if want review; then
-  echo "== #154: a release PR needing review is the owner's"
-  finish revw; x=$(bumped "$(remote_file VERSION)" patch)
-  out=$(TOY_PROTECT=1 TOY_PR_MODE=review merge revw); rc=$?; echo "$out" | tail -2
-  err=$(state revw release_error); n=$(state revw release_pr); n=${n##*/}
-  [ $rc -ne 0 ] && grep -q "(RELEASE_PR_BLOCKED)" <<<"$err" && grep -q "gh pr merge $n --merge, then merge.py revw" <<<"$err" \
-    && [ "$(state revw release_tries)" = 1 ] && [ "$(releases "v$x")" = 0 ] \
-    && ok "#154: a release PR needing review records RELEASE_PR_BLOCKED with the owner's command" || bad "#154: blocked"
-  gh pr merge "$n" --merge >/dev/null 2>&1
-  out=$(TOY_PROTECT=1 PRS=MERGED merge revw); echo "$out" | tail -2
-  grep -q "^RELEASED v$x" <<<"$out" && [ "$(releases "v$x")" = 1 ] && [ -z "$(state revw release_error)" ] \
-    && ok "#154: after the owner merges, merge.py creates the release" || bad "#154: owner merged"
-fi
-
-if want pending; then
-  echo "== #154: pending checks wait"
-  finish pend; x=$(bumped "$(remote_file VERSION)" patch)
-  out=$(TOY_PROTECT=1 TOY_PR_MODE=pending merge pend); rc=$?; echo "$out" | tail -2
-  [ $rc -eq 0 ] && [ -n "$(state pend release_pr_waiting)" ] && [ -z "$(state pend release_error)" ] && [ "$(releases "v$x")" = 0 ] \
-    && ok "#154: pending checks wait (release_pr_waiting), no error, no release" || bad "#154: pending"
-  out=$(TOY_PROTECT=1 PRS=MERGED merge pend); echo "$out" | tail -2
-  grep -q "^RELEASED v$x" <<<"$out" && [ -z "$(state pend release_pr_waiting)" ] && ok "#154: the next merge.py run merges the waiting release PR" || bad "#154: retry"
-fi
-
-if want nomatch; then
-  echo "== #134: a refusal that is not protection keeps the three tries"
-  finish other; prs=$(grep -c "head release/" "$d/gh/calls.log")
-  out=$(TOY_PROTECT=1 TOY_HOOK_MSG="disk quota exceeded" merge other); rc=$?; echo "$out" | tail -2
-  [ $rc -ne 0 ] && grep -q "rejected 3 times" <<<"$(state other release_error)" && [ "$(grep -c "head release/" "$d/gh/calls.log")" = "$prs" ] \
-    && ok "#134: a push refused for another reason opens no release PR" || bad "#134: non-matching refusal"
-fi
-
-if want crash; then
-  echo "== DEL-5: a crash after release create is adopted"
-  finish crsh; x=$(bumped "$(remote_file VERSION)" patch)
-  TOY_CRASH_CREATE=1 merge crsh >/dev/null && bad "the crash was not seen"
-  out=$(PRS=MERGED merge crsh); echo "$out" | tail -2
-  grep -q "^ADOPTED" <<<"$out" && grep -q "^RELEASED v$x" <<<"$out" && [ "$(releases "v$x")" = 1 ] \
-    && ok "DEL-5: a crash after release create is adopted on the rerun, one release" || bad "DEL-5: crash adopted"
-fi
-
-if want dirty; then
-  echo "== DEL-5: a release PR behind a moved VERSION is closed and restarted once"
-  finish drty; x=$(bumped "$(remote_file VERSION)" patch)
-  out=$(TOY_PROTECT=1 TOY_PR_MODE=dirty merge drty); echo "$out" | tail -2
-  first=$(grep -m1 "^pr close " "$d/gh/calls.log")
-  grep -q "^RESTART the release pull request: .*behind the base" <<<"$out" && [ -n "$first" ] && grep -q "^RELEASED v$x" <<<"$out" \
-    && [ "$(releases "v$x")" = 1 ] && ok "DEL-5: a conflicting release PR is closed and restarted once, one release" || bad "DEL-5: dirty restart"
-fi
-
-if want mismatch; then
-  echo "== DEL-5: a merged release PR whose VERSION is not vX makes no release"
-  finish mism; x=$(bumped "$(remote_file VERSION)" patch)
-  out=$(TOY_PROTECT=1 TOY_PR_MODE=mismatch merge mism); rc=$?; echo "$out" | tail -1
-  [ $rc -ne 0 ] && grep -q "(RELEASE_VERSION_MISMATCH)" <<<"$(state mism release_error)" && [ "$(releases "v$x")" = 0 ] \
-    && ok "DEL-5: VERSION mismatch at the merge commit records RELEASE_VERSION_MISMATCH, no release" || bad "DEL-5: mismatch"
-  git switch -q main; git pull -q origin main; echo "$x" > VERSION; git commit -qam "VERSION by hand"; TOY_SERVER_MERGE=1 git push -q origin main
-  out=$(TOY_PROTECT=1 PRS=MERGED merge mism); echo "$out" | tail -1
-  grep -q "^RELEASED v$x" <<<"$out" && [ "$(releases "v$x" "$(origin_main)")" = 1 ] \
-    && ok "DEL-5: after the owner sets VERSION on the base, the rerun releases at its tip" || bad "DEL-5: mismatch fix"
-fi
-
-if want exists; then
-  echo "== DEL-5: a release vX made elsewhere is never replaced"
-  finish exst; x=$(bumped "$(remote_file VERSION)" patch)
-  python3 -c "import json,os,sys;p='$d/gh/releases.json';r=json.load(open(p)) if os.path.exists(p) else [];r.append({'tag':'v$x','target':'0000000'});json.dump(r,open(p,'w'))"
-  out=$(merge exst); rc=$?; echo "$out" | tail -1
-  [ $rc -ne 0 ] && grep -q "(RELEASE_EXISTS)" <<<"$(state exst release_error)" && [ "$(releases "v$x")" = 1 ] && [ "$(releases "v$x" 0000000)" = 1 ] \
-    && ok "DEL-5: an existing release vX at another commit records RELEASE_EXISTS and stays the only one" || bad "DEL-5: exists"
-fi
-
-if want latebump; then
-  echo "== DEL-5: a bump set after a refused merge.py still binds"
-  finish late "# owner: late-secret-zz"; list "late-secret-zz"; merge late >/dev/null
-  : > "$HOME/.workflow-loop/private-names"; v=$(remote_file VERSION)
-  python3 -c "import json,os;p='$R/late.extra.json';x=json.load(open(p)) if os.path.exists(p) else {};x.setdefault('set',{})['bump']='minor';json.dump(x,open(p,'w'))"
-  out=$(merge late); echo "$out" | tail -1
-  [ "$(state late release_part)" = minor ] && [ "$(remote_file VERSION)" = "$(bumped "$v" minor)" ] \
-    && ok "DEL-5: goal.py set --bump after a refused merge.py releases the bump set" || bad "DEL-5: late bump"
+  grep -q "^RELEASE off: fixone merged, no tag" <<<"$out" && [ "$(remote_file VERSION)" = "$v" ] && [ "$(releases "v$(bumped "$v" patch)")" = 0 ] \
+    && [ -z "$(git ls-remote --tags origin)" ] && [ "$(state fixone release)" != cut ] \
+    && ok "a merge on an open base makes no release: VERSION unchanged, no release, no tag" || bad "norelease: open base"
+  finish prot; v=$(remote_file VERSION)
+  out=$(TOY_PROTECT=1 merge prot); echo "$out" | tail -3
+  [ "$(remote_file VERSION)" = "$v" ] && [ ! -s "$d/origin.git/refused.log" ] && [ -z "$(git ls-remote --heads origin "release/*")" ] && [ "$(releases "v$(bumped "$v" patch)")" = 0 ] \
+    && ok "a merge on a protected base pushes nothing, opens no release pull request and makes no release" || bad "norelease: protected base"
 fi
 
 if want private; then

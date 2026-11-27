@@ -1,4 +1,7 @@
-# The release, made in CI on push to main (REL-15): no release commit, no release pull request, so nothing after a merge
+# Manual only. To release, run release.py cut (python3 skills/workflow-release/scripts/release.py cut <goal> --bump patch|minor);
+# to run this workflow by hand: gh workflow run release.yml. A merge to main no longer tags or releases (v110-spec-in-2).
+# The main-red hold below applies to a manual run only.
+# How the job worked before it became manual: the release, made in CI on push to main (REL-15): no release commit, no release pull request, so nothing after a merge
 # needs a lane or a CI run. The git tag is the version. The part is the merged pull request's label release:major or
 # release:minor (default patch, as release-drafter does). Tool: gh release create --generate-notes
 # (https://cli.github.com/manual/gh_release_create). VERSION and CHANGELOG.md in the repo are not written per merge; the
@@ -7,8 +10,7 @@
 # closes releases from that commit as usual. An open one that the pushed commit's merged pull request closes does not hold (TD517).
 name: release
 on:
-  push:
-    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: write
   pull-requests: read

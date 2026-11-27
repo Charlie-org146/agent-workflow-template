@@ -111,11 +111,6 @@ def cmd_ask(args):
         print("NEED %s: %s" % need)
         if need[0] == "leave":
             return do_leave(state, "the batch (%s)" % need[1])
-        try:
-            return cmd_cut(argparse.Namespace(slug=args.slug, bump=need[0], user=False, auto=True))
-        except SystemExit as stop:
-            print(stop, "\nThe owner decides.")
-            state = load(args.slug)
     words = ["cut " + args.slug, "leave " + args.slug]
     state.update(status="waiting", step="release", release="ask", waiting={"ask": ASK, "words": words})
     save(state, "waiting: " + ASK)
