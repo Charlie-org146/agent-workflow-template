@@ -303,6 +303,21 @@ check(got == [], "loosening 3: Home with spec-page headings that link their spec
 bogus = lambda h: h.replace("#### Goals\n", "#### Goals\n\n#### Nothing here\n\nno link at all\n", 1)
 check(len(home_findings(bogus)) == 1, "loosening 3 scope: a #### heading with neither a How-to link nor a spec-page link still fails")
 
+
+# build note 26: sections.what (the README's What this is, written from Delivery's DEL-19) leaves the text alone when
+# Delivery is a pointer page, so a render writes no garbage into the README
+import sections  # noqa: E402
+pointer_delivery = "# Delivery\n\n" + spec.SENT + "\n\n- DEL-19: moved to GOAL-1\n  also: GOAL-2\n"
+check(not sections.what(pointer_delivery), "sections.what returns nothing for a pointer Delivery page (no garbage in What this is)")
+check(bool(sections.what("- DEL-19: **Unreviewed** text\n  - a bullet\n")), "sections.what still writes the block from a real DEL-19 with bullets")
+
+# a repo with no spec_data.tsv (docs.py shipped to another repo, or the docs toy's scratch repos): line() must not crash
+empty = tempfile.mkdtemp()
+try:
+    check(spec.line(empty) == "", "spec.line on a repo with no spec data returns an empty line, not a crash")
+except TypeError as e:
+    check(False, "spec.line on a repo with no spec data returns an empty line, not a crash: %s" % e)
+
 # the real repo: 34 pages, 181 IDs, every old ID resolves, every old page a pointer (wiki present only after the build)
 real = os.path.join(root, "docs", "wiki")
 n = len([x for x in os.listdir(real) if re.match(r"spec-[A-Z]+\.md$", x)]) if os.path.isdir(real) else 0
