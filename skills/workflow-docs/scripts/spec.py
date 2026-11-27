@@ -170,3 +170,52 @@ def regression_links(root, rows):
         elif link not in known and link not in moved:
             out.append(finding("SPEC_LINK_UNKNOWN", f, n, "%s: no page has this ID" % link, "see " + DATA))
     return out
+
+
+def pointers(root):
+    """Stems of the listed old pages that are pointer pages now (docs.py leaves them out of the feature pages)."""
+    d = load(root)
+    if d is None:
+        return set()
+    pages = {c[1] for n, c in d["page"]}
+    ids = {c[1] for n, c in d["id"]}
+    olds = {c[1]: (c[2], c[3], n) for n, c in d["old"]}
+    ex = {c[1] for n, c in d["exempt"]}
+    return {c[1][:-3] for n, c in d["oldpage"] if c[1] not in ex and not pointer(root, c[1], d, ids, olds, pages)}
+
+
+def seen(root):
+    """Pre-fill for the regression-row LINK check: moved old IDs, their parents and the new IDs, each to its page."""
+    d = load(root)
+    out = {}
+    ex = {c[1] for n, c in (d or {"exempt": []})["exempt"]}
+    for n, c in (d or {"old": [], "id": []})["old"]:
+        if c[2] != "retired" and c[3] not in ex:
+            out[c[1]] = c[3][:-3]
+            out.setdefault(c[1].split(".")[0], c[3][:-3])
+    out.update({c[1]: c[2][:-3] for n, c in (d or {"id": []})["id"]})
+    return out
+
+
+def names(root):
+    d = load(root)
+    return {c[1][:-3] for n, c in (d or {"page": []})["page"]}
+
+
+def line(root):
+    d = load(root)
+    return "SPEC %d pages, %d IDs, %d pointer pages: %s" % (len(d["page"]), len(d["id"]), len(pointers(root)), ", ".join(sorted(pointers(root))))
+
+
+def quiet(root, found):
+    """Two exemptions, said here: spec pages carry the approved text with its source links (DOC-19 LINKS does not apply
+    to them), and a routine whose Runbook sits in the unchanged guide of a pointer page is not a routine on a missing page."""
+    if load(root) is None:
+        return found
+    gone, held = names(root), pointers(root)
+    try:
+        rows = {l.split("\t")[0]: l.split("\t")[1].strip() for l in open(os.path.join(root, ".loop", "routines.tsv")) if "\t" in l and not l.startswith("#")}
+    except OSError:
+        rows = {}
+    return [x for x in found if not (x[0] == "LINKS" and x[1] in gone) and not (
+        x[0] == "FORMAT" and x[1].startswith("routines.tsv") and rows.get(re.sub(r".*got '([^']*)'.*", r"\1", x[2])) in held)]
