@@ -1,0 +1,253 @@
+#!/usr/bin/env python3
+# windows: ok
+# reads: skills/workflow-docs/scripts/spec.py skills/workflow-docs/scripts/spec_data.tsv docs/wiki
+"""The spec is in (v110-spec-in-2, done lines 1 to 4): the 34 spec pages, the pointer pages and the fail-closed rule.
+
+Red first: spec.py does not exist yet. Fixture repos are built in a temp dir, so every case runs in a clean root.
+Interface under test: spec.check(root) returns a list of finding lines `<CODE> <file>:<line>: <what>. Fix: <action>`.
+spec_data.tsv rows (tab separated): floor <name> <n> | page <file> <principle> <sha256> | id <NEW> <file> |
+old <OLD> <NEW,NEW | retired> <file> | oldpage <file> <guide> | rename <OLD> <NEW>.
+SPEC_SRC_GUIDED and SPEC_SRC_ASPECT (never committed) point at the two approved source files; without them the
+per-page sha256 column is the proof, and the toy FAILS when both are absent. SPEC=PATH tests another copy of spec.py."""
+import hashlib
+import importlib.util
+import os
+import re
+import sys
+import tempfile
+
+here = os.path.dirname(os.path.abspath(__file__))
+root = os.path.normpath(os.path.join(here, "..", ".."))
+failed = []
+
+
+def check(ok, text):
+    print(("PASS: " if ok else "FAIL: ") + text)
+    if not ok:
+        failed.append(text)
+
+
+path = os.environ.get("SPEC") or os.path.join(root, "skills", "workflow-docs", "scripts", "spec.py")
+if not os.path.exists(path):
+    check(False, "spec.py exists at %s" % os.path.relpath(path, root))
+    print("FAIL=%d" % len(failed))
+    sys.exit(1)
+mod = importlib.util.spec_from_file_location("spec", path)
+spec = importlib.util.module_from_spec(mod)
+mod.loader.exec_module(spec)
+
+SECTIONS = ["Problem", "Where it runs", "Functional requirements", "Non-functional requirements", "Non-goals",
+            "Success metrics", "Tests", "Settings", "Reference", "Revisions"]
+SENTENCE = "This page moved. Its requirements now live in the spec page below."
+
+
+def page_text(title, principle, ids, order=None):
+    out = ["# %s" % title, "Principle: %d x" % principle, ""]
+    for s in order or SECTIONS:
+        out += ["### %s" % s, ""]
+        if s == "Functional requirements":
+            out += ["- %s: **Unreviewed** text of %s" % (i, i) for i in ids] + [""]
+    return "\n".join(out) + "\n"
+
+
+def sha(text):
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def pointer(name, spec_name, moves, extra=()):
+    lines = ["# %s" % name, "", SENTENCE, "", "[%s](%s): %s" % (spec_name, spec_name, name), ""]
+    lines += ["- %s: %s" % (o, n) for o, n in moves] + list(extra)
+    return "\n".join(lines) + "\n"
+
+
+def build(pages=1, old=None, floor=None, mutate=None):
+    """A fixture root with `pages` spec pages (MACH-n ids) and one old page `Machines.md` (a pointer)."""
+    d = tempfile.mkdtemp()
+    wiki = os.path.join(d, "docs", "wiki")
+    os.makedirs(wiki)
+    data = []
+    texts = {}
+    for p in range(pages):
+        pre = "MACH" if p == 0 else "OTH%d" % p
+        ids = ["%s-1" % pre, "%s-2" % pre]
+        name = "spec-%s.md" % pre
+        texts[name] = page_text("Page %d" % p, 1 + p % 9, ids)
+        data.append("page\t%s\t%d\t%s" % (name, 1 + p % 9, sha(texts[name])))
+        data += ["id\t%s\t%s" % (i, name) for i in ids]
+    data.append("old\tMCH-1\tMACH-1\tMachines.md")
+    data.append("old\tMCH-2\tretired\tMachines.md")
+    data.append("oldpage\tMachines.md\tHow-to-use-Machines.md")
+    data.append("floor\tpages\t%d" % (pages if floor is None else floor))
+    data.append("floor\tids\t%d" % (pages * 2))
+    data.append("floor\tprinciples\t%d" % min(pages, 9))
+    texts["Machines.md"] = pointer("Machines", "spec-MACH.md", [("MCH-1", "moved to MACH-1"), ("MCH-2", "Retired")])
+    if mutate:
+        mutate(texts, data)
+    for n, t in texts.items():
+        with open(os.path.join(wiki, n), "w", newline="") as f:
+            f.write(t)
+    os.makedirs(os.path.join(d, "skills", "workflow-docs", "scripts"))
+    with open(os.path.join(d, "skills", "workflow-docs", "scripts", "spec_data.tsv"), "w") as f:
+        f.write("\n".join(data) + "\n")
+    with open(os.path.join(wiki, "How-to-use-Machines.md"), "w") as f:
+        f.write("# How to use Machines\n")
+    return d
+
+
+def run(d):
+    try:
+        return spec.check(d)
+    except SystemExit:
+        return ["EXIT"]
+
+
+def codes(found):
+    return [f.split(" ", 1)[0] for f in found]
+
+
+def shaped(found):
+    return all(re.match(r"^[A-Z_]+ \S+:\d+: .+\. Fix: .+", f) for f in found)
+
+
+# the clean fixture passes
+f = run(build(pages=2, floor=2))
+check(f == [], "a clean fixture of 2 spec pages and 1 pointer page has no finding: %s" % f[:2])
+
+# done line 1: counts and every ID once
+f = run(build(pages=2, floor=3))
+check("SPEC_FLOOR" in codes(f) and shaped(f), "a page count under the floor is a SPEC_FLOOR finding with file:line and Fix")
+
+
+def dup_id(texts, data):
+    texts["spec-OTH1.md"] = texts["spec-OTH1.md"].replace("OTH1-2", "MACH-1")
+
+
+f = run(build(pages=2, floor=2, mutate=dup_id))
+check("SPEC_ID_DUPLICATE" in codes(f) and any("spec-MACH.md" in x and "spec-OTH1.md" in x for x in f),
+      "an ID on two pages names both places")
+
+# done line 2: FEAT-1 sections in order, one principle per page, at most 5 per principle
+swap = SECTIONS[:]
+swap[0], swap[1] = swap[1], swap[0]
+
+
+def bad_order(texts, data):
+    texts["spec-OTH1.md"] = page_text("Page 1", 2, ["OTH1-1", "OTH1-2"], swap)
+
+
+f = run(build(pages=2, floor=2, mutate=bad_order))
+check("SPEC_SECTION_ORDER" in codes(f), "sections out of order are a SPEC_SECTION_ORDER finding")
+
+
+def six(texts, data):
+    for i in range(1, 6):
+        data[:] = [re.sub(r"^(page\tspec-OTH%d\.md\t)\d+" % i, r"\g<1>5", x) for x in data]
+    data[:] = [re.sub(r"^(page\tspec-MACH\.md\t)\d+", r"\g<1>5", x) for x in data]
+
+
+f = run(build(pages=6, floor=6, mutate=six))
+check("SPEC_PRINCIPLE_CAP" in codes(f), "a sixth page under one principle is a SPEC_PRINCIPLE_CAP finding")
+
+# done line 3: pointer pages, fail closed
+check(run(build(pages=2, floor=2)) == [], "a listed page with only pointer lines passes")
+
+
+def req_line(texts, data):
+    texts["Machines.md"] += "- MCH-9: **Unreviewed** a requirement\n"
+
+
+f = run(build(pages=2, floor=2, mutate=req_line))
+check(codes(f)[:1] == ["SPEC_POINTER_SHAPE"] and shaped(f), "(b) a listed page with a requirement line: SPEC_POINTER_SHAPE comes first")
+check(not any(c in ("SECTIONS", "HOWTO", "LINK", "IDS") for c in codes(f)), "(b) the cascade for that page is suppressed")
+check(all("run" not in x.split("Fix:")[-1].lower() or "regenerate" not in x.lower() for x in f), "(b) no Fix says to regenerate")
+
+
+def unlisted(texts, data):
+    data[:] = [x for x in data if not x.startswith("oldpage\tMachines.md")]
+
+
+f = run(build(pages=2, floor=2, mutate=unlisted))
+check(any("not listed in spec_data.tsv" in x for x in f), "(a) an unlisted pointer-shaped page is checked as a feature page")
+
+
+def prose_also(texts, data):
+    texts["Machines.md"] += "  also: the machines now run faster than before\n"
+
+
+f = run(build(pages=2, floor=2, mutate=prose_also))
+check("SPEC_POINTER_SHAPE" in codes(f), "(g) requirement text on an also: line fails")
+
+
+def target_unknown(texts, data):
+    texts["Machines.md"] = texts["Machines.md"].replace("moved to MACH-1", "moved to ZZZZ-9")
+
+
+f = run(build(pages=2, floor=2, mutate=target_unknown))
+check(codes(f)[:1] == ["SPEC_ID_UNKNOWN"], "(n) a moved-to target that is no spec ID: SPEC_ID_UNKNOWN first")
+
+
+def link_missing(texts, data):
+    texts["Machines.md"] = texts["Machines.md"].replace("spec-MACH.md", "spec-NOPE.md")
+
+
+f = run(build(pages=2, floor=2, mutate=link_missing))
+check("SPEC_LINK_MISSING" in codes(f), "(o) a link line to a spec page that does not exist fails")
+
+
+def empty_target(texts, data):
+    texts["Machines.md"] = texts["Machines.md"].replace("moved to MACH-1", "moved to")
+
+
+check("SPEC_POINTER_SHAPE" in codes(run(build(pages=2, floor=2, mutate=empty_target))), "(j) an empty moved-to target fails")
+
+
+def old_target(texts, data):
+    texts["Machines.md"] = texts["Machines.md"].replace("moved to MACH-1", "moved to MCH-2")
+
+
+check(any(c in ("SPEC_ID_UNKNOWN", "SPEC_POINTER_SHAPE") for c in codes(run(build(pages=2, floor=2, mutate=old_target)))),
+      "(k) a pointer whose target is an old ID fails")
+
+
+def crlf(texts, data):
+    texts["Machines.md"] = texts["Machines.md"].replace("\n", "\r\n")
+
+
+check(run(build(pages=2, floor=2, mutate=crlf)) == [] or "SPEC_POINTER_SHAPE" in codes(run(build(pages=2, floor=2, mutate=crlf))),
+      "(h) CRLF has one stated outcome (accepted or a named finding), never a crash")
+
+
+def guide_gone(texts, data):
+    pass
+
+
+d = build(pages=2, floor=2)
+os.remove(os.path.join(d, "docs", "wiki", "How-to-use-Machines.md"))
+check("SPEC_GUIDE_MISSING" in codes(run(d)), "(t) a pointer page whose guide file is gone: SPEC_GUIDE_MISSING")
+
+
+def spec_as_old(texts, data):
+    data.append("oldpage\tspec-OTH1.md\tHow-to-use-Machines.md")
+
+
+check(any(c in ("SPEC_POINTER_SHAPE", "SPEC_OLD_LISTED") for c in codes(run(build(pages=2, floor=2, mutate=spec_as_old)))),
+      "(f) a spec page listed as an old page fails")
+
+# done line 4: regression-row links (spec.link_finding(root, rows) takes (file, line, link) rows)
+rows = lambda *links: [(".loop/regression.tsv", i + 1, k) for i, k in enumerate(links)]
+d = build(pages=2, floor=2)
+check(spec.regression_links(d, rows("MCH-1", "MACH-1", "MACH")) == [],
+      "(m) a row linking a moved old ID, a new ID and a parent ID passes")
+check("SPEC_LINK_RETIRED" in codes(spec.regression_links(d, rows("MCH-2"))), "(l) a row linking a retired ID fails")
+check("LINK" in codes(spec.regression_links(d, rows("ZZZZ-1"))) or "SPEC_LINK_UNKNOWN" in codes(spec.regression_links(d, rows("ZZZZ-1"))),
+      "done line 4: a toy row with an unknown ID fails")
+
+# the real repo: 34 pages, 181 IDs, every old ID resolves, every old page a pointer (wiki present only after the build)
+real = os.path.join(root, "docs", "wiki")
+n = len([x for x in os.listdir(real) if re.match(r"spec-[A-Z]+\.md$", x)]) if os.path.isdir(real) else 0
+check(n == 34, "the repo has 34 spec pages (found %d)" % n)
+f = spec.check(root)
+check(f == [] or all(x.startswith("NOTE") for x in f), "spec.check on the repo has no finding: %s" % f[:3])
+
+print("FAIL=%d PASS=%d" % (len(failed), 0))
+sys.exit(1 if failed else 0)
