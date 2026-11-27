@@ -19,10 +19,13 @@ import tempfile
 here = os.path.dirname(os.path.abspath(__file__))
 root = os.path.normpath(os.path.join(here, "..", ".."))
 failed = []
+passed = []
 
 
 def check(ok, text):
     print(("PASS: " if ok else "FAIL: ") + text)
+    if ok:
+        passed.append(text)
     if not ok:
         failed.append(text)
 
@@ -38,7 +41,7 @@ mod.loader.exec_module(spec)
 
 SECTIONS = ["Problem", "Where it runs", "Functional requirements", "Non-functional requirements", "Non-goals",
             "Success metrics", "Tests", "Settings", "Reference", "Revisions"]
-SENTENCE = "This page moved. Its requirements now live in the spec page below."
+SENTENCE = spec.SENT
 
 
 def page_text(title, principle, ids, order=None):
@@ -68,7 +71,7 @@ def build(pages=1, old=None, floor=None, mutate=None):
     data = []
     texts = {}
     for p in range(pages):
-        pre = "MACH" if p == 0 else "OTH%d" % p
+        pre = "MACH" if p == 0 else "OT" + chr(64 + p)
         ids = ["%s-1" % pre, "%s-2" % pre]
         name = "spec-%s.md" % pre
         texts[name] = page_text("Page %d" % p, 1 + p % 9, ids)
@@ -76,6 +79,7 @@ def build(pages=1, old=None, floor=None, mutate=None):
         data += ["id\t%s\t%s" % (i, name) for i in ids]
     data.append("old\tMCH-1\tMACH-1\tMachines.md")
     data.append("old\tMCH-2\tretired\tMachines.md")
+    data.append("old\tMCH-3.1\tMACH-2\tMachines.md")
     data.append("oldpage\tMachines.md\tHow-to-use-Machines.md")
     data.append("floor\tpages\t%d" % (pages if floor is None else floor))
     data.append("floor\tids\t%d" % (pages * 2))
@@ -119,16 +123,16 @@ check("SPEC_FLOOR" in codes(f) and shaped(f), "a page count under the floor is a
 
 
 def dup_id(texts, data):
-    texts["spec-OTH1.md"] = texts["spec-OTH1.md"].replace("OTH1-2", "MACH-1")
+    texts["spec-OTA.md"] = texts["spec-OTA.md"].replace("OTA-2", "MACH-1")
 
 
 f = run(build(pages=2, floor=2, mutate=dup_id))
-check("SPEC_ID_DUPLICATE" in codes(f) and any("spec-MACH.md" in x and "spec-OTH1.md" in x for x in f),
+check("SPEC_ID_DUPLICATE" in codes(f) and any("spec-MACH.md" in x and "spec-OTA.md" in x for x in f),
       "an ID on two pages names both places")
 
 # build note 20: the source form `- **ID** (Status) text` is found once; an ID written twice on one page is caught
 def twice(texts, data):
-    texts["spec-OTH1.md"] = texts["spec-OTH1.md"].replace("- **OTH1-2** (New) text of OTH1-2", "- **OTH1-2** (New) text of OTH1-2\n- **OTH1-2** (New) again")
+    texts["spec-OTA.md"] = texts["spec-OTA.md"].replace("- **OTA-2** (New) text of OTA-2", "- **OTA-2** (New) text of OTA-2\n- **OTA-2** (New) again")
 
 
 f = run(build(pages=2, floor=2, mutate=twice))
@@ -141,7 +145,7 @@ swap[0], swap[1] = swap[1], swap[0]
 
 
 def bad_order(texts, data):
-    texts["spec-OTH1.md"] = page_text("Page 1", 2, ["OTH1-1", "OTH1-2"], swap)
+    texts["spec-OTA.md"] = page_text("Page 1", 2, ["OTA-1", "OTA-2"], swap)
 
 
 f = run(build(pages=2, floor=2, mutate=bad_order))
@@ -150,7 +154,7 @@ check("SPEC_SECTION_ORDER" in codes(f), "sections out of order are a SPEC_SECTIO
 
 def six(texts, data):
     for i in range(1, 6):
-        data[:] = [re.sub(r"^(page\tspec-OTH%d\.md\t)\d+" % i, r"\g<1>5", x) for x in data]
+        data[:] = [re.sub(r"^(page\tspec-OT%s\.md\t)\d+" % chr(64 + i), r"\g<1>5", x) for x in data]
     data[:] = [re.sub(r"^(page\tspec-MACH\.md\t)\d+", r"\g<1>5", x) for x in data]
 
 
@@ -236,7 +240,7 @@ check("SPEC_GUIDE_MISSING" in codes(run(d)), "(t) a pointer page whose guide fil
 
 
 def spec_as_old(texts, data):
-    data.append("oldpage\tspec-OTH1.md\tHow-to-use-Machines.md")
+    data.append("oldpage\tspec-OTA.md\tHow-to-use-Machines.md")
 
 
 check(any(c in ("SPEC_POINTER_SHAPE", "SPEC_OLD_LISTED") for c in codes(run(build(pages=2, floor=2, mutate=spec_as_old)))),
@@ -245,7 +249,7 @@ check(any(c in ("SPEC_POINTER_SHAPE", "SPEC_OLD_LISTED") for c in codes(run(buil
 # done line 4: regression-row links (spec.link_finding(root, rows) takes (file, line, link) rows)
 rows = lambda *links: [(".loop/regression.tsv", i + 1, k) for i, k in enumerate(links)]
 d = build(pages=2, floor=2)
-check(spec.regression_links(d, rows("MCH-1", "MACH-1", "MACH")) == [],
+check(spec.regression_links(d, rows("MCH-1", "MACH-1", "MCH-3")) == [],
       "(m) a row linking a moved old ID, a new ID and a parent ID passes")
 check("SPEC_LINK_RETIRED" in codes(spec.regression_links(d, rows("MCH-2"))), "(l) a row linking a retired ID fails")
 check("LINK" in codes(spec.regression_links(d, rows("ZZZZ-1"))) or "SPEC_LINK_UNKNOWN" in codes(spec.regression_links(d, rows("ZZZZ-1"))),
@@ -258,5 +262,5 @@ check(n == 34, "the repo has 34 spec pages (found %d)" % n)
 f = spec.check(root)
 check(f == [] or all(x.startswith("NOTE") for x in f), "spec.check on the repo has no finding: %s" % f[:3])
 
-print("FAIL=%d PASS=%d" % (len(failed), 0))
+print("FAIL=%d PASS=%d" % (len(failed), len(passed)))
 sys.exit(1 if failed else 0)

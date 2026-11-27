@@ -463,5 +463,6 @@ oldpage	Regression.md	How-to-use-Regression.md
 oldpage	Release.md	How-to-use-Release.md
 oldpage	Setup.md	How-to-use-Setup.md
 oldpage	Task-first.md	How-to-use-Task-first.md
+exempt	Regression.md	pending G4-2
 exempt	Principles.md	front door kept as it is, owner o1108
 excluded	aspect	2322	2329	763f588a3cd51d5674fa7273d9dd91a4a694394de01b2093ac50ca2b30583cb0
