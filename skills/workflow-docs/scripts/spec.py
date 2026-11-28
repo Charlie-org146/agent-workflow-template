@@ -204,6 +204,8 @@ def names(root):
 
 def line(root):
     d = load(root)
+    if d is None:
+        return ""
     return "SPEC %d pages, %d IDs, %d pointer pages: %s" % (len(d["page"]), len(d["id"]), len(pointers(root)), ", ".join(sorted(pointers(root))))
 
 
