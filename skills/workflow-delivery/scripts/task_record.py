@@ -140,4 +140,4 @@ def covers(top, slug, frozen):
         return "none", "; ".join(got["bad"]) or "the approved page has no section for %s" % slug
     if list(got["goals"][slug]) != list(frozen):
         return "differs", got["by"][slug], got["goals"][slug]
-    return "covered", got["by"][slug]
+    return "covered", got["by"][slug], got["items"]

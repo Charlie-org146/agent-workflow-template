@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # windows: ok
-# reads: skills/workflow-delivery/scripts/task_record.py skills/workflow-regression/scripts/levels_gate.py
+# reads: skills/workflow-delivery/scripts/task_record.py skills/workflow-delivery/scripts/task_start.py skills/workflow-regression/scripts/levels_gate.py
 """DLF-1.3 at a task's start: a task file's pages and the ledger rows that approve them open a goal's start only when every
 check holds. Throwaway git repo, a fixture ledger of made-up rows, its own home; the real ledger is never read. No network."""
 import hashlib
@@ -12,6 +12,7 @@ import tempfile
 root = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 sys.path.insert(0, os.path.join(root, "skills", "workflow-delivery", "scripts"))
 import task_record as tr  # noqa: E402
+import task_start as ts  # noqa: E402
 
 home = tempfile.mkdtemp()
 os.environ.update(HOME=home, USERPROFILE=home, GIT_CONFIG_NOSYSTEM="1")
@@ -130,4 +131,46 @@ top = make("i")
 task(top, page=PAGE + "x" * (tr.LIMIT_BYTES + 10))
 got = why(top, "zz-first", ["1. Given a, then b.", "2. Given c, then d."])
 check(got[0] == "none" and "limit" in got[1], "a page over the byte limit opens nothing, enforced in code")
+
+# 5. P6: the question is scanned before it is stored or mailed; a refused send leaves no mark
+marks = {}
+sent = []
+check(ts.ask_once(marks, "k1", "text", lambda t: "match", lambda t: sent.append(t) or True) == "refused: the private-name scan said match" and not marks and not sent,
+      "a question the private-name scan refuses is neither mailed nor marked asked")
+check(ts.ask_once(marks, "k1", "text", lambda t: "clean", lambda t: False) == "failed" and not marks,
+      "a send that fails leaves no asked mark, so the question is sent again")
+def boom(t):
+    raise OSError("mail down")
+check(ts.ask_once(marks, "k1", "text", lambda t: "clean", boom) == "failed" and not marks, "a send that raises leaves no asked mark")
+check(ts.ask_once(marks, "k1", "text", lambda t: "clean", lambda t: sent.append(t) or True) == "sent" and "k1" in marks and len(sent) == 1, "a clean question is mailed once and marked asked")
+check(ts.ask_once(marks, "k1", "text", lambda t: "clean", lambda t: sent.append(t) or True) == "already" and len(sent) == 1, "a rerun asks nothing and sends no second mail")
+clock = iter([0, 100, 100])
+check(ts.ask_once({}, "k2", "text", lambda t: "clean", lambda t: True, now=lambda: next(clock)) == "failed", "a send slower than its limit counts as failed and is not marked")
+check(ts.key_of("task-7", "zz-first", "money", ["a"]) != ts.key_of("task-7", "zz-first", "money", ["b"]), "the key names the files: the same class on other files asks its own question")
+check(ts.key_of("task-7", "zz-first", "money", ["b", "a"]) == ts.key_of("task-7", "zz-first", "money", ["a", "b"]), "the same files in any order are one key")
+
+# 6. P6: a worker opens only its own goal; the operation may open any; an uncovered goal opens nothing
+top = make("l")
+task(top)
+lines = ["1. Given a, then b.", "2. Given c, then d."]
+ok, got = ts.open_by_task(top, "zz-first", lines, "worker", "loop/zz-second")
+check(not ok and "worker opens only its own goal" in got, "a worker is refused for another goal")
+ok, got = ts.open_by_task(top, "zz-first", lines, "worker", "loop/zz-first")
+check(ok and got["task_record"] == "o1" and got["verdict"] == "approve" and "record" not in got, "a worker opens its own covered goal; the answer names the task's record and has no owner record field")
+ok, got = ts.open_by_task(top, "zz-first", lines, "operation", "main")
+check(ok and got["items"] and got["items"][0]["class"] == "money" and got["items"][0]["approved"], "the operation opens a covered goal; the page's listed item is approved with its class and files")
+ok, got = ts.open_by_task(top, "zz-first", ["1. changed"], "operation", "main")
+check(not ok and "differ" in got, "a goal whose lines differ opens nothing")
+ok, got = ts.open_by_task(top, "zz-none", lines, "operation", "main")
+check(not ok, "a goal no task lists opens nothing and writes nothing")
+
+# 7. B8: the exact answer form for a later class, matched to its key, with a way out of a wrong match
+key = ts.key_of("task-7", "zz-first", "money", ["src/pay/"])
+check(ts.answered("approve later zz-first money %s" % key, "zz-first", "money", key) == "approve", "the exact approve form matches its key")
+check(ts.answered("refuse later zz-first money %s" % key, "zz-first", "money", key) == "refuse", "the exact refuse form matches its key")
+check(ts.answered("approve later zz-first money 000000", "zz-first", "money", key) is None, "a form with another key changes nothing")
+check(ts.answered("yes please", "zz-first", "money", key) is None, "free words change nothing")
+q = ts.later_question("zz-first", "money", ["src/pay/"], key, False)
+check("goal.py answer zz-first" in q and "Recommended: refuse" in q and "unlisted class asks once" in q, "the question shows its path, a recommendation, the forms and the way out of a wrong match")
+check("takes the safe option and no question" in ts.later_question("zz-first", "money", [], key, True), "a listed class shows the safe-option path")
 sys.exit(1 if failed else 0)
