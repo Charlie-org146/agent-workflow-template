@@ -148,8 +148,8 @@ def case_2():
         check(code == 0 and [l.split(" ")[0] for l in lines] == ["S1", "S2", "P1", "P2", "P3", "T2"], "rules prints one line each for S1, S2, P1, P2, P3 and T2, in that order")
         check(len(lines) == 6 and all(l.split(" ")[1] == "\u2713" for l in lines), "a clean repo shows a tick on every line")
         check(any(ch.isdigit() for ch in lines[1]) if len(lines) == 6 else False, "a line carries its number")
-        check(calls == "", "the rule check makes no model call")
-        check(snapshot_of(root) == before, "the rule check writes nothing: work tree, .git and refs are unchanged")
+        check(code == 0 and calls == "", "the rule check runs, and makes no model call")
+        check(code == 0 and snapshot_of(root) == before, "the rule check runs, and writes nothing: work tree, .git and refs are unchanged")
 
 
 def mark_of(out, rule):
