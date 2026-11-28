@@ -117,6 +117,15 @@ task(top, rows=[("o1", "nothing"), ("o2", "sha256:%s,zz-added" % hashlib.sha256(
 check(why(top, "zz-first", ["1. Given a, then b.", "2. Given c, then d."])[0] == "none" and why(top, "zz-added", ["1. Given g, then h."])[0] == "none",
       "a bad base row removes the base page's goals, and an amendment alone opens nothing (it counts only beside a matched base page)")
 
+# the three amendment cases of TD2579
+top = make("n")
+task(top, rows=[("o1", "task-7,sha256:%s" % hashlib.sha256(PAGE.encode()).hexdigest()[:12]), ("o2", "sha256:%s,other-slug" % hashlib.sha256(AMEND.encode()).hexdigest()[:12])])
+check(why(top, "zz-added", ["1. Given g, then h."])[0] == "none" and why(top, "zz-first", ["1. Given a, then b.", "2. Given c, then d."])[0] == "covered",
+      "an amendment row whose ids do not name the goal it adds refuses it")
+top = make("o")
+task(top, rows=[("o1", "task-7,sha256:%s" % hashlib.sha256(PAGE.encode()).hexdigest()[:12]), ("o2", "sha256:%s,zz-added" % ("1" * 12))])
+check(why(top, "zz-added", ["1. Given g, then h."])[0] == "none", "an amendment row with the wrong sha refuses")
+
 # 3. None versus {} (the real reader, a copy of the real file shape)
 top = make("h")
 task(top)
