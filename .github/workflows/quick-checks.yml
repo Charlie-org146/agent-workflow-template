@@ -32,15 +32,8 @@ jobs:
           for f in $(git ls-files '*.sh'); do bash -n "$f" || { echo "FAIL lint: $f does not parse"; exit 1; }; done
       - name: docs check
         run: python3 skills/workflow-docs/scripts/docs.py check || { echo "FAIL docs check: the docs check names the pages above"; exit 1; }
-      - name: private-name scan
-        env:
-          LOOP_PRIVATE_NAMES_TEXT: ${{ secrets.PRIVATE_NAMES }}
-        run: |
-          set -eu
-          if [ -z "$LOOP_PRIVATE_NAMES_TEXT" ]; then echo "FAIL private-name scan: the repository secret PRIVATE_NAMES is not set (the owner's setting step)"; exit 1; fi
-          printf '%s\n' "$LOOP_PRIVATE_NAMES_TEXT" > "$RUNNER_TEMP/private-names"
-          base=origin/main; [ "${{ github.event_name }}" = push ] && base=HEAD~1
-          LOOP_PRIVATE_NAMES="$RUNNER_TEMP/private-names" python3 skills/workflow-delivery/scripts/private.py scan --base "$base" || { echo "FAIL private-name scan: a private name would be pushed"; exit 1; }
+      - name: private-name scan (local only)
+        run: echo "private-name scan: local only. The list stays off GitHub (owner o1192); the push hook scans before each push, and no secret is used here."
       - name: size limits
         run: python3 dev/package.py --static || { echo "FAIL size limits: dev/package.py --static names the files above"; exit 1; }
   flag:

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # windows: ok
 # reads: skills/workflow-release/scripts/promote.py skills/workflow-release/scripts/promote_settings.py skills/workflow-delivery/scripts/cover.py
-"""promote (task 16 goal 1, done lines 6 to 10 and 14): usage test-promote.py CASE   (case: ok, red, skips, notmain, mismatch, health, cover).
+"""promote (task 16 goal 1, done lines 6 to 10 and 14): usage test-promote.py CASE   (case: ok, red, skips, notmain, mismatch, health, cover, start).
 
 The promotion gate with a fake gh (a script on PATH answering from files): no network, no live GitHub call. GH_TOY_SCRIPTS points a case at a copy of
 the skills folder (the planted break: the same toy is run red against a copy with the gate line removed, then green against the tree)."""
@@ -61,6 +61,7 @@ def fake_gh(runs, state=None):
     with open(os.path.join(folder, "gh"), "w") as out:
         out.write('#!/usr/bin/env python3\nimport json, os, sys\nd = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data.json")))\n'
                   'a = sys.argv[1:]\nif a[:2] == ["run", "list"]:\n    w = a[a.index("--workflow") + 1]\n    print(json.dumps(d["runs"].get(w, [])))\n'
+                  'elif a[:2] == ["workflow", "run"]:\n    open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "calls.log"), "a").write(" ".join(a) + "\\n")\n'
                   'elif a[:1] == ["api"]:\n    v = d["api"].get(a[1])\n    print(json.dumps(v) if v is not None else "", end="")\n    sys.exit(0 if v is not None else 1)\nelse:\n    sys.exit(1)\n')
     os.chmod(os.path.join(folder, "gh"), 0o755)
     return dict(os.environ, PATH=folder + os.pathsep + os.environ["PATH"])
@@ -147,6 +148,25 @@ def case_mismatch():
     check(rc == 2 and "PROMOTE_SHA_MISMATCH" in out, "a skips RESULT for another commit refuses with PROMOTE_SHA_MISMATCH (mismatch)")
 
 
+def case_start():
+    here, s = repo()
+    os.makedirs(os.path.join(here, ".loop"))
+    open(os.path.join(here, ".loop", "regression-skips.tsv"), "w").write("# id\treason\ns1\tmacOS only\n")
+    result = "RESULT 1 passed (0 reused), 0 known, 0 failed, 0 unproven"
+    for limit, started in ((2, True), (99, False)):
+        open(os.path.join(here, ".loop", "config.json"), "w").write(json.dumps({"promote_after_goals": limit}))
+        env = fake_gh({})
+        log = os.path.join(env["PATH"].split(os.pathsep)[0], "calls.log")
+        rc, out = run(here, env, "start", "--skips-cmd", "echo " + result)
+        calls = open(log).read().splitlines() if os.path.exists(log) else []
+        if started:
+            want = "workflow run promote.yml -f sha=%s -f skips_result=%s @ %s" % (s["c"], result, s["c"])
+            check(rc == 0 and calls == [want] and "PROMOTION_STARTED" in out, "when due the watcher's start runs the skips rows and dispatches promote.yml with the sha and the RESULT line @ sha, nothing else (start): %s" % calls)
+        else:
+            check(rc == 0 and calls == [] and "not due" in out, "when not due nothing is dispatched (start)")
+        check(git(here, "rev-parse", "origin/production") == s["a"], "start moved nothing: production is where it was (start)")
+
+
 def case_health():
     here = root
     env = fake_gh({}, {})
@@ -169,7 +189,7 @@ def case_cover():
         check(cover.ruleset(root) == want, "ruleset %s -> %r (cover)" % (sorted(contexts.items()), want))
 
 
-CASES = {"ok": case_ok, "red": case_red, "skips": case_skips, "notmain": case_notmain, "mismatch": case_mismatch, "health": case_health, "cover": case_cover}
+CASES = {"ok": case_ok, "red": case_red, "skips": case_skips, "notmain": case_notmain, "mismatch": case_mismatch, "health": case_health, "cover": case_cover, "start": case_start}
 if len(sys.argv) < 2 or sys.argv[1] not in CASES:
     print("usage: test-promote.py %s" % "|".join(CASES))
     sys.exit(2)

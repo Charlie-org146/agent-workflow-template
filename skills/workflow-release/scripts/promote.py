@@ -138,7 +138,9 @@ def due():
 def start(skips_cmd, dry):
     """The watcher's start: when due, run the skips rows here, then dispatch promote.yml (promote.yml pushes; this never does)."""
     import shlex
-    if not due().startswith("PROMOTE_DUE"):
+    said = due()
+    if not said.startswith("PROMOTE_DUE"):
+        print(said)
         return 0
     rc, sha = sh("git", "rev-parse", "origin/" + MAIN)
     try:
