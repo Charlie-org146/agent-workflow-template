@@ -40,8 +40,12 @@ S="$here/skills"
 G="python3 $S/workflow-delivery/scripts/goal.py"; SS="python3 $S/workflow-monitoring/scripts/sessions.py"
 RG="python3 $S/workflow-regression/scripts/regression.py"
 
-# The practice home's private-name list: empty, which setup needs before it writes anything.
-private_list() { mkdir -p "$HOME/.workflow-loop" && : > "$HOME/.workflow-loop/private-names"; }
+# The practice home's private-name list: empty, which setup needs before it writes anything. Also the built-in flow, so the go step
+# finds one even when setup's own write of it fails under the agent's sandbox (#5955).
+private_list() {
+  mkdir -p "$HOME/.workflow-loop" && : > "$HOME/.workflow-loop/private-names" &&
+    python3 -c "import json,sys;json.dump({'suite':{s:'built-in' for s in ('idea','plan','review','qa','ship')},'steps':{}},open(sys.argv[1],'w'))" "$HOME/.workflow-loop/flow.json"
+}
 # CODE NAME [DETAIL]; a line the helper can't print is still a failure
 coded() { local said; said=$(cr line "$@") && [ -n "$said" ] || said="$1: $2: the line helper failed"; bad "$said"; }
 # a reason to skip the live part; if the helper can't print it, that is a failure, never a silent pass
