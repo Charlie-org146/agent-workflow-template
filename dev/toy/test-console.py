@@ -282,8 +282,8 @@ def machine_lines(root, tmp, name):
     """machines.lines for one machine: publishes its snapshot to origin and returns the check-in's Machine lines."""
     flow = os.path.join(tmp, "flow.json")
     json.dump({"machine_sync": True}, open(flow, "w"))
-    code = ("import sys; sys.path.insert(0, %r); import machines; print(chr(10).join(machines.lines(%r, {}, 'Machine: own')))"
-            % (SCRIPTS, root))
+    code = ("import sys; sys.path.insert(0, %r); import json, machines; print(chr(10).join(machines.lines(%r, json.load(open(%r)), 'Machine: own')))"
+            % (SCRIPTS, root, os.path.join(root, ".loop", "config.json")))
     env = dict(os.environ, LOOP_ROLE="worker", LOOP_FLOW=flow, LOOP_MACHINE_NAME=name, HOME=tmp, USERPROFILE=tmp, PATH=fake_bin_path(tmp),
                GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
     done = subprocess.run([sys.executable, "-c", code], cwd=root, env=env, capture_output=True, text=True)

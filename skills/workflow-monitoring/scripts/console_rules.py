@@ -163,8 +163,10 @@ def p3(root, data, num, now):
         pulls = None
     if pulls is None:
         return "P3 %s GitHub could not be read" % UNK
-    late = []
+    late, began = [], datetime.datetime.now()
     for pull in pulls:
+        if (datetime.datetime.now() - began).total_seconds() > 40:
+            return "P3 %s GitHub answered too slowly" % UNK
         if named and pull.get("headRefName") not in named:
             continue
         got = run(["gh", "run", "list", "--branch", str(pull.get("headRefName")), "--limit", "1", "--json", "conclusion,status,updatedAt,headSha"], root)
