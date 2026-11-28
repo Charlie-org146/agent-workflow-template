@@ -140,6 +140,60 @@ def main():
           "the on: reader sees a quoted key, a list form and a plain block (a control: it can fail)")
     check('git rev-parse -q --verify "refs/tags/v$major.$minor.$patch"' in text and "REFUSED: tag v$major.$minor.$patch already exists" in text,
           "the manual release.yml refuses a version whose tag already exists (D3, v110-spec-in-2)")
+    # D3 (v110-spec-in-2, TD2838): EXECUTE release.yml's version step on fixture repos, a shallow tag-less checkout and an unreadable origin
+    # included (the check is real on origin AND local tags, not a grep of the YAML).
+    m = re.search(r"- id: version\n(?:        [^\n]*\n)*?        run: \|\n((?:          [^\n]*\n|\n)+)", text)
+    script = "".join(x[10:] + "\n" if x.strip() else "\n" for x in m.group(1).split("\n")[:-1]) if m else ""
+    check(bool(script) and "GITHUB_OUTPUT" in script, "the version step's shell is found in release.yml")
+    git("config", "user.email", "t@example.com", cwd=clone)
+    open(os.path.join(clone, "later.txt"), "w").write("later\n"); git("add", "later.txt", cwd=clone)
+    git("commit", "-q", "-m", "later", cwd=clone)
+    first = git("rev-list", "--max-parents=0", "HEAD", cwd=clone)
+    for t in ("v1.0.0", "v1.0.1"):
+        git("tag", t, first, cwd=clone)
+    git("push", "-q", "origin", "main", "v1.0.0", "v1.0.1", cwd=clone)
+    head_sha = git("rev-parse", "HEAD", cwd=clone)
+
+    def run_step(repo, extra=None):
+        outfile = os.path.join(temp, "gh-output-%d" % len(os.listdir(temp)))
+        open(outfile, "w").close()
+        env = dict(os.environ, GITHUB_SHA=head_sha, GITHUB_REPOSITORY="o/r", GITHUB_OUTPUT=outfile, **(extra or {}))
+        done = subprocess.run(["bash", "-c", script], cwd=repo, env=env, capture_output=True, text=True)
+        return done.returncode, done.stdout + done.stderr, open(outfile).read()
+
+    code, said, got = run_step(clone)
+    check(code == 0 and "version=1.0.2" in got, "the version step on a full checkout computes v1.0.2 from the highest tag (%s %s)" % (code, said[-120:]))
+    shal = os.path.join(temp, "shallow")
+    subprocess.run(["git", "clone", "-q", "--depth", "1", "--no-tags", "file://" + origin, shal], check=True, capture_output=True)
+    check(git("tag", "-l", cwd=shal) == "", "the shallow fixture checkout has no local tags")
+    code, said, got = run_step(shal)
+    check(code == 0 and "version=1.0.2" in got, "the version step on a shallow checkout with no local tags still computes v1.0.2 from origin's tags (%s %s %s)" % (code, got.strip(), said[-120:]))
+    bad = os.path.join(temp, "bad")
+    subprocess.run(["git", "clone", "-q", origin, bad], check=True, capture_output=True)
+    git("remote", "set-url", "origin", os.path.join(temp, "no-such-origin.git"), cwd=bad)
+    code, said, got = run_step(bad)
+    check(code != 0 and "could not read origin's tags" in said and "version=" not in got, "the version step refuses when origin's tags cannot be read (%s %s)" % (code, said[-120:]))
+    lone = os.path.join(temp, "lone")
+    subprocess.run(["git", "clone", "-q", "--depth", "1", "--no-tags", "file://" + origin, lone], check=True, capture_output=True)
+    git("config", "user.email", "t@example.com", cwd=lone); git("config", "user.name", "t", cwd=lone)
+    git("tag", "v1.0.2", cwd=lone)
+    git("push", "-q", "origin", "v1.0.2", cwd=lone)
+    shal2 = os.path.join(temp, "shallow2")
+    subprocess.run(["git", "clone", "-q", "--depth", "1", "--no-tags", "file://" + origin, shal2], check=True, capture_output=True)
+    code, said, got = run_step(shal2)
+    check(code == 0 and "version=1.0.3" in got, "a tag pushed to origin since is counted by a tag-less shallow checkout: v1.0.3 (%s %s)" % (code, got.strip()))
+    code, said, got = run_step(shal2, {"GH_TOKEN": "toy-token"})
+    check(code == 0 and "version=1.0.3" in got, "with a job token the step still reads origin's tags (the auth header path runs): v1.0.3 (%s %s)" % (code, said[-100:]))
+    # a release made between the list and the check (a race): a git shim creates v1.0.3 on origin right after the tag list is read
+    real_git = subprocess.run(["bash", "-c", "command -v git"], capture_output=True, text=True).stdout.strip()
+    shim = os.path.join(temp, "shim"); os.makedirs(shim)
+    open(os.path.join(shim, "git"), "w").write('#!/bin/sh\n"%s" "$@"; rc=$?\ncase " $* " in *" --refs "*) "%s" -C "%s" tag v1.0.3 "%s" 2>/dev/null;; esac\nexit $rc\n' % (real_git, real_git, origin, first))
+    os.chmod(os.path.join(shim, "git"), 0o755)
+    shal3 = os.path.join(temp, "shallow3")
+    subprocess.run(["git", "clone", "-q", "--depth", "1", "--no-tags", "file://" + origin, shal3], check=True, capture_output=True)
+    code, said, got = run_step(shal3, {"PATH": shim + os.pathsep + os.environ["PATH"]})
+    check(code != 0 and "already exists on origin" in said and "version=" not in got, "a tag made on origin since the list was read refuses the next version, on origin (%s %s)" % (code, said[-120:]))
+    git("push", "-q", "origin", ":refs/tags/v1.0.3", cwd=clone)
     others = ""
     flows = os.path.join(root, ".github", "workflows")
     for name in sorted(os.listdir(flows)):
