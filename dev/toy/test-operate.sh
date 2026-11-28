@@ -78,22 +78,18 @@ git add -A; git commit -qm "Agent"; git push -q origin main
 
 if [ "${TOY_GROUP:-all}" = all ]; then  # TOY_GROUP=timing runs only the polling sections: what a busy machine slows (issue 99)
 echo "== OPS-1 carries the v2 wording"
-ops1_ok() {  # an Operation page holds OPS-1 as the approved rewrite (Reviewed, "One operation session governs the loop for me"), its Layers bullet and a newest revision row of that text
-  grep -Eq '^- OPS-1: \*\*Reviewed [0-9-]+\*\* One operation session governs the loop for me' "$1" \
-    && grep -q '^  - \*\*Layers:\*\* top, one session per machine, workers; top only governs\. \[OPS-1\]' "$1" \
-    && awk '/^### OPS-1$/ {on = 1; next} /^### / {on = 0} on' "$1" | grep -Eq '^\| r[0-9]+ \| [0-9-]+ \| One operation session governs the loop for me <br>'
+ops1_ok() {  # $1 = a repo root: OPER-1, the spec line that carries the old OPS-1 headline (v110-spec-in-2), is on the page spec_data.tsv names, with its status word and its three-layers sentence
+  page=$(awk -F'\t' '$1 == "id" && $2 == "OPER-1" {print $3}' "$1/skills/workflow-docs/scripts/spec_data.tsv" 2>/dev/null)
+  [ -n "$page" ] && grep -Eq '^- \*\*OPER-1\*\* \((New|Changed|Reviewed|Draft|Edited)(, [A-Za-z-]+)*\) There are three layers: one operation session that only governs, one session for each machine, and workers that build one goal each' "$1/docs/wiki/$page"
 }
-# The fixture is the live Operation page with its OPS-1 line holding the Reviewed mark the check below requires: the live page may hold
-# Unreviewed (a feature is marked Reviewed only by the owner's words), so the mark is set here, in a copy, and nothing else is changed.
-sed 's/^- OPS-1: \*\*Unreviewed\*\* /- OPS-1: **Reviewed 2026-11-14** /' "$here/docs/wiki/Operation.md" > "$T/ops1-fixture.md"
-ops1_page="$T/ops1-fixture.md"
-check "OPS-1 is the approved rewrite on the Operation page, with its revision" 'ops1_ok "$ops1_page"'
-sed 's/^- OPS-1: .*$//' "$ops1_page" > "$T/ops1-none.md"
-sed 's/^- OPS-1: \*\*Reviewed [0-9-]*\*\* One operation session governs.*$/- OPS-1: **Unreviewed** One command starts the operation session/' "$ops1_page" > "$T/ops1-old.md"
-sed 's/^### OPS-1$/### OPS-1x/' "$ops1_page" > "$T/ops1-norev.md"
-sed 's/^| r\([0-9]*\) | \([0-9-]*\) | One operation session governs the loop for me/| r\1 | \2 | One command starts the operation session/' "$ops1_page" > "$T/ops1-revold.md"
-sed 's/^- OPS-1: \*\*Reviewed [0-9-]*\*\* /- OPS-1: **Unreviewed** /' "$ops1_page" > "$T/ops1-unrev.md"
-check "negative control: a page with no OPS-1 line, the pre-consolidation OPS-1 line, no OPS-1 revision, an old revision text, or an Unreviewed OPS-1 line each fails" '! ops1_ok "$T/ops1-none.md" && ! ops1_ok "$T/ops1-old.md" && ! ops1_ok "$T/ops1-norev.md" && ! ops1_ok "$T/ops1-revold.md" && ! ops1_ok "$T/ops1-unrev.md" && ! cmp -s "$ops1_page" "$T/ops1-none.md"'
+# The revision-row half of the old check is dropped (console C13: the old per-requirement revision tables stay in git at e2fa360a9:docs/wiki/Operation.md).
+# Copies of the real data and the real spec page, each broken one way, prove the check fails.
+mk1() { d="$T/ops1-$1"; mkdir -p "$d/docs/wiki" "$d/skills/workflow-docs/scripts"; cp "$here/skills/workflow-docs/scripts/spec_data.tsv" "$d/skills/workflow-docs/scripts/"; cp "$here/docs/wiki/spec-OPER.md" "$d/docs/wiki/"; }
+mk1 none; sed -i.bak '/^- \*\*OPER-1\*\*/d' "$T/ops1-none/docs/wiki/spec-OPER.md"
+mk1 old; sed -i.bak 's/one operation session that only governs, one session for each machine/top, one session per machine/' "$T/ops1-old/docs/wiki/spec-OPER.md"
+mk1 nostatus; sed -i.bak 's/^- \*\*OPER-1\*\* ([A-Za-z, -]*) /- **OPER-1** /' "$T/ops1-nostatus/docs/wiki/spec-OPER.md"
+check "OPER-1 carries the three-layers sentence with its status word on the spec page (the old OPS-1 headline)" 'ops1_ok "$here"'
+check "negative control: a spec page with no OPER-1 line, the old 'top, one session per machine' wording, or no status word each fails" '! ops1_ok "$T/ops1-none" && ! ops1_ok "$T/ops1-old" && ! ops1_ok "$T/ops1-nostatus"'
 fi
 
 echo "== a goal waits only for the goals it depends on"
