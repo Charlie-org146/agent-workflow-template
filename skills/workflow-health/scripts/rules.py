@@ -376,15 +376,17 @@ def f_principle_map(root):
 
 def console_timer(root):
     """CNSL-10: with a console set (.loop/config.json console.file), FAIL when the timer log's newest gate-check line is older than gate_stale (30) minutes."""
+    mine = {}
     try:
         mine = json.load(open(os.path.join(root, ".loop", "config.json"))).get("console") or {}
+        mine = mine if isinstance(mine, dict) else {}
         name = str(mine.get("file") or "")
         inside = os.path.realpath(os.path.join(root, name)).startswith(os.path.realpath(root) + os.sep)
         lists = json.load(open(os.path.join(root, name))) if name and inside and ".." not in name.split("/") and not os.path.isabs(name) else None
         lists = lists if isinstance(lists, dict) or lists is None else {}
         limit = int(mine.get("gate_stale") or 30)
     except (OSError, ValueError, AttributeError):
-        return [row("FAIL", "hygiene", "console", "console-timer", "the console's lists file named by console.file cannot be read", "restore it or clear console.file")] if mine.get("file") else []
+        return [row("FAIL", "hygiene", "console", "console-timer", "the console's lists file named by console.file cannot be read", "restore it or clear console.file")] if mine.get("file") and isinstance(mine, dict) else []
     if lists is None:
         return []
     try:
@@ -397,7 +399,8 @@ def console_timer(root):
     stamps = []
     for m in map(re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d) gate check:").match, lines):
         try:
-            stamps.append(datetime.datetime.strptime(m.group(1), "%Y-%m-%d %H:%M")) if m else None
+            if m:
+                stamps.append(datetime.datetime.strptime(m.group(1), "%Y-%m-%d %H:%M"))
         except ValueError:
             pass
     secs = (datetime.datetime.now() - max(stamps)).total_seconds() if stamps else None

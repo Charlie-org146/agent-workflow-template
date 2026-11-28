@@ -292,6 +292,8 @@ def case_5():
         check(health(root) == [], "a gate-check line with an impossible date is skipped, not a crash")
         open(log, "w").write("2099-01-01 00:00 gate check: clean\n")
         check(any(r["state"] == "FAIL" for r in health(root) or []), "a gate-check stamp in the future fails, never passes forever")
+        open(log, "w").write("%s gate check: clean\n" % stamp(5))
+        check(health(root) == [], "with a fresh gate check and a readable lists file health is clean")
         os.remove(os.path.join(root, ".loop/alpha-console/console.json"))
         check(any(r["state"] == "FAIL" for r in health(root) or []), "a console.file naming a missing lists file fails health")
     with tempfile.TemporaryDirectory() as tmp:
@@ -300,6 +302,8 @@ def case_5():
         os.makedirs(os.path.join(plain, ".loop"))
         json.dump({"base": "main"}, open(os.path.join(plain, ".loop", "config.json"), "w"))
         check(health(plain) == [], "a repo with no console is not checked")
+        os.remove(os.path.join(plain, ".loop", "config.json"))
+        check(health(plain) == [], "a repo with no config file is not checked and does not crash health")
 
 
 def machine_lines(root, tmp, name):
