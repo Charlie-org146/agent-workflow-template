@@ -107,6 +107,7 @@
 | <a id="t-orv-safe-option"></a>orv-safe-option | requirement | DLF-1 | PASS | 2026-11-27 | [CI 2026-11-27](https://github.com/Charlie-org146/agent-workflow-template/actions/workflows/regression.yml?query=created%3A2026-11-27) | 2026-11-27 |
 | <a id="t-orv-checkin-revert"></a>orv-checkin-revert | requirement | DLF-1 | PASS | 2026-11-27 | [CI 2026-11-27](https://github.com/Charlie-org146/agent-workflow-template/actions/workflows/regression.yml?query=created%3A2026-11-27) | 2026-11-27 |
 | <a id="t-orv-checks-stay"></a>orv-checks-stay | requirement | DLF-1 | PASS | 2026-11-27 | [CI 2026-11-27](https://github.com/Charlie-org146/agent-workflow-template/actions/workflows/regression.yml?query=created%3A2026-11-27) | 2026-11-27 |
+| <a id="t-task-start-record"></a>task-start-record | requirement | DLF-1 | not run | - | local | 2026-11-28 |
 
 ## Delivery
 
