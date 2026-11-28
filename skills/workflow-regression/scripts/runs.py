@@ -16,6 +16,7 @@ import time
 import actions
 import completion
 import lanes
+import lanestop
 from completion import budget, fit, minutes  # noqa: F401
 
 # A prompt from gh must fail, not block.
@@ -175,6 +176,9 @@ def execute(root, picked, todo, est, limit, timeout, expected, reuse):
     by, results, start, first = {row["id"]: row for row in picked}, [], time.time(), {}
     secure = {k for k, v in completion.entries(root).items() if v[1] == "security"}
     for key in keep:
+        if lanestop.halted(root):  # swap over the stop: the rest stay left, nothing run is lost
+            left.append(key)
+            continue
         own = completion.limit(root, key, timeout)
         remaining = limit - (time.time() - start) if limit else own
         if remaining < 1 and key not in first:

@@ -97,6 +97,8 @@ Every repo setting, its value and its one-line explanation is in the Settings ta
 | `max_merge_rounds` | 8 | Merge rounds goal.py pr may take before it waits. |
 | `max_suite_seconds` | 2800 | Longest the full suite may take (slowest of the last 3 runs); qa refuses a goal over it. |
 | `max_tries` | 3 | Failed tries a goal gets before it stops and files a finding. |
+| `memory_start_line` | 25% free |  |
+| `memory_swap_stop` | 95 |  |
 | `mend` | true | true lets watch start a fresh agent for a failed goal. |
 | `mend_wait` | 120 | Seconds a failed goal waits before a mender starts. |
 | `merge_batch` | true | true lets merge.py --batch merge 2-3 green goals as one. |

@@ -7,6 +7,7 @@
 # rest (a partial lane, run --ids), and names L1 as the cover; any unknown keeps the whole lane. Parts: ids (the regression-skill
 # lane flag and the moves), cover (the claim, the predicates, the ratchet, the certificates), all. No model is called.
 # usage: test-cover.sh [ids|cover|all]
+export LOOP_FREE_PCT=100 LOOP_MEMLINE_GAP=0  # MACHINE-5: a real reading never holds this toy's work
 set -u
 unset GITHUB_SERVER_URL GITHUB_REPOSITORY GITHUB_RUN_ID LOOP_SESSION_TOOL LOOP_OPERATION_SESSION GH_TOKEN GITHUB_TOKEN LOOP_COVER_IDS _LOOP_LANE_LABEL _LOOP_LANE_QUEUED _LOOP_LANE_STARTED _LOOP_LANE_NOTE _LOOP_LANE_PREP_BY _LOOP_LANE_HELD LOOP_LANE_LIMIT LOOP_LANE_PORT_BASE
 here=$(cd "$(dirname "$0")/../.." && pwd)

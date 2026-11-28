@@ -289,7 +289,7 @@ def cmd_run(args):
     args.ids is not None and not ids and sys.exit("REFUSED: --ids names no row. Fix: pass a comma list of row ids.")
     bad = [i for i in ids if i not in rows]
     bad and sys.exit("REFUSED: no row called %s." % ", ".join(bad))
-    args.reuse = args.reuse or bool(ids)  # an ids lane (SKP-1.1) reuses and keeps the record, never writes a tracked file
+    args.reuse = args.reuse or bool(ids)  # an ids lane (SKP-1.1) reuses, writes no tracked file
     expected, picked = known(root), []
     for row in tiers.kinds([rows[i] for i in ids] if ids else chosen(rows, tiers.target(root, args)), args.kind):
         if row["level"] in ("draft", "covered"):
@@ -321,7 +321,7 @@ def cmd_run(args):
         tree = {r["id"] for r in picked if lanes.whole(root, r, {})}
         todo = [k for k in todo if (k in tree) == args.tree and (ids or k not in completion.off_pr(root))]  # an explicit id list names every row it wants (QUICK-5)
     every, seen = todo, merged(path)
-    todo.sort(key=lambda k: seen.get(k, [0, ""])[1] != "CUT")  # TD497: cut last time, first now
+    todo.sort(key=lambda k: seen.get(k, [0, ""])[1] != "CUT")  # TD497
     if n > 1:
         mine = split(todo, {k: v[0] for k, v in seen.items() if v[0] > 0}, n)
         print("SPLIT %d/%d: %d of %d rows" % (i, n, len(mine[i]), len(todo)))
@@ -388,7 +388,7 @@ def cmd_run(args):
         print("NOTRUNNABLE %d: %s" % (len(cannot), ", ".join(cannot)))
     if env:
         print("ENV %d of %d rows could not start: rerun when memory allows" % (len(env), len(results)))
-    return 1 if failed or never else slots.EXIT_ENV if len(env) * 2 > len(results) else 0
+    return slots.EXIT_ENV if runs.lanestop.TEXT else 1 if failed or never else slots.EXIT_ENV if len(env) * 2 > len(results) else 0
 
 
 def cmd_workflow(args):

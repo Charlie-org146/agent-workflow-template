@@ -298,7 +298,7 @@ def plan(limit):
     sched = sl.warn(sl.load(root(), True))
     keep, held = sl.split(sched)
     recs = {state["slug"]: state for state in runs()}
-    start, wait = graph.ready(keep, recs, limit, graph.assigned(found), why)
+    start, wait = graph.ready(keep, recs, limit, graph.assigned(found), why, pair=True)
     return start, [h for h in held if h[0]["slug"] not in recs] + wait
 
 
@@ -310,7 +310,7 @@ def start_round(args, cfg):
     if sessions:
         sessions.HUNG.clear()
     begun, held = plan(limit_of(args, cfg))
-    stop = begun and (lim.plan_pause(cfg) or lim.memory_hold(cfg))
+    stop = begun and (lim.plan_pause(cfg) or lim.memory_hold(cfg, True))
     if stop:
         begun, held = [], held + [(goal, stop) for goal in begun]
     for goal in list(begun):

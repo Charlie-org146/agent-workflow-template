@@ -3,6 +3,7 @@
 # reads: skills/workflow-docs/scripts/docs.py skills/workflow-docs/scripts/prd.py
 # reads: skills/workflow-regression/scripts/regression.py skills/workflow-setup/scripts/setup.py
 # Test workflow-regression on a throwaway toy repo with a fake gh. usage: test-regression.sh [DIR]
+export LOOP_FREE_PCT=100 LOOP_MEMLINE_GAP=0  # MACHINE-5: a real reading never holds this toy's work
 set -u
 unset GITHUB_SERVER_URL GITHUB_REPOSITORY GITHUB_RUN_ID  # run cells and rendered Tests never depend on the runner
 unset LOOP_SESSION_TOOL LOOP_OPERATION_SESSION  # a toy test never reaches a real session tool
