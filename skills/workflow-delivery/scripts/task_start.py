@@ -87,3 +87,44 @@ def open_by_task(top, slug, frozen, role, branch):
         return False, got[1] if got[0] == "none" else "its done lines differ from the page's"
     items = [dict(item, n=n, approved=True, approvable=True, by="task") for n, item in enumerate(got[2], 1)]
     return True, {"task_record": got[1], "verdict": "approve", "items": items, "text": "opened by task record %s" % got[1]}
+
+
+def frozen_lines(top, slug):
+    """The goal's frozen done lines as goal.py keeps them: the stripped numbered lines of its committed goal file."""
+    import re
+    try:
+        text = open(os.path.join(top, ".loop", "goals", slug + ".md"), encoding="utf-8").read()
+    except OSError:
+        return []
+    part = text.split("## Done lines", 1)[-1].split("\n## ", 1)[0]
+    return [line.strip() for line in part.splitlines() if re.match(r"\s*\d+\. ", line)]
+
+
+def recheck(top, state):
+    """"" while a start opened by a task record is still covered by it; else why not. Every gate asks it again, so a page edited
+    or a row revoked after the start refuses pr and merge, and the old answer is never kept silently."""
+    slug, rid = state.get("slug"), (state.get("start_answer") or {}).get("task_record")
+    got = task_record.covers(top, slug, frozen_lines(top, slug))
+    if got[0] == "covered" and got[1] == rid:
+        return ""
+    return "%s's start rested on task record %s, which no longer covers it (%s). Fix: the operation checks the task file, or the goal takes the typed start" % (
+        slug, rid, got[1] if got[0] == "none" else "its done lines differ from the page's")
+
+
+def cmd_task_start(g, args):
+    """goal.py task-start SLUG: open the start from the task's record. Not covered: nothing is written and the typed start stays."""
+    import decisions
+    g.guards.operation_only(g, "open the start of", args.slug)
+    state = g.held(args.slug)
+    state.get("start_answer") and g.no("%s already has its start answer" % args.slug)
+    ok, got = open_by_task(g.root(), args.slug, g.done_lines(args.slug), os.environ.get("LOOP_ROLE", ""), g.git("branch", "--show-current"))
+    if not ok:
+        print("NOT OPENED %s: %s. The typed start stays: goal.py start-review %s" % (args.slug, got, args.slug))
+        return 0
+    runs = g.state_dir()
+    os.path.exists(decisions.ledger(runs, args.slug)) or decisions.create(runs, args.slug, by="goal.py task-start")
+    decisions.add(runs, args.slug, "start", task_record=got["task_record"], verdict="approve")
+    state["start_answer"] = dict(got, at=decisions.stamp(), code="task")
+    g.save(state, "start opened by task record %s" % got["task_record"])
+    print("STARTED %s on task record %s. Nothing is asked of the owner at this start." % (args.slug, got["task_record"]))
+    return 0
