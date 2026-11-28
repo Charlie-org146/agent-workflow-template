@@ -311,7 +311,30 @@ def case_6():
         check(all("Machine: pc rules %s" % i in seen_by_mac for i in ids), "the Mac's check-in shows the PC's six rule lines, named by machine")
 
 
-CASES = {"1": case_1, "2": case_2, "3": case_3, "4": case_4, "5": case_5, "6": case_6}
+def case_7():
+    """Done line 7: a second repo that adopted the template reads its own files for the start command and the rule check;
+    a console file outside the repo is refused, not read."""
+    with tempfile.TemporaryDirectory() as tmp:
+        fake_bin(tmp)
+        alpha = clean_repo(tmp, "alpha")
+        beta = make_repo(tmp, "beta", lists={"s1_paused": {"loop/beta-paused": "deadbeef0"}, "task_goals": ["b-goal"],
+                                              "timer_log": ".loop/beta-console/timer-log.txt", "records": ".loop/beta-console/records.md",
+                                              "rules": ".loop/beta-console/rules.md"})
+        write_run(beta, "b-goal", "queued", "idea", [iso(30) + " start"])
+        code, brief = console(beta, "start")
+        check(".loop/beta-console/records.md" in brief and "alpha" not in brief, "start in the second repo names its own files and none of the first repo's")
+        code, out, _ = rules(beta, tmp)
+        check("b-goal" in out and "g-run" not in out and "alpha" not in out, "the rule check in the second repo reads only its own records")
+        check(mark_of(out, "S1")[0] == "\u2717" and "loop/beta-paused" in out, "the second repo's own paused list is the one checked")
+        code, out, _ = rules(alpha, tmp)
+        check("b-goal" not in out and "beta" not in out, "the first repo's check reads none of the second's")
+        cfg = os.path.join(beta, ".loop", "config.json")
+        json.dump({"base": "main", "console": {"file": "../elsewhere/console.json"}}, open(cfg, "w"))
+        code, out = console(beta, "start")
+        check("refused" in out.lower() and "../elsewhere" in out, "a console file outside the repo is refused with a line, not read and not silent")
+
+
+CASES = {"1": case_1, "2": case_2, "3": case_3, "4": case_4, "5": case_5, "6": case_6, "7": case_7}
 for key in (sys.argv[1:] or sorted(CASES)):
     CASES[key]()
 sys.exit(1 if failed else 0)
