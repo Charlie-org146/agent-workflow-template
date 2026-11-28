@@ -218,7 +218,7 @@ def old_target(texts, data):
     texts["Machines.md"] = texts["Machines.md"].replace("moved to MACH-1", "moved to MCH-2")
 
 
-check(any(c in ("SPEC_ID_UNKNOWN", "SPEC_POINTER_SHAPE") for c in codes(run(build(pages=2, floor=2, mutate=old_target)))),
+check(codes(run(build(pages=2, floor=2, mutate=old_target))) == ["SPEC_ID_UNKNOWN"],
       "(k) a pointer whose target is an old ID fails")
 
 
@@ -226,8 +226,8 @@ def crlf(texts, data):
     texts["Machines.md"] = texts["Machines.md"].replace("\n", "\r\n")
 
 
-check(run(build(pages=2, floor=2, mutate=crlf)) == [] or "SPEC_POINTER_SHAPE" in codes(run(build(pages=2, floor=2, mutate=crlf))),
-      "(h) CRLF has one stated outcome (accepted or a named finding), never a crash")
+check(run(build(pages=2, floor=2, mutate=crlf)) == [],
+      "(h) CRLF has one stated outcome: a CRLF pointer page is accepted with no finding, never a crash")
 
 
 def guide_gone(texts, data):
@@ -243,7 +243,7 @@ def spec_as_old(texts, data):
     data.append("oldpage\tspec-OTA.md\tHow-to-use-Machines.md")
 
 
-check(any(c in ("SPEC_POINTER_SHAPE", "SPEC_OLD_LISTED") for c in codes(run(build(pages=2, floor=2, mutate=spec_as_old)))),
+check(codes(run(build(pages=2, floor=2, mutate=spec_as_old))) == ["SPEC_POINTER_SHAPE"],
       "(f) a spec page listed as an old page fails")
 
 # done line 4: regression-row links (spec.link_finding(root, rows) takes (file, line, link) rows)
@@ -252,7 +252,7 @@ d = build(pages=2, floor=2)
 check(spec.regression_links(d, rows("MCH-1", "MACH-1", "MCH-3")) == [],
       "(m) a row linking a moved old ID, a new ID and a parent ID passes")
 check("SPEC_LINK_RETIRED" in codes(spec.regression_links(d, rows("MCH-2"))), "(l) a row linking a retired ID fails")
-check("LINK" in codes(spec.regression_links(d, rows("ZZZZ-1"))) or "SPEC_LINK_UNKNOWN" in codes(spec.regression_links(d, rows("ZZZZ-1"))),
+check(codes(spec.regression_links(d, rows("ZZZZ-1"))) == ["SPEC_LINK_UNKNOWN"],
       "done line 4: a toy row with an unknown ID fails")
 
 
