@@ -215,7 +215,7 @@ def launch(state, prompt, cfg):
     if not command:
         sys.exit("REFUSED: no agent_command in .loop/config.json.")
     # DLF-1.3 at a task's start: the task's record opens this goal's start; an uncovered goal keeps the typed start
-    subprocess.run([sys.executable, beside("../../workflow-delivery/scripts/goal.py"), "task-start", state["slug"]], cwd=state["worktree"], capture_output=True, env={k: v for k, v in os.environ.items() if k != "LOOP_ROLE"})
+    os.environ.get("LOOP_ROLE") != "worker" and subprocess.run([sys.executable, beside("../../workflow-delivery/scripts/goal.py"), "task-start", state["slug"]], cwd=state["worktree"], capture_output=True)  # never from a worker
     graph.keep_stop(record_path(state["slug"]), dict(state, status="running"))  # before any process starts
     env = dict(os.environ, LOOP_BATCH="1", LOOP_ROLE="worker")
     if os.path.exists(beside("worker.py")):
