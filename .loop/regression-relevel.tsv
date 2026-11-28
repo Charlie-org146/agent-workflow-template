@@ -781,3 +781,4 @@ done-lvl-l2-4	covered	L1	none	package-passes			covers
 plan-by-size-start	land	L1	none				default	
 plan-by-size-rounds	land	L1	none				default	
 done-plan-by-size-3	covered	L1	none	package-passes			covers	
+task-start-record	land	L1	none				default	

@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+"""A task file's approval (DLF-1.3 at a task's start): which pages the owner approved, which ledger rows say so, and what
+those pages list for each goal.
+
+A task file `.loop/tasks/<task>.md` holds, besides Goals and Release, one line per page copy:
+  - Page: .loop/tasks/pages/<task>.md | <sha256 of the committed bytes> | <ledger record> [| adds: <goal slugs>]
+  - Safety items: <class>[:<file or folder/>][, ...]
+A page whose line has `adds:` is an amendment: only the goals it names are taken from it, never any other.
+A ledger row covers a page only when its ids hold, as exact comma-split tokens, the task's name (`task-19`) and `sha256:<prefix>`
+of that page (an amendment needs the sha token and each added goal's slug, since it is approved as a draft, not as the task).
+No row that only names the task, and no slug alone, covers anything. The page's bytes are hashed as committed: a copy with
+other line endings or any change mismatches and refuses; nothing is normalised. Standard library only."""
+import hashlib
+import importlib.util
+import os
+import re
+import sys
+import time
+
+LIMIT_SECONDS, LIMIT_BYTES, LIMIT_LINES = 5.0, 200000, 60  # P3: the per-gate re-check is bounded, in code
+HEAD = re.compile(r"^\*\*(?:\d+\. .*?\*\* \(`([a-z0-9-]+)`\)|Goal `([a-z0-9-]+)`, done lines:\*\*)", re.M)
+
+
+class Refused(Exception):
+    pass
+
+
+def ledger(top):
+    """levels_gate.ledger(top): {record: [ids]}, None when the machine keeps no ledger, {} when it can't be read. It is the one
+    way a row is read here; row text is never copied anywhere."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "workflow-regression", "scripts", "levels_gate.py")
+    if not os.path.isfile(path):
+        return None
+    sys.path.insert(0, os.path.dirname(path))  # levels_gate imports its siblings
+    try:
+        spec = importlib.util.spec_from_file_location("levels_gate_for_task", path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+    finally:
+        sys.path.remove(os.path.dirname(path))
+    return mod.ledger(top)
+
+
+def tasks_of(top, slug):
+    """Every task file whose Goals line lists the goal."""
+    folder, found = os.path.join(top, ".loop", "tasks"), []
+    for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+        if name.endswith(".md"):
+            text = open(os.path.join(folder, name), encoding="utf-8").read()
+            got = re.search(r"^- +goals *: *(.*)$", text, re.M | re.I)
+            if got and slug in re.split(r"[ ,|]+", got.group(1)):
+                found.append(name[:-3])
+    return found
+
+
+def sections(text):
+    """{goal: [numbered done lines]} of a page: a heading names the goal, its `N. ` lines follow until a blank line."""
+    out, marks = {}, list(HEAD.finditer(text))
+    for i, mark in enumerate(marks):
+        body = text[mark.end():marks[i + 1].start() if i + 1 < len(marks) else len(text)]
+        lines = []
+        for line in body.split("\n"):
+            if re.match(r"\d+\. ", line):
+                lines.append(line.strip())  # goal.py's frozen lines are stripped too; nothing else is normalised
+            elif lines and not line.strip():
+                break
+        out[mark.group(1) or mark.group(2)] = lines[:LIMIT_LINES]
+    return out
+
+
+def read(top, task, started=None):
+    """The task's goals' approved done lines and listed safety items, or Refused with the reason."""
+    started = started or time.monotonic()
+    path = os.path.join(top, ".loop", "tasks", task + ".md")
+    try:
+        text = open(path, encoding="utf-8").read()
+    except OSError:
+        raise Refused("task file %s can't be read" % task)
+    pages = [[part.strip() for part in m.group(1).split("|")] for m in re.finditer(r"^- +Page *: *(.*)$", text, re.M)]
+    pages or raise_("task file %s lists no page" % task)
+    rows = ledger(top)
+    rows is None and raise_("this machine keeps no ledger, so no record can be checked")
+    rows or raise_("the ledger can't be read, so no record can be checked")
+    goals, adds = {}, {}
+    for part in pages:
+        len(part) >= 3 or raise_("a Page line of %s is torn" % task)
+        name, sha, rid = part[:3]
+        added = [s.strip() for s in part[3][len("adds:"):].split(",")] if len(part) > 3 and part[3].startswith("adds:") else []
+        try:
+            raw = open(os.path.join(top, name), "rb").read(LIMIT_BYTES + 1)
+        except OSError:
+            raise Refused("page copy %s can't be read" % name)
+        len(raw) > LIMIT_BYTES and raise_("page copy %s is over the %d-byte limit" % (name, LIMIT_BYTES))
+        hashlib.sha256(raw).hexdigest() == sha or raise_("page copy %s does not match its recorded sha256 (a changed or re-encoded copy opens nothing)" % name)
+        ids = rows.get(rid)
+        ids or raise_("record %s is not a row of the ledger" % rid)
+        ids = [token.strip() for token in ids]
+        tokens = [t for t in ids if t.startswith("sha256:") and len(t) >= 15 and sha.startswith(t[7:])]
+        tokens or raise_("record %s carries no sha256 token for %s" % (rid, name))
+        if added:
+            all(a in ids for a in added) or raise_("record %s does not name %s" % (rid, ", ".join(added)))
+        else:
+            task in ids or raise_("record %s does not name %s" % (rid, task))
+        got = sections(raw.decode("utf-8"))
+        for goal, lines in got.items():
+            if added and goal not in added:
+                continue
+            if goal in goals and not added:
+                raise_("goal %s is on two pages of %s" % (goal, task))
+            goals[goal] = lines
+            adds[goal] = rid
+        time.monotonic() - started > LIMIT_SECONDS and raise_("the re-check ran past its %d-second limit" % LIMIT_SECONDS)
+    items = []
+    for m in re.finditer(r"^- +Safety items *: *(.*)$", text, re.M | re.I):
+        for part in filter(None, (p.strip() for p in m.group(1).split(","))):
+            name, _, files = part.partition(":")
+            items.append({"class": name.strip(), "files": [files.strip()] if files.strip() else []})
+    return {"goals": goals, "by": adds, "items": items}
+
+
+def raise_(why):
+    raise Refused(why)
+
+
+def covers(top, slug, frozen):
+    """("covered", record) when exactly one task file lists the goal, its pages check out, the page has the goal and its done
+    lines equal the frozen ones byte for byte; ("differs", record, page_lines) when only the lines differ; ("none", why)
+    otherwise, in which case the typed start keeps working."""
+    tasks = tasks_of(top, slug)
+    if len(tasks) != 1:
+        return "none", "no task file lists %s" % slug if not tasks else "%s is on %d task files" % (slug, len(tasks))
+    try:
+        got = read(top, tasks[0])
+    except Refused as why:
+        return "none", str(why)
+    if slug not in got["goals"]:
+        return "none", "the approved page has no section for %s" % slug
+    if list(got["goals"][slug]) != list(frozen):
+        return "differs", got["by"][slug], got["goals"][slug]
+    return "covered", got["by"][slug]

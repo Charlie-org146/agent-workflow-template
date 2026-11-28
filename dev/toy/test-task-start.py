@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+# windows: ok
+# reads: skills/workflow-delivery/scripts/task_record.py skills/workflow-regression/scripts/levels_gate.py
+"""DLF-1.3 at a task's start: a task file's pages and the ledger rows that approve them open a goal's start only when every
+check holds. Throwaway git repo, a fixture ledger of made-up rows, its own home; the real ledger is never read. No network."""
+import hashlib
+import os
+import subprocess
+import sys
+import tempfile
+
+root = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+sys.path.insert(0, os.path.join(root, "skills", "workflow-delivery", "scripts"))
+import task_record as tr  # noqa: E402
+
+home = tempfile.mkdtemp()
+os.environ.update(HOME=home, USERPROFILE=home, GIT_CONFIG_NOSYSTEM="1")
+failed = []
+
+
+def check(ok, text):
+    print(("PASS: " if ok else "FAIL: ") + text)
+    ok or failed.append(text)
+
+
+def make(name):
+    top = os.path.join(home, name)
+    os.makedirs(os.path.join(top, ".loop", "tasks", "pages"))
+    subprocess.run(["git", "init", "-q", top], check=True)
+    return top
+
+
+def ledger(top, rows):
+    with open(os.path.join(top, ".git", "loop", "owner-words.tsv") if os.path.isdir(os.path.join(top, ".git", "loop")) else mk(top), "w") as out:
+        for rid, ids in rows:
+            out.write("\t".join([rid, "2026-11-27T00:00:00Z", "operation", '"fixture words"', ids]) + "\n")
+
+
+def mk(top):
+    os.makedirs(os.path.join(top, ".git", "loop"), exist_ok=True)
+    return os.path.join(top, ".git", "loop", "owner-words.tsv")
+
+
+PAGE = ("# a made-up task page\n\n**1. First goal** (`zz-first`)\n\n1. Given a, then b.\n2. Given c, then d.\n\n"
+        "**2. Second goal** (`zz-second`)\n\n1. Given e, then f.\n\n")
+AMEND = "# a made-up amendment\n\n**Goal `zz-added`, done lines:**\n1. Given g, then h.\n\n**Goal `zz-first`, done lines:**\n1. Given changed.\n\n"
+
+
+def task(top, name="task-7", page=PAGE, amend=AMEND, rows=None, goals="zz-first, zz-second, zz-added", sha=None, asha=None):
+    open(os.path.join(top, ".loop", "tasks", "pages", name + ".md"), "wb").write(page.encode())
+    open(os.path.join(top, ".loop", "tasks", "pages", name + "-amend.md"), "wb").write(amend.encode())
+    psha = sha or hashlib.sha256(page.encode()).hexdigest()
+    ashaa = asha or hashlib.sha256(amend.encode()).hexdigest()
+    open(os.path.join(top, ".loop", "tasks", name + ".md"), "w").write(
+        "# made-up task\n\n- Release: v0\n- Goals: %s\n- Page: .loop/tasks/pages/%s.md | %s | o1\n"
+        "- Page: .loop/tasks/pages/%s-amend.md | %s | o2 | adds: zz-added\n- Safety items: money:src/pay/\n" % (goals, name, psha, name, ashaa))
+    psha_, asha_ = hashlib.sha256(page.encode()).hexdigest(), hashlib.sha256(amend.encode()).hexdigest()
+    ledger(top, rows if rows is not None else [("o1", "%s,sha256:%s" % (name, psha_[:12])), ("o2", "sha256:%s,zz-added,o9" % asha_[:12])])
+
+
+def why(top, slug, frozen):
+    return tr.covers(top, slug, frozen)
+
+
+# 1. done lines 1 and 6: a valid task opens, and only a goal its page lists
+top = make("a")
+task(top)
+got = why(top, "zz-first", ["1. Given a, then b.", "2. Given c, then d."])
+check(got[0] == "covered" and got[1] == "o1", "a goal the approved page lists, with its frozen lines equal, is covered by the page's record")
+got = why(top, "zz-added", ["1. Given g, then h."])
+check(got[0] == "covered" and got[1] == "o2", "a goal only the amendment adds is covered by the amendment's record")
+check(why(top, "zz-first", ["1. Given a, then b.", "2. Given c, then d."])[1] == "o1", "an amendment never changes another goal's lines: zz-first keeps the base page's lines")
+got = why(top, "zz-first", ["1. Given a, then b.", "2. Given c, then D."])
+check(got[0] == "differs" and got[2] == ["1. Given a, then b.", "2. Given c, then d."], "frozen lines that differ by one letter are 'differs' with the page's lines (one question)")
+check(why(top, "zz-first", ["1. Given a, then b. ", "2. Given c, then d."])[0] == "differs", "frozen lines are compared as goal.py keeps them (already stripped); a trailing space on the frozen side is a difference")
+got = why(top, "zz-none", ["1. x"])
+check(got[0] == "none" and "no task file lists" in got[1], "a goal on no task file is not covered: the typed start stays (done line 5)")
+# two task files
+open(os.path.join(top, ".loop", "tasks", "task-8.md"), "w").write("- Goals: zz-first\n")
+check(why(top, "zz-first", ["1. Given a, then b.", "2. Given c, then d."])[0] == "none", "a goal on two task files is not covered")
+os.remove(os.path.join(top, ".loop", "tasks", "task-8.md"))
+check(why(top, "zz-pages", ["1. x"])[0] == "none", "a page copy under pages/ is never read as a task file")
+
+# 2. done line 6: tamper, name-only, slug-only, wrong-sha rows
+top = make("b")
+task(top)
+p = os.path.join(top, ".loop", "tasks", "pages", "task-7.md")
+open(p, "wb").write(PAGE.encode().replace(b"\n", b"\r\n"))
+got = why(top, "zz-first", ["1. Given a, then b.", "2. Given c, then d."])
+check(got[0] == "none" and "does not match its recorded sha256" in got[1], "a CRLF copy of the page mismatches and opens nothing (never normalised)")
+open(p, "wb").write(PAGE.replace("then b", "then B").encode())
+check(why(top, "zz-first", ["1. Given a, then B.", "2. Given c, then d."])[0] == "none", "one changed byte in the page opens nothing")
+top = make("c")
+task(top, rows=[("o1", "task-7"), ("o2", "sha256:%s,zz-added" % hashlib.sha256(AMEND.encode()).hexdigest()[:12])])
+check(why(top, "zz-first", ["1. Given a, then b.", "2. Given c, then d."])[0] == "none", "a row that only names the task (no sha token) covers nothing")
+top = make("d")
+task(top, rows=[("o1", "zz-first,zz-second,sha256:%s" % hashlib.sha256(PAGE.encode()).hexdigest()[:12]), ("o2", "x")])
+check(why(top, "zz-first", ["1. Given a, then b.", "2. Given c, then d."])[0] == "none", "a row with the slugs and the sha but not the task token covers nothing")
+top = make("e")
+task(top, rows=[("o1", "task-7,sha256:%s" % ("0" * 12)), ("o2", "x")])
+check(why(top, "zz-first", ["1. Given a, then b.", "2. Given c, then d."])[0] == "none", "a row with the task token and another page's sha covers nothing")
+top = make("f")
+task(top, rows=[("o1", "task-77,sha256:%s" % hashlib.sha256(PAGE.encode()).hexdigest()[:12]), ("o2", "x")])
+check(why(top, "zz-first", ["1. Given a, then b.", "2. Given c, then d."])[0] == "none", "task-77 never matches task-7 (exact tokens, no prefix)")
+top = make("g")
+task(top, rows=[("o9", "task-7,sha256:" + hashlib.sha256(PAGE.encode()).hexdigest()[:12])])
+check(why(top, "zz-first", ["1. Given a, then b.", "2. Given c, then d."])[0] == "none", "a record that isn't in the ledger opens nothing")
+
+# 3. None versus {} (the real reader, a copy of the real file shape)
+top = make("h")
+task(top)
+os.remove(mk(top))
+got = why(top, "zz-first", ["1. Given a, then b.", "2. Given c, then d."])
+check(got[0] == "none" and "keeps no ledger" in got[1], "no ledger file: refused with its own reason (None)")
+open(mk(top), "wb").write(b"\xff\xfe not text\n")
+got = why(top, "zz-first", ["1. Given a, then b.", "2. Given c, then d."])
+check(got[0] == "none" and "can't be read" in got[1], "an unreadable ledger: refused with its own reason ({}), not the same as absent")
+# 4. the limits (P3)
+top = make("i")
+task(top, page=PAGE + "x" * (tr.LIMIT_BYTES + 10))
+got = why(top, "zz-first", ["1. Given a, then b.", "2. Given c, then d."])
+check(got[0] == "none" and "limit" in got[1], "a page over the byte limit opens nothing, enforced in code")
+sys.exit(1 if failed else 0)
