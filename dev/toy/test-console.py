@@ -135,6 +135,9 @@ def case_1():
         places = [".loop/alpha-console/records.md", ".loop/alpha-console/rules.md", ".loop/alpha-console/timer-log.txt"]
         check(all(p in out for p in places), "start names the places of the records, the rules and the timer log in that repo")
         check("/Users" not in out and tmp not in out, "start prints no absolute path")
+        json.dump({"timer_log": ".loop/alpha-console/timer-log.txt"}, open(os.path.join(root, ".loop/alpha-console/console.json"), "w"))
+        code, out = console(root, "start")
+        check(code == 0 and "None" not in out, "a lists file with only some keys still prints real places, never None")
 
 
 def case_2():
@@ -249,6 +252,8 @@ def case_4():
         check("missing rule S1 in Rules" in out, "a peer machine's S1 line does not stand in for this machine's S1")
         out = hook(root, reply_text().replace("## Dependencies", "```\n## Rules\n" + "\n".join(full) + "\n```\n\n## Dependencies"))
         check("missing section Rules" in out, "a Rules block inside a code fence does not count")
+        out = hook(root, reply_text().replace("## Dependencies", "## Rules\n" + "\n".join(full[1:]) + "\n\n## Re-plan\n" + full[0] + "\n\n## Dependencies"))
+        check("missing rule S1 in Rules" in out, "a rule line under a later heading (Re-plan) does not count for the Rules section")
         out = hook(root, reply_text(ids))
         check("missing rule S1 in Rules" in out, "bare rule ids with no tick, cross or ? do not count")
         out = hook(root, reply_text(["S1 ? the paused list could not be read"] + full[1:]))
@@ -283,6 +288,12 @@ def case_5():
         check(health(root) is not None and not any(r["state"] == "FAIL" for r in health(root)), "a gate-check line 29 minutes old passes")
         os.remove(log)
         check(any(r["state"] == "FAIL" for r in health(root) or []), "a missing timer log fails health")
+        open(log, "w").write("2026-02-30 10:00 gate check: clean\n%s gate check: clean\n" % stamp(5))
+        check(health(root) == [], "a gate-check line with an impossible date is skipped, not a crash")
+        open(log, "w").write("2099-01-01 00:00 gate check: clean\n")
+        check(any(r["state"] == "FAIL" for r in health(root) or []), "a gate-check stamp in the future fails, never passes forever")
+        os.remove(os.path.join(root, ".loop/alpha-console/console.json"))
+        check(any(r["state"] == "FAIL" for r in health(root) or []), "a console.file naming a missing lists file fails health")
     with tempfile.TemporaryDirectory() as tmp:
         plain = os.path.join(tmp, "plain")
         subprocess.run(["git", "init", "-q", "-b", "main", plain], check=True)
@@ -370,6 +381,8 @@ def case_8():
     for base, _, names in os.walk(os.path.join(top, "skills")):
         big += [os.path.join(base, n) for n in names if n.endswith(".py") and "__pycache__" not in base
                 and os.path.getsize(os.path.join(base, n)) > 20480]
+    added = subprocess.run(["git", "-C", top, "diff", "origin/main", "HEAD", "--", "skills", ".loop"], capture_output=True, text=True).stdout
+    check(not [l for l in added.splitlines() if l.startswith("+") and "/Us" + "ers/" in l], "no added line under skills or .loop holds an absolute home path")
     check(not big, "every script under skills stays under 20,480 bytes" + (": " + ", ".join(big) if big else ""))
     diff = subprocess.run(["git", "-C", top, "diff", "--numstat", "origin/main", "HEAD", "--", "dev/toy"], capture_output=True, text=True).stdout
     cut = [l for l in diff.splitlines() if l.split("\t")[1:2] not in (["0"], []) and not l.endswith("test-console.py")]

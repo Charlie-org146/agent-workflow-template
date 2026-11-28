@@ -381,9 +381,10 @@ def console_timer(root):
         name = str(mine.get("file") or "")
         inside = os.path.realpath(os.path.join(root, name)).startswith(os.path.realpath(root) + os.sep)
         lists = json.load(open(os.path.join(root, name))) if name and inside and ".." not in name.split("/") and not os.path.isabs(name) else None
+        lists = lists if isinstance(lists, dict) or lists is None else {}
         limit = int(mine.get("gate_stale") or 30)
     except (OSError, ValueError, AttributeError):
-        return []
+        return [row("FAIL", "hygiene", "console", "console-timer", "the console's lists file named by console.file cannot be read", "restore it or clear console.file")] if mine.get("file") else []
     if lists is None:
         return []
     try:
@@ -393,11 +394,17 @@ def console_timer(root):
         lines = open(log, errors="replace").read().splitlines()
     except OSError:
         lines = []
-    stamps = [datetime.datetime.strptime(m.group(1), "%Y-%m-%d %H:%M") for m in map(re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d) gate check:").match, lines) if m]
-    age = int((datetime.datetime.now() - max(stamps)).total_seconds() // 60) if stamps else None
-    if age is not None and age <= limit:
+    stamps = []
+    for m in map(re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d) gate check:").match, lines):
+        try:
+            stamps.append(datetime.datetime.strptime(m.group(1), "%Y-%m-%d %H:%M")) if m else None
+        except ValueError:
+            pass
+    secs = (datetime.datetime.now() - max(stamps)).total_seconds() if stamps else None
+    age = int(secs // 60) if stamps else None
+    if secs is not None and 0 <= secs <= limit * 60:
         return []
-    why = "the console's timer log has no gate-check line" if age is None else "the console's gate check last ran %d min ago (limit %d)" % (age, limit)
+    why = "the console's timer log has no gate-check line" if age is None else "the console's newest gate-check stamp is in the future" if age < 0 else "the console's gate check last ran %d min ago (limit %d)" % (age, limit)
     return [row("FAIL", "hygiene", "console", "console-timer", why, "run the console's gate-check routine; see the console's timer log")]
 
 

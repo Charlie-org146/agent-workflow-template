@@ -36,7 +36,7 @@ def start(root):
     if refused:
         print("REFUSED: " + refused)
         return 1
-    data = cr.lists(root, cfg)
+    data = dict(cr.read(os.path.join(cr.PACKAGE, "console.json")) or {}, **cr.lists(root, cfg))
     print("Console brief for %s" % os.path.basename(root))
     print()
     print("Rules page (%s)" % data.get("rules"))

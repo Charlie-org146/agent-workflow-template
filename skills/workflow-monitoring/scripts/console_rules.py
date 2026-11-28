@@ -21,7 +21,7 @@ DEFAULTS = {"file": "", "ready_wait": 10, "late_factor": 2, "merge_within": 15, 
 IDS = ("S1", "S2", "P1", "P2", "P3", "T2")
 OK, NO, UNK = "\u2713", "\u2717", "?"
 PACKAGE = os.path.join(HERE, "..", "console")
-SECTIONS = ("all sessions", "dependencies", "needs you", "coming up", "re-plan", "auto-answered", "archived")
+SECTIONS = ("all sessions", "dependencies", "needs you", "coming up", "re plan", "auto answered", "archived")
 
 
 def run(args, root, wait=20):
@@ -64,7 +64,7 @@ def lists_file(root, cfg):
     if not name:
         return "", ""
     full = os.path.realpath(os.path.join(root, name))
-    inside = full == os.path.realpath(root) or full.startswith(os.path.realpath(root) + os.sep)
+    inside = full.startswith(os.path.realpath(root) + os.sep)
     if os.path.isabs(name) or ".." in name.replace("\\", "/").split("/") or not inside:
         return "", "console file %s refused: it must be a path inside this repo" % name
     return name, ""
@@ -139,11 +139,12 @@ def s2_p1_p2(root, cfg, data, num, now):
         idle = mins(seen, now) if seen else None
         if rec.get("status") in ("queued", "failed", "stopped") and (idle is None or idle > num["ready_wait"]):
             waiting.append("%s: %s at %s for %s" % (slug, rec.get("status"), rec.get("step"), "%d min" % idle if idle is not None else "an unknown time"))
-        if rec.get("status") == "running":
+        if rec.get("status") in ("running", "waiting"):
             if idle is None:
                 blind["P1"].append("%s has no commit, step or report stamp" % slug)
             if idle is not None and idle > quiet:
                 silent.append("%s: nothing for %d min (step %s)" % (slug, idle, rec.get("step")))
+        if rec.get("status") == "running":
             step = rec.get("step")
             usual = bs.usual(done, rec, step, seconds)
             spent = seconds(rec).get(step)
@@ -214,6 +215,8 @@ def t2(root, data):
     cutoff = (datetime.datetime.now() - datetime.timedelta(minutes=60)).strftime("%Y-%m-%d %H:%M")
     checks = [l for l in lines if l[:16] >= cutoff and " gate check:" in l]
     noisy = [l for l in checks if not l.rstrip().endswith("gate check: clean")]
+    if not checks:
+        return "T2 %s no gate check ran in the last hour" % UNK
     return "T2 %s %d of %d gate checks in the last hour were not one clean line (0 allowed)" % (NO if noisy else OK, len(noisy), len(checks))
 
 
@@ -253,7 +256,7 @@ def hook_problems(text, cwd):
         name = re.sub(r"[\s>#*_`:-]+", " ", line).strip().lower()
         if re.match(r"^\s{0,3}(#+\s*)?[*_`]*Rules[*_`]*:?\s*$", line):
             body, inside = [], True
-        elif inside and name in SECTIONS:
+        elif inside and (name in SECTIONS or re.match(r"^\s{0,3}#+\s", line)):
             inside = False
         elif inside:
             body.append(line)
