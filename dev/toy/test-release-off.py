@@ -136,6 +136,8 @@ def main():
     check(on_keys('"on":\n  push:\n') == ["push"] and on_keys("on: [push, workflow_dispatch]\n") == ["push", "workflow_dispatch"]
           and on_keys("name: x\non:\n  workflow_dispatch:\njobs:\n") == ["workflow_dispatch"],
           "the on: reader sees a quoted key, a list form and a plain block (a control: it can fail)")
+    check('git rev-parse -q --verify "refs/tags/v$major.$minor.$patch"' in text and "REFUSED: tag v$major.$minor.$patch already exists" in text,
+          "the manual release.yml refuses a version whose tag already exists (D3, v110-spec-in-2)")
     others = ""
     flows = os.path.join(root, ".github", "workflows")
     for name in sorted(os.listdir(flows)):

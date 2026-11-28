@@ -60,6 +60,7 @@ jobs:
             minor) minor=$((minor + 1)); patch=0 ;;
             *) patch=$((patch + 1)) ;;
           esac
+          if git rev-parse -q --verify "refs/tags/v$major.$minor.$patch" > /dev/null; then echo "REFUSED: tag v$major.$minor.$patch already exists"; exit 1; fi
           echo "version=$major.$minor.$patch" >> "$GITHUB_OUTPUT"
       - if: steps.hold.outputs.held != '1' && steps.version.outputs.skip != '1'
         run: |
