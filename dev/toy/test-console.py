@@ -278,7 +278,40 @@ def case_5():
         check(health(plain) == [], "a repo with no console is not checked")
 
 
-CASES = {"1": case_1, "2": case_2, "3": case_3, "4": case_4, "5": case_5}
+def machine_lines(root, tmp, name):
+    """machines.lines for one machine: publishes its snapshot to origin and returns the check-in's Machine lines."""
+    flow = os.path.join(tmp, "flow.json")
+    json.dump({"machine_sync": True}, open(flow, "w"))
+    code = ("import sys; sys.path.insert(0, %r); import machines; print(chr(10).join(machines.lines(%r, {}, 'Machine: own')))"
+            % (SCRIPTS, root))
+    env = dict(os.environ, LOOP_ROLE="worker", LOOP_FLOW=flow, LOOP_MACHINE_NAME=name, HOME=tmp, USERPROFILE=tmp, PATH=fake_bin_path(tmp),
+               GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
+    done = subprocess.run([sys.executable, "-c", code], cwd=root, env=env, capture_output=True, text=True)
+    return done.stdout + done.stderr
+
+
+def case_6():
+    """Done line 6: two machines each run the rule check on their own records and send the lines with their status; the check-in shows the goals of both."""
+    with tempfile.TemporaryDirectory() as tmp:
+        fake_bin(tmp)
+        mac = clean_repo(tmp, "alpha")
+        origin = os.path.join(tmp, "origin.git")
+        subprocess.run(["git", "init", "-q", "--bare", origin], check=True)
+        subprocess.run(["git", "-C", mac, "remote", "add", "origin", origin], check=True)
+        subprocess.run(["git", "-C", mac, "push", "-q", "origin", "main"], check=True, capture_output=True)
+        pc = os.path.join(tmp, "pc-clone")
+        subprocess.run(["git", "clone", "-q", origin, pc], check=True)
+        write_run(pc, "g-pc", "running", "plan", [iso(15) + " start", iso(5) + " plan"])
+        machine_lines(mac, tmp, "mac")
+        seen_by_pc = machine_lines(pc, tmp, "pc")
+        seen_by_mac = machine_lines(mac, tmp, "mac")
+        check("g-run" in seen_by_pc and "g-pc" in seen_by_mac, "each machine's check-in shows the goals of both")
+        ids = ["S1", "S2", "P1", "P2", "P3", "T2"]
+        check(all("Machine: mac rules %s" % i in seen_by_pc for i in ids), "the PC's check-in shows the Mac's six rule lines, named by machine")
+        check(all("Machine: pc rules %s" % i in seen_by_mac for i in ids), "the Mac's check-in shows the PC's six rule lines, named by machine")
+
+
+CASES = {"1": case_1, "2": case_2, "3": case_3, "4": case_4, "5": case_5, "6": case_6}
 for key in (sys.argv[1:] or sorted(CASES)):
     CASES[key]()
 sys.exit(1 if failed else 0)
