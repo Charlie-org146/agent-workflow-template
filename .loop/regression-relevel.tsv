@@ -789,3 +789,14 @@ spec-old-ids-resolve	land	L1	none				default
 spec-rows-link-live	land	L1	none				default	
 release-off-merge	land	L1	none				default	
 tag-refused	land	L1	none				default	
+board-views-cards	land	L1	none				default	
+board-views-lines	land	L1	none				default	
+board-views-nowrite	land	L1	none				default	
+board-views-stale	land	L1	none				default	
+board-views-scan	land	L1	none				default	
+board-views-gate	land	L1	none				default	
+board-views-repos	land	L1	none				default	
+done-board-views-8	covered	L1	none	package-passes			covers	
+mailbox-comments-only-list	land	L1	none				default	
+settings-new-keys-listed	land	L1	none				default	
+board-views-rows-add-only	land	L1	none				default	
