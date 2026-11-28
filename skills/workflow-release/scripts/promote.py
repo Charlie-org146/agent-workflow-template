@@ -87,9 +87,20 @@ def lineage(sha):
     return None
 
 
+def pin_verdict(sha):
+    """The full-run workflow at this commit must be the pinned text (FULL_RUN_SHA): a pull request cannot weaken what a green full run covers."""
+    import hashlib
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import promote_settings
+    rc, text = sh("git", "show", "%s:.github/workflows/regression.yml" % sha)
+    if rc or not promote_settings.FULL_RUN_SHA or hashlib.sha1(text.strip().replace("\r\n", "\n").encode()).hexdigest() != promote_settings.FULL_RUN_SHA:
+        return refuse("PROMOTE_RED", "regression.yml at the commit is not the pinned full-run workflow (FULL_RUN_SHA)", sha, "regenerate it with regression.py workflow and update FULL_RUN_SHA in review")
+    return None
+
+
 def gate(sha, skips, repo, run_id):
     sha = sha.strip()
-    for step in (lambda: lineage(sha), lambda: skips_verdict(skips, sha), lambda: verdict(FULL, "full", sha, repo, run_id),
+    for step in (lambda: lineage(sha), lambda: pin_verdict(sha), lambda: skips_verdict(skips, sha), lambda: verdict(FULL, "full", sha, repo, run_id),
                  lambda: verdict(QUICK, "quick-checks", sha, repo, "")):
         why = step()
         if why:

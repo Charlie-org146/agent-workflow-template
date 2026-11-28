@@ -50,9 +50,8 @@ jobs:
           SKIPS: ${{ inputs.skips_result }}
         run: |
           set -eu
-          if git ls-remote --exit-code origin refs/heads/production >/dev/null 2>&1; then
-            git merge-base --is-ancestor "$(git rev-parse origin/production)" "$SHA" || { echo "REFUSED (PROMOTE_NOT_MAIN): production is not an ancestor of $SHA. Nothing promoted."; exit 2; }
-          fi
+          git ls-remote --exit-code origin refs/heads/production >/dev/null 2>&1 || { echo "REFUSED: production does not exist. Nothing promoted. Fix: the owner runs promote.py bootstrap --yes."; exit 2; }
+          git merge-base --is-ancestor "$(git rev-parse origin/production)" "$SHA" || { echo "REFUSED (PROMOTE_NOT_MAIN): production is not an ancestor of $SHA. Nothing promoted."; exit 2; }
           git push origin "$SHA:refs/heads/production"
           tag="promote-${SHA:0:12}"
           msg=$(python3 skills/workflow-release/scripts/promote.py message "$SHA" --skips-result "$SKIPS" --repo "$GITHUB_REPOSITORY")

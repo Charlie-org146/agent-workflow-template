@@ -34,6 +34,8 @@ def repo():
     here = tempfile.mkdtemp(prefix="promote-")
     git(here, "init", "-q", "-b", "main")
     shas = {}
+    os.makedirs(os.path.join(here, ".github", "workflows"))
+    open(os.path.join(here, ".github", "workflows", "regression.yml"), "w").write(open(os.path.join(root, ".github", "workflows", "regression.yml")).read())
     for name in ("a", "b", "c"):
         open(os.path.join(here, name), "w").write(name)
         git(here, "add", "-A")
@@ -100,6 +102,19 @@ def case_red():
     env = fake_gh({"regression.yml": [one(s["b"])], "quick-checks.yml": []})
     rc, out = run(here, env, "gate", s["b"], "--skips-result", GREEN + s["b"])
     check(rc == 2 and "PROMOTE_MISSING" in out and "quick-checks" in out, "a commit with no quick-checks push run refuses with PROMOTE_MISSING (red)")
+    case_pin()
+
+
+def case_pin():
+    here, s = repo()
+    open(os.path.join(here, ".github", "workflows", "regression.yml"), "a").write("# weakened\n")
+    git(here, "add", "-A")
+    git(here, "commit", "-qm", "weaken the full run")
+    w = git(here, "rev-parse", "HEAD")
+    git(here, "update-ref", "refs/remotes/origin/main", w)
+    env = fake_gh({"regression.yml": [one(w)], "quick-checks.yml": [one(w)]})
+    rc, out = run(here, env, "gate", w, "--skips-result", GREEN + w)
+    check(rc == 2 and "PROMOTE_RED" in out and "pinned" in out, "a regression.yml that is not the pinned text refuses even with a green run (red)")
 
 
 def case_skips():

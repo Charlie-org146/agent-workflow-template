@@ -39,8 +39,8 @@ jobs:
           set -eu
           if [ -z "$LOOP_PRIVATE_NAMES_TEXT" ]; then echo "FAIL private-name scan: the repository secret PRIVATE_NAMES is not set (the owner's setting step)"; exit 1; fi
           printf '%s\n' "$LOOP_PRIVATE_NAMES_TEXT" > "$RUNNER_TEMP/private-names"
-          base=main; [ "${{ github.event_name }}" = push ] && base=HEAD~1
-          LOOP_PRIVATE_NAMES="$RUNNER_TEMP/private-names" python3 skills/workflow-delivery/scripts/private.py scan --base "origin/$base" || { echo "FAIL private-name scan: a private name would be pushed"; exit 1; }
+          base=origin/main; [ "${{ github.event_name }}" = push ] && base=HEAD~1
+          LOOP_PRIVATE_NAMES="$RUNNER_TEMP/private-names" python3 skills/workflow-delivery/scripts/private.py scan --base "$base" || { echo "FAIL private-name scan: a private name would be pushed"; exit 1; }
       - name: size limits
         run: python3 dev/package.py --static || { echo "FAIL size limits: dev/package.py --static names the files above"; exit 1; }
   flag:
@@ -62,4 +62,4 @@ jobs:
           title="quick-checks failed on a push to main"
           body="Commit ${GITHUB_SHA} on main failed the quick checks (a hook was skipped or the push bypassed the merge queue). Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           open=$(gh issue list --repo "$GITHUB_REPOSITORY" --search "\"$title\" in:title" --state open --json number --jq '.[0].number // empty')
-          if [ -n "$open" ]; then gh issue comment "$open" --repo "$GITHUB_REPOSITORY" --body "$body"; else gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body" --label main-red; fi
+          if [ -n "$open" ]; then gh issue comment "$open" --repo "$GITHUB_REPOSITORY" --body "$body"; else gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body" --label main-red || gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"; fi
