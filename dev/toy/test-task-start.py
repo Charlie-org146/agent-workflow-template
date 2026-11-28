@@ -411,4 +411,13 @@ for name in ("workflow-delivery", "workflow-regression"):
 out = subprocess.run([sys.executable, "-c", "import sys;sys.path.insert(0, sys.argv[1]);import task_record as t;print(t.covers(sys.argv[2], 'zz-first', ['1. Given a, then b.', '2. Given c, then d.'])[:2])",
                       os.path.join(pkg, "workflow-delivery", "scripts"), os.path.join(home, "a")], capture_output=True, text=True)
 check("covered" in out.stdout and "o1" in out.stdout, "from an installed copy of the two skills, in another folder, the check still loads the ledger reader by path and covers")
+
+# 18. item 38: a covered start is listed under "Decided for you"
+subprocess.run(["git", "init", "-q", os.path.join(home, "z")], check=True)
+os.makedirs(os.path.join(home, "z", ".git", "loop", "runs"))
+open(os.path.join(home, "z", ".git", "loop", "runs", "zz-first.json"), "w").write(_json.dumps({"slug": "zz-first", "status": "running", "start_answer": {"task_record": "o1"}}))
+lines = review_view.decided([os.path.join(home, "z")])
+check(any("zz-first: its start opened on task record o1" in l for l in lines) and "Decided for you" in lines, "a goal whose start a task record opened is listed under Decided for you")
+open(os.path.join(home, "z", ".git", "loop", "runs", "zz-first.json"), "w").write(_json.dumps({"slug": "zz-first", "status": "retired", "start_answer": {"task_record": "o1"}}))
+check(review_view.decided([os.path.join(home, "z")]) == [], "a retired goal's line is gone")
 sys.exit(1 if failed else 0)

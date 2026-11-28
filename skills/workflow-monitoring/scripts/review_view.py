@@ -108,6 +108,8 @@ def decided(roots, owner=False):
             out.append("- %s: its decisions can't be read" % root)
             continue
         for state in (bs.read_json(n) for n in names if os.path.basename(n).count(".") == 1):
+            if isinstance(state, dict) and (state.get("start_answer") or {}).get("task_record") and state.get("release") != "cut" and state.get("status") != "retired":
+                out.append("- %s: its start opened on task record %s; no line from you was needed" % (state.get("slug"), state["start_answer"]["task_record"]))  # DEL-3: what was decided for you
             if not isinstance(state, dict) or not state.get("one_review"):
                 continue
             try:
