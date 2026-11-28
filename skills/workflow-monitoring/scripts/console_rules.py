@@ -110,8 +110,8 @@ def s1(root, data):
     paused = data.get("s1_paused") or {}
     moved = []
     for branch, sha in paused.items():
-        head = (run(["git", "rev-parse", "--short=%d" % len(str(sha)), "refs/heads/" + branch], root) or "").strip()
-        if head != sha:
+        head = (run(["git", "rev-parse", "refs/heads/" + branch], root) or "").strip()
+        if not (sha and head.startswith(str(sha))):
             moved.append("%s moved (%s, now %s)" % (branch, sha, head or "gone"))
     return "S1 %s %d paused goal%s%s" % (NO if moved else OK, len(paused), "" if len(paused) == 1 else "s", ": " + "; ".join(moved) if moved else " unmoved")
 
@@ -156,7 +156,7 @@ def s2_p1_p2(root, cfg, data, num, now):
 
 def p3(root, data, num, now):
     named = ["loop/" + s for s in data.get("task_goals") or []]
-    text = run(["gh", "pr", "list", "--state", "open", "--limit", "30", "--json", "number,headRefName,headRefOid"], root)
+    text = run(["gh", "pr", "list", "--state", "open", "--limit", "30", "--json", "number,headRefName,headRefOid"], root, 10)
     try:
         pulls = json.loads(text) if text is not None else None
     except ValueError:
@@ -165,11 +165,11 @@ def p3(root, data, num, now):
         return "P3 %s GitHub could not be read" % UNK
     late, began = [], datetime.datetime.now()
     for pull in pulls:
-        if (datetime.datetime.now() - began).total_seconds() > 40:
+        if (datetime.datetime.now() - began).total_seconds() > 25:
             return "P3 %s GitHub answered too slowly" % UNK
         if named and pull.get("headRefName") not in named:
             continue
-        got = run(["gh", "run", "list", "--branch", str(pull.get("headRefName")), "--limit", "1", "--json", "conclusion,status,updatedAt,headSha"], root)
+        got = run(["gh", "run", "list", "--branch", str(pull.get("headRefName")), "--limit", "1", "--json", "conclusion,status,updatedAt,headSha"], root, 10)
         try:
             latest = (json.loads(got) or [None])[0] if got is not None else None
         except ValueError:
@@ -180,24 +180,21 @@ def p3(root, data, num, now):
     return "P3 %s %s" % (NO, "; ".join(late)) if late else "P3 %s no green pull request waits past %d min" % (OK, num["merge_within"])
 
 
+def within(root, rel):
+    """The absolute path of a repo-relative name from the lists file, or "" when it is absolute or leaves the repo."""
+    full = os.path.realpath(os.path.join(root, str(rel or "")))
+    return full if rel and not os.path.isabs(str(rel)) and full.startswith(os.path.realpath(root) + os.sep) else ""
+
+
 def timer_log(root, data):
-    path = os.path.join(root, str(data.get("timer_log") or ""))
+    path = within(root, data.get("timer_log"))
+    if not path:
+        return None
     try:
         with open(path, encoding="utf-8") as handle:
             return handle.read().splitlines()
     except OSError:
         return None
-
-
-def last_gate_minutes(lines, at=None):
-    """Minutes since the log's newest `gate check` line (local time stamps), or None when there is none."""
-    at = at or datetime.datetime.now()
-    found = []
-    for line in lines or []:
-        match = re.match(r"^(\d{4}-\d\d-\d\d \d\d:\d\d) gate check:", line)
-        if match:
-            found.append(datetime.datetime.strptime(match.group(1), "%Y-%m-%d %H:%M"))
-    return int((at - max(found)).total_seconds() // 60) if found else None
 
 
 def t2(root, data):
@@ -210,13 +207,25 @@ def t2(root, data):
     return "T2 %s %d of %d gate checks in the last hour were not one clean line (0 allowed)" % (NO if noisy else OK, len(noisy), len(checks))
 
 
+CACHE = {}
+
+
 def lines(root=None):
-    """The six rule lines, in order."""
+    """The six rule lines, in order. One answer per root for 30 seconds (a check-in and the snapshot share it); a failure
+    inside gives six ? lines, never an exception."""
     root = top(root or os.getcwd())
-    cfg = config(root)
-    num, data, now = settings(cfg), lists(root, cfg), datetime.datetime.now(datetime.timezone.utc)
-    a, b, c = s2_p1_p2(root, cfg, data, num, now)
-    return [s1(root, data), a, b, c, p3(root, data, num, now), t2(root, data)]
+    kept = CACHE.get(root)
+    if kept and (datetime.datetime.now() - kept[0]).total_seconds() < 30:
+        return list(kept[1])
+    try:
+        cfg = config(root)
+        num, data, now = settings(cfg), lists(root, cfg), datetime.datetime.now(datetime.timezone.utc)
+        a, b, c = s2_p1_p2(root, cfg, data, num, now)
+        found = [s1(root, data), a, b, c, p3(root, data, num, now), t2(root, data)]
+    except Exception as error:
+        found = ["%s %s the rule check could not run (%s)" % (rule, UNK, type(error).__name__) for rule in IDS]
+    CACHE[root] = (datetime.datetime.now(), found)
+    return list(found)
 
 
 def hook_problems(text, cwd):

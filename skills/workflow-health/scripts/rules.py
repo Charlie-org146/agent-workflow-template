@@ -386,7 +386,10 @@ def console_timer(root):
     if lists is None:
         return []
     try:
-        lines = open(os.path.join(root, str(lists.get("timer_log") or "")), errors="replace").read().splitlines()
+        log = os.path.realpath(os.path.join(root, str(lists.get("timer_log") or "-")))
+        if os.path.isabs(str(lists.get("timer_log"))) or not log.startswith(os.path.realpath(root) + os.sep):
+            raise OSError("timer log outside the repo")
+        lines = open(log, errors="replace").read().splitlines()
     except OSError:
         lines = []
     stamps = [datetime.datetime.strptime(m.group(1), "%Y-%m-%d %H:%M") for m in map(re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d) gate check:").match, lines) if m]

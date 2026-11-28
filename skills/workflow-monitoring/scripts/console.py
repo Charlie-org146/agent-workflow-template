@@ -18,7 +18,7 @@ import graph  # noqa: E402
 
 def page(root, cfg, data, name, default):
     """The repo's own page when its lists file names one that exists, else the package page, with {placeholders} filled."""
-    own = os.path.join(root, str(data.get(name) or "")) if name in data and not os.path.isabs(str(data.get(name))) else ""
+    own = cr.within(root, data.get(name)) if name in data else ""
     path = own if own and os.path.isfile(own) else os.path.join(cr.PACKAGE, default)
     with open(path, encoding="utf-8") as handle:
         text = handle.read()

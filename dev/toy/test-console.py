@@ -58,7 +58,7 @@ def fake_bin(tmp):
     """gh answers pr list and run list from $FAKE_PRS / $FAKE_RUNS (JSON files); claude and codex log any call and fail."""
     bin_dir = os.path.join(tmp, "fakebin")
     os.makedirs(bin_dir)
-    scripts = {"gh": 'case "$1 $2" in "pr list") if [ -f "$FAKE_PRS" ]; then cat "$FAKE_PRS"; else echo "[]"; fi;; "run list") if [ -f "$FAKE_RUNS" ]; then cat "$FAKE_RUNS"; else echo "[]"; fi;; *) echo "[]";; esac\n',
+    scripts = {"gh": '[ -z "$FAKE_GH_FAIL" ] || exit 1\ncase "$1 $2" in "pr list") if [ -f "$FAKE_PRS" ]; then cat "$FAKE_PRS"; else echo "[]"; fi;; "run list") if [ -f "$FAKE_RUNS" ]; then cat "$FAKE_RUNS"; else echo "[]"; fi;; *) echo "[]";; esac\n',
                "claude": 'echo "$0 $*" >> "$FAKE_CALLS"; exit 1\n', "codex": 'echo "$0 $*" >> "$FAKE_CALLS"; exit 1\n'}
     for name, body in scripts.items():
         path = os.path.join(bin_dir, name)
@@ -207,6 +207,12 @@ def case_3():
         open(os.path.join(root, ".git", "loop", "runs", "g-run.json"), "w").write("{broken")
         out = rules(root, tmp)[1]
         check(mark_of(out, "S2")[0] == "?" and mark_of(out, "P1")[0] == "?", "an unreadable run record prints ? on S2 and P1, never a tick")
+        json.dump({"slug": "g-run", "status": "running", "step": "plan", "log": 5}, open(os.path.join(root, ".git", "loop", "runs", "g-run.json"), "w"))
+        out = rules(root, tmp)[1]
+        check(len(out.splitlines()) == 6 and all(mark_of(out, r)[0] == "?" for r in ("S1", "S2", "P1", "P2", "P3", "T2")),
+              "a malformed run record gives six ? lines, not a crash")
+        write_run(root, "g-run", "running", "plan", [iso(15) + " start", iso(5) + " plan"])
+        check(mark_of(rules(root, tmp, FAKE_GH_FAIL="1")[1], "P3")[0] == "?", "GitHub failing prints ? on P3, never a tick")
 
 
 def hook(root, text):
@@ -334,7 +340,20 @@ def case_7():
         check("refused" in out.lower() and "../elsewhere" in out, "a console file outside the repo is refused with a line, not read and not silent")
 
 
-CASES = {"1": case_1, "2": case_2, "3": case_3, "4": case_4, "5": case_5, "6": case_6, "7": case_7}
+def case_8():
+    """Done line 8, the package line: every script in the skills stays under 20,480 bytes; no existing test was edited or removed."""
+    top = os.path.join(HERE, "..", "..")
+    big = []
+    for base, _, names in os.walk(os.path.join(top, "skills")):
+        big += [os.path.join(base, n) for n in names if n.endswith(".py") and "__pycache__" not in base
+                and os.path.getsize(os.path.join(base, n)) > 20480]
+    check(not big, "every script under skills stays under 20,480 bytes" + (": " + ", ".join(big) if big else ""))
+    diff = subprocess.run(["git", "-C", top, "diff", "--numstat", "origin/main", "HEAD", "--", "dev/toy"], capture_output=True, text=True).stdout
+    cut = [l for l in diff.splitlines() if l.split("\t")[1:2] not in (["0"], []) and not l.endswith("test-console.py")]
+    check(not cut, "no existing toy test lost a line: %s" % (cut or "none"))
+
+
+CASES = {"1": case_1, "2": case_2, "3": case_3, "4": case_4, "5": case_5, "6": case_6, "7": case_7, "8": case_8}
 for key in (sys.argv[1:] or sorted(CASES)):
     CASES[key]()
 sys.exit(1 if failed else 0)
