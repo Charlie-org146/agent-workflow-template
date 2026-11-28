@@ -12,6 +12,8 @@ A major version (a milestone) ships only through a hard gate: every milestone is
 | `review.py gate` | Command | Runs the five gate checks on a release candidate and prints `GATE PASS` or one `GATE REFUSED` line per failure, naming the issue, row, requirement or page. | `python3 skills/workflow-release/scripts/review.py gate v2`. |
 | `review.py promote` | Command | Promotes a major: gate, tag `vX.0.0`, branch `release/vX`, main moved, state report published and mailed. | `python3 skills/workflow-release/scripts/review.py promote v2 --owner-record ID`. |
 | `review.py revert` | Command | Opens a pull request that puts main back on the `release/vX` snapshot. | `python3 skills/workflow-release/scripts/review.py revert v2`. |
+| `promote.py gate` | Command | The promotion gate: production moves only to a main commit with a green full run, a green quick-checks run and a green local skips run, or one `REFUSED (PROMOTE_...)` line names why. | `python3 skills/workflow-release/scripts/promote.py gate SHA --skips-result "RESULT ... @ SHA"`. |
+| `promote_settings.py health` | Command | Prints the exact branch protection and ruleset settings and names every one that is missing. | `python3 skills/workflow-release/scripts/promote_settings.py health`. |
 | `release-waivers.tsv` | API/file contract | The owner's waivers for the gate, kept in the git folder outside the repo. | The operation session adds a line after you name the issue or row in your own words. |
 
 ### System diagram
@@ -22,6 +24,8 @@ A major version (a milestone) ships only through a hard gate: every milestone is
 [Command: review.py gate | the operation session] --every check passes--> [Command: review.py promote | the operation session] --tag, release branch, main moved--> (GitHub)
 [Command: review.py promote | the operation session] --state report--> (the owner's mail)
 [Command: review.py revert | the operation session] --a pull request putting main back on the release branch--> (GitHub)
+[Command: promote.py gate | the promote workflow on GitHub] --PROMOTE_OK, or one REFUSED (PROMOTE_...) line--> (the owner)
+[Command: promote_settings.py health | the owner's machine] --one MISSING line per missing setting--> (the owner)
 
 Legend: a box is Kind, Component and where it runs; --text--> a flow of data or control; (text) a part outside the table.
 ```
@@ -79,6 +83,20 @@ Each requirement and how it is delivered:
 - **Reads:** branch `release/vX` and the base.
 - **Writes:** a branch `revert/vX-STAMP` and a pull request to the base; never the base itself.
 - **Exit codes:** 0 with `REVERT PR`; nonzero when `release/vX` does not exist or the caller is a worker.
+
+### Command: promote.py gate
+- **Command:** `python3 skills/workflow-release/scripts/promote.py gate SHA --skips-result "RESULT <counts> @ SHA" [--run ID] [--repo O/R]`
+- **Dry run:** the gate only reads (gh run list, git); promote.yml (dispatched with `sha`, `skips_result`, `milestone`) runs it and then fast-forwards production.
+- **Reads:** the newest push run on main of regression.yml and of quick-checks.yml for exactly SHA, origin/main and origin/production.
+- **Writes:** nothing; promote.yml pushes production (never forced) and the annotated tag `promote-<sha12>` (the commit, the run, the skips RESULT line); `promote.py log` lists them, `promote.py due` says when 5 goals are not on production, `promote.py bootstrap` cuts production (the owner's step).
+- **Exit codes:** 0 with `PROMOTE_OK`; 2 with one `REFUSED (PROMOTE_RED|PROMOTE_PENDING|PROMOTE_MISSING|PROMOTE_SKIPS_RED|PROMOTE_SKIPS_MISSING|PROMOTE_NOT_MAIN|PROMOTE_SHA_MISMATCH)` line naming the commit and the fix.
+
+### Command: promote_settings.py health
+- **Command:** `python3 skills/workflow-release/scripts/promote_settings.py settings|health|pin`
+- **Dry run:** all three only read; `health` reads the rulesets and the production environment by gh.
+- **Reads:** the repository's rulesets, the `production` environment, .github/workflows.
+- **Writes:** nothing; the settings are the owner's step.
+- **Exit codes:** 0 when every setting is in place; 1 with one `MISSING name: setting` line per missing setting.
 
 ### API/file contract: release-waivers.tsv
 - **Path:** `loop/release-waivers.tsv` in the git folder (outside the repo).
