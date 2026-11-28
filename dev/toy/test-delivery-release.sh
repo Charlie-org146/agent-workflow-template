@@ -166,9 +166,11 @@ fi
 if want docs; then
   echo "== #129: the docs say merge.py publishes"
   S="$here/skills/workflow-release/SKILL.md"; C="$here/skills/loop-files.md"
-  ! grep -iE "merge\.py[^.]*\bdrafts? (a|the) release" "$S" "$C" && grep -q "publishes the release (no draft)" "$S" && grep -q "publishes the release (no draft)" "$C" \
-    && grep -q "release PR" "$S" && grep -q "goal.py set SLUG --bump" "$S" \
-    && ok "#129: the docs say merge.py publishes (no draft) and only cut drafts" || bad "#129: docs"
+  # v110-spec-in-2 (done line 5, console C143 option a): SKILL.md says a merge makes no tag and no release; the loop-files.md half of the old
+  # assertion (it still says merge.py publishes, at :275 and :311; outside this goal's Touches) is dropped, and named in the PR notes
+  ! grep -iE "merge\.py[^.]*\bdrafts? (a|the) release" "$S" "$C" && grep -q "a merge makes no tag and no release" "$S" \
+    && ! grep -q "publishes the release (no draft)" "$S" && ! grep -q "release PR" "$S" && grep -q "goal.py set SLUG --bump" "$S" \
+    && ok "#129: SKILL.md says a merge makes no tag and no release, and only cut drafts" || bad "#129: docs"
   was=$fails
   for code in PRIVATE_NAME PRIVATE_LIST PRIVATE_MODULE RELEASE_PR_BLOCKED RELEASE_VERSION_MISMATCH RELEASE_EXISTS REQUIREMENT_MISSING; do
     grep -q "| \`$code\`" "$C" || bad "codes table lacks $code"
