@@ -356,4 +356,15 @@ try:
     check(False, "gate refuses pr after the record was revoked")
 except SystemExit as stop:
     check("no longer covers" in str(stop), "gate refuses pr after the record was revoked")
+
+# 14. done line 5: deliver-first off keeps the typed start, even for a covered goal
+top = make("t")
+task(top)
+os.makedirs(os.path.join(top, ".loop"), exist_ok=True)
+open(os.path.join(top, ".loop", "config.json"), "w").write(_json.dumps({"deliver_first": {"task": {"task-7": False}}}))
+ok, got = ts.open_by_task(top, "zz-first", ["1. Given a, then b.", "2. Given c, then d."], "operation", "main")
+check(not ok and "deliver-first is off" in got, "deliver-first off for the task keeps the typed start for a covered goal")
+open(os.path.join(top, ".loop", "config.json"), "w").write(_json.dumps({"deliver_first": {"task": {"task-7": True}}}))
+ok, got = ts.open_by_task(top, "zz-first", ["1. Given a, then b.", "2. Given c, then d."], "operation", "main")
+check(ok, "deliver-first on for the task opens a covered goal")
 sys.exit(1 if failed else 0)

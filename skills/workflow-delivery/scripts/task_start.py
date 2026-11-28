@@ -82,6 +82,9 @@ def open_by_task(top, slug, frozen, role, branch):
     """(True, answer) when the goal's start opens on its task's record, else (False, why). Writes nothing itself."""
     if not may_open(role, branch, slug):
         return False, "%s may not be opened from %s: a worker opens only its own goal" % (slug, branch or "no branch")
+    import dlf
+    if not dlf.setting(top, slug)[0]:  # done line 5: deliver-first off for the goal's task, release or goal keeps the typed start
+        return False, "deliver-first is off for %s, so its start is typed" % slug
     got = task_record.covers(top, slug, frozen)
     if got[0] != "covered":
         return False, got[1] if got[0] == "none" else "its done lines differ from the page's"
