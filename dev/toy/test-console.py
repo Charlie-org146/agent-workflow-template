@@ -439,7 +439,33 @@ def case_9():
     check(rules.CONTROLS.get("console-timer", (0, 0, None))[2] is console_rule.f_console_timer, "rules.py registers console_rule.f_console_timer as its control")
 
 
-CASES = {"1": case_1, "2": case_2, "3": case_3, "4": case_4, "5": case_5, "6": case_6, "7": case_7, "8": case_8, "9": case_9}
+def case_10():
+    """Done line 2, review finding: a cross or ? line also carries the number from the settings, not only a tick line."""
+    with tempfile.TemporaryDirectory() as tmp:
+        fake_bin(tmp)
+        root = clean_repo(tmp)
+        git = lambda *a: subprocess.run(["git", "-C", root, "-c", "user.name=t", "-c", "user.email=t@t"] + list(a), capture_output=True, text=True)
+        git("checkout", "-q", "loop/paused-a")
+        git("commit", "-q", "--allow-empty", "-m", "moved")
+        git("checkout", "-q", "main")
+        write_run(root, "g-queued", "queued", "idea", [iso(20) + " start"])
+        write_run(root, "g-run", "running", "plan", [iso(60) + " start", iso(40) + " plan"])
+        prs, runs = os.path.join(tmp, "prs.json"), os.path.join(tmp, "runs.json")
+        json.dump([{"number": 7, "headRefName": "loop/g-run", "headRefOid": "abc"}], open(prs, "w"))
+        json.dump([{"conclusion": "success", "status": "completed", "updatedAt": iso(30), "headSha": "abc"}], open(runs, "w"))
+        open(os.path.join(root, ".loop/alpha-console/timer-log.txt"), "w").write("%s gate check: a paused head moved\n" % stamp(5))
+        out = rules(root, tmp, FAKE_PRS=prs, FAKE_RUNS=runs)[1]
+        want = {"S1": "1 paused goal", "S2": "limit 10", "P1": "limit 30", "P2": "limit 2", "P3": "limit 15", "T2": "limit 0"}
+        for rule, text in want.items():
+            mark, line = mark_of(out, rule)
+            check(mark == "\u2717" and text in line, "%s turns to a cross and its line carries the settings number (%s)" % (rule, text))
+        write_run(root, "g-run", "running", "plan", [iso(15) + " start", iso(5) + " plan"])
+        open(os.path.join(root, ".git", "loop", "runs", "g-queued.json"), "w").write("{broken")
+        mark, line = mark_of(rules(root, tmp)[1], "S2")
+        check(mark == "?" and "limit 10" in line, "an unreadable record's ? line carries the settings number too (limit 10)")
+
+
+CASES = {"1": case_1, "2": case_2, "3": case_3, "4": case_4, "5": case_5, "6": case_6, "7": case_7, "8": case_8, "9": case_9, "10": case_10}
 for key in (sys.argv[1:] or sorted(CASES)):
     CASES[key]()
 sys.exit(1 if failed else 0)
