@@ -385,6 +385,12 @@ def home_path_lines(diff_text):
     return [l for l in diff_text.splitlines() if l.startswith("+") and private.HOME_DIR.search(l)]
 
 
+def toy_lines_lost(top, base):
+    """numstat rows of existing toy tests (not this file) that lost a line between the merge base with `base` and HEAD."""
+    diff = subprocess.run(["git", "-C", top, "diff", "--numstat", base + "...HEAD", "--", "dev/toy"], capture_output=True, text=True).stdout
+    return [l for l in diff.splitlines() if l.split("\t")[1:2] not in (["0"], []) and not l.endswith("test-console.py")]
+
+
 def case_8():
     """Done line 8, the package line: every script in the skills stays under 20,480 bytes; no existing test was edited or removed."""
     top = os.path.join(HERE, "..", "..")
@@ -397,9 +403,22 @@ def case_8():
     check(home_path_lines(plant) == [plant], "the home-path check catches a planted added line (it is live)")
     check(home_path_lines(added) == [], "no added line under skills or .loop holds an absolute home path")
     check(not big, "every script under skills stays under 20,480 bytes" + (": " + ", ".join(big) if big else ""))
-    diff = subprocess.run(["git", "-C", top, "diff", "--numstat", "origin/main...HEAD", "--", "dev/toy"], capture_output=True, text=True).stdout
-    cut = [l for l in diff.splitlines() if l.split("\t")[1:2] not in (["0"], []) and not l.endswith("test-console.py")]
+    cut = toy_lines_lost(top, "origin/main")
     check(not cut, "no existing toy test lost a line: %s" % (cut or "none"))
+    with tempfile.TemporaryDirectory() as scratch:  # a planted branch that removes a line from an existing toy, in a scratch repo
+        g = lambda *a: subprocess.run(["git", "-C", scratch, "-c", "user.name=t", "-c", "user.email=t@t"] + list(a), capture_output=True, text=True)
+        g("init", "-q", "-b", "main")
+        os.makedirs(os.path.join(scratch, "dev", "toy"))
+        toy = os.path.join(scratch, "dev", "toy", "test-old.py")
+        open(toy, "w").write("a = 1\nb = 2\n")
+        g("add", "-A"), g("commit", "-q", "-m", "base")
+        g("switch", "-q", "-c", "branch")
+        open(toy, "w").write("a = 1\nb = 2\nc = 3\n")
+        g("commit", "-qam", "adds a line only")
+        check(toy_lines_lost(scratch, "main") == [], "the lost-line check is green on a branch that only adds a line to an existing toy")
+        open(toy, "w").write("a = 1\nc = 3\n")
+        g("commit", "-qam", "removes a line")
+        check(len(toy_lines_lost(scratch, "main")) == 1, "the lost-line check is red on a planted branch that removes a line from an existing toy")
 
 
 def case_9():
