@@ -156,3 +156,17 @@ def unlisted(top, slug, items):
         item["class"] == page["class"] and (not page["files"] or (item["files"] and all(within(f, page["files"]) for f in item["files"])))
         for page in listed)]
     return [dict(item, n=number) for number, item in enumerate(left, 1)]
+
+
+def later_record(top, runs, state, kinds, files, safe):
+    """A class the task's page did not list, found after the start: record ONE scanned question per (task, goal, class, files) in
+    the goal's decisions, never twice. `safe` is dlf.safe: a text it changes holds a private name and is not stored. Mailing it
+    is the operation's sender; the finding already holds that part and pr and merge refuse while it is open."""
+    import decisions
+    slug, tasks = state["slug"], task_record.tasks_of(top, state["slug"])
+    seen = {e.get("key") for e in decisions.entries(runs, slug) if e["kind"] == "later-question"}
+    for kind in kinds:
+        key = key_of(tasks[0] if len(tasks) == 1 else "", slug, kind, files)
+        text = later_question(slug, kind, files, key, False)
+        if key not in seen and safe(top, text) == text:
+            decisions.add(runs, slug, "later-question", key=key, cls=kind, text=text)

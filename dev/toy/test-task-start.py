@@ -276,4 +276,18 @@ check([i["files"] for i in left] == [["src/other/x.py"], ["docs/y.md"], []] and 
       "a listed class inside its files needs no answer; the others are asked, renumbered under their own code")
 check(ts.unlisted(top, "zz-none", items) == items, "a goal outside any task asks every item, as today")
 
+
+# 11. done line 4: a later class the page did not list records one scanned question, once
+os.makedirs(os.path.join(top, "runs2"), exist_ok=True)
+runs2 = os.path.join(top, "runs2")
+st = {"slug": "zz-first"}
+decisions.create(runs2, "zz-first", by="toy")
+ts.later_record(top, runs2, st, ["money"], ["src/pay/a.py"], lambda t, x: x)
+ts.later_record(top, runs2, st, ["money"], ["src/pay/a.py"], lambda t, x: x)
+qs = [e for e in decisions.entries(runs2, "zz-first") if e["kind"] == "later-question"]
+check(len(qs) == 1 and "approve later zz-first money" in qs[0]["text"], "a later unlisted class records one question, and a second pass records no second one")
+ts.later_record(top, runs2, st, ["money"], ["src/other/b.py"], lambda t, x: x)
+check(len([e for e in decisions.entries(runs2, "zz-first") if e["kind"] == "later-question"]) == 2, "the same class on other files asks its own question")
+ts.later_record(top, runs2, st, ["private data"], [], lambda t, x: "changed")
+check(len([e for e in decisions.entries(runs2, "zz-first") if e["kind"] == "later-question"]) == 2, "a question the private-name scan changes is not stored")
 sys.exit(1 if failed else 0)
