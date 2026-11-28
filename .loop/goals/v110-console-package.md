@@ -1,0 +1,23 @@
+# Task 19, The console in the package (owner o1124): Delivers CNSL-5, CNSL-6, CNSL-9 and CNSL-10.
+
+- Slug: v110-console-package
+- Review: one
+- Touches: skills/workflow-monitoring, skills/workflow-health, dev/toy, .loop/regression.tsv
+- ETA: 485 active minutes (estimate 388m plus a 25% margin)
+
+## Done lines
+
+Frozen. A wrong done line needs a new goal.
+
+1. Given a repo with the package, when the console start command runs, then it prints the console's brief: its rules page with both lists, the four routines with their schedules and instructions, and the places of its records, its rules and its timer log, all naming that repo's own files.
+2. Given the rule check run in a repo, then it prints one line each for S1, S2, P1, P2, P3 and T2 with ✓ or ✗ and the number from the settings, reads only that repo's records and GitHub, makes no model call and writes nothing.
+3. Given a goal with no commit, step or report for longer than the setting, when the rule check runs, then P1 names it; and given a step past its usual time times `late_factor`, then P2 names it.
+4. Given a check-in that leaves a rule out of its rules block, when it is sent, then the check-in hook blocks it.
+5. Given a console timer log whose last gate-check line is older than `30 minutes`, when health runs, then it fails and names the console.
+6. Given two machines, when each runs the rule check on its own records and sends the lines with its status, then the check-in shows the goals of both.
+7. Given a second toy repo that adopted the template, when its start command and its rule check run, then they read its own files.
+8. The standard package line.
+
+## Verify by hand
+
+<!-- Numbered steps for a person, each with an Expect: line. A release needs this. -->
