@@ -393,7 +393,20 @@ def case_8():
     check(not cut, "no existing toy test lost a line: %s" % (cut or "none"))
 
 
-CASES = {"1": case_1, "2": case_2, "3": case_3, "4": case_4, "5": case_5, "6": case_6, "7": case_7, "8": case_8}
+def case_9():
+    """TD2487: the console-timer health rule is its own unit: console_rule.py holds the rule and its control, rules.py registers them."""
+    sys.path.insert(0, os.path.join(HERE, "..", "..", "skills", "workflow-health", "scripts"))
+    try:
+        import console_rule
+        import rules
+    except ImportError as error:
+        check(False, "console_rule.py holds the console-timer rule (%s)" % error)
+        return
+    check(rules.FUNCTIONS.get("console-timer") is console_rule.console_timer, "rules.py registers console_rule.console_timer under console-timer")
+    check(rules.CONTROLS.get("console-timer", (0, 0, None))[2] is console_rule.f_console_timer, "rules.py registers console_rule.f_console_timer as its control")
+
+
+CASES = {"1": case_1, "2": case_2, "3": case_3, "4": case_4, "5": case_5, "6": case_6, "7": case_7, "8": case_8, "9": case_9}
 for key in (sys.argv[1:] or sorted(CASES)):
     CASES[key]()
 sys.exit(1 if failed else 0)
