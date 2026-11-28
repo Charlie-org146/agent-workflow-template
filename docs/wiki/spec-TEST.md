@@ -9,6 +9,7 @@ Principle 2, Sensed · approved by you on 11-24 · 3 of 5 tools adopted, 1 in us
 
 - I can't trust a requirement that nothing tests, or a test that nobody ever saw fail.
 - A red test that is parked, and a flaky one that is quietly retried, both hide a real failure.
+- I can't trust a requirement or a fix unless a test proves it, and every fix I've ever shipped should stay fixed without me re-checking it.
 
 ### Where it runs
 
@@ -31,7 +32,7 @@ Principle 2, Sensed · approved by you on 11-24 · 3 of 5 tools adopted, 1 in us
 
 - **TEST-6** (New, Sensed) The full test set runs on main every `4 hours` as a scheduled GitHub Actions workflow. Each run says what it skipped, and a missed run is caught up at the next start.
 - **TEST-7** (New, Fast) A full run finishes within `47 minutes`, and each job carries its limit as its timeout in GitHub Actions.
-- **TEST-8** (New, Small) The test set stays small: at most `1,300` tests, one for each test file and requirement.
+- **TEST-8** (New, Small) The test set stays small: at most `1,300` tests, one for each test file and requirement; a row runs every case of its script.
 
 ### Non-goals
 
