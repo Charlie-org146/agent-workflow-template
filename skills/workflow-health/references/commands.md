@@ -54,6 +54,7 @@ unchanged repo print the same lines.
 | | `branches` | a `loop/` branch already merged (WARN) |
 | | `worktrees`, `local-branches` | loop worktrees no live goal names, local branches on no remote older than `stale_branch_days`, with the commands that remove them (WARN; shown, never filed, never run) |
 | | `idle-sessions` | a busy worker session whose goal has ended (WARN; shown, never filed) |
+| | `console-timer` | with a console set (`console.file`), the console's timer log has no gate-check line, or its newest is older than `gate_stale` minutes (30), naming the console (FAIL) |
 | | `eta-missing` | a live goal with no ETA (WARN; shown, never filed) |
 | | `eta-extended` | a goal's ETA extended without an owner-words record that covers it (FAIL; shown, never filed) |
 | | `eta-overrun` | a goal a step past its ETA that is not waiting under Needs you for the owner's choice (FAIL; shown, never filed) |

@@ -374,5 +374,35 @@ def f_principle_map(root):
         open(os.path.join(root, "docs", "wiki", name + ".md"), "w").write(body)
 
 
-CONTROLS = {"principle-map": ("requirements", "principle-map", f_principle_map)}
+def console_timer(root):
+    """CNSL-10: with a console set (.loop/config.json console.file), FAIL when the timer log's newest gate-check line is older than gate_stale (30) minutes."""
+    try:
+        mine = json.load(open(os.path.join(root, ".loop", "config.json"))).get("console") or {}
+        name = str(mine.get("file") or "")
+        lists = json.load(open(os.path.join(root, name))) if name and ".." not in name.split("/") and not os.path.isabs(name) else None
+        limit = int(mine.get("gate_stale") or 30)
+    except (OSError, ValueError, AttributeError):
+        return []
+    if lists is None:
+        return []
+    try:
+        lines = open(os.path.join(root, str(lists.get("timer_log") or "")), errors="replace").read().splitlines()
+    except OSError:
+        lines = []
+    stamps = [datetime.datetime.strptime(m.group(1), "%Y-%m-%d %H:%M") for m in map(re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d) gate check:").match, lines) if m]
+    age = int((datetime.datetime.now() - max(stamps)).total_seconds() // 60) if stamps else None
+    if age is not None and age <= limit:
+        return []
+    why = "the console's timer log has no gate-check line" if age is None else "the console's gate check last ran %d min ago (limit %d)" % (age, limit)
+    return [row("FAIL", "hygiene", "console", "console-timer", why, "run the console's gate-check routine; see the console's timer log")]
+
+
+def f_console_timer(root):
+    os.makedirs(os.path.join(root, ".loop"), exist_ok=True)
+    open(os.path.join(root, ".loop", "config.json"), "w").write('{"console": {"file": ".loop/console.json"}}')
+    open(os.path.join(root, ".loop", "console.json"), "w").write('{"timer_log": ".loop/timer-log.txt"}')
+
+
+CONTROLS = {"principle-map": ("requirements", "principle-map", f_principle_map), "console-timer": ("hygiene", "console-timer", f_console_timer)}
 FUNCTIONS["principle-map"] = principle_map
+FUNCTIONS["console-timer"] = console_timer
