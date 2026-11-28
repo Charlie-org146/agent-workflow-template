@@ -12,6 +12,8 @@ import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "skills", "workflow-delivery", "scripts"))
+import private  # noqa: E402  (its HOME_DIR is the scan's own home-path rule)
 SCRIPTS = os.path.join(HERE, "..", "..", "skills", "workflow-monitoring", "scripts")
 failed = []
 
@@ -134,7 +136,7 @@ def case_1():
         check(all(r in out.lower() for r in routines) and out.count("cron ") >= 4, "start prints the four routines each with its schedule")
         places = [".loop/alpha-console/records.md", ".loop/alpha-console/rules.md", ".loop/alpha-console/timer-log.txt"]
         check(all(p in out for p in places), "start names the places of the records, the rules and the timer log in that repo")
-        check("/Users" not in out and tmp not in out, "start prints no absolute path")
+        check(private.HOME_DIR.search(out) is None and tmp not in out, "start prints no absolute path")
         json.dump({"timer_log": ".loop/alpha-console/timer-log.txt"}, open(os.path.join(root, ".loop/alpha-console/console.json"), "w"))
         code, out = console(root, "start")
         check(code == 0 and "None" not in out, "a lists file with only some keys still prints real places, never None")
@@ -378,6 +380,11 @@ def case_7():
         check("refused" in out.lower() and "../elsewhere" in out, "a console file outside the repo is refused with a line, not read and not silent")
 
 
+def home_path_lines(diff_text):
+    """Added lines of a diff that hold an absolute home path, by the private scan's own HOME_DIR rule."""
+    return [l for l in diff_text.splitlines() if l.startswith("+") and private.HOME_DIR.search(l)]
+
+
 def case_8():
     """Done line 8, the package line: every script in the skills stays under 20,480 bytes; no existing test was edited or removed."""
     top = os.path.join(HERE, "..", "..")
@@ -385,10 +392,12 @@ def case_8():
     for base, _, names in os.walk(os.path.join(top, "skills")):
         big += [os.path.join(base, n) for n in names if n.endswith(".py") and "__pycache__" not in base
                 and os.path.getsize(os.path.join(base, n)) > 20480]
-    added = subprocess.run(["git", "-C", top, "diff", "origin/main", "HEAD", "--", "skills", ".loop"], capture_output=True, text=True).stdout
-    check(not [l for l in added.splitlines() if l.startswith("+") and "/Us" + "ers/" in l], "no added line under skills or .loop holds an absolute home path")
+    added = subprocess.run(["git", "-C", top, "diff", "origin/main...HEAD", "--", "skills", ".loop"], capture_output=True, text=True).stdout
+    plant = "+" + os.sep + "Users" + os.sep + "nobody" + os.sep + "file"  # built at run time: a planted added line
+    check(home_path_lines(plant) == [plant], "the home-path check catches a planted added line (it is live)")
+    check(home_path_lines(added) == [], "no added line under skills or .loop holds an absolute home path")
     check(not big, "every script under skills stays under 20,480 bytes" + (": " + ", ".join(big) if big else ""))
-    diff = subprocess.run(["git", "-C", top, "diff", "--numstat", "origin/main", "HEAD", "--", "dev/toy"], capture_output=True, text=True).stdout
+    diff = subprocess.run(["git", "-C", top, "diff", "--numstat", "origin/main...HEAD", "--", "dev/toy"], capture_output=True, text=True).stdout
     cut = [l for l in diff.splitlines() if l.split("\t")[1:2] not in (["0"], []) and not l.endswith("test-console.py")]
     check(not cut, "no existing toy test lost a line: %s" % (cut or "none"))
 
