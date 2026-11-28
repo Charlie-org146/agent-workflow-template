@@ -655,7 +655,7 @@ reg-defect-label	PASS	2026-11-28			79f6c702350f
 reg-local-relabel	PASS	2026-11-12	
 reg-same-env	PASS	2026-11-28			79f6c702350f
 reg10-owed-waits	PASS	2026-11-27	
-reg2-wording	PASS	2026-11-28			fd5599b01a7c
+reg2-wording	FAIL	2026-11-28			d9d0d6f20268
 reg7-floor-test	PASS	2026-11-27	
 reg7-prep-setting	PASS	2026-11-27	
 reg7-unmapped-tier	PASS	2026-11-27	
