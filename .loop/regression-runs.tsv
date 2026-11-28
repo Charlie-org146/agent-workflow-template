@@ -209,6 +209,7 @@ eta-preflight-missed	PASS	2026-11-25
 every-row-described	PASS	2026-11-27	
 failed-waits-mender	PASS	2026-11-28			8d40fa0bbeba
 flaky-marked	PASS	2026-11-27			77ebd4fead5e
+flow-home-5955	PASS	2026-11-28			fc047b54a617
 format-frontdoor	PASS	2026-11-19	
 format-home	PASS	2026-11-27			e4b7d577814a
 format-key	PASS	2026-11-26	
