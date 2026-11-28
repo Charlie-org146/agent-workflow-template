@@ -260,7 +260,7 @@ def main():
       print("REFUSED (HEAD_MOVED): the pull request head moved since the pr lane passed (lane on %s, PR head %s). Fix: "
             "goal.py pr %s, then merge.py %s" % (tested[:12], new[:12], slug, slug), file=sys.stderr)
       return ar.reopen(state, 4)
-    why = args.go_head and ar.go_gate(top, base, info, args.go_head)
+    why = args.go_head and ar.go_gate(top, base, info, args.go_head, slug)
     if why:
       print(why, file=sys.stderr)
       return 4 if "GO_HEAD" in why else 5
