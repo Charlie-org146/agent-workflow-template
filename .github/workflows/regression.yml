@@ -60,7 +60,7 @@ jobs:
       - name: Run the rows, and keep one issue per failing row
         if: steps.routine.outputs.on == 'true'
         env:
-          L: ${{ github.ref == 'refs/heads/main' && '--live' }}
+          L: ${{ github.ref == 'refs/heads/main' && github.event_name != 'push' && '--live' }}
           GH_TOKEN: ${{ github.token }}
           REGRESSION_RESULTS: ${{ runner.temp }}/regression-results.tsv
           SUITE_TIME_FILE: ${{ runner.temp }}/suite-time.tsv

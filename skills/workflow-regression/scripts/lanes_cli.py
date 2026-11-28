@@ -305,6 +305,9 @@ def workflow(root, given, write_main):
     text = open(main_path).read() if ours(main_path) else ""  # task 16: every push to main gets the full run a promotion reads
     if text and "  push:\n    branches: [main]\n" not in text:
         open(main_path, "w").write(text.replace("\non:\n", "\non:\n  push:\n    branches: [main]\n", 1))
+    text = open(main_path).read() if ours(main_path) else ""  # a push run is dry: no --live (a pull_request or dispatch run keeps its own)
+    if "&& github.event_name != 'push' && '--live'" not in text and "github.ref == 'refs/heads/main' && '--live'" in text:
+        open(main_path, "w").write(text.replace("github.ref == 'refs/heads/main' && '--live'", "github.ref == 'refs/heads/main' && github.event_name != 'push' && '--live'"))
     path = os.path.join(base, "regression-pr.yml")
     if not os.path.exists(os.path.join(root, "skills", "workflow-regression", "scripts", "regression.py")):
         print("NOT WRITTEN: regression-pr.yml needs skills/workflow-regression/ in this repo (an adopting repo without it keeps the embedded runner)")

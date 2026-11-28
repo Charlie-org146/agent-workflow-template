@@ -6,6 +6,7 @@ usage: promote.py gate SHA --skips-result "RESULT <counts> @ SHA" [--run ID] [--
        promote.py message SHA --skips-result LINE                   the annotated tag text promote-<sha12>: the commit, the run, the skips RESULT line
        promote.py log [--repo O/R]                                  the recorded promotions (the promote-* tags)
        promote.py due                                               PROMOTE_DUE when main is promote_after_goals merges ahead of production
+       promote.py start [--skips-cmd CMD] [--dry]                   when due: run the skips rows here, then dispatch promote.yml (the watcher's start)
        promote.py bootstrap [--yes]                                 cut production from main's head (the OWNER's step; --yes pushes it)
 
 Codes: PROMOTE_RED, PROMOTE_PENDING, PROMOTE_MISSING (the full run, or the quick-checks run, of that exact commit), PROMOTE_SKIPS_RED,
@@ -121,18 +122,39 @@ def log(repo):
 
 
 def due():
+    """The one-line answer: PROMOTE_DUE ... or not due ..."""
     try:
         goals = int(json.load(open(os.path.join(".loop", "config.json"))).get("promote_after_goals", 5))
     except (OSError, ValueError, TypeError):
         goals = 5
     rc, head = sh("git", "rev-parse", "--verify", "-q", "origin/" + PROD)
     if rc:
-        print("not due: no production branch yet (the owner runs promote.py bootstrap)")
-        return 0
+        return "not due: no production branch yet (the owner runs promote.py bootstrap)"
     rc, count = sh("git", "rev-list", "--first-parent", "--count", "origin/%s..origin/%s" % (PROD, MAIN))
     count = int(count or 0)
-    print(("PROMOTE_DUE %d merges on main are not on production (limit %d)" if count >= goals else "not due: %d merges ahead (limit %d)") % (count, goals))
-    return 0
+    return ("PROMOTE_DUE %d merges on main are not on production (limit %d)" if count >= goals else "not due: %d merges ahead (limit %d)") % (count, goals)
+
+
+def start(skips_cmd, dry):
+    """The watcher's start: when due, run the skips rows here, then dispatch promote.yml (promote.yml pushes; this never does)."""
+    import shlex
+    if not due().startswith("PROMOTE_DUE"):
+        return 0
+    rc, sha = sh("git", "rev-parse", "origin/" + MAIN)
+    try:
+        ids = ",".join(x.split("\t")[0] for x in open(os.path.join(".loop", "regression-skips.tsv")) if x[:1] not in ("#", "\n"))
+    except OSError:
+        ids = ""
+    cmd = shlex.split(skips_cmd.replace("{ids}", ids)) if skips_cmd else [sys.executable, "skills/workflow-regression/scripts/regression.py", "run", "--ids", ids]
+    done = subprocess.run(cmd, capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    result = ([x for x in done.stdout.splitlines() if x.startswith("RESULT ")] or [""])[-1]
+    line = "%s @ %s" % (result, sha) if result else ""
+    if dry or not line:
+        print("%s: skips result %r for %s" % ("DRY" if dry else "PROMOTE_NOT_STARTED", line, sha[:12]))
+        return 0 if dry else 2
+    rc, _ = sh("gh", "workflow", "run", "promote.yml", "-f", "sha=" + sha, "-f", "skips_result=" + line)
+    print("PROMOTION_STARTED %s" % sha if not rc else "PROMOTE_NOT_STARTED: gh could not dispatch promote.yml")
+    return rc
 
 
 def bootstrap(yes):
@@ -157,6 +179,9 @@ def main(argv=None):
     item = sub.add_parser("log")
     item.add_argument("--repo", default="")
     sub.add_parser("due")
+    item = sub.add_parser("start")
+    item.add_argument("--skips-cmd", default="")
+    item.add_argument("--dry", action="store_true")
     item = sub.add_parser("bootstrap")
     item.add_argument("--yes", action="store_true")
     args = top.parse_args(argv)
@@ -167,7 +192,12 @@ def main(argv=None):
     if args.cmd == "message":
         print(message(args.sha, args.skips_result, args.repo))
         return 0
-    return {"log": lambda: log(args.repo), "due": due, "bootstrap": lambda: bootstrap(args.yes)}[args.cmd]()
+    if args.cmd == "start":
+        return start(args.skips_cmd, args.dry)
+    if args.cmd == "due":
+        print(due())
+        return 0
+    return {"log": lambda: log(args.repo), "bootstrap": lambda: bootstrap(args.yes)}[args.cmd]()
 
 
 if __name__ == "__main__":
