@@ -322,7 +322,12 @@ def left_out(text, cwd):
         gone, wrong = checkin.missing(text, cwd), checkin.unranked(text)
     except Exception:
         return []
-    return ["Dependencies leaves out %s (MON-14)" % ", ".join(gone)] * bool(gone) + wrong
+    try:
+        import console_rules
+        rules = console_rules.hook_problems(text, cwd)
+    except Exception:
+        rules = []
+    return ["Dependencies leaves out %s (MON-14)" % ", ".join(gone)] * bool(gone) + wrong + rules
 
 
 def hook(payload):
