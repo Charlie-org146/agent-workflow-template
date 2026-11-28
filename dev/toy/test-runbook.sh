@@ -17,7 +17,7 @@ bad() { echo "FAIL: $1"; fails=$((fails + 1)); }
 check() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
 mkdir -p "$T/r" && git -C "$here" ls-files -co --exclude-standard skills docs .loop .claude/settings.json README.md CLAUDE.md AGENTS.md VERSION listing.json CHANGELOG.md LICENSE scripts/public-origins.json |
   tar -C "$here" -cf - -T - | tar -C "$T/r" -xf -
-python3 "$here/dev/toy/fixture.py" "$T/r" Setup || exit 1  # Setup is a pointer page now; this toy needs the old feature-page shape (v110-spec-in-2)
+python3 "$here/dev/toy/fixture.py" "$T/r" Setup Operation || exit 1  # both are pointer pages now; this toy needs the feature-page shape: Setup is a byte copy of the old page at e2fa360a9, Operation (the locked case) one of main ab24021ef (v110-spec-in-2)
 cd "$T/r" || exit 1
 git init -q && git add -A && git -c user.email=t@example.test -c user.name=Toy commit -qm base
 python3 skills/workflow-docs/scripts/criteria.py render >/dev/null 2>&1
