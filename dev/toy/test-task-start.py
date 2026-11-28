@@ -326,4 +326,34 @@ check(len(events) == 2 and events[0][1] == "later class" and events[0][0].starts
 check(review_view.later_events(runs2, [dict(run, start_answer={"record": "o9"})]) == [], "a goal whose start was typed has no later-class mail event")
 check(review_view.later_events(runs2, [dict(run, status="stopped")]) == [], "a stopped goal's question is not mailed")
 check(review_view.later_events(os.path.join(top, "no-such"), [run]) == [], "no decisions file means no event, and no error")
+
+# 13. the answer to a later question is recorded only for an exact form; and the real gates ask again (unanswered, gate)
+import json as _json  # noqa: E402
+import start_review  # noqa: E402
+g7 = G(top, "zz-first", {"slug": "zz-first", "start_answer": {"task_record": "o1"}})
+g7.state_dir = lambda: runs2
+qkey = [e for e in decisions.entries(runs2, "zz-first") if e["kind"] == "later-question"][0]
+row = lambda rid, words: open(os.path.join(os.path.dirname(runs2), "owner-words.tsv"), "a").write("\t".join([rid, "2026-11-27T00:00:00Z", "operation", _json.dumps(words), "x"]) + "\n")
+row("o50", "approve later zz-first money %s" % qkey["key"])
+row("o51", "approve later zz-first money 000000")
+ts.cmd_later_answer(g7, argparse.Namespace(slug="zz-first", owner_record="o50"))
+check([e for e in decisions.entries(runs2, "zz-first") if e["kind"] == "later-answer"][0]["verdict"] == "approve", "the exact form for a stored question is recorded as its answer")
+try:
+    ts.cmd_later_answer(g7, argparse.Namespace(slug="zz-first", owner_record="o51"))
+    check(False, "words with another key change nothing")
+except SystemExit as stop:
+    check("matches no open later question" in str(stop) and len([e for e in decisions.entries(runs2, "zz-first") if e["kind"] == "later-answer"]) == 1, "words with another key change nothing and say the way out")
+top = make("s")
+task(top)
+os.makedirs(os.path.join(top, ".loop", "goals"), exist_ok=True)
+open(os.path.join(top, ".loop", "goals", "zz-first.md"), "w").write("# g\n\n## Done lines\n\n1. Given a, then b.\n2. Given c, then d.\n")
+st = {"slug": "zz-first", "one_review": {"at": "x"}, "start_answer": {"task_record": "o1", "verdict": "approve"}}
+check(start_review.unanswered(st, top) == "", "unanswered: a start the task record still covers is answered")
+open(mk(top), "w").write("")
+check("no longer covers" in start_review.unanswered(st, top), "unanswered, which pr, ship and merge call with the repo, refuses a start whose record was revoked")
+try:
+    start_review.gate(st, top, "pr")
+    check(False, "gate refuses pr after the record was revoked")
+except SystemExit as stop:
+    check("no longer covers" in str(stop), "gate refuses pr after the record was revoked")
 sys.exit(1 if failed else 0)

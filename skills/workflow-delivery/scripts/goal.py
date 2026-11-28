@@ -318,6 +318,7 @@ def main():
     add("start-review", lambda args: fit.start_answer().cmd_show(ME, args))
     add("start", lambda args: fit.start_answer().cmd_start(ME, args), ("--owner-record", {"required": True}))
     add("task-start", lambda args: fit.task_start().cmd_task_start(ME, args))
+    add("later-answer", lambda args: fit.task_start().cmd_later_answer(ME, args), ("--owner-record", {"required": True}))
     add("finding-close", lambda args: fit.outcomes().cmd_close(ME, args), ("number", {"type": int}), ("--how", {"required": True, "choices": ("fix", "drop", "not-taken", "stop")}),
         ("--why", {"required": True}), ("--files", {"default": ""}), ("--row", {"default": ""}), ("--reader", {"default": ""}))
     add("revert", lambda args: fit.reverts().cmd_revert(ME, args), ("number", {"type": int}), ("--met", {"default": ""}), ("--cannot", {"default": ""}))

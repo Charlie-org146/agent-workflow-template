@@ -170,3 +170,24 @@ def later_record(top, runs, state, kinds, files, safe):
         text = later_question(slug, kind, files, key, False)
         if key not in seen and safe(top, text) == text:
             decisions.add(runs, slug, "later-question", key=key, cls=kind, text=text)
+
+
+def cmd_later_answer(g, args):
+    """goal.py later-answer SLUG --owner-record ID: the owner's words, exactly one form of a stored later-class question, are
+    recorded as that question's answer. Any other words change nothing. Closing the finding stays the operation's (finding-close)."""
+    import decisions
+    import start_answer
+    g.guards.operation_only(g, "record the answer to a later question of", args.slug)
+    state = g.held(args.slug)
+    row = start_answer.owner_row(g, args.owner_record)
+    row or g.no("no such owner-words record %s" % args.owner_record)
+    runs = g.state_dir()
+    asked = [e for e in decisions.entries(runs, args.slug) if e["kind"] == "later-question"]
+    done = {e.get("key") for e in decisions.entries(runs, args.slug) if e["kind"] == "later-answer"}
+    for e in asked:
+        verdict = answered(row[2], args.slug, e["cls"], e["key"].split(":")[-1])
+        if verdict and e["key"] not in done:
+            decisions.add(runs, args.slug, "later-answer", key=e["key"], verdict=verdict, record=args.owner_record)
+            print("RECORDED %s: %s later %s. The part stays held until the finding is closed (goal.py finding-close)." % (args.slug, verdict, e["cls"]))
+            return 0
+    g.no("%s matches no open later question of %s; nothing changed. The forms are in the question; the way out is goal.py answer." % (args.owner_record, args.slug))
