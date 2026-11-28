@@ -47,16 +47,25 @@ PAGE = ("# a made-up task page\n\n**1. First goal** (`zz-first`)\n\n1. Given a, 
 AMEND = "# a made-up amendment\n\n**Goal `zz-added`, done lines:**\n1. Given g, then h.\n\n**Goal `zz-first`, done lines:**\n1. Given changed.\n\n"
 
 
+def outside(top, name):
+    return os.path.join(home, "outside-" + os.path.basename(top), name + ".md")
+
+
 def task(top, name="task-7", page=PAGE, amend=AMEND, rows=None, goals="zz-first, zz-second, zz-added", sha=None, asha=None):
-    open(os.path.join(top, ".loop", "tasks", "pages", name + ".md"), "wb").write(page.encode())
-    open(os.path.join(top, ".loop", "tasks", "pages", name + "-amend.md"), "wb").write(amend.encode())
-    psha = sha or hashlib.sha256(page.encode()).hexdigest()
-    ashaa = asha or hashlib.sha256(amend.encode()).hexdigest()
-    open(os.path.join(top, ".loop", "tasks", name + ".md"), "w").write(
-        "# made-up task\n\n- Release: v0\n- Goals: %s\n- Page: .loop/tasks/pages/%s.md | %s | o1\n"
-        "- Page: .loop/tasks/pages/%s-amend.md | %s | o2 | adds: zz-added\n- Safety items: money:src/pay/\n" % (goals, name, psha, name, ashaa))
+    import json
+    os.makedirs(os.path.dirname(outside(top, name)), exist_ok=True)
+    open(outside(top, name), "wb").write(page.encode())
+    open(outside(top, name + "-amend"), "wb").write(amend.encode())
     psha_, asha_ = hashlib.sha256(page.encode()).hexdigest(), hashlib.sha256(amend.encode()).hexdigest()
+    psha, ashaa = sha or psha_, asha or asha_
+    lines = "".join("- Lines %s: %s\n" % (g, json.dumps(v)) for g, v in tr.sections(page).items())
+    lines += "".join("- Lines %s: %s\n" % (g, json.dumps(v)) for g, v in tr.sections(amend).items() if g == "zz-added")
+    open(os.path.join(top, ".loop", "tasks", name + ".md"), "w").write(
+        "# made-up task\n\n- Release: v0\n- Goals: %s\n- Page: %s page | %s | o1\n- Page: %s amendment | %s | o2 | adds: zz-added\n%s- Safety items: money:src/pay/\n"
+        % (goals, name, psha, name, ashaa, lines))
     ledger(top, rows if rows is not None else [("o1", "%s,sha256:%s" % (name, psha_[:12])), ("o2", "sha256:%s,zz-added,o9" % asha_[:12])])
+    mk(top)
+    open(os.path.join(top, ".git", "loop", "config.local.json"), "w").write(json.dumps({"task_page_copies": {psha_: outside(top, name), asha_: outside(top, name + "-amend")}}))
 
 
 def why(top, slug, frozen):
@@ -80,12 +89,12 @@ check(got[0] == "none" and "no task file lists" in got[1], "a goal on no task fi
 open(os.path.join(top, ".loop", "tasks", "task-8.md"), "w").write("- Goals: zz-first\n")
 check(why(top, "zz-first", ["1. Given a, then b.", "2. Given c, then d."])[0] == "none", "a goal on two task files is not covered")
 os.remove(os.path.join(top, ".loop", "tasks", "task-8.md"))
-check(why(top, "zz-pages", ["1. x"])[0] == "none", "a page copy under pages/ is never read as a task file")
+check(why(top, "zz-pages", ["1. x"])[0] == "none", "a goal named only on a page is never read as a task file")
 
 # 2. done line 6: tamper, name-only, slug-only, wrong-sha rows
 top = make("b")
 task(top)
-p = os.path.join(top, ".loop", "tasks", "pages", "task-7.md")
+p = outside(top, "task-7")
 open(p, "wb").write(PAGE.encode().replace(b"\n", b"\r\n"))
 got = why(top, "zz-first", ["1. Given a, then b.", "2. Given c, then d."])
 check(got[0] == "none" and "does not match its recorded sha256" in got[1], "a CRLF copy of the page mismatches and opens nothing (never normalised)")
@@ -125,6 +134,22 @@ check(why(top, "zz-added", ["1. Given g, then h."])[0] == "none" and why(top, "z
 top = make("o")
 task(top, rows=[("o1", "task-7,sha256:%s" % hashlib.sha256(PAGE.encode()).hexdigest()[:12]), ("o2", "sha256:%s,zz-added" % ("1" * 12))])
 check(why(top, "zz-added", ["1. Given g, then h."])[0] == "none", "an amendment row with the wrong sha refuses")
+
+# route (b): the page copy is kept outside the repo and the committed lines must equal it
+import json  # noqa: E402
+top = make("q")
+task(top)
+os.remove(os.path.join(top, ".git", "loop", "config.local.json"))
+got = why(top, "zz-first", ["1. Given a, then b.", "2. Given c, then d."])
+check(got[0] == "none" and "keeps no copy" in got[1], "a checkout with no page copy outside the repo opens nothing: the typed start")
+top = make("r")
+task(top)
+text = open(os.path.join(top, ".loop", "tasks", "task-7.md")).read().replace("Given c, then d.", "Given c, then D.")
+open(os.path.join(top, ".loop", "tasks", "task-7.md"), "w").write(text)
+got = why(top, "zz-first", ["1. Given a, then b.", "2. Given c, then D."])
+check(got[0] == "none" and "are not the page copy" in got[1], "approved lines edited in the committed task file no longer equal the page copy: nothing opens")
+text = open(os.path.join(top, ".loop", "tasks", "task-7.md")).read()
+check("Given a, then b" in text and "# a made-up task page" not in text and "First goal" not in text, "the committed task file holds the approved lines and no page text")
 
 # 3. None versus {} (the real reader, a copy of the real file shape)
 top = make("h")
@@ -195,7 +220,7 @@ open(rows_path, "w").write("")
 got = ts.recheck(top, state)
 check(got != "" and "no longer covers" in got and "o1" in got, "a revoked ledger row refuses the next gate with the reason and a Fix, never keeps the old answer")
 task(top)
-open(os.path.join(top, ".loop", "tasks", "pages", "task-7.md"), "ab").write(b" ")
+open(outside(top, "task-7"), "ab").write(b" ")
 check("no longer covers" in ts.recheck(top, state), "one byte added to the page after the start refuses the next gate")
 task(top)
 open(os.path.join(top, ".loop", "goals", "zz-first.md"), "w").write("# g\n\n## Done lines\n\n1. Given a, then b.\n2. Given c, then D.\n\n## Notes\n")

@@ -2,13 +2,17 @@
 """A task file's approval (DLF-1.3 at a task's start): which pages the owner approved, which ledger rows say so, and what
 those pages list for each goal.
 
-A task file `.loop/tasks/<task>.md` holds, besides Goals and Release, one line per page copy:
-  - Page: .loop/tasks/pages/<task>.md | <sha256 of the committed bytes> | <ledger record> [| adds: <goal slugs>]
+A task file `.loop/tasks/<task>.md` holds, besides Goals and Release, no page text, only:
+  - Page: <label> | <sha256 of the page copy's bytes> | <ledger record> [| adds: <goal slugs>]
+  - Lines <goal>: <the goal's approved done lines, a JSON list>
   - Safety items: <class>[:<file or folder/>][, ...]
+The page copy itself is kept OUTSIDE the repo: the Mac-local config `<git-common-dir>/loop/config.local.json` maps each page's sha256
+to its path under "task_page_copies". A checkout without the copy opens nothing (typed starts). The committed lines must equal the
+copy's lines, so a task file edited by hand no longer matches.
 A page whose line has `adds:` is an amendment: only the goals it names are taken from it, never any other.
 A ledger row covers a page only when its ids hold, as exact comma-split tokens, the task's name (`task-19`) and `sha256:<prefix>`
 of that page (an amendment needs the sha token and each added goal's slug, since it is approved as a draft, not as the task).
-No row that only names the task, and no slug alone, covers anything. The page's bytes are hashed as committed: a copy with
+No row that only names the task, and no slug alone, covers anything. The page's bytes are hashed as kept: a copy with
 other line endings or any change mismatches and refuses; nothing is normalised. Standard library only."""
 import hashlib
 import importlib.util
@@ -41,6 +45,22 @@ def ledger(top):
     return mod.ledger(top)
 
 
+def copies(top):
+    """{sha256: path} of the page copies this machine keeps outside the repo, from its local config; {} when it has none."""
+    import json
+    found = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "workflow-regression", "scripts", "levels_gate.py")
+    try:
+        sys.path.insert(0, os.path.dirname(found))
+        import levels_gate
+        path = os.path.join(levels_gate.common_dir(top) or "", "loop", "config.local.json")
+        held = json.load(open(path, encoding="utf-8")).get("task_page_copies")
+        return held if isinstance(held, dict) else {}
+    except (OSError, ValueError, ImportError):
+        return {}
+    finally:
+        sys.path[:] = [p for p in sys.path if p != os.path.dirname(found)]
+
+
 def tasks_of(top, slug):
     """Every task file whose Goals line lists the goal."""
     folder, found = os.path.join(top, ".loop", "tasks"), []
@@ -68,13 +88,27 @@ def sections(text):
     return out
 
 
-def one_page(top, task, part, rows, started):
+def approved_lines(text):
+    """{goal: [lines]} of a task file's `Lines <goal>: [...]` lines, as committed."""
+    import json
+    out = {}
+    for m in re.finditer(r"^- +Lines +([a-z0-9-]+) *: *(.*)$", text, re.M):
+        try:
+            out[m.group(1)] = [str(x) for x in json.loads(m.group(2))]
+        except ValueError:
+            out[m.group(1)] = None
+    return out
+
+
+def one_page(top, task, part, rows, started, committed=None, held=None):
     """(goal, lines, record) for each goal one Page line approves, or Refused."""
     len(part) >= 3 or raise_("a Page line of %s is torn" % task)
     name, sha, rid = part[:3]
     added = [s.strip() for s in part[3][len("adds:"):].split(",")] if len(part) > 3 and part[3].startswith("adds:") else []
+    where = (held or {}).get(sha)
+    where or raise_("this machine keeps no copy of page %s, so a start on it is typed" % name)
     try:
-        raw = open(os.path.join(top, name), "rb").read(LIMIT_BYTES + 1)
+        raw = open(where, "rb").read(LIMIT_BYTES + 1)
     except OSError:
         raise Refused("page copy %s can't be read" % name)
     len(raw) > LIMIT_BYTES and raise_("page copy %s is over the %d-byte limit" % (name, LIMIT_BYTES))
@@ -88,7 +122,10 @@ def one_page(top, task, part, rows, started):
     else:
         task in ids or raise_("record %s does not name %s" % (rid, task))
     time.monotonic() - started > LIMIT_SECONDS and raise_("the re-check ran past its %d-second limit" % LIMIT_SECONDS)
-    return [(goal, lines, rid) for goal, lines in sections(raw.decode("utf-8")).items() if not added or goal in added]
+    got = [(goal, lines, rid) for goal, lines in sections(raw.decode("utf-8")).items() if not added or goal in added]
+    for goal, lines, _ in got:
+        (committed or {}).get(goal) == lines or raise_("the task file's approved lines for %s are not the page copy's" % goal)
+    return got
 
 
 def read(top, task, started=None):
@@ -104,10 +141,10 @@ def read(top, task, started=None):
     rows = ledger(top)
     rows is None and raise_("this machine keeps no ledger, so no record can be checked")
     rows or raise_("the ledger can't be read, so no record can be checked")
-    goals, adds, bad, base = {}, {}, [], False
+    goals, adds, bad, base, held = {}, {}, [], False, copies(top)
     for part in pages:
         try:
-            for goal, lines, rid in one_page(top, task, part, rows, started):
+            for goal, lines, rid in one_page(top, task, part, rows, started, approved_lines(text), held):
                 if goal in goals and not (len(part) > 3 and part[3].startswith("adds:")):
                     raise_("goal %s is on two pages of %s" % (goal, task))
                 goals[goal], adds[goal] = lines, rid
