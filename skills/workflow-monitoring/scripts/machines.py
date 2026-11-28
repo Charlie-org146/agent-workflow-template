@@ -113,11 +113,11 @@ def batch_ready(M, top, base, state):
     M.ar.stage_part(top, state)
     if state.get("release_part") == "major":
         return None, "major bump: the owner's cut"
-    got = M.run(["gh", "pr", "view", state["pr"], "--json", "state,headRefOid,statusCheckRollup"])
+    got = M.run(["gh", "pr", "view", state["pr"], "--json", "state,headRefOid,headRefName,statusCheckRollup"])
     info = json.loads(got.stdout or "{}") if got.returncode == 0 else {}
     head = str(info.get("headRefOid"))
     why = (info.get("state") != "OPEN" and "PR not open") or (
-        state.get("pr_head") not in (None, head) and "its head moved") or M.ar.go_gate(top, base, info, head)
+        state.get("pr_head") not in (None, head) and "its head moved") or M.ar.go_gate(top, base, info, head, state.get("slug", ""))
     return (None, why) if why else (info, "")
 
 

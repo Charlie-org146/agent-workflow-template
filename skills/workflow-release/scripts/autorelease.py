@@ -302,13 +302,18 @@ def local_gap(top, slug, head):
   if not slug:
     return None
   common = sh(["git", "rev-parse", "--git-common-dir"], cwd=top).stdout.strip()
+  gap = ("REFUSED (CI_LOCAL_MISSING): goal %s has no readable run record with a claim or a recorded full-lane route (head %s). Nothing merged. Fix: "
+         "run the lane (flow.py %s qa), record it again, then merge.py again." % (slug, head[:12], slug))
   try:
     data = json.load(open(os.path.join(os.path.abspath(os.path.join(top, common)), "loop", "runs", slug + ".cover.json")))
   except (OSError, ValueError):
-    return None
+    return gap
   claim = data.get("claim") if isinstance(data, dict) else None
   if not claim:
-    return None
+    return None if isinstance(data, dict) and (data.get("off") or data.get("route")) else gap  # a recorded route-local goal ran the full lane
+  moved = sh(["git", "merge-base", "--is-ancestor", str(claim.get("head") or "x"), head], cwd=top).returncode
+  if moved:
+    return gap.replace("has no readable run record with a claim or a recorded full-lane route", "has a local run on a head the pull request does not contain")
   result = str(claim.get("result") or "")
   failed = re.search(r"(\d+) failed", result)
   if result and failed and failed.group(1) == "0" and not re.search(r"[1-9]\d* unproven", result):

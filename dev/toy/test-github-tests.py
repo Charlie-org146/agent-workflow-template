@@ -60,6 +60,19 @@ def case_ids():
     check("PASS night" in split and split.count("PASS") == 3, "a sharded run with --ids runs the nightly row too, every named row in exactly one shard (ids)")
     without = run("land", "--reuse", shard="0/2") + run("land", "--reuse", shard="1/2")
     check("PASS night" not in without and "night" not in without.replace("nightly", ""), "without --ids a sharded run still drops the nightly row")
+    tree = run("--ids", "plain,night,late", "--tree", shard="0/1")
+    check("slot" not in tree.lower() and "waiting" not in tree.lower(), "a tree shard run with --ids waits for no slot or memory on a runner (ids)")
+    empty = subprocess.run([sys.executable, REG, "run", "--ids", ""], cwd=here, env=env, capture_output=True, text=True, timeout=60)
+    check(empty.returncode != 0 and "REFUSED: --ids names no row" in empty.stdout + empty.stderr, "an empty --ids refuses with one named line (ids)")
+    os.makedirs(os.path.join(here, ".loop"), exist_ok=True)
+    with open(os.path.join(here, ".loop", "regression-skips.tsv"), "w") as handle:
+        handle.write("# id\treason\nlate\tmacOS only\n")
+    listing = lambda *a: subprocess.run([sys.executable, REG, "ids"] + list(a), cwd=here, env=env, capture_output=True, text=True, timeout=60)
+    check(listing("--but-skips").stdout.strip().split(",") == ["plain", "night"] and "late" in listing().stdout, "ids --but-skips leaves the skips rows out and plain ids keeps them (ids)")
+    with open(os.path.join(here, ".loop", "regression-skips.tsv"), "w") as handle:
+        handle.write("# id\treason\nplain\tx\nnight\tx\nlate\tx\n")
+    gone = listing("--but-skips")
+    check(gone.returncode != 0 and "REFUSED: no row is left to run" in gone.stderr, "ids with every row skipped refuses with one named line (ids)")
     check("slot" not in both.lower() and "waiting" not in both.lower(), "a sharded ids run does not wait for a slot or memory on a runner")
 
 
@@ -74,7 +87,11 @@ def case_merge():
             return (["affected", "small", "shard (0)", "shard (tree)"], [])
     ar.sibling = lambda name: (Fake, None)
     ar.main_reds = lambda top, base, info, names: None
-    head = "a" * 40
+    top = tempfile.mkdtemp(prefix="github-tests-top-")
+    for step in (["git", "init", "-q", "-b", "main"], ["git", "config", "commit.gpgsign", "false"]):
+        subprocess.run(step, cwd=top, check=True, capture_output=True)
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@e.x", "commit", "-q", "--allow-empty", "-m", "one"], cwd=top, check=True, capture_output=True)
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=top, capture_output=True, text=True).stdout.strip()
 
     def info(**over):
         rollup = {"affected": "SUCCESS", "small": "SKIPPED", "shard (0)": "SUCCESS", "shard (tree)": "SUCCESS"}
@@ -82,8 +99,6 @@ def case_merge():
         return {"headRefOid": head, "statusCheckRollup": [
             {"name": k, "conclusion": v if v not in ("PENDING",) else "", "status": "COMPLETED" if v != "PENDING" else "IN_PROGRESS"}
             for k, v in rollup.items() if v != "ABSENT"]}
-    top = tempfile.mkdtemp(prefix="github-tests-top-")
-    subprocess.run(["git", "init", "-q"], cwd=top, check=True, capture_output=True)
     check(ar.go_gate(top, "main", info(), head) is None, "a green full GitHub run on the exact head merges, `small` is SKIPPED on a pull request (merge)")
     check("CI_PENDING" in (ar.go_gate(top, "main", info(**{"shard (0)": "PENDING"}), head) or ""), "a pending shard refuses with CI_PENDING (merge)")
     check("CI_RED" in (ar.go_gate(top, "main", info(**{"shard (0)": "FAILURE"}), head) or ""), "a red shard refuses with CI_RED (merge)")
@@ -97,17 +112,20 @@ def case_merge():
     runs = os.path.join(top, ".git", "loop", "runs")
     os.makedirs(runs)
 
-    def claim(result):
+    def claim(result, at=head):
         with open(os.path.join(runs, "g.cover.json"), "w") as out:
-            json.dump({"claim": {"head": head, "covered": ["a"], "local": ["b"], "result": result}} if result is not None else {}, out)
+            json.dump({"claim": {"head": at, "covered": ["a"], "local": ["b"], "result": result}} if result is not None else {"off": {"qa": "GHDIR"}}, out)
+    check("CI_LOCAL_MISSING" in (ar.go_gate(top, "main", info(), head, "g") or ""), "a goal with no run record at all refuses with CI_LOCAL_MISSING: the gate fails closed (merge)")
     claim(None)
-    check(ar.go_gate(top, "main", info(), head, "g") is None, "a goal with no cover claim (the full lane ran) merges on the GitHub run (merge)")
+    check(ar.go_gate(top, "main", info(), head, "g") is None, "a goal whose record says route local (the full lane ran) merges on the GitHub run (merge)")
     claim("RESULT 2 passed (0 reused), 0 known, 0 failed, 0 unproven")
     check(ar.go_gate(top, "main", info(), head, "g") is None, "a goal whose local-only run passed merges (merge)")
     claim("")
     check("CI_LOCAL_MISSING" in (ar.go_gate(top, "main", info(), head, "g") or ""), "a claim with no local-only RESULT refuses with CI_LOCAL_MISSING (merge)")
     claim("RESULT 1 passed (0 reused), 0 known, 1 failed, 0 unproven")
     check("CI_LOCAL_MISSING" in (ar.go_gate(top, "main", info(), head, "g") or ""), "a red local-only run refuses with CI_LOCAL_MISSING even on a green GitHub run (merge)")
+    claim("RESULT 2 passed (0 reused), 0 known, 0 failed, 0 unproven", at="b" * 40)
+    check("CI_LOCAL_MISSING" in (ar.go_gate(top, "main", info(), head, "g") or ""), "a passing local run on a head the pull request does not contain refuses (merge)")
 
 
 def case_route():
@@ -160,12 +178,14 @@ def case_size():
     check(sizing.validate(bad)[0] is None, "a fixed check still may not be lightened to a form that is not full or github (size)")
     here, env = repo([("a", "exit 0")])
     os.chdir(here)
-    state = {"slug": "g"}
+    state = {"slug": "g", "sized": {"checks": {"full-test-run": {"form": "github"}}}}
+    old = {"slug": "g", "sized": {"checks": {"full-test-run": {"form": "full"}}}}
     r = sizing.runs()
     os.makedirs(r, exist_ok=True)
     check(not sizing.full_without_run(state, ["full-test-run", "full", "1"]), "a full CHECK line with no cover claim (the full lane ran) is not refused (size)")
     cover.save(r, "g", {"claim": {"head": "h", "covered": [], "local": [], "result": "RESULT 0 passed"}})
     check(sizing.full_without_run(state, ["full-test-run", "full", "1"]), "a full CHECK line on the github route (a cover claim) is refused: no full local run happened (size)")
+    check(not sizing.full_without_run(old, ["full-test-run", "full", "1"]), "a goal still stored on the old form full keeps its full CHECK line even with a claim (size)")
     check(not sizing.full_without_run(state, ["full-test-run", "github", "1"]) and not sizing.full_without_run(state, ["build-gate", "full", "1"]),
           "a github CHECK line and other checks are not refused (size)")
 

@@ -574,7 +574,7 @@ def wfpin():
     sys.path.insert(0, os.path.join(root, "skills", "workflow-setup", "scripts"))
     import cover
     new = open(os.path.join(root, ".github", "workflows", "regression-pr.yml"), encoding="utf-8").read()
-    l1 = subprocess.run(["git", "show", "origin/main:.github/workflows/regression-pr.yml"], cwd=root, capture_output=True, text=True).stdout
+    l1 = open(os.path.join(root, "dev", "toy", "regression-pr-l1.fixture.txt"), encoding="utf-8").read()  # the reviewed L1 text, kept as a fixture (it is not origin/main after QUICK-5)
     old = l1.replace("run L1 --reuse --tier goal", "run nightly --reuse --tier goal")
     third = new + "# edited\n"
     sha = lambda t: hashlib.sha1(t.strip().replace("\r\n", "\n").encode()).hexdigest()
@@ -697,7 +697,7 @@ def wfrows():
     risks = ["label\tsecurity\tsecurity\tfixture label"]
     rows = [row("lvl-armed"), row("a"), row("x"), row("n", level="nightly")]
     ents = [entry("lvl-armed"), entry("a"), entry("x", level="L2"), entry("n", old="nightly", level="L2")]
-    new = open(os.path.join(root, ".github", "workflows", "regression-pr.yml"), encoding="utf-8").read()
+    new = open(os.path.join(root, "dev", "toy", "regression-pr-l1.fixture.txt"), encoding="utf-8").read()  # the old generated L1 text, as a fixture
     for word, want in (("land", "ROWS: 1 row stops running in the pull request check: x"), ("nightly", "ROWS: no row stops running")):
         repo = Repo(rows, ents, risks)
         repo.write(".loop/config.json", json.dumps({"ci_levels": word}))

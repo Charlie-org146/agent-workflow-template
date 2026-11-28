@@ -42,7 +42,7 @@ def cache_paths(text):
 
 
 budget = re.search(r"B=(-?\d+)", flow)
-check(budget is not None and int(budget.group(1)) <= 866, "the workflow's own shard budget (B=%s) never exceeds the old 866 s" % (budget and budget.group(1)))
+check(budget is not None and budget.group(1) == "-1" and "--budget $B" in flow and "B=866" not in flow, "the workflow has no 866 s budget left: B is -1 and every shard passes it (QUICK-5)")
 check(budget is not None and int(budget.group(1)) == TARGET, "the workflow's shard budget is %d, no budget (o1180)" % TARGET)
 check(len(re.findall(r"--timeout 300(?!\d)", flow)) == 2, "the row limit of 300 s is on both the numbered shard line and the tree line")
 got = cache_paths(flow)
@@ -106,7 +106,8 @@ weights = dict({k: times[k] for k in ids}, **{k: known[len(known) // 2] for k in
 load = loads(weights)
 print("loads: %s (rows %d, %d with no time; total %d s)" % ([round(x) for x in load], len(weights), len(missing), sum(weights.values())))
 check(len(ids) > 500 and max(load) <= 1500, "the most loaded of 8 shards, %d s of recorded row time, fits the 25-minute (1500 s) check of QUICK-5" % max(load))
-grown = dict(weights, **{ids[0]: TARGET + 1})
-check(max(loads(grown)) > TARGET, "negative control: one row grown past the budget makes a shard exceed it")
+LIMIT = 1500  # the 25-minute per-shard check of QUICK-5, in seconds of recorded row time
+grown = dict(weights, **{ids[0]: LIMIT + 1})
+check(max(loads(grown)) > LIMIT, "negative control: one row grown past the 25-minute check makes a shard exceed it")
 print("ALL PASS" if not failed else "FAILED: %d" % len(failed))
 sys.exit(1 if failed else 0)

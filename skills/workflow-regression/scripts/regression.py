@@ -264,12 +264,15 @@ def cmd_ids(args):
         pass
     keep = []
     for key, row in read_rows(root).items():
-        if key in skips:
+        if key in skips and args.but_skips:
             print("SKIPPED (local only): %s" % key, file=sys.stderr)
         elif row["level"] in ("draft", "covered"):
             print("NOT RUN: %s level %s" % (key, row["level"]), file=sys.stderr)
         else:
             keep.append(key)
+    if not keep:
+        print("REFUSED: no row is left to run (every row is skipped, draft or covered). Fix: check .loop/regression.tsv and .loop/regression-skips.tsv.", file=sys.stderr)
+        return 1
     print(",".join(keep))
     return 0
 
@@ -283,6 +286,7 @@ def cmd_run(args):
         print("NO ROWS: nothing to run" if args.reuse else "NO ROWS: run add first")
         return 0 if args.reuse else 1
     ids = [i for i in (args.ids or "").split(",") if i]
+    args.ids is not None and not ids and sys.exit("REFUSED: --ids names no row. Fix: pass a comma list of row ids.")
     bad = [i for i in ids if i not in rows]
     bad and sys.exit("REFUSED: no row called %s." % ", ".join(bad))
     args.reuse = args.reuse or bool(ids)  # an ids lane (SKP-1.1) reuses and keeps the record, never writes a tracked file
@@ -322,7 +326,7 @@ def cmd_run(args):
         mine = split(todo, {k: v[0] for k, v in seen.items() if v[0] > 0}, n)
         print("SPLIT %d/%d: %d of %d rows" % (i, n, len(mine[i]), len(todo)))
         todo = [key for key in todo if key in mine[i]]
-    heavy = (args.target in ("land", "nightly", "L0", "L1", "L2") or ids) and not (ids and n > 1)  # a PR shard on a runner has no slot state to wait on
+    heavy = (args.target in ("land", "nightly", "L0", "L1", "L2") or ids) and not (ids and (n > 1 or args.tree))  # a PR shard (numbered or tree) on a runner has no slot state to wait on
     if todo and heavy:
         lanes_cli.wait_memory(root)
     if todo and heavy and (why or not args.reuse or ids):

@@ -332,6 +332,8 @@ def full_without_run(state, part):
     local-only rows; a full lane (a dropped claim, route local) leaves no claim. A goal with no claim and no lane is stopped by the lane gate."""
     if part[:2] != ["full-test-run", "full"]:
         return False
+    if ((state.get("sized") or {}).get("checks") or {}).get("full-test-run", {}).get("form") != "github":
+        return False  # a goal still stored on the old form full keeps its full CHECK line
     try:
         import cover
         return bool(cover.load(runs(), state["slug"]).get("claim"))
