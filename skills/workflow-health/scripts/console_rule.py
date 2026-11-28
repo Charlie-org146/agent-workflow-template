@@ -17,9 +17,13 @@ def console_timer(root):
         inside = os.path.realpath(os.path.join(root, name)).startswith(os.path.realpath(root) + os.sep)
         lists = json.load(open(os.path.join(root, name))) if name and inside and ".." not in name.split("/") and not os.path.isabs(name) else None
         lists = lists if isinstance(lists, dict) or lists is None else {}
-        limit = int(mine.get("gate_stale") or 30)
     except (OSError, ValueError, AttributeError):
         return [row("FAIL", "hygiene", "console", "console-timer", "the console's lists file named by console.file cannot be read", "restore it or clear console.file")] if mine.get("file") and isinstance(mine, dict) else []
+    try:
+        limit = int(mine.get("gate_stale"))
+        limit = limit if limit > 0 else 30
+    except (TypeError, ValueError, OverflowError):
+        limit = 30
     if lists is None:
         return [row("FAIL", "hygiene", "console", "console-timer", "console.file %s is refused: it must be a path inside this repo" % name, "fix console.file or clear it")] if name else []
     try:

@@ -490,7 +490,57 @@ def case_11():
         check("console file" not in hook(off, reply_text()) and (health(off) or []) == [], "an empty console.file (off) is unchanged: no hook report, health quiet")
 
 
-CASES = {"1": case_1, "2": case_2, "3": case_3, "4": case_4, "5": case_5, "6": case_6, "7": case_7, "8": case_8, "9": case_9, "10": case_10, "11": case_11}
+def case_12():
+    """Review redo (a16077773) findings that made the code wrong: a NUL in console.file, a start with an unreadable lists file, a hook
+    that swallows its own error, one unreadable record hiding another goal's cross, a bad gate_stale in health."""
+    with tempfile.TemporaryDirectory() as tmp:
+        fake_bin(tmp)
+        root = clean_repo(tmp, "n1")
+        cfgp = os.path.join(root, ".loop", "config.json")
+        json.dump({"base": "main", "console": {"file": "a\x00b"}}, open(cfgp, "w"))
+        code = "import sys; sys.path.insert(0, %r); import console_rules; print(chr(10).join(console_rules.lines(%r)))" % (SCRIPTS, root)
+        done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=dict(os.environ, HOME=tmp))
+        shown = [l for l in done.stdout.splitlines() if l.strip()]
+        check("Traceback" not in done.stderr and len(shown) == 6 and all("console file" in l for l in shown), "a NUL in console.file gives six loud lines, no crash")
+        check("console file" in hook(root, reply_text()), "a NUL in console.file is reported by the hook")
+        check(any(r["state"] == "FAIL" for r in (health(root) or [])), "a NUL in console.file FAILs health")
+        out = console(root, "rules")
+        check("Traceback" not in out[1] and out[0] == 1, "a NUL in console.file: console.py rules refuses without a traceback")
+        # start with a set console.file whose lists file is missing: it says so, not the package defaults
+        root2 = clean_repo(tmp, "n2")
+        os.remove(os.path.join(root2, ".loop", "n2-console", "console.json"))
+        code2, out2 = console(root2, "start")
+        check(code2 == 1 and "cannot be read" in out2, "start with a missing lists file says it cannot be read and exits 1, not the package defaults")
+        # the hook never swallows its own failure
+        sys.path.insert(0, SCRIPTS)
+        import reply_hook
+        saved = sys.modules.get("console_rules")
+        class Boom:  # a console_rules whose hook_problems raises
+            @staticmethod
+            def hook_problems(text, cwd):
+                raise RuntimeError("boom")
+        sys.modules["console_rules"] = Boom
+        try:
+            got = reply_hook.left_out(reply_text(), root2)
+        finally:
+            sys.modules["console_rules"] = saved if saved else sys.modules.pop("console_rules", None)
+        check(any("could not run" in l for l in got), "a failing Rules check is reported by the hook ('could not run'), not swallowed")
+        # one unreadable record does not hide another goal's cross
+        root3 = clean_repo(tmp, "n3")
+        write_run(root3, "g-run", "running", "plan", [iso(60) + " start", iso(40) + " plan"])
+        open(os.path.join(root3, ".git", "loop", "runs", "g-queued.json"), "w").write("{broken")
+        out3 = rules(root3, tmp)[1]
+        mark, line = mark_of(out3, "P1")
+        check(mark == "\u2717" and "g-run" in line, "P1 still names the silent goal when another record is unreadable")
+        # health: a bad gate_stale falls back to 30, with the right message
+        root4 = clean_repo(tmp, "n4")
+        json.dump({"base": "main", "console": {"file": ".loop/n4-console/console.json", "gate_stale": "abc"}}, open(os.path.join(root4, ".loop", "config.json"), "w"))
+        open(os.path.join(root4, ".loop/n4-console/timer-log.txt"), "w").write("%s gate check: clean\n" % stamp(31))
+        rows = health(root4) or []
+        check(any(r["state"] == "FAIL" and "31" in r["detail"] and "lists file" not in r["detail"] for r in rows), "a bad gate_stale falls back to 30 and health says how long ago the gate check ran")
+
+
+CASES = {"1": case_1, "2": case_2, "3": case_3, "4": case_4, "5": case_5, "6": case_6, "7": case_7, "8": case_8, "9": case_9, "10": case_10, "11": case_11, "12": case_12}
 for key in (sys.argv[1:] or sorted(CASES)):
     CASES[key]()
 sys.exit(1 if failed else 0)

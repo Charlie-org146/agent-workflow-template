@@ -32,7 +32,7 @@ def page(root, cfg, data, name, default):
 
 def start(root):
     cfg = cr.config(root)
-    refused = cr.lists_file(root, cfg)[1]
+    refused = cr.broken(root, cfg) if cr.active(root, cfg) else ""
     if refused:
         print("REFUSED: " + refused)
         return 1
@@ -54,7 +54,7 @@ def main():
     root = cr.top(os.getcwd())
     if args.command == "start":
         return start(root)
-    refused = cr.lists_file(root, cr.config(root))[1]
+    refused = cr.broken(root, cr.config(root))
     if refused:
         print("REFUSED: " + refused)
         return 1

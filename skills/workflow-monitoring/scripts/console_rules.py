@@ -63,7 +63,10 @@ def lists_file(root, cfg):
     name = str(settings(cfg)["file"] or "")
     if not name:
         return "", ""
-    full = os.path.realpath(os.path.join(root, name))
+    try:
+        full = os.path.realpath(os.path.join(root, name))
+    except ValueError:  # a NUL byte or the like: not a path at all
+        return "", "console file %r refused: it is not a usable path" % name
     inside = full.startswith(os.path.realpath(root) + os.sep)
     if os.path.isabs(name) or ".." in name.replace("\\", "/").split("/") or not inside:
         return "", "console file %s refused: it must be a path inside this repo" % name
@@ -167,12 +170,14 @@ def s2_p1_p2(root, cfg, data, num, now):
     for name, found, ok in (("S2", waiting, "no ready goal waits past %d min" % num["ready_wait"]),
                             ("P1", silent, "no goal silent past %d min" % quiet),
                             ("P2", late, "no step past %s times its usual time" % num["late_factor"])):
-        if bad:
+        if found:
+            out.append("%s %s %s" % (name, NO, "; ".join(found)))
+        elif bad:
             out.append("%s %s run record %s unreadable" % (name, UNK, ", ".join(bad)))
-        elif not found and blind.get(name):
+        elif blind.get(name):
             out.append("%s %s %s" % (name, UNK, "; ".join(blind[name])))
         else:
-            out.append("%s %s %s" % (name, NO, "; ".join(found)) if found else "%s %s %s" % (name, OK, ok))
+            out.append("%s %s %s" % (name, OK, ok))
     return out
 
 
