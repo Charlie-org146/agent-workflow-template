@@ -887,3 +887,5 @@
 | <a id="t-mem-start-line-pair"></a>mem-start-line-pair | requirement | done line v110-mem-start-line-2:2 | not run | - | local | 2026-11-28 |
 | <a id="t-mem-start-line-held"></a>mem-start-line-held | requirement | done line v110-mem-start-line-2:3 | not run | - | local | 2026-11-28 |
 | <a id="t-mem-start-line-settings"></a>mem-start-line-settings | requirement | done line v110-mem-start-line-2:4 | not run | - | local | 2026-11-28 |
+| <a id="t-move-only-trim"></a>move-only-trim | requirement | done line v110-main-checks-green:2 | not run | - | local | 2026-11-28 |
+| <a id="t-move-only-limit"></a>move-only-limit | requirement | done line v110-main-checks-green:1 | not run | - | local | 2026-11-28 |
