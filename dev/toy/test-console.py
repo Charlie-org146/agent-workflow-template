@@ -249,7 +249,36 @@ def case_4():
         check("Rules" not in out, "a repo with no console is not asked for a Rules section")
 
 
-CASES = {"1": case_1, "2": case_2, "3": case_3, "4": case_4}
+def health(root):
+    """The console-timer health rule's rows for a repo (the function rules.py registers under that name)."""
+    sys.path.insert(0, os.path.join(HERE, "..", "..", "skills", "workflow-health", "scripts"))
+    import rules
+    fn = rules.FUNCTIONS.get("console-timer")
+    return fn(root) if fn else None  # None: the rule does not exist yet
+
+
+def case_5():
+    """Done line 5: a console timer log whose last gate-check line is older than 30 minutes fails health and names the console."""
+    with tempfile.TemporaryDirectory() as tmp:
+        root = clean_repo(tmp)
+        log = os.path.join(root, ".loop/alpha-console/timer-log.txt")
+        open(log, "w").write("%s gate check: clean\n%s check-in: sent\n" % (stamp(31), stamp(2)))
+        rows = health(root) or []
+        check(any(r["state"] == "FAIL" and "console" in (r["detail"] + r["subject"]).lower() and "31" in r["detail"] for r in rows),
+              "a gate-check line 31 minutes old fails health, names the console and says how long")
+        open(log, "w").write("%s gate check: clean\n" % stamp(29))
+        check(health(root) is not None and not any(r["state"] == "FAIL" for r in health(root)), "a gate-check line 29 minutes old passes")
+        os.remove(log)
+        check(any(r["state"] == "FAIL" for r in health(root) or []), "a missing timer log fails health")
+    with tempfile.TemporaryDirectory() as tmp:
+        plain = os.path.join(tmp, "plain")
+        subprocess.run(["git", "init", "-q", "-b", "main", plain], check=True)
+        os.makedirs(os.path.join(plain, ".loop"))
+        json.dump({"base": "main"}, open(os.path.join(plain, ".loop", "config.json"), "w"))
+        check(health(plain) == [], "a repo with no console is not checked")
+
+
+CASES = {"1": case_1, "2": case_2, "3": case_3, "4": case_4, "5": case_5}
 for key in (sys.argv[1:] or sorted(CASES)):
     CASES[key]()
 sys.exit(1 if failed else 0)
