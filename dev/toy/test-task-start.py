@@ -420,4 +420,13 @@ lines = review_view.decided([os.path.join(home, "z")])
 check(any("zz-first: its start opened on task record o1" in l for l in lines) and "Decided for you" in lines, "a goal whose start a task record opened is listed under Decided for you")
 open(os.path.join(home, "z", ".git", "loop", "runs", "zz-first.json"), "w").write(_json.dumps({"slug": "zz-first", "status": "retired", "start_answer": {"task_record": "o1"}}))
 check(review_view.decided([os.path.join(home, "z")]) == [], "a retired goal's line is gone")
+
+# 19. the fix reader's three lesser findings: a comma list on the page, no base page, an unreadable page
+top = make("aa")
+task(top, page=PAGE.replace("- Safety item: money:src/pay/", "- Safety items: money:src/pay/, private data"))
+ok, got = ts.open_by_task(top, "zz-first", ["1. Given a, then b.", "2. Given c, then d."], "operation", "main")
+check(ok and [(i["class"], i["files"]) for i in got["items"]] == [("money", ["src/pay/"]), ("private data", [])], "a page's comma list of safety items is read item by item")
+top = make("ab")
+task(top, rows=[("o1", "nothing"), ("o2", "sha256:%s,zz-added" % hashlib.sha256(AMEND.encode()).hexdigest()[:12])])
+check(tr.read(top, "task-7")["items"] == [] and tr.read(top, "task-7")["goals"] == {}, "an amendment with no matched base page leaves no goals and no items")
 sys.exit(1 if failed else 0)

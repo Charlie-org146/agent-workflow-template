@@ -90,12 +90,17 @@ def sections(text):
 
 
 def page_items(path):
-    """The safety items a page copy lists, one `- Safety item: <class>[:<file or folder/>]` line each. Items are read only from the
-    hashed page copy, never from the task file, so a hand edit of the task file adds none."""
+    """The safety items a page copy lists: `- Safety item: <class>[:<file or folder/>]` lines, or one `- Safety items:` line with
+    a comma list. Items are read only from the hashed page copy, never from the task file."""
     out = []
-    for m in re.finditer(r"^- +Safety item *: *(.*)$", open(path, encoding="utf-8").read(), re.M | re.I):
-        name, _, files = m.group(1).partition(":")
-        out.append({"class": name.strip(), "files": [files.strip()] if files.strip() else []})
+    try:
+        text = open(path, encoding="utf-8").read()
+    except (OSError, ValueError):
+        raise Refused("page copy can't be read for its safety items")
+    for m in re.finditer(r"^- +Safety items? *: *(.*)$", text, re.M | re.I):
+        for part in filter(None, (p.strip() for p in m.group(1).split(","))):
+            name, _, files = part.partition(":")
+            out.append({"class": name.strip(), "files": [files.strip()] if files.strip() else []})
     return out
 
 
@@ -167,7 +172,7 @@ def read(top, task, started=None):
         else:
             base = base or not (len(part) > 3 and part[3].startswith("adds:"))
     if not base:  # an amendment never opens a task by itself: it counts only beside a base page that matched
-        goals = {}
+        goals, items = {}, []
         bad.append("no base page of %s matched, so an amendment alone opens nothing" % task)
     return {"goals": goals, "by": adds, "items": items, "bad": bad}
 
