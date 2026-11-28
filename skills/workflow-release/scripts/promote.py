@@ -143,12 +143,27 @@ def start(skips_cmd, dry):
         print(said)
         return 0
     rc, sha = sh("git", "rev-parse", "origin/" + MAIN)
+    rc, here = sh("git", "rev-parse", "HEAD")
+    rc, dirty = sh("git", "status", "--porcelain", "--untracked-files=no")
+    if here != sha or dirty:  # the skips run must test the commit it names
+        print("PROMOTE_NOT_STARTED: this checkout is %s, not origin/main %s (or has changes); run the skips rows on a clean checkout of main" % (here[:12], sha[:12]))
+        return 2
+    rc, busy = sh("gh", "run", "list", "--workflow", "promote.yml", "--limit", "20", "--json", "status")
+    if '"in_progress"' in busy.replace(" ", "") or '"queued"' in busy.replace(" ", ""):
+        print("PROMOTE_NOT_STARTED: a promotion is already running")
+        return 0
     try:
         ids = ",".join(x.split("\t")[0] for x in open(os.path.join(".loop", "regression-skips.tsv")) if x[:1] not in ("#", "\n"))
     except OSError:
         ids = ""
     cmd = shlex.split(skips_cmd.replace("{ids}", ids)) if skips_cmd else [sys.executable, "skills/workflow-regression/scripts/regression.py", "run", "--ids", ids]
+    if not ids and not skips_cmd:
+        print("PROMOTE_NOT_STARTED: .loop/regression-skips.tsv lists no row to run")
+        return 2
     done = subprocess.run(cmd, capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    if done.returncode:
+        print("PROMOTE_NOT_STARTED: the skips run exited %d" % done.returncode)
+        return 2
     result = ([x for x in done.stdout.splitlines() if x.startswith("RESULT ")] or [""])[-1]
     line = "%s @ %s" % (result, sha) if result else ""
     if dry or not line:

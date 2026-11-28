@@ -165,6 +165,15 @@ def case_start():
         else:
             check(rc == 0 and calls == [] and "not due" in out, "when not due nothing is dispatched (start)")
         check(git(here, "rev-parse", "origin/production") == s["a"], "start moved nothing: production is where it was (start)")
+    open(os.path.join(here, ".loop", "config.json"), "w").write(json.dumps({"promote_after_goals": 1}))
+    env = fake_gh({})
+    log = os.path.join(env["PATH"].split(os.pathsep)[0], "calls.log")
+    git(here, "update-ref", "refs/remotes/origin/main", s["b"])
+    rc, out = run(here, env, "start", "--skips-cmd", "echo " + result)
+    check(rc == 2 and "not origin/main" in out and not os.path.exists(log), "a checkout that is not origin/main dispatches nothing (start)")
+    git(here, "update-ref", "refs/remotes/origin/main", s["c"])
+    rc, out = run(here, env, "start", "--skips-cmd", "false")
+    check(rc == 2 and "exited 1" in out and not os.path.exists(log), "a failing skips run dispatches nothing (start)")
 
 
 def case_health():
