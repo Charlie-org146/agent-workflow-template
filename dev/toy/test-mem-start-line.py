@@ -126,6 +126,8 @@ fake(26, 96)
 check(memline.swap_stop(repo, {}).startswith("swap at 96% (stop at 95%)"), "swap at 96% stops a running lane")
 fake(26, 95)
 check(memline.swap_stop(repo, {}) == "", "swap at 95% is inside")
+fake(26, 95.7)
+check(memline.swap_stop(repo, {}) == "swap at 96% (stop at 95%)", "swap at 95.7% stops and reads 96%, never 95")
 state = {"n": 0}
 real_read = memline.read
 

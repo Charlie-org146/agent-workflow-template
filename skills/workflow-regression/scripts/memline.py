@@ -180,11 +180,12 @@ def show(root, cfg):
 
 def room(root, cfg, fallback):
     """Goals memory lets start: 0 when held, None (any number) when the line is on and a reading exists, else the GB count."""
+    global WHY
+    WHY = ""
     try:
         free, _, paired = steady(root, False)
         if free is None:
             return fallback()
-        global WHY
         WHY = text(free, line(cfg)[0]) if paired and free < line(cfg)[0] else ""
         return 0 if WHY else None
     except Exception:
@@ -201,7 +202,7 @@ def swap_stop(root, cfg):
         time.sleep(gap())
         second = read()[1]
         lowest = _lower(first, second)
-        return "swap at %d%% (stop at %d%%)" % (lowest, stop) if second is not None and lowest > stop else ""
+        return "swap at %d%% (stop at %d%%)" % (math.ceil(lowest), stop) if second is not None and lowest > stop else ""
     except Exception:
         return ""
 
