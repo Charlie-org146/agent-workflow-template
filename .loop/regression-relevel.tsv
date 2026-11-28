@@ -806,3 +806,5 @@ promote-red	land	L1	none				default
 promote-skips	land	L1	none				default	
 promote-not-main	land	L1	none				default	
 promote-sha-mismatch	land	L1	none				default	
+move-only-trim	land	L1	none				default	
+move-only-limit	land	L1	none				default	
