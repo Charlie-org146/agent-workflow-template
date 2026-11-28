@@ -12,6 +12,7 @@ import time
 import issues as IS
 import report as _report
 from defects import behind, pages, row, table, wiki
+from console_rule import console_timer, f_console_timer
 
 
 os.environ.update(GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1", GIT_EDITOR="true", GIT_ASKPASS="true", SSH_ASKPASS="true")
@@ -372,49 +373,6 @@ def f_principle_map(root):
     for name, body in (("Principles", "## 1. A\n| [AB-1 x](One) |\n## 2. B\n"), ("One", "## Requirements\n- AB-1: **Reviewed**\n- AB-2: **Reviewed**\n")):
         os.makedirs(os.path.join(root, "docs", "wiki"), exist_ok=True)
         open(os.path.join(root, "docs", "wiki", name + ".md"), "w").write(body)
-
-
-def console_timer(root):
-    """CNSL-10: with a console set (.loop/config.json console.file), FAIL when the timer log's newest gate-check line is older than gate_stale (30) minutes."""
-    mine = {}
-    try:
-        mine = json.load(open(os.path.join(root, ".loop", "config.json"))).get("console") or {}
-        mine = mine if isinstance(mine, dict) else {}
-        name = str(mine.get("file") or "")
-        inside = os.path.realpath(os.path.join(root, name)).startswith(os.path.realpath(root) + os.sep)
-        lists = json.load(open(os.path.join(root, name))) if name and inside and ".." not in name.split("/") and not os.path.isabs(name) else None
-        lists = lists if isinstance(lists, dict) or lists is None else {}
-        limit = int(mine.get("gate_stale") or 30)
-    except (OSError, ValueError, AttributeError):
-        return [row("FAIL", "hygiene", "console", "console-timer", "the console's lists file named by console.file cannot be read", "restore it or clear console.file")] if mine.get("file") and isinstance(mine, dict) else []
-    if lists is None:
-        return []
-    try:
-        log = os.path.realpath(os.path.join(root, str(lists.get("timer_log") or "-")))
-        if os.path.isabs(str(lists.get("timer_log"))) or not log.startswith(os.path.realpath(root) + os.sep):
-            raise OSError("timer log outside the repo")
-        lines = open(log, errors="replace").read().splitlines()
-    except OSError:
-        lines = []
-    stamps = []
-    for m in map(re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d) gate check:").match, lines):
-        try:
-            if m:
-                stamps.append(datetime.datetime.strptime(m.group(1), "%Y-%m-%d %H:%M"))
-        except ValueError:
-            pass
-    secs = (datetime.datetime.now() - max(stamps)).total_seconds() if stamps else None
-    age = int(secs // 60) if stamps else None
-    if secs is not None and 0 <= secs <= limit * 60:
-        return []
-    why = "the console's timer log has no gate-check line" if age is None else "the console's newest gate-check stamp is in the future" if age < 0 else "the console's gate check last ran %d min ago (limit %d)" % (age, limit)
-    return [row("FAIL", "hygiene", "console", "console-timer", why, "run the console's gate-check routine; see the console's timer log")]
-
-
-def f_console_timer(root):
-    os.makedirs(os.path.join(root, ".loop"), exist_ok=True)
-    open(os.path.join(root, ".loop", "config.json"), "w").write('{"console": {"file": ".loop/console.json"}}')
-    open(os.path.join(root, ".loop", "console.json"), "w").write('{"timer_log": ".loop/timer-log.txt"}')
 
 
 CONTROLS = {"principle-map": ("requirements", "principle-map", f_principle_map), "console-timer": ("hygiene", "console-timer", f_console_timer)}
