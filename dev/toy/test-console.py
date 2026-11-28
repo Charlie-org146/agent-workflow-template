@@ -152,7 +152,64 @@ def case_2():
         check(snapshot_of(root) == before, "the rule check writes nothing: work tree, .git and refs are unchanged")
 
 
-CASES = {"1": case_1, "2": case_2}
+def mark_of(out, rule):
+    for line in out.splitlines():
+        if line.startswith(rule + " "):
+            return line.split(" ")[1], line
+    return None, ""
+
+
+def case_3():
+    """Done lines 2 and 3: each rule turns to a cross on its own breakage and names the goal; an unreadable source prints ?."""
+    with tempfile.TemporaryDirectory() as tmp:
+        fake_bin(tmp)
+        root = clean_repo(tmp)
+        git = lambda *a: subprocess.run(["git", "-C", root, "-c", "user.name=t", "-c", "user.email=t@t"] + list(a), capture_output=True, text=True).stdout.strip()
+        # S1: a paused head moved
+        git("checkout", "-q", "loop/paused-a")
+        git("commit", "-q", "--allow-empty", "-m", "moved")
+        git("checkout", "-q", "main")
+        mark, line = mark_of(rules(root, tmp)[1], "S1")
+        check(mark == "\u2717" and "loop/paused-a" in line, "S1 turns to a cross and names a paused goal that moved")
+        git("branch", "-f", "loop/paused-a", json.load(open(os.path.join(root, ".loop/alpha-console/console.json")))["s1_paused"]["loop/paused-a"])
+        check(mark_of(rules(root, tmp)[1], "S1")[0] == "\u2713", "S1 is a tick again with the head back")
+        # S2: a ready goal waits longer than ready_wait
+        write_run(root, "g-queued", "queued", "idea", [iso(20) + " start"])
+        mark, line = mark_of(rules(root, tmp)[1], "S2")
+        check(mark == "\u2717" and "g-queued" in line, "S2 names a ready goal idle past the wait")
+        write_run(root, "g-queued", "queued", "idea", [iso(2) + " start"])
+        check(mark_of(rules(root, tmp)[1], "S2")[0] == "\u2713", "S2 is a tick just inside the wait")
+        # P1: no commit, step or report longer than silent_minutes (done line 3)
+        write_run(root, "g-run", "running", "plan", [iso(60) + " start", iso(40) + " plan"])
+        mark, line = mark_of(rules(root, tmp)[1], "P1")
+        check(mark == "\u2717" and "g-run" in line, "P1 names a goal silent for longer than the setting")
+        write_run(root, "g-run", "running", "plan", [iso(30) + " start", iso(25) + " plan"])
+        check(mark_of(rules(root, tmp)[1], "P1")[0] == "\u2713", "P1 is a tick at 25 minutes")
+        # P2: a step past late_factor times its usual time (done line 3); usual is 10 minutes from the done goal
+        write_run(root, "g-run", "running", "plan", [iso(40) + " start", iso(25) + " plan"])
+        mark, line = mark_of(rules(root, tmp)[1], "P2")
+        check(mark == "\u2717" and "g-run" in line, "P2 names a step past twice its usual time")
+        write_run(root, "g-run", "running", "plan", [iso(12) + " start", iso(5) + " plan"])
+        check(mark_of(rules(root, tmp)[1], "P2")[0] == "\u2713", "P2 is a tick inside twice the usual time")
+        # P3: a green pull request not merged within merge_within
+        prs, runs = os.path.join(tmp, "prs.json"), os.path.join(tmp, "runs.json")
+        json.dump([{"number": 7, "headRefName": "loop/g-run", "headRefOid": "abc"}], open(prs, "w"))
+        json.dump([{"conclusion": "success", "status": "completed", "updatedAt": iso(30), "headSha": "abc"}], open(runs, "w"))
+        mark, line = mark_of(rules(root, tmp, FAKE_PRS=prs, FAKE_RUNS=runs)[1], "P3")
+        check(mark == "\u2717" and "7" in line, "P3 names a green pull request not merged in time")
+        json.dump([{"conclusion": "success", "status": "completed", "updatedAt": iso(5), "headSha": "abc"}], open(runs, "w"))
+        check(mark_of(rules(root, tmp, FAKE_PRS=prs, FAKE_RUNS=runs)[1], "P3")[0] == "\u2713", "P3 is a tick for a green run just now")
+        # T2: a gate check in the last hour that was not one clean line
+        log = os.path.join(root, ".loop/alpha-console/timer-log.txt")
+        open(log, "w").write("%s gate check: clean\n%s gate check: a paused head moved, told the operation\n" % (stamp(20), stamp(10)))
+        check(mark_of(rules(root, tmp)[1], "T2")[0] == "\u2717", "T2 turns to a cross when a gate check was not one clean line")
+        # ?: an unreadable run record is never a tick
+        open(os.path.join(root, ".git", "loop", "runs", "g-run.json"), "w").write("{broken")
+        out = rules(root, tmp)[1]
+        check(mark_of(out, "S2")[0] == "?" and mark_of(out, "P1")[0] == "?", "an unreadable run record prints ? on S2 and P1, never a tick")
+
+
+CASES = {"1": case_1, "2": case_2, "3": case_3}
 for key in (sys.argv[1:] or sorted(CASES)):
     CASES[key]()
 sys.exit(1 if failed else 0)
