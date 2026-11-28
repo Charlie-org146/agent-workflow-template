@@ -2,7 +2,7 @@
 
 - Slug: v110-codex-toy-flow
 - Review: one
-- Touches: dev/toy/test-codex.sh
+- Touches: dev/toy/test-codex.sh, .loop/regression.tsv, .loop/regression-relevel.tsv, .loop/regression-runs.tsv
 - ETA: 265 active minutes (estimate 210m plus a 25% margin)
 
 ## Done lines
