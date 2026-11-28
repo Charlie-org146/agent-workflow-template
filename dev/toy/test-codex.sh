@@ -112,9 +112,13 @@ as_codex() {
   "$here/dev/toy/make.sh" "$T/$1" >/dev/null || exit 1
   private_list; ensure_flow "before Codex starts: setup runs inside Codex's sandbox, where its own write is not checked here"
   local R="$T/$1/repo" rc; mkdir -p "$R/.codex-out"; echo ".codex-out/" >> "$R/.git/info/exclude"
-  (cd "$R" && python3 "$CR" limited "${4:-$LIVE_DEADLINE}" -- "$2" exec --skip-git-repo-check -s workspace-write \
+  # The flow file the agent's commands read is the home file (inside the sandbox's writable roots), not reap.sh's LOOP_FLOW in a temp folder
+  # outside them: setup then writes it where it can, and go reads the file setup wrote (#5955).
+  (cd "$R" && LOOP_FLOW="$HOME/.workflow-loop/flow.json" python3 "$CR" limited "${4:-$LIVE_DEADLINE}" -- "$2" exec --skip-git-repo-check -s workspace-write \
      -c "sandbox_workspace_write.writable_roots=[\"$(git rev-parse --absolute-git-dir)\",\"$T/$1/origin.git\",\"$HOME/.workflow-loop\"]" \
      -c model_reasoning_effort=low ${3:+-m $3} "$(prompt)" > "$T/$1.log" 2>&1); rc=$?
+  { echo "DIAG: HOME=$HOME"; echo "DIAG: LOOP_FLOW for the run=$HOME/.workflow-loop/flow.json, a file of $(wc -c < "$HOME/.workflow-loop/flow.json" 2>/dev/null | tr -d ' ') bytes after the run"
+    echo "DIAG: go exit=$(cat "$R/.codex-out/go.rc" 2>/dev/null); its output, first lines:"; head -n 5 "$R/.codex-out/go.txt" 2>/dev/null; } >> "$T/$1.log"
   if [ -n "${KEEP:-}" ] && ! cr keep "$T/$1.log" "$KEEP" "$here"; then bad "$1: the kept log you asked for (KEEP) was not saved"; fi
   if [ $rc = 124 ]; then coded CODEX-E03 "$1" "${4:-$LIVE_DEADLINE} s"
   elif [ $rc != 0 ]; then coded CODEX-E04 "$1" "codex exec exit $rc"; fi

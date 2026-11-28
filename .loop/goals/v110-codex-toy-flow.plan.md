@@ -3,7 +3,7 @@
 ## Implementation plan
 
 Files: dev/toy/test-codex.sh
-Lines: about 10
+Lines: about 18
 Gates: none
 Classes: none
 
@@ -13,7 +13,7 @@ Classes: none
 - private_list() (line 44) prepares the practice home (the empty private-names list) and is called by adopted() and as_codex().
 
 ### Design
-Add `ensure_flow()` to the toy: it writes `$HOME/.workflow-loop/flow.json` (the built-in flow: idea, plan, review, qa, ship) only when the home has none, and prints a NOTE line saying so, so a setup that does write the home file shows no NOTE. In the toy's own environment (LOOP_FLOW set by reap.sh, setup writes there) the home is always empty after setup, so the NOTE prints in every adopted() call there; the no-NOTE case is a setup that writes the home file, which happens when LOOP_FLOW is unset. It is called (1) at the end of adopted(), after setup ran, and (2) in as_codex() before Codex starts (setup then runs inside the sandbox, where its write is not checked here, so the NOTE prints). private_list(), commands(), the prompt and every assertion are unchanged; FAKE_CHECKS stays 22 (no check is added; the NOTE is a printed line, not a check). The file lives only in the toy's temp HOME. No other file changes (done line 3).
+Add `ensure_flow()` to the toy: it writes `$HOME/.workflow-loop/flow.json` (the built-in flow: idea, plan, review, qa, ship) only when the home has none, and prints a NOTE line saying so, so a setup that does write the home file shows no NOTE. In the toy's own environment (LOOP_FLOW set by reap.sh, setup writes there) the home is always empty after setup, so the NOTE prints in every adopted() call there; the no-NOTE case is a setup that writes the home file, which happens when LOOP_FLOW is unset. It is called (1) at the end of adopted(), after setup ran, and (2) in as_codex() before Codex starts (setup then runs inside the sandbox, where its write is not checked here, so the NOTE prints). private_list(), commands(), the prompt and every assertion are unchanged; FAKE_CHECKS stays 22 (no check is added; the NOTE is a printed line, not a check). The file lives only in the toy's temp HOME. Second part (ASK 116, the owner's ruling (a)): in as_codex() only, the Codex session is started with LOOP_FLOW set to the home file (`LOOP_FLOW="$HOME/.workflow-loop/flow.json"`), my option a1, not unsetting it (a2). Why: reap.sh sets LOOP_FLOW to a temp folder outside the sandbox's writable roots (the home flow folder is inside them), so a sandboxed setup that inherits it cannot write the flow and go refuses (#5955); pointing it at the home file lets setup write where it can and go read the same file, and it is explicit and visible in the toy (a2 would rely on the default path). reap.sh is not edited (other toys share it). The same run appends a diagnostic block to Codex's log before the kept copy is made: HOME and the LOOP_FLOW path (paths only, no other env value), the home file's size after the run, go's exit code and its first five output lines; the kept log (KEEP, outside the repo) is screened line by line by the runner's own helper. No other file changes (done line 3).
 
 ### What this goal shows, and what it does not (breaks 1 and 2 of the plan record)
 - Shown, with no live Codex: the toy's go step is accepted when the home holds the flow (done line 1), and the toy's non-live cases are unchanged (done line 2's first half).
@@ -27,6 +27,6 @@ Add `ensure_flow()` to the toy: it writes `$HOME/.workflow-loop/flow.json` (the 
 3. `git diff main...` lists dev/toy/test-codex.sh only (plus the goal's own files and the tool's record and generated-table commits).
 
 ### Known limits
-- Not fixed: an agent that DOES inherit LOOP_FLOW reads the toy's temp-folder flow, which is outside the sandbox's writable roots; the home file does nothing for it.
+- The case of an agent that inherits LOOP_FLOW is now covered for the Codex session by the second part (LOOP_FLOW points at the home file). Not covered: LOOP_HEALTH, LOOP_LANES_DIR and LOOP_SCHEDULE_HOME also point outside the writable roots, so the sandboxed health and regression commands may still hit a permission error (a separate matter, not in the done lines).
 - Unproven here: that the live run then passes (it needs the agent to read the home file, and the sandbox's HOME to be the toy's HOME). A live rerun is the owner's exception (o1164), after the merge, with KEEP set to a file outside the repo and scanned before it is read.
 - NOTE prints in the as_codex path always (setup has not run yet there) and, in the toy's own environment (LOOP_FLOW set), in every adopted() call; it is absent only when LOOP_FLOW is unset and setup writes the home file.
