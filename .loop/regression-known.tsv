@@ -35,3 +35,4 @@ scripts-no-hang	local-lane only; green on main 45236323222; #5860; removed by la
 defect-flow-steps	local-lane only; green on main 45236323222; #5860; removed by lane-home-isolation
 defect-closing-keywords	local-lane only; green on main 45236323222; #5860; removed by lane-home-isolation
 codex-ro-home	Mac-local red on main f7f86150d (fresh clone, clean env); #5925; TD1898
+home-stale-clears	red on this Mac: test-home-stale.sh uses GNU sed -i; BSD sed rejects it; passes under GNU sed; local-lane only (this branch-added entry must be settled before the v1.1.0 cut, RLS-5); see #5949
