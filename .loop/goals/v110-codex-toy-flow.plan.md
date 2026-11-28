@@ -3,25 +3,29 @@
 ## Implementation plan
 
 Files: dev/toy/test-codex.sh
-Lines: about 3
+Lines: about 10
 Gates: none
 Classes: none
 
 ### What exists (read at the branch head)
-- dev/toy/test-codex.sh moves HOME to "$T/home" (line 32). `private_list()` (line 44) prepares that practice home: it makes `$HOME/.workflow-loop` and writes an empty `private-names` file. It is called by `adopted()` (line 55) and by `as_codex()` (line 104), so every repo the toy builds has a prepared home first.
-- The go command (line 64) is `LOOP_ROLE=worker python3 .../goal.py new codex-toy --here ...`. goal.py reads `~/.workflow-loop/flow.json` (flow.py:84-96) and refuses with "REFUSED: no skill flow is set" unless idea, plan, review, qa and ship each name a skill. The toy's HOME has no such file, so the live run's go step is refused (#5955).
-- Eight toys already prepare a flow the same way; the smallest is test-builtin-watch.sh:9, which writes `{'suite': {step: 'built-in' ...}, 'steps': {}}`.
+- dev/toy/test-codex.sh moves HOME to "$T/home" (line 32) and sources dev/toy/reap.sh, which sets LOOP_FLOW to a file in the toy's own folder. The go step (`goal.py new codex-toy --here ...`, commands(), line 64) reads LOOP_FLOW when it is set and ~/.workflow-loop/flow.json when it is not (flow.py:84-96, goal.py:204), and refuses with "no skill flow is set" when neither names idea, plan, review, qa and ship.
+- In the toy's own environment the setup step writes the built-in flow to LOOP_FLOW (settings.fill_private), so the fake run's go step passes on main. An agent that does not inherit LOOP_FLOW, or whose sandbox blocks the write, reads the home file, which setup did not leave: that is where #5955's refusal comes from (a hypothesis from the code and the fake run; the live run itself is not repeated here).
+- private_list() (line 44) prepares the practice home (the empty private-names list) and is called by adopted() and as_codex().
 
 ### Design
-In `private_list()`, after the private-names file, write `$HOME/.workflow-loop/flow.json` naming "built-in" for idea, plan, review, qa and ship (one python3 -c line, the form test-builtin-watch.sh uses). The file lives only in the toy's temp HOME. The commands, the prompt and the codex run are unchanged, so the codex run and the stand-in run still run the same lines. No other file changes (done line 3).
+Add `ensure_flow()` to the toy: it writes `$HOME/.workflow-loop/flow.json` (the built-in flow: idea, plan, review, qa, ship) only when the home has none, and prints a NOTE line saying so, so a setup that does write the home file shows no NOTE. It is called (1) at the end of adopted(), after setup ran, and (2) in as_codex() before Codex starts (setup then runs inside the sandbox, where its write is not checked here, so the NOTE prints). private_list(), commands(), the prompt and every assertion are unchanged; FAKE_CHECKS stays 22 (no check is added; the NOTE is a printed line, not a check). The file lives only in the toy's temp HOME. No other file changes (done line 3).
 
-### Tests and proof (no Codex on PATH anywhere; the live part is never run with codex on PATH)
-1. Red first on main (ab24021ef): the toy's own setup step already writes a built-in flow.json into the toy HOME when it can (settings.fill_private), so the fake run passes on main; the refusal shows only when that file is absent at the go step (a failed private write, as in #5955). So: in a scratch dir with HOME set to an empty scratch home, build the repo with make.sh (no setup), run the go line exactly as the toy's commands() prints it (`LOOP_ROLE=worker python3 .../goal.py new codex-toy --here --goal ... --done ...`); it prints "REFUSED: no skill flow is set" and exits 1. No Codex is involved.
-2. After the change: the same scratch run, with its HOME prepared by the toy's private_list() (sourced from the changed toy), accepts the go line (goal.py new codex-toy is created, exit 0).
-3. Done line 2: with codex off PATH, `bash dev/toy/test-codex.sh` ends with its non-live cases passing as before and the live part exiting 77 (SKIPPED). The 22 fake checks count (FAKE_CHECKS) is unchanged.
-4. Done line 3: `git diff main...` lists dev/toy/test-codex.sh only (plus the goal's own files and the tool's record and generated-table commits).
+### What this goal shows, and what it does not (breaks 1 and 2 of the plan record)
+- Shown, with no live Codex: the toy's go step is accepted when the home holds the flow (done line 1), and the toy's non-live cases are unchanged (done line 2's first half).
+- NOT shown: the live outcome. The claim is "go step accepted in the toy; the live outcome unproven", not "codex-key-commands can pass".
+- Done line 2's proof ("the live part exits 77 with codex absent") is CI's root run on the PR's GitHub run at the exact head: as root the toy skips the `home` part, so the two reds seen on a normal-user Mac run do not occur. On this Mac the toy exits 1 on `home` and `collide`, which the unchanged file also gives. Those two reds are filed separately as #5957 (home, collide) and #5958 (the setup write issue); no follow-up goal is created now. If CI does not run the row, or home or collide FAIL there, it comes back to top: no waiver.
+- Done lines 1 and 2 are shown WITHOUT live Codex. The single live run (owner o1164) is the owner's exception for the record gate's row (codex-key-commands), not a proof this goal depends on; if the ledger, the tool or a reader will not take that reading, it is a re-freeze, which is the owner's.
+
+### Tests and proof (codex off PATH everywhere; the live part is never run with codex on PATH)
+1. Red first on main (the old file): an adopted toy repo whose HOME has only the empty private-names file: the go line prints "REFUSED: no skill flow is set" (rc 1). Then, with the changed toy's ensure_flow() in a scratch run, both ways: (a) setup's own write works -> flow.json exists in the home and NO NOTE; (b) setup's own write is blocked (LOOP_FLOW in a read-only folder for setup) -> the NOTE prints and flow.json exists. (Pasted in the build report.)
+2. With codex absent from PATH, `bash dev/toy/test-codex.sh`: every PASS and FAIL line is identical to the old file's run (33 PASS; the same two reds on this Mac; the live part SKIPPED with CODEX-E01), plus NOTE lines.
+3. `git diff main...` lists dev/toy/test-codex.sh only (plus the goal's own files and the tool's record and generated-table commits).
 
 ### Known limits
-- Assumption, unproven here: under Codex's sandbox the setup step's own write of flow.json fails (setup prints PRIVATE_NOT_WRITTEN and exits 0), which is why the go step is refused live; a flow.json put there before Codex starts is read by go if the sandbox's HOME is the toy's HOME. Whether the live run then passes is not shown by this goal.
-- The live part itself (Codex on PATH) is not run to prove this goal (done line 2); whether codex-key-commands then passes live is the console-package run's business.
-- No row, page or skill changes; the rows file is untouched.
+- Unproven here: that the live run then passes (it needs the agent to read the home file, and the sandbox's HOME to be the toy's HOME). A live rerun is the owner's exception (o1164), after the merge, with KEEP set to a file outside the repo and scanned before it is read.
+- NOTE always prints in the as_codex path (setup has not run yet there); it prints in adopted() only when setup left no home file.

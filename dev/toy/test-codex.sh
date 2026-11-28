@@ -40,11 +40,15 @@ S="$here/skills"
 G="python3 $S/workflow-delivery/scripts/goal.py"; SS="python3 $S/workflow-monitoring/scripts/sessions.py"
 RG="python3 $S/workflow-regression/scripts/regression.py"
 
-# The practice home's private-name list: empty, which setup needs before it writes anything. Also the built-in flow, so the go step
-# finds one even when setup's own write of it fails under the agent's sandbox (#5955).
-private_list() {
-  mkdir -p "$HOME/.workflow-loop" && : > "$HOME/.workflow-loop/private-names" &&
-    python3 -c "import json,sys;json.dump({'suite':{s:'built-in' for s in ('idea','plan','review','qa','ship')},'steps':{}},open(sys.argv[1],'w'))" "$HOME/.workflow-loop/flow.json"
+# The practice home's private-name list: empty, which setup needs before it writes anything.
+private_list() { mkdir -p "$HOME/.workflow-loop" && : > "$HOME/.workflow-loop/private-names"; }
+# The built-in flow the go step needs (#5955). The go step reads LOOP_FLOW when it is set and ~/.workflow-loop/flow.json when it is not;
+# the toy's setup writes to LOOP_FLOW (reap.sh sets it), but an agent that does not inherit LOOP_FLOW reads the home file. Written
+# only when the home has none, and a NOTE says so, so a setup that writes the home file shows no NOTE. $1 says why it was needed.
+ensure_flow() {
+  [ -e "$HOME/.workflow-loop/flow.json" ] && return 0
+  python3 -c "import json,sys;json.dump({'suite':{s:'built-in' for s in ('idea','plan','review','qa','ship')},'steps':{}},open(sys.argv[1],'w'))" "$HOME/.workflow-loop/flow.json" &&
+    echo "NOTE: flow.json was written by the toy: $1"
 }
 # CODE NAME [DETAIL]; a line the helper can't print is still a failure
 coded() { local said; said=$(cr line "$@") && [ -n "$said" ] || said="$1: $2: the line helper failed"; bad "$said"; }
@@ -59,6 +63,7 @@ adopted() {
   private_list
   "$here/dev/toy/make.sh" "$1" >/dev/null || exit 1
   (cd "$1/repo" && python3 "$S/workflow-setup/scripts/setup.py" >/dev/null 2>&1; git switch -q main; git merge -q --no-edit workflow-setup)
+  ensure_flow "setup's own write left none in the home (the toy's setup writes the flow to LOOP_FLOW, set by reap.sh, which an agent's sandbox may not inherit)"
 }
 
 # The commands the prompt names, one "NAME: COMMAND" line each, in order; the codex run and the stand-in run the same.
@@ -105,7 +110,7 @@ verify() {
 # exit other than 0 is a failure, whatever the run's files say.
 as_codex() {
   "$here/dev/toy/make.sh" "$T/$1" >/dev/null || exit 1
-  private_list
+  private_list; ensure_flow "before Codex starts: setup runs inside Codex's sandbox, where its own write is not checked here"
   local R="$T/$1/repo" rc; mkdir -p "$R/.codex-out"; echo ".codex-out/" >> "$R/.git/info/exclude"
   (cd "$R" && python3 "$CR" limited "${4:-$LIVE_DEADLINE}" -- "$2" exec --skip-git-repo-check -s workspace-write \
      -c "sandbox_workspace_write.writable_roots=[\"$(git rev-parse --absolute-git-dir)\",\"$T/$1/origin.git\",\"$HOME/.workflow-loop\"]" \

@@ -16,3 +16,12 @@ Frozen. A wrong done line needs a new goal.
 ## Verify by hand
 
 <!-- Numbered steps for a person, each with an Expect: line. A release needs this. -->
+
+## PR notes
+- Title/claim: the toy's go step is accepted in the toy; the live outcome is unproven (#5955). It does NOT claim codex-key-commands can pass.
+- Change: dev/toy/test-codex.sh only. New ensure_flow(): writes $HOME/.workflow-loop/flow.json (built-in for idea, plan, review, qa, ship) only when the home has none, and prints a NOTE line when it had to, so a setup that does write the home file shows no NOTE. Called at the end of adopted() and in as_codex() before Codex starts. private_list(), commands(), the prompt and every assertion are unchanged; FAKE_CHECKS stays 22 (no check added).
+- Why: the toy's environment sets LOOP_FLOW (reap.sh) and its setup writes the flow there, so the fake run's go step passes on main; an agent that does not inherit LOOP_FLOW, or whose sandbox blocks setup's write, reads the home file, which setup did not leave (hypothesis from the code; the live run is not repeated here).
+- Red first (codex off PATH, scratch repo): the old code, HOME with only the empty private-names file: "REFUSED: no skill flow is set" (rc 1). New ensure_flow, both ways: setup's own write works -> flow.json in the home, no NOTE; setup's write blocked -> the NOTE prints and flow.json exists.
+- Toy run, codex off PATH: every PASS/FAIL line identical to the old file's run (33 PASS, the same 2 FAIL on this Mac: home, collide), the live part SKIPPED (CODEX-E01), plus NOTE lines.
+- Done line 2 is proven only on the PR's GitHub run at the exact head, with codex absent (CI runs as root, so `home` is skipped): the toy's non-live cases pass and the live part exits 77. On this Mac the toy exits 1 on two reds (home, collide) that main also has (#5957; the setup write issue is #5958). If CI does not run the row, or if home or collide FAIL there, it comes back to top: no waiver. No follow-up goal now.
+- Done lines 1 and 2 are shown WITHOUT live Codex. The single live run (owner o1164) is the owner's exception for the record gate's row (codex-key-commands); a live rerun for this goal needs the owner's word again, with KEEP set to a file outside the repo and scanned before it is read.
