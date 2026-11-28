@@ -2,8 +2,8 @@
 
 Design: the recorded idea reply, which takes section 3 of the page task-start-review-change-draft-2026-11-27.md (sha256 745dc650...) as the code path.
 
-Files: skills/workflow-delivery/scripts/task_record.py, skills/workflow-delivery/scripts/task_start.py, skills/workflow-delivery/scripts/start_answer.py, skills/workflow-delivery/scripts/start_review.py, skills/workflow-delivery/scripts/outcomes.py, skills/workflow-monitoring/scripts/batch.py, .loop/tasks/task-2.md, .loop/tasks/task-18.md, .loop/tasks/task-19.md, .loop/tasks/pages/task-18.md, .loop/tasks/pages/task-19.md, .loop/tasks/pages/task-19-amend.md, dev/toy/test-task-start.py, dev/toy/test-one-review-start.py, dev/toy/test-one-review-findings.py, skills/workflow-delivery/references/commands.md, .loop/regression.tsv
-Lines: 940
+Files: skills/workflow-delivery/scripts/task_record.py, skills/workflow-delivery/scripts/task_start.py, skills/workflow-delivery/scripts/start_answer.py, skills/workflow-delivery/scripts/start_review.py, skills/workflow-delivery/scripts/outcomes.py, skills/workflow-monitoring/scripts/batch.py, skills/workflow-setup/scripts/settings.py, .loop/tasks/task-2.md, .loop/tasks/task-18.md, .loop/tasks/task-19.md, .loop/tasks/pages/task-18.md, .loop/tasks/pages/task-19.md, .loop/tasks/pages/task-19-amend.md, dev/toy/test-task-start.py, dev/toy/test-one-review-start.py, dev/toy/test-one-review-findings.py, skills/workflow-delivery/references/commands.md, .loop/regression.tsv
+Lines: 960
 Gates: the task-record start gate, the task file's hash and ledger check, the later-safety-class question (holds one part, pr and merge refuse while it is open)
 Classes: destructive (a goal starts with no typed line from the owner: its start is opened by a task record, and a later safety class asks once instead of taking the safe option; each gate re-checks the task file's sha256 and that its record is an owner-ledger row, never trusts the file alone; the owner answers it as a safety class)
 
@@ -73,6 +73,12 @@ Classes: destructive (a goal starts with no typed line from the owner: its start
 - Mutation cases added to the list: the task-name token rule, the page-sha token, the pair covers the goal it lists, the amendment-limited-edit check, plus the `asked` key, the pr/merge refusal while a later item is open and the two-task-files refusal (all must go red alone).
 - Docs the package check requires: the build checks what it needs and asks the operation to widen Touches if docs/wiki is required; Files does not claim them.
 
+## Rulings after the final-text read (TD2562 to TD2568, console C80/C81), the plan's design
+- settings.py is back in the plan: it is in the goal's Touches now (added by the operation), so step 7's edit stands: the `one_review` setting text as the page drafted it goes into skills/workflow-setup/scripts/settings.py (264 bytes of room), its printed copies are re-rendered by the docs tool, and frozen done line 8 is met. The "dropped settings.py" sentences above are superseded.
+- The matching rule is the plan's design choice (accepted by the console, not a PENDING): a ledger row covers a goal when its ids hold the task's exact name token (task-2, task-18, task-19), or its covered-goals column names the goal's slug; the row supplies the page's sha256 token; the goals and done lines come from the committed page copy. Strict otherwise (no substring or prefix).
+- Task files in this build: task 19's file from o1124 plus the page sha (and the o1142 amendment pair); the tool and tests run on made-up ledger rows. Task 2's and task 18's files wait for the operation's rows (ASK rows) and are not written here. No feature-page text is written (it lands with goal 4).
+- Anything beyond done lines 1-9 comes to the operation first.
+
 ## Tests
 `dev/toy/test-task-start.py`: a task of three goals with a valid record starts each in turn with no owner line (hash the ledger and the run folder before and after); `start_answer` names the task record and its `record` field is empty; a goal whose frozen done lines differ by one word sends exactly one question naming the difference and does not build; items some on the page and some not: only the missing ones are numbered under their own code; a safety class found after the start sends one question once, holds that part, and pr and merge refuse while it is open, while the task's other goals go on; a goal with no task file and a goal with deliver-first off for its task each still need `approve start <slug> <code>`; a page-hash byte flipped, a record not in the ledger, an absent ledger (None) and an unreadable one ({}) open no start, each a separate case; a console record offered is refused, with and without the marker; each refusal asserts the exact `REFUSED` text and has a paired control; one mutation case per gate (the hash check, the ledger check, the done-lines equality, the items check, the console refusal, the no-task fallback) must go red alone.
 
@@ -82,7 +88,5 @@ Size caps (start_answer.py 122 bytes of room; outcomes.py, batch.py and settings
 ## Out of scope
 The page text on Deliver-first, Delivery and Operation (task 19's goal 4), the console's own records (v110-console-records).
 
-PENDING: none
-PENDING: (a choice for the console) a task-name match covers the task's goals: a ledger row whose ids include the task's name (task-2, task-18, task-19) covers that task's goals, besides a row whose covered-goals column names the goal. Not a safety class; the owner's console answers it.
-PENDING: (a done-line conflict) frozen done line 8 needs the `one_review` setting text as drafted in the task files' change, but the plan drops settings.py to stay inside Touches. Widen Touches to add skills/workflow-setup/scripts/settings.py, or amend line 8 (a new goal). The operation and top decide; a goal's done lines are frozen.
+PENDING: (a safety class) destructive: a goal starts with no typed owner line when its task's record covers it, and a later safety class the page did not list asks once; the owner answers it. Rests on the owner's o1142 and the owner's o254 (page sha 745dc650...), console C80.
 PENDING: (an accepted gap, a choice) task 2's done lines in its task file are bound by no hash (no page exists); only the task-name match to o1081 and a byte-for-byte compare with the goal's frozen done lines guard them.
