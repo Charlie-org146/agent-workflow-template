@@ -801,3 +801,8 @@ github-merge-needs-green	land	L1	none				default
 github-down-runs-lane	land	L1	none				default	
 github-size-form	land	L1	none				default	
 github-ids-nightly	land	L1	none				default	
+promote-ok	land	L1	none				default	
+promote-red	land	L1	none				default	
+promote-skips	land	L1	none				default	
+promote-not-main	land	L1	none				default	
+promote-sha-mismatch	land	L1	none				default	

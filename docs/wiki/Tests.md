@@ -878,3 +878,12 @@
 | <a id="t-mailbox-comments-only-list"></a>mailbox-comments-only-list | requirement | done line v110-board-views:5 | not run | - | local | 2026-11-28 |
 | <a id="t-settings-new-keys-listed"></a>settings-new-keys-listed | requirement | done line v110-board-views:4 | not run | - | local | 2026-11-28 |
 | <a id="t-board-views-rows-add-only"></a>board-views-rows-add-only | requirement | done line v110-board-views:8 | not run | - | local | 2026-11-28 |
+| <a id="t-mem-start-line-start"></a>mem-start-line-start | requirement | done line v110-mem-start-line-2:1 | not run | - | local | 2026-11-28 |
+| <a id="t-mem-start-line-pair"></a>mem-start-line-pair | requirement | done line v110-mem-start-line-2:2 | not run | - | local | 2026-11-28 |
+| <a id="t-mem-start-line-held"></a>mem-start-line-held | requirement | done line v110-mem-start-line-2:3 | not run | - | local | 2026-11-28 |
+| <a id="t-mem-start-line-settings"></a>mem-start-line-settings | requirement | done line v110-mem-start-line-2:4 | not run | - | local | 2026-11-28 |
+| <a id="t-promote-ok"></a>promote-ok | requirement | PROD-1 | not run | - | local | no |
+| <a id="t-promote-red"></a>promote-red | requirement | PROD-1 | not run | - | local | no |
+| <a id="t-promote-skips"></a>promote-skips | requirement | PROD-1 | not run | - | local | no |
+| <a id="t-promote-not-main"></a>promote-not-main | requirement | PROD-1 | not run | - | local | no |
+| <a id="t-promote-sha-mismatch"></a>promote-sha-mismatch | requirement | PROD-1 | not run | - | local | no |
