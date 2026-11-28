@@ -416,6 +416,11 @@ def case_8():
         open(toy, "w").write("a = 1\nb = 2\nc = 3\n")
         g("commit", "-qam", "adds a line only")
         check(toy_lines_lost(scratch, "main") == [], "the lost-line check is green on a branch that only adds a line to an existing toy")
+        g("switch", "-q", "main")  # main moves on after the fork: a two-dot comparison would call that a lost line
+        open(toy, "w").write("a = 1\nb = 2\nd = 4\n")
+        g("commit", "-qam", "main moves on")
+        g("switch", "-q", "branch")
+        check(toy_lines_lost(scratch, "main") == [], "the lost-line check stays green when the base moves on after the fork (merge-base form)")
         open(toy, "w").write("a = 1\nc = 3\n")
         g("commit", "-qam", "removes a line")
         check(len(toy_lines_lost(scratch, "main")) == 1, "the lost-line check is red on a planted branch that removes a line from an existing toy")
