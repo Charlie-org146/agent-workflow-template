@@ -388,4 +388,26 @@ check(ok and [i["class"] for i in got["items"]] == ["money"], "safety items adde
 top = make("w")
 task(top, rows=[("o1", "task-7,sha256:%s" % hashlib.sha256(PAGE.encode()).hexdigest()[:7]), ("o2", "x")])
 check(why(top, "zz-first", ["1. Given a, then b.", "2. Given c, then d."])[0] == "none", "a sha token shorter than 8 hex characters covers nothing")
+
+# 16. item 23: a ledger file in the real shape: the real reader drops a start answer's row, so it covers nothing
+top = make("x")
+task(top)
+open(mk(top), "a").write("\t".join(["o60", "2026-11-27T00:00:00Z", "operation", _json.dumps("approve start zz-first abc123"), "task-7,sha256:%s" % hashlib.sha256(PAGE.encode()).hexdigest()[:12]]) + "\n")
+rows_now = tr.ledger(top)
+check("o60" not in rows_now and "o1" in rows_now, "the real ledger reader drops a typed start answer's row and keeps the approval rows (a file in the real five-column shape)")
+top = make("y")
+task(top, rows=[])
+open(mk(top), "w").write("\t".join(["o60", "2026-11-27T00:00:00Z", "operation", _json.dumps("approve start zz-first abc123"), "task-7,sha256:%s" % hashlib.sha256(PAGE.encode()).hexdigest()[:12]]) + "\n")
+open(os.path.join(top, ".loop", "tasks", "task-7.md"), "a").write("")
+check(why(top, "zz-first", ["1. Given a, then b.", "2. Given c, then d."])[0] == "none", "a start answer's own row never approves a task page")
+
+# 17. item 34: an installed package: the two skills copied to another folder load each other by path and still cover
+import shutil  # noqa: E402
+pkg = os.path.join(home, "pkg", "skills")
+os.makedirs(pkg)
+for name in ("workflow-delivery", "workflow-regression"):
+    shutil.copytree(os.path.join(root, "skills", name), os.path.join(pkg, name), ignore=shutil.ignore_patterns("__pycache__"))
+out = subprocess.run([sys.executable, "-c", "import sys;sys.path.insert(0, sys.argv[1]);import task_record as t;print(t.covers(sys.argv[2], 'zz-first', ['1. Given a, then b.', '2. Given c, then d.'])[:2])",
+                      os.path.join(pkg, "workflow-delivery", "scripts"), os.path.join(home, "a")], capture_output=True, text=True)
+check("covered" in out.stdout and "o1" in out.stdout, "from an installed copy of the two skills, in another folder, the check still loads the ledger reader by path and covers")
 sys.exit(1 if failed else 0)
