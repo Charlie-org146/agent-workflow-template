@@ -49,7 +49,7 @@ How to use: [How-to-use-Operation](How-to-use-Operation)
   - Every ready goal gets its own worker at once unless a capacity limit holds it. [OPS-16]
   - The memory floor is measured per machine. [OPS-16]
   - **Memory is guarded on every machine by set limits.** At most one live session per 2 GB of memory, counting the operation sessions (8 on a 16 GB machine). [OPS-16]
-  - A new worker starts only while the system's free-memory figure is at least 25% and swap use is under 80% of its current size. [OPS-16]
+  - A new worker starts only while the system's free-memory figure is at least 25%; a running lane stops when swap use passes 95% of its current size. [OPS-16]
   - Below 20% free, or at 85% swap, idle sessions are archived and nothing new starts. [OPS-16]
   - Below 10% free, or at 95% swap, the lowest-priority building goal is paused: its work is committed, not pushed, and it restarts when memory recovers. [OPS-16]
   - Each reading is the lower of two taken a minute apart, so one swing does not trigger. [OPS-16]
@@ -73,7 +73,7 @@ None
 ## Non-goals
 
 - The operation session never builds; workers do.
-- It never merges unless auto_merge is on (OPS-7, OPS-15); the delivery loop merges and releases.
+- It never merges unless auto_merge is on (OPS-7, OPS-15); the delivery loop merges, and a promotion releases.
 - Full auto never answers for me on destructive, money, security or owner-contradicting decisions. On a goal past its start review, a safety item found later takes the safe option without asking (DLF-1.3).
 
 ## Success metrics
