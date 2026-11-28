@@ -2,7 +2,7 @@
 
 - Slug: v110-task-start
 - Review: one
-- Touches: skills/workflow-delivery, skills/workflow-monitoring, .loop/tasks, dev/toy, .loop/regression.tsv
+- Touches: skills/workflow-delivery, skills/workflow-monitoring, .loop/tasks, dev/toy, .loop/regression.tsv, skills/workflow-setup/scripts/settings.py
 - ETA: 970 active minutes (estimate 773m plus a 25% margin, rough)
 
 ## Done lines
