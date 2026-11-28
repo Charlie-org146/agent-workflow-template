@@ -30,9 +30,6 @@ format-frontdoor	fails on main since v1.0.109; fixed by principle-8-readme; see 
 apply-rerender-blocks	fails on main since v1.0.96; fixed by kept-reds-2; see #4993
 defect-categories	fails on main (order-dependent: runs after a row writes regression-runs.tsv); known until its fix right after the v1.1.0 cut, see #5774 (owner o760)
 builtin-flow	local-lane only; green on main 45110588623; #5860; removed by lane-home-isolation
-scripts-no-hang	local-lane only; green on main 45236323222; #5860; removed by lane-home-isolation
-defect-flow-steps	local-lane only; green on main 45236323222; #5860; removed by lane-home-isolation
-defect-closing-keywords	local-lane only; green on main 45236323222; #5860; removed by lane-home-isolation
 codex-ro-home	Mac-local red on main f7f86150d (fresh clone, clean env); #5925; TD1898
 reg2-wording	its requirement text is on no spec page (task-end item 21, console C64 (TD2533)); known until the owner settles it at task end: bring the rule back into the spec or retire the row; under RLS-5 it must be settled before v1.1.0 is cut
 home-stale-clears	red on this Mac: test-home-stale.sh uses GNU sed -i; BSD sed rejects it; passes under GNU sed; local-lane only (this branch-added entry must be settled before the v1.1.0 cut, RLS-5); see #5949
