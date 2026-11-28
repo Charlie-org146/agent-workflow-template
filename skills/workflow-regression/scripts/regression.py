@@ -53,42 +53,20 @@ if not sys.stdin or not sys.stdin.isatty():
 
 LEVELS = ("land", "nightly", "draft", "covered")
 ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,60}$")
-FIELDS = ("id", "level", "command", "goal", "seen_red", "description", "category", "link")
+from regression_rows import FIELDS, active, cells_of, cmd_criteria, cmd_ids, gaps, git, path_of, read_rows, run, top  # noqa: E402,F401
 SEEN = re.compile(r"\d{4}-\d{2}-\d{2}$")
 HEADER = "# " + "\t".join(FIELDS) + "\n"
 CRON = "17 */4 * * *"
-def run(args, cwd=None):
-    return subprocess.run(args, cwd=cwd, capture_output=True, text=True)
 
 
-def git(*args, cwd=None):
-    done = run(["git"] + list(args), cwd=cwd)
-    if done.returncode:
-        sys.exit("REFUSED: git %s: %s" % (" ".join(args), done.stderr.strip()[:300]))
-    return done.stdout.strip()
 
 
-def top():
-    return git("rev-parse", "--show-toplevel")
 
 
-def path_of(root, name):
-    return os.path.join(root, ".loop", name)
 
 
-def cells_of(root, name):
-    try:
-        with open(path_of(root, name)) as handle:
-            return [line.rstrip("\n").split("\t") + [""] * 8 for line in handle if line.strip() and line[0] != "#"]
-    except OSError:
-        return []
 
 
-def read_rows(root):
-    rows = {cells[0]: dict(zip(FIELDS, cells)) for cells in cells_of(root, "regression.tsv")}
-    for row in rows.values():
-        row["category"] = row["category"] or "criterion"
-    return rows
 
 
 def edit_rows(root, change, options=None):
@@ -128,28 +106,8 @@ def cmd_add(args):
     return 0
 
 
-def active(root, slug):
-    """A goal still being built: its run record is not done, failed, retired or stopped."""
-    common = os.path.join(root, git("rev-parse", "--git-common-dir", cwd=root) or ".git")
-    try:
-        with open(os.path.join(common, "loop", "runs", slug + ".json")) as handle:
-            return json.load(handle).get("status") not in ("done", "failed", "retired", "stopped")
-    except (OSError, ValueError, AttributeError):
-        return False
 
 
-def gaps(root):
-    rows = read_rows(root)
-    covered = {row["goal"] for row in rows.values() if row["goal"]}
-    out = []
-    for path in sorted(glob.glob(path_of(root, "goals/*.md"))):
-        slug = os.path.basename(path)[:-3]
-        if not active(root, slug):
-            continue
-        for number, line in done_lines(path):
-            if "%s:%s" % (slug, number) not in covered:
-                out.append((slug, number, line))
-    return out
 
 
 def cmd_sync(args):
@@ -194,22 +152,6 @@ def cmd_sync(args):
     return 0
 
 
-def cmd_criteria(_args):
-    root = top()
-    levels_gate.check_read(root)
-    rows = read_rows(root)
-    unmet = []
-    for key in criteria_ids(root):
-        found = criterion_rows(rows, key)
-        if not found:
-            unmet.append("%s (no regression row)" % key)
-        passes = lambda r: subprocess.run(["sh", "-c", r["command"]], cwd=root, capture_output=True, env=actions.row_env()).returncode in (0, runs.SKIP_CODE)
-        for row in found:
-            why = level_words.cover_unmet(root, row, rows, passes) if row["level"] == "covered" else ""
-            if row["level"] == "draft" or why or (row["level"] != "covered" and not passes(row)):
-                unmet.append("%s (row %s is a draft or failing%s)" % (key, row["id"], ": " + why if why else ""))
-    print("\n".join(unmet))
-    return 1 if unmet else 0
 
 
 def cmd_red(args):
@@ -252,29 +194,6 @@ def cmd_red(args):
 
 
 
-def cmd_ids(args):
-    """QUICK-5: the id list of a pull request's full run: every row except the .loop/regression-skips.tsv rows (the local-only ones)
-    and the rows at level draft or covered (cmd_run drops those); the comma list goes to stdout, one NOT RUN or SKIPPED line per
-    row left out goes to stderr."""
-    root = top()
-    skips = set()
-    try:
-        skips = {line.split("\t")[0] for line in open(os.path.join(root, ".loop", "regression-skips.tsv")) if line[:1] not in ("#", "\n")}
-    except OSError:
-        pass
-    keep = []
-    for key, row in read_rows(root).items():
-        if key in skips and args.but_skips:
-            print("SKIPPED (local only): %s" % key, file=sys.stderr)
-        elif row["level"] in ("draft", "covered"):
-            print("NOT RUN: %s level %s" % (key, row["level"]), file=sys.stderr)
-        else:
-            keep.append(key)
-    if not keep:
-        print("REFUSED: no row is left to run (every row is skipped, draft or covered). Fix: check .loop/regression.tsv and .loop/regression-skips.tsv.", file=sys.stderr)
-        return 1
-    print(",".join(keep))
-    return 0
 
 
 def cmd_run(args):

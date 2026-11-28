@@ -28,10 +28,11 @@ PIN = ("name: regression-pr\n", "  pull_request:\n  merge_group:\n    types: [ch
        "\n  small:\n", "cutgate.py", 'test "${{ needs.shard.result }}" = success')
 JOB = {"shard": "github.event_name != 'merge_group'", "affected": "always() && github.event_name != 'merge_group'",
        "small": "github.event_name == 'merge_group'"}  # each job's own if: (a disabled pull_request job is no cover)
-# sha1 of the base's regression-pr.yml as reviewed: any edit turns the cover off. Exactly three generated texts are reviewed (TD2357, QUICK-5):
+# sha1 of the base's regression-pr.yml as reviewed: any edit turns the cover off. Exactly four generated texts are reviewed (TD2357, QUICK-5):
 WF_SHA = ("533fbed6f28fac049a2bd2c45eaa3bdbffed1ac6",  # the text with the `run nightly --reuse --tier goal` line (a table that is not armed)
           "19b5c86b5523cea9c2219fb081e82592e9f48370",  # the text with the `run L1 --reuse --tier goal` line (an armed table)
-          "9dba8a9fce3c69f87dcf261ac0044c6295c81496")  # the text that runs every row but the skips rows on every pull request (QUICK-5, o1180; sha1 computed by the tool from the regenerated file)
+          "9dba8a9fce3c69f87dcf261ac0044c6295c81496",  # the every-row text of main until this goal merges (QUICK-5, o1180)
+          "77972d73c18a9235c1a3774cd88e68494871e095")  # the every-row text with the shard job's timeout-minutes 45 (C346, provisional)
 WF_FIX = ". Fix: python3 skills/workflow-regression/scripts/regression.py workflow, then commit .github/workflows/regression-pr.yml and merge it"
 SILENT = ("GH", "RUNS")
 PLAN = r"""

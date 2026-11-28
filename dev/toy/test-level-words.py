@@ -559,7 +559,7 @@ def prlevel():
     sha = hashlib.sha1(committed.strip().replace("\r\n", "\n").encode()).hexdigest()
     sys.path.insert(0, os.path.join(root, "skills", "workflow-delivery", "scripts"))
     import cover as cover_mod
-    check(tuple(cover_mod.WF_SHA) == ("533fbed6f28fac049a2bd2c45eaa3bdbffed1ac6", "19b5c86b5523cea9c2219fb081e82592e9f48370", sha), "cover.py's WF_SHA is exactly three shas: the nightly-line text, the L1 text and the sha1 of the committed regression-pr.yml (QUICK-5)", cover_mod.WF_SHA)
+    check(tuple(cover_mod.WF_SHA) == ("533fbed6f28fac049a2bd2c45eaa3bdbffed1ac6", "19b5c86b5523cea9c2219fb081e82592e9f48370", "9dba8a9fce3c69f87dcf261ac0044c6295c81496", sha), "cover.py's WF_SHA is exactly four shas (the old every-row text stays until the shard-timeout goal merges): the nightly-line text, the L1 text and the sha1 of the committed regression-pr.yml (QUICK-5)", cover_mod.WF_SHA)
     check("regression.py run --ids $IDS" in committed, "this repository's regression-pr.yml runs the id list of every row but the skips rows")
 
 
@@ -578,8 +578,8 @@ def wfpin():
     old = l1.replace("run L1 --reuse --tier goal", "run nightly --reuse --tier goal")
     third = new + "# edited\n"
     sha = lambda t: hashlib.sha1(t.strip().replace("\r\n", "\n").encode()).hexdigest()
-    check(tuple(cover.WF_SHA) == ("533fbed6f28fac049a2bd2c45eaa3bdbffed1ac6", "19b5c86b5523cea9c2219fb081e82592e9f48370", sha(new)) and sha(old) == cover.WF_SHA[0] and sha(l1) == cover.WF_SHA[1],
-          "WF_SHA holds exactly three shas: the nightly-line text, the L1-line text and the every-row text (QUICK-5)", cover.WF_SHA)
+    check(tuple(cover.WF_SHA) == ("533fbed6f28fac049a2bd2c45eaa3bdbffed1ac6", "19b5c86b5523cea9c2219fb081e82592e9f48370", "9dba8a9fce3c69f87dcf261ac0044c6295c81496", sha(new)) and sha(old) == cover.WF_SHA[0] and sha(l1) == cover.WF_SHA[1],
+          "WF_SHA holds exactly four shas: the nightly-line text, the L1-line text, the old every-row text and the every-row text (QUICK-5)", cover.WF_SHA)
     check(cover.pinned(new) and cover.pinned(old) and cover.pinned(l1), "the cover accepts the every-row text, the L1 text and the nightly text", (cover.pinned(new), cover.pinned(old), cover.pinned(l1)))
     check(not cover.pinned(third), "a fourth, edited regression-pr.yml is still off")
     folder = tempfile.mkdtemp(prefix="test-level-words-cover.")
