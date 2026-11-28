@@ -311,6 +311,23 @@ pointer_delivery = "# Delivery\n\n" + spec.SENT + "\n\n- DEL-19: moved to GOAL-1
 check(not sections.what(pointer_delivery), "sections.what returns nothing for a pointer Delivery page (no garbage in What this is)")
 check(bool(sections.what("- DEL-19: **Unreviewed** text\n  - a bullet\n")), "sections.what still writes the block from a real DEL-19 with bullets")
 
+# build note 28 (console C21, TD2484): START.md's Features table keeps a row for each old feature whose page is a pointer page,
+# read from its How-to-use guide (milestone, what it's for) and its docs.tsv skills' commands; main's table had one row each
+import entry  # noqa: E402
+feat = build()
+with open(os.path.join(feat, "docs", "wiki", "How-to-use-Machines.md"), "w") as f:
+    f.write("# How to use Machines\n\n## What it's for\n\nA second machine reaches the same working loop. It sets up the same way.\n\n## Milestone\n\n- Milestone: [Machines](https://example.test/milestone/23)\n")
+os.makedirs(os.path.join(feat, ".loop"))
+with open(os.path.join(feat, ".loop", "docs.tsv"), "w") as f:
+    f.write("Machines\tskills/workflow-delivery\n")
+rows = entry.features(feat, {})
+check(len(rows) == 1 and rows[0].startswith("| Machines | https://example.test/milestone/23 | A second machine reaches the same working loop. |")
+      and "`/workflow-delivery`:" in rows[0], "entry.features lists a pointer page's feature from its guide: %s" % rows)
+none = build()
+os.remove(os.path.join(none, "skills", "workflow-docs", "scripts", "spec_data.tsv"))
+os.makedirs(os.path.join(none, ".loop"))
+check(entry.features(none, {}) == [], "with no spec data a pointer-shaped page is no feature (entry.features unchanged)")
+
 # a repo with no spec_data.tsv (docs.py shipped to another repo, or the docs toy's scratch repos): line() must not crash
 empty = tempfile.mkdtemp()
 try:

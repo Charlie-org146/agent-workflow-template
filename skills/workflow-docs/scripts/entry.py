@@ -26,6 +26,8 @@ import re
 import subprocess
 import sys
 
+import spec
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKILLS = os.path.dirname(os.path.dirname(HERE))
 TEMPLATES = os.path.join(os.path.dirname(HERE), "references", "commands.md")
@@ -141,12 +143,18 @@ def commands(skill):
 def features(root, cfg):
     folder = os.path.join(root, cfg.get("wiki_dir") or "docs/wiki")
     rows = []
+    held = spec.pointers(root)  # a pointer page keeps its feature row, read from its How-to-use guide (v110-spec-in-2)
     for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
         text = read(os.path.join(folder, name)) if name.endswith(".md") else ""
-        if not (section(text, "Problem") and re.search(r"^## Requirements", text, re.M)):
+        if name[:-3] in held:
+            guide = read(os.path.join(folder, "How-to-use-%s.md" % name[:-3]))
+            page, mile = name[:-3], re.search(r"^- Milestone:\s*\[[^\]]*\]\((\S+)\)", guide, re.M)
+            first = section(guide, "What it's for").split("\n\n")[0]
+        elif not (section(text, "Problem") and re.search(r"^## Requirements", text, re.M)):
             continue
-        page, mile = name[:-3], re.search(r"^Milestone:\s*(\S.*)$", text, re.M)
-        first = section(text, "Problem").split("\n\n")[0]
+        else:
+            page, mile = name[:-3], re.search(r"^Milestone:\s*(\S.*)$", text, re.M)
+            first = section(text, "Problem").split("\n\n")[0]
         if first.startswith("- "):  # bullets: the first one
             first = re.split(r"\n(?=- )", first)[0][2:]
         problem = " ".join(first.split())
