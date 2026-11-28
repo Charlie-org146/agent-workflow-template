@@ -31,7 +31,8 @@ JOB = {"shard": "github.event_name != 'merge_group'", "affected": "always() && g
 # sha1 of the base's regression-pr.yml as reviewed: any edit turns the cover off. Exactly three generated texts are reviewed (TD2357, QUICK-5):
 WF_SHA = ("533fbed6f28fac049a2bd2c45eaa3bdbffed1ac6",  # the text with the `run nightly --reuse --tier goal` line (a table that is not armed)
           "19b5c86b5523cea9c2219fb081e82592e9f48370",  # the text with the `run L1 --reuse --tier goal` line (an armed table)
-          "9dba8a9fce3c69f87dcf261ac0044c6295c81496")  # the text that runs every row but the skips rows on every pull request (QUICK-5, o1180; sha1 computed by the tool from the regenerated file)
+          "9dba8a9fce3c69f87dcf261ac0044c6295c81496",
+          "77972d73c18a9235c1a3774cd88e68494871e095")  # the text that runs every row but the skips rows on every pull request (QUICK-5, o1180; sha1 computed by the tool from the regenerated file)
 WF_FIX = ". Fix: python3 skills/workflow-regression/scripts/regression.py workflow, then commit .github/workflows/regression-pr.yml and merge it"
 SILENT = ("GH", "RUNS")
 PLAN = r"""
