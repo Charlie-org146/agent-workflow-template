@@ -174,7 +174,7 @@ def frontdoor(page, text, listing, ids, kind="README", old=()):
         sec = more.pop(0) if more and more[0][0].startswith("Requirements by feature") else ("", 1, [])
         rows = [(n, cells(x)) for n, x in sec[2] if x.startswith("|") and not RULE.match(x.strip()) and cells(x) != HEAD2]
         seen = [r for _, c in rows for r in IDREF.findall(c[0])[:1]]
-        wrong = [i for i in ids if IDREF.fullmatch(i) and i not in seen] + [i for i in seen if i not in ids] + [c[0] for _, c in rows if len(c) != 2 or not c[1]]
+        wrong = [i for i in sorted(ids) if IDREF.fullmatch(i) and i not in seen] + [i for i in seen if i not in ids] + [c[0] for _, c in rows if len(c) != 2 or not c[1]]
         links = "".join(x for _, x in sec[2])
         hw = lambda x: "How-to-use-" + x[5:].strip().replace(" ", "-")
         block = lambda k: "".join(y for _, y in sec[2][k + 1:][:next((j for j, (_, y) in enumerate(sec[2][k + 1:]) if y.startswith("#### ")), None)])

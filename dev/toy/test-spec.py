@@ -328,6 +328,18 @@ os.remove(os.path.join(none, "skills", "workflow-docs", "scripts", "spec_data.ts
 os.makedirs(os.path.join(none, ".loop"))
 check(entry.features(none, {}) == [], "with no spec data a pointer-shaped page is no feature (entry.features unchanged)")
 
+# build note 29 (console C26): the DOC-23 finding names its first three wrong IDs in a stable order (sorted), not in set order, so a toy that
+# compares two runs of the docs check sees equal output; checked across hash seeds on this repo's real Home
+import subprocess
+SNIP = ("import sys; sys.path.insert(0, %r); import pageformat as pf; "
+        "home = open(%r).read(); listing = open(%r).read(); "
+        "ids = {'ZA-1', 'ZB-1', 'ZC-1', 'ZD-1', 'ZE-1', 'ZF-1', 'ZG-1', 'ZH-1'}; "
+        "print([x[2] for x in pf.frontdoor('Home', home, listing, ids, 'Home', set()) if 'wrong' in str(x)])"
+        % (os.path.join(root, "skills", "workflow-docs", "scripts"), os.path.join(root, "docs", "wiki", "Home.md"),
+           os.path.join(root, "skills", "workflow-health", "references", "commands.md")))
+outs = {subprocess.run([sys.executable, "-c", SNIP], capture_output=True, text=True, env=dict(os.environ, PYTHONHASHSEED=str(n))).stdout for n in (1, 2, 3, 4, 5)}
+check(len(outs) == 1 and "ZA-1, ZB-1, ZC-1" in "".join(outs), "the DOC-23 'N wrong' sample is the same under every hash seed and sorted: %s" % [o[:140] for o in outs])
+
 # a repo with no spec_data.tsv (docs.py shipped to another repo, or the docs toy's scratch repos): line() must not crash
 empty = tempfile.mkdtemp()
 try:
