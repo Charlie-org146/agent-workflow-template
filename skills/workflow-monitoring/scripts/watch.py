@@ -310,7 +310,7 @@ def start_round(args, cfg):
     if sessions:
         sessions.HUNG.clear()
     begun, held = plan(limit_of(args, cfg))
-    stop = begun and (lim.plan_pause(cfg) or lim.memory_hold(cfg))
+    stop = begun and (lim.plan_pause(cfg) or lim.memory_hold(cfg, True))
     if stop:
         begun, held = [], held + [(goal, stop) for goal in begun]
     for goal in list(begun):

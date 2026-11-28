@@ -126,11 +126,20 @@ def pool_fix(why):
             "nothing was started" % why)
 
 
+LOW = "memory low: free commit is under min_free_memory_gb"
+WHY = LOW
+
+
 def memory_room():
-    """Goals free memory lets start (board_status.allowed); None: unknown or no floor."""
+    """Goals free memory lets start (board_status.allowed); None: unknown or no floor. WHY is the text of a hold (the start line's, else the GB floor's)."""
+    global WHY
     try:
-        import board_status
-        return board_status.allowed()
+        import board_status as bs
+        import replan
+        cfg = bs.read_json(os.path.join(bs.git("rev-parse", "--show-toplevel") or ".", ".loop", "config.json")) or {}
+        room = bs.allowed(cfg)
+        WHY = room == 0 and replan.memline().WHY or LOW
+        return room
     except Exception:
         return None
 
@@ -170,9 +179,9 @@ def ready(goals, records, limit, taken=None, why=""):
         elif waits:
             held.append((goal, "waits on " + ", ".join(why for _, why in waits)))
         elif limit and used >= limit:
-            held.append((goal, "slots full (%d of %d)" % (used, limit)))
+            held.append((goal, "slots full (%d of %d); the tool allows lane_limit lanes at once; the operation runs one heavy job at a time" % (used, limit)))
         elif room is not None and len(start) >= room:
-            held.append((goal, "memory low: free commit is under min_free_memory_gb"))
+            held.append((goal, WHY))
         else:
             start.append(goal)
             used += 1

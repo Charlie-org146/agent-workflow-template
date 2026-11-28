@@ -119,10 +119,10 @@ def wiki_check(root):
     if done.returncode not in (0, 1) or "NO PAGES" in done.stdout:
         return None
     found = {m.groups() for m in re.finditer(r"^([A-Z]+) (\S+): ", done.stdout, re.M)} if done.returncode else set()
-    return sorted(item for item in found if item[0] != "LAG")  # a repo behind the installed skills shows as template_lag
+    return sorted(item for item in found if item[0] != "LAG")
 
 
-# The machine this pod runs on (machine-status): the check-in's Machine line, and the memory floor that holds a goal back from starting.
+# This pod's machine: the check-in's Machine line and the memory floor.
 GB, NAMES = 2 ** 30, ("ram", "commit", "cpu", "claude", "node")
 
 
@@ -145,22 +145,26 @@ def memory():
             info = {k: int(v.split()[0]) for k, v in (l.split(":", 1) for l in open("/proc/meminfo") if ":" in l)}
             return info["MemAvailable"] / 2 ** 20, (info["CommitLimit"] - info["Committed_AS"]) / 2 ** 20
         pages = {k: int(v.strip(" .")) for k, v in (l.split(":", 1) for l in _run_text(["vm_stat"]).splitlines()[1:] if ":" in l)}
-        free = (pages["Pages free"] + pages["Pages inactive"] + pages.get("Pages purgeable", 0)) * 16384 / GB  # macOS has no commit limit: reclaimable RAM
+        free = (pages["Pages free"] + pages["Pages inactive"] + pages.get("Pages purgeable", 0)) * 16384 / GB  # macOS: reclaimable RAM
         return free, free
     except Exception:
         return None, None
 
 
 def allowed(cfg=None):
-    """Goals memory lets start now: None when unreadable or the floor is 0, 0 under min_free_memory_gb of free commit (default 3),
-    else one plus one per 1.5 GB above the floor."""
+    """Goals memory lets start: 0 held by the start line, None any number, else the GB count (None: unreadable or floor 0)."""
     cfg = cfg if cfg is not None else read_json(os.path.join(git("rev-parse", "--show-toplevel") or ".", ".loop", "config.json")) or {}
-    try:
-        floor, each = float(cfg.get("min_free_memory_gb", 3)), 1.5  # a goal's worker needs about 1.5 GB
-    except (TypeError, ValueError):
-        return None
-    commit = memory()[1]
-    return None if commit is None or floor <= 0 else 0 if commit < floor else 1 + int((commit - floor) / each)
+
+    def gb():
+        try:
+            floor = float(cfg.get("min_free_memory_gb", 3))
+        except (TypeError, ValueError):
+            return None
+        commit = memory()[1]
+        return None if commit is None or floor <= 0 else 0 if commit < floor else 1 + int((commit - floor) / 1.5)  # a worker needs about 1.5 GB
+    import replan
+    line = replan.memline()
+    return line.room(os.getcwd(), cfg, gb) if line else gb()
 
 
 def _run_text(argv, timeout=30):
@@ -222,11 +226,14 @@ def machine_line(cfg):
             pass
     show = lambda v, unit="": "unreadable" if v is None else "%.1f%s" % (v, unit)
     room = allowed(cfg)
-    return "Machine: RAM %s, commit %s free, CPU %s, %s claude, %s node; memory allows %s" % (
+    import replan
+    line = replan.memline()
+    why = line.show(os.getcwd(), cfg) if line else ""
+    return "Machine: RAM %s, commit %s free, CPU %s, %s claude, %s node; %s" % (
         show(ram, " GB"), show(commit, " GB"), "unreadable" if cpu is None else "%d%%" % cpu,
         "?" if count["claude"] is None else int(count["claude"]), "?" if count["node"] is None else int(count["node"]),
-        "any number of goals" if room is None else "no new goal (under the %s GB floor)" % cfg.get("min_free_memory_gb", 3) if room == 0
-        else "%d goal start%s" % (room, "" if room == 1 else "s"))
+        why or "memory allows " + ("any number of goals" if room is None else "no new goal (under the %s GB floor)" % cfg.get("min_free_memory_gb", 3) if room == 0
+                                   else "%d goal start%s" % (room, "" if room == 1 else "s")))
 
 
 def release_of(root, slug):
@@ -264,7 +271,7 @@ def intro(goal, slug):
     return "%s (%s)" % (" ".join(first.split()[:12])[:56].rstrip() or slug, ", ".join([slug] + issue))
 
 
-ETAS, GRACE = "etas.jsonl", 900  # the ETA ledger (loop dir); an ETA moving less than GRACE seconds is the same one
+ETAS, GRACE = "etas.jsonl", 900  # ETA ledger; GRACE seconds
 
 
 def hhmm(epoch):
