@@ -202,7 +202,7 @@ del9-scan-sites	land	L1	private				risk:private
 issue-38-verdicts	land	L1	none				src:c728d5b0b3
 issue-117-github-touches	land	L1	none				src:58abf19343
 issue-117-bind-self	land	L1	none				src:05ecdd0ba5
-issue-129-docs-published	land	L1	none				src:e1d4ab5bfa
+issue-129-docs-published	land	L1	none				default
 est-backtest-loo	land	L1	none				default
 est-backtest-speed	land	L1	none				default
 del9-lane-part-no-path	land	L1	private				risk:private
