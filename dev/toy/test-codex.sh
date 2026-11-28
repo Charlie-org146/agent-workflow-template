@@ -8,7 +8,7 @@
 # codex). No part runs all five.
 # Exit 77 (SKIPPED, never PASS) when every other part passed but the live part could not run: codex is not installed,
 # not signed in, or cannot answer (usage limit, unsupported model). CODEX_BIN names another codex; CODEX_MODEL a model.
-# usage: test-codex.sh [home|collide|skip|fake|live]
+# usage: test-codex.sh [home|collide|skip|fake|live|flow]   (flow runs only when named)
 # Codes, each printed with its fix (dev/toy/codexrun.py): CODEX-E01 not installed and CODEX-E02 not signed in (both skip, 77);
 # CODEX-E03 the live part's deadline passed; CODEX-E04 a command exited with an error; CODEX-E05 a command didn't finish the way
 # it should. KEEP=<file outside the repository> keeps a screened copy of Codex's log; Codex's files never go inside the repository.
@@ -17,7 +17,7 @@ unset LOOP_ROLE LOOP_SESSION LOOP_SESSION_TOOL LOOP_OPERATION_SESSION LOOP_FLOW 
 here=$(cd "$(dirname "$0")/../.." && pwd)
 . "$here/dev/toy/reap.sh"
 only=${1:-}
-case "$only" in ""|home|collide|skip|fake|live) ;; *) echo "test-codex.sh: no part '$only'; usage: test-codex.sh [home|collide|skip|fake|live]" >&2; exit 2 ;; esac
+case "$only" in ""|home|collide|skip|fake|live|flow) ;; *) echo "test-codex.sh: no part '$only'; usage: test-codex.sh [home|collide|skip|fake|live|flow]" >&2; exit 2 ;; esac
 want() { [ -z "$only" ] || [ "$only" = "$1" ]; }
 LIVE_DEADLINE=270  # seconds for the whole live part, strictly under the row limit of every lane that could run it
 PROBE_LIMIT=30     # seconds for each admission probe (sign-in status, one-word reply)
@@ -218,6 +218,17 @@ if want fake; then
   controls
   counted=$((ran - before))
   [ $counted = $FAKE_CHECKS ] || bad "fake: $counted checks ran, expected $FAKE_CHECKS"
+fi
+
+if [ "$only" = flow ]; then   # #5955: the go step finds a flow in the home when setup's own write left none
+  private_list
+  "$here/dev/toy/make.sh" "$T/f" >/dev/null || exit 1
+  mkdir -p "$T/ro"; chmod 555 "$T/ro"   # setup's own flow write goes to a folder it cannot write (the sandbox case)
+  (cd "$T/f/repo" && LOOP_FLOW="$T/ro/flow.json" python3 "$S/workflow-setup/scripts/setup.py" >/dev/null 2>&1; git switch -q main; git merge -q --no-edit workflow-setup)
+  chmod 755 "$T/ro"
+  ensure_flow "setup's own write left none in the home (the case this part shows)" >/dev/null
+  (cd "$T/f/repo" && env -u LOOP_FLOW LOOP_ROLE=worker python3 "$S/workflow-delivery/scripts/goal.py" new codex-toy --here --goal 'Add a subtract function' --done 'calc.py has subtract(a, b) returning a - b' > "$T/f.go" 2>&1)
+  check "flow: the go step is accepted when setup's own flow write left none and the toy supplies the built-in flow" "grep -q '^FROZEN codex-toy' $T/f.go"
 fi
 
 if want live; then
