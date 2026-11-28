@@ -35,3 +35,4 @@ defect-flow-steps	local-lane only; green on main 45236323222; #5860; removed by 
 defect-closing-keywords	local-lane only; green on main 45236323222; #5860; removed by lane-home-isolation
 codex-ro-home	Mac-local red on main f7f86150d (fresh clone, clean env); #5925; TD1898
 reg2-wording	its requirement text is on no spec page (task-end item 21, console C64 (TD2533)); known until the owner settles it at task end: bring the rule back into the spec or retire the row; under RLS-5 it must be settled before v1.1.0 is cut
+home-stale-clears	red on this Mac: test-home-stale.sh uses GNU sed -i; BSD sed rejects it; passes under GNU sed; local-lane only (this branch-added entry must be settled before the v1.1.0 cut, RLS-5); see #5949
