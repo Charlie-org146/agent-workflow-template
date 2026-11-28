@@ -225,18 +225,21 @@ CACHE = {}
 
 def lines(root=None):
     """The six rule lines, in order. One answer per root for 30 seconds (a check-in and the snapshot share it); a failure
-    inside gives six ? lines, never an exception."""
+    inside gives six ? lines, never an exception. A cross or ? line also names the number it was measured against."""
     root = top(root or os.getcwd())
     kept = CACHE.get(root)
     if kept and (datetime.datetime.now() - kept[0]).total_seconds() < 30:
         return list(kept[1])
+    cfg = config(root)
+    num = settings(cfg)
     try:
-        cfg = config(root)
-        num, data, now = settings(cfg), lists(root, cfg), datetime.datetime.now(datetime.timezone.utc)
+        data, now = lists(root, cfg), datetime.datetime.now(datetime.timezone.utc)
         a, b, c = s2_p1_p2(root, cfg, data, num, now)
         found = [s1(root, data), a, b, c, p3(root, data, num, now), t2(root, data)]
     except Exception as error:
         found = ["%s %s the rule check could not run (%s)" % (rule, UNK, type(error).__name__) for rule in IDS]
+    limits = {"S2": num["ready_wait"], "P1": graph.silent_limit(cfg) // 60, "P2": num["late_factor"], "P3": num["merge_within"], "T2": 0}
+    found = [l if l.split(" ")[1] == OK or "(limit" in l or l[:2] not in limits else "%s (limit %s)" % (l, limits[l[:2]]) for l in found]
     CACHE[root] = (datetime.datetime.now(), found)
     return list(found)
 
