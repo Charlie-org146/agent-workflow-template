@@ -314,7 +314,7 @@ known-no-block-opens-issue	PASS	2026-11-27			dd00f2364c17
 known-no-block-reads-all	PASS	2026-11-27			dd00f2364c17
 known-recorded	PASS	2026-11-10	60def83dfbc8727d0307a13b77f5aad43479da6a
 lane-affected-memory	PASS	2026-11-24	
-lane-control-all	PASS	2026-11-28			3d2aa1209222
+lane-control-all	PASS	2026-11-28			f58d2cb65758
 lane-died-signal	PASS	2026-11-27			f9d90de792b4
 lane-env-states	PASS	2026-11-24	
 lane-fail-text	PASS	2026-11-27	
