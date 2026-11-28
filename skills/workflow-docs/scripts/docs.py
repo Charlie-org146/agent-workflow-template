@@ -295,7 +295,12 @@ def cmd_check(args):
         found, notes = audit.own_split(root, found, notes, read_map(root), config(root).get("base") or "main", args.own)
     for kind, page, detail in found + notes:
         print("%s %s: %s" % (kind, page, detail))
-    print("\n".join(bad[:20] + ["... and %d more findings" % (len(bad) - 20)] * (len(bad) > 20) + memo + [spec.line(root)] * bool(spec.names(root))).strip())
+    # the spec notes and the SPEC summary line print in a plain check; --own is the goal's own-findings view, whose consumers (the
+    # review-findings rows) read only CHANGED/FINDING/DOCS OK lines (v110-spec-in-2, console C168)
+    extra = [] if args.own else memo + [spec.line(root)] * bool(spec.names(root))
+    block = "\n".join(bad[:20] + ["... and %d more findings" % (len(bad) - 20)] * (len(bad) > 20) + extra).strip()
+    if block:
+        print(block)
     if found or bad:
         return 1
     print("DOCS OK: %d pages" % len(read_map(root)))
