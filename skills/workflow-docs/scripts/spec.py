@@ -54,7 +54,7 @@ def pointer(root, name, d, ids, olds, pages):
         t.pop()
     if not t or t[0] != "# " + name[:-3]:
         return [finding("SPEC_POINTER_SHAPE", f, 1, 'title must be "# %s"' % name[:-3], fix)]
-    seen = 0
+    seen, cur, got = 0, None, {}
     for n, x in enumerate(t[1:], 2):
         if x == "" or x == SENT:
             continue
@@ -65,6 +65,8 @@ def pointer(root, name, d, ids, olds, pages):
             continue
         m = re.match(r"^- (" + IDRE + r"): (?:moved to (" + IDRE + r")|Retired)$", x)
         if m and olds.get(m.group(1), (None, None))[1] == name:
+            cur = m.group(1)
+            got[cur] = [m.group(2)] if m.group(2) else ["retired"]
             if m.group(2):
                 if m.group(2) not in ids:
                     return [finding("SPEC_ID_UNKNOWN", f, n, "%s is not a spec ID" % m.group(2), "see " + DATA)]
@@ -75,9 +77,15 @@ def pointer(root, name, d, ids, olds, pages):
             bad = [i for i in m.group(1).split(", ") if i not in ids]
             if bad:
                 return [finding("SPEC_ID_UNKNOWN", f, n, "%s is not a spec ID" % bad[0], "see " + DATA)]
+            got.setdefault(cur, []).extend(m.group(1).split(", "))
             continue
         return [finding("SPEC_POINTER_SHAPE", f, n, 'not a pointer line: "%s"' % x[:60], fix)]
-    return [] if seen or any("Retired" in x for x in t) else [finding("SPEC_POINTER_SHAPE", f, 1, "names no new ID", fix)]
+    if not (seen or any("Retired" in x for x in t)):
+        return [finding("SPEC_POINTER_SHAPE", f, 1, "names no new ID", fix)]
+    for old, (new, page, row) in sorted(olds.items()):  # every old ID of this page moves to exactly the IDs its old row names
+        if page == name and set(got.get(old, [])) != set(new.split(",")):
+            return [finding("SPEC_OLD_UNRESOLVED", f, 1, "%s must be %s, the page says %s" % (old, "Retired" if new == "retired" else "moved to " + new, ", ".join(got.get(old, [])) or "nothing"), "fix the pointer line to the IDs " + DATA + " names")]
+    return []
 
 
 def check(root):

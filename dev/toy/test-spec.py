@@ -84,7 +84,7 @@ def build(pages=1, old=None, floor=None, mutate=None):
     data.append("floor\tpages\t%d" % (pages if floor is None else floor))
     data.append("floor\tids\t%d" % (pages * 2))
     data.append("floor\tprinciples\t%d" % min(pages, 9))
-    texts["Machines.md"] = pointer("Machines", "spec-MACH.md", [("MCH-1", "moved to MACH-1"), ("MCH-2", "Retired")])
+    texts["Machines.md"] = pointer("Machines", "spec-MACH.md", [("MCH-1", "moved to MACH-1"), ("MCH-2", "Retired"), ("MCH-3.1", "moved to MACH-2")])
     if mutate:
         mutate(texts, data)
     for n, t in texts.items():
@@ -339,6 +339,23 @@ SNIP = ("import sys; sys.path.insert(0, %r); import pageformat as pf; "
            os.path.join(root, "skills", "workflow-health", "references", "commands.md")))
 outs = {subprocess.run([sys.executable, "-c", SNIP], capture_output=True, text=True, env=dict(os.environ, PYTHONHASHSEED=str(n))).stdout for n in (1, 2, 3, 4, 5)}
 check(len(outs) == 1 and "ZA-1, ZB-1, ZC-1" in "".join(outs), "the DOC-23 'N wrong' sample is the same under every hash seed and sorted: %s" % [o[:140] for o in outs])
+
+# build note 30 (reader ab94f6a934636aaf8, done line 3): every old ID of a listed page is on its pointer page and moved to exactly the IDs its old row names
+def wrong_target(texts, data):
+    texts["Machines.md"] = texts["Machines.md"].replace("- MCH-1: moved to MACH-1", "- MCH-1: moved to MACH-2")
+
+
+def old_missing(texts, data):
+    texts["Machines.md"] = texts["Machines.md"].replace("- MCH-3.1: moved to MACH-2\n", "")
+
+
+def also_dropped(texts, data):
+    data[:] = [("old\tMCH-1\tMACH-1,MACH-2\tMachines.md" if x.startswith("old\tMCH-1\t") else x) for x in data]
+
+
+check("SPEC_OLD_UNRESOLVED" in codes(run(build(mutate=wrong_target))), "a pointer line that moves an old ID to another ID than its old row names is SPEC_OLD_UNRESOLVED")
+check("SPEC_OLD_UNRESOLVED" in codes(run(build(mutate=old_missing))), "an old ID of a listed page that is missing from its pointer page is SPEC_OLD_UNRESOLVED")
+check("SPEC_OLD_UNRESOLVED" in codes(run(build(mutate=also_dropped))), "an old ID whose row names two new IDs but whose pointer page names one is SPEC_OLD_UNRESOLVED")
 
 # a repo with no spec_data.tsv (docs.py shipped to another repo, or the docs toy's scratch repos): line() must not crash
 empty = tempfile.mkdtemp()
