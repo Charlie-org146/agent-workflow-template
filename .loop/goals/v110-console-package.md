@@ -21,3 +21,11 @@ Frozen. A wrong done line needs a new goal.
 ## Verify by hand
 
 <!-- Numbered steps for a person, each with an Expect: line. A release needs this. -->
+
+## PR notes
+
+- Guards existing behaviour, not seen red: test 6's check that each machine's check-in shows the goals of both (the base already shows peer goals; the two rule-line checks beside it are the red ones).
+- Guards existing behaviour, not seen red: test 7's check that the first repo's rule check reads none of the second repo's files.
+- Guards existing behaviour, not seen red: test 4's checks that a check-in with all six rules passes, that a ? line counts as a printed rule, and that a repo with no console is not asked for a Rules section.
+- Beyond the plan's Files line: skills/workflow-health/scripts/report.py (one word in the Hygiene rule list) and rules.py (the console-timer rule and its own negative control) carry the health rule.
+- The settings reference (skills/loop-files.md, docs/wiki/How-to-use-Setup.md) and docs/wiki/Tests.md are tool output; the console row and the new rows are the only changes.
