@@ -114,8 +114,8 @@ check(why(top, "zz-first", ["1. Given a, then b.", "2. Given c, then d."])[0] ==
       "a bad amendment row removes only the goal it adds; the base page's goals stay covered")
 top = make("k")
 task(top, rows=[("o1", "nothing"), ("o2", "sha256:%s,zz-added" % hashlib.sha256(AMEND.encode()).hexdigest()[:12])])
-check(why(top, "zz-first", ["1. Given a, then b.", "2. Given c, then d."])[0] == "none" and why(top, "zz-added", ["1. Given g, then h."])[0] == "covered",
-      "a bad base row removes the base page's goals; the amendment's own goal stays covered")
+check(why(top, "zz-first", ["1. Given a, then b.", "2. Given c, then d."])[0] == "none" and why(top, "zz-added", ["1. Given g, then h."])[0] == "none",
+      "a bad base row removes the base page's goals, and an amendment alone opens nothing (it counts only beside a matched base page)")
 
 # 3. None versus {} (the real reader, a copy of the real file shape)
 top = make("h")

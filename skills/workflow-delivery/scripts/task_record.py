@@ -104,7 +104,7 @@ def read(top, task, started=None):
     rows = ledger(top)
     rows is None and raise_("this machine keeps no ledger, so no record can be checked")
     rows or raise_("the ledger can't be read, so no record can be checked")
-    goals, adds, bad = {}, {}, []
+    goals, adds, bad, base = {}, {}, [], False
     for part in pages:
         try:
             for goal, lines, rid in one_page(top, task, part, rows, started):
@@ -113,6 +113,11 @@ def read(top, task, started=None):
                 goals[goal], adds[goal] = lines, rid
         except Refused as why:  # a page that fails removes only the goals it lists; the others keep the pages they rest on
             bad.append(str(why))
+        else:
+            base = base or not (len(part) > 3 and part[3].startswith("adds:"))
+    if not base:  # an amendment never opens a task by itself: it counts only beside a base page that matched
+        goals = {}
+        bad.append("no base page of %s matched, so an amendment alone opens nothing" % task)
     items = []
     for m in re.finditer(r"^- +Safety items *: *(.*)$", text, re.M | re.I):
         for part in filter(None, (p.strip() for p in m.group(1).split(","))):
