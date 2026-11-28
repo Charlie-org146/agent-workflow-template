@@ -321,8 +321,9 @@ sys.path.insert(0, os.path.join(root, "skills", "workflow-monitoring", "scripts"
 import review_view  # noqa: E402
 run = {"slug": "zz-first", "start_answer": {"task_record": "o1"}, "status": "running"}
 events = review_view.later_events(runs2, [run])
-check(len(events) == 2 and events[0][1] == "later class" and events[0][0].startswith("later:zz-first:") and "approve later zz-first money" in events[0][3],
-      "each stored later-class question is one mail event keyed by its (task, goal, class, files) key")
+check(len(events) == 1 and events[0][1] == "later class" and events[0][0].startswith("later:zz-first:") and "approve later zz-first money" in events[0][3]
+      and "QUESTION 1 OF 2" in events[0][3] and "QUESTION 2 OF 2" in events[0][3] and "+" in events[0][0],
+      "a goal's stored later-class questions are merged into one mail event with numbered parts, keyed by all their keys")
 check(review_view.later_events(runs2, [dict(run, start_answer={"record": "o9"})]) == [], "a goal whose start was typed has no later-class mail event")
 check(review_view.later_events(runs2, [dict(run, status="stopped")]) == [], "a stopped goal's question is not mailed")
 check(review_view.later_events(os.path.join(top, "no-such"), [run]) == [], "no decisions file means no event, and no error")
