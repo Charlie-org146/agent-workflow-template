@@ -29,9 +29,8 @@ class Refused(Exception):
     pass
 
 
-def ledger(top):
-    """levels_gate.ledger(top): {record: [ids]}, None when the machine keeps no ledger, {} when it can't be read. It is the one
-    way a row is read here; row text is never copied anywhere."""
+def gate_module():
+    """levels_gate from the sibling skill, or None when this install has none."""
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "workflow-regression", "scripts", "levels_gate.py")
     if not os.path.isfile(path):
         return None
@@ -42,23 +41,26 @@ def ledger(top):
         spec.loader.exec_module(mod)
     finally:
         sys.path.remove(os.path.dirname(path))
-    return mod.ledger(top)
+    return mod
+
+
+def ledger(top):
+    """levels_gate.ledger(top): {record: [ids]}, None when the machine keeps no ledger, {} when it can't be read. It is the one
+    way a row is read here; row text is never copied anywhere."""
+    mod = gate_module()
+    return mod.ledger(top) if mod else None
 
 
 def copies(top):
     """{sha256: path} of the page copies this machine keeps outside the repo, from its local config; {} when it has none."""
     import json
-    found = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "workflow-regression", "scripts", "levels_gate.py")
+    mod = gate_module()
     try:
-        sys.path.insert(0, os.path.dirname(found))
-        import levels_gate
-        path = os.path.join(levels_gate.common_dir(top) or "", "loop", "config.local.json")
+        path = os.path.join(mod.common_dir(top) or "", "loop", "config.local.json")
         held = json.load(open(path, encoding="utf-8")).get("task_page_copies")
         return held if isinstance(held, dict) else {}
-    except (OSError, ValueError, ImportError):
+    except (OSError, ValueError, AttributeError):
         return {}
-    finally:
-        sys.path[:] = [p for p in sys.path if p != os.path.dirname(found)]
 
 
 def tasks_of(top, slug):
