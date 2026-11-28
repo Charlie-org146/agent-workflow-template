@@ -369,7 +369,7 @@ ok, got = ts.open_by_task(top, "zz-first", ["1. Given a, then b.", "2. Given c, 
 check(ok, "deliver-first on for the task opens a covered goal")
 
 # 15. the review's two must-fixes: an amendment may not overwrite a base goal; items come only from the hashed page copy
-AMEND2 = AMEND + "**Goal `zz-second`, done lines:**\n1. Given e, then CHANGED.\n\n"
+AMEND2 = AMEND + "**Goal `zz-second`, done lines:**\n1. Given e, then f.\n\n"
 top = make("u")
 task(top, amend=AMEND2)
 os.makedirs(os.path.join(top, ".loop", "tasks"), exist_ok=True)
