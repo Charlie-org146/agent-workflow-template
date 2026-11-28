@@ -209,7 +209,47 @@ def case_3():
         check(mark_of(out, "S2")[0] == "?" and mark_of(out, "P1")[0] == "?", "an unreadable run record prints ? on S2 and P1, never a tick")
 
 
-CASES = {"1": case_1, "2": case_2, "3": case_3}
+def hook(root, text):
+    """reply_hook.py check on a reply, run in the repo; returns the output."""
+    path = os.path.join(os.path.dirname(root), "reply.txt")
+    open(path, "w").write(text)
+    env = dict(os.environ, LOOP_ROLE="worker", HOME=os.path.dirname(root), USERPROFILE=os.path.dirname(root))
+    done = subprocess.run([sys.executable, os.path.join(SCRIPTS, "reply_hook.py"), "check", path], cwd=root, env=env, capture_output=True, text=True)
+    return done.stdout + done.stderr
+
+
+def reply_text(rule_lines=None, before=""):
+    rules_block = "\n## Rules\n" + "\n".join(rule_lines) + "\n" if rule_lines is not None else ""
+    return ("Two goals run.\n" + before + "\n## All sessions\n| a | b |\n|---|---|\n| x | y |\n" + rules_block +
+            "\n## Dependencies\n== alpha ==\n[>] g-run\n\n## Needs you\nNothing needs you\n\n## Coming up\n- soon\n")
+
+
+def case_4():
+    """Done line 4: a check-in that leaves a rule out of its rules block is blocked by the check-in hook."""
+    ids = ["S1", "S2", "P1", "P2", "P3", "T2"]
+    full = ["%s \u2713 ok" % i for i in ids]
+    with tempfile.TemporaryDirectory() as tmp:
+        root = clean_repo(tmp)
+        out = hook(root, reply_text())
+        check("missing section Rules" in out and all(i in out for i in ids), "a check-in with no Rules section is blocked, naming all six rules")
+        out = hook(root, reply_text(full[:5]))
+        check("missing rule T2 in Rules" in out and "missing rule S1" not in out, "a check-in that leaves T2 out of its Rules section is blocked naming T2")
+        out = hook(root, reply_text(full))
+        check("missing section Rules" not in out and "missing rule" not in out, "a check-in with all six rules passes the rules check")
+        out = hook(root, reply_text(full[1:], before="Machine: pc rules S1 \u2713 ok"))
+        check("missing rule S1 in Rules" in out, "a peer machine's S1 line does not stand in for this machine's S1")
+        out = hook(root, reply_text(["S1 ? the paused list could not be read"] + full[1:]))
+        check("missing rule" not in out, "a ? line counts as a printed rule")
+    with tempfile.TemporaryDirectory() as tmp:
+        plain = os.path.join(tmp, "plain")
+        subprocess.run(["git", "init", "-q", "-b", "main", plain], check=True)
+        os.makedirs(os.path.join(plain, ".loop"))
+        json.dump({"base": "main"}, open(os.path.join(plain, ".loop", "config.json"), "w"))
+        out = hook(plain, reply_text())
+        check("Rules" not in out, "a repo with no console is not asked for a Rules section")
+
+
+CASES = {"1": case_1, "2": case_2, "3": case_3, "4": case_4}
 for key in (sys.argv[1:] or sorted(CASES)):
     CASES[key]()
 sys.exit(1 if failed else 0)
