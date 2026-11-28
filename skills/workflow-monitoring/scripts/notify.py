@@ -141,6 +141,9 @@ def events(root, text):
     if any(r.get("start_review") for r in runs):
         import review_view
         out += review_view.start_events(runs)
+    if any((r.get("start_answer") or {}).get("task_record") for r in runs):  # a later class's one question; scanned when stored
+        import review_view
+        out += review_view.later_events(os.path.join(lb.loop_dir(root), "runs"), runs)
     told = {slug for _, kind, slug, _ in out if kind in ("stopped", "past ETA")}
     return [(key, "covered" if kind == "needs you" and slug in told else kind, slug, action) for key, kind, slug, action in out]
 
@@ -166,7 +169,7 @@ def cmd_send(args):
     only = getattr(args, "slug", None)
     found = [e for e in found if not only or (e[1] == "start review" and e[2] == only)]
     if not os.path.exists(path):
-        held = [e for e in found if e[1] != "start review"]  # a start review is never part of the baseline: it must go out
+        held = [e for e in found if e[1] not in ("start review", "later class")]  # these are never part of the baseline: they must go out
         save(path, {"sent": {key: "baseline" for key, _, _, _ in held}})
         only or say("baseline %d events, nothing sent; from now on each new one is mailed" % len(held))
         if len(held) == len(found):

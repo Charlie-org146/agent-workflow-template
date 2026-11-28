@@ -315,4 +315,15 @@ ts.later_record(top, runs2, st, ["money"], ["src/other/b.py"], lambda t, x: x)
 check(len([e for e in decisions.entries(runs2, "zz-first") if e["kind"] == "later-question"]) == 2, "the same class on other files asks its own question")
 ts.later_record(top, runs2, st, ["private data"], [], lambda t, x: "changed")
 check(len([e for e in decisions.entries(runs2, "zz-first") if e["kind"] == "later-question"]) == 2, "a question the private-name scan changes is not stored")
+
+# 12. the sender: a stored later-class question becomes one mail event; nothing else reaches it
+sys.path.insert(0, os.path.join(root, "skills", "workflow-monitoring", "scripts"))
+import review_view  # noqa: E402
+run = {"slug": "zz-first", "start_answer": {"task_record": "o1"}, "status": "running"}
+events = review_view.later_events(runs2, [run])
+check(len(events) == 2 and events[0][1] == "later class" and events[0][0].startswith("later:zz-first:") and "approve later zz-first money" in events[0][3],
+      "each stored later-class question is one mail event keyed by its (task, goal, class, files) key")
+check(review_view.later_events(runs2, [dict(run, start_answer={"record": "o9"})]) == [], "a goal whose start was typed has no later-class mail event")
+check(review_view.later_events(runs2, [dict(run, status="stopped")]) == [], "a stopped goal's question is not mailed")
+check(review_view.later_events(os.path.join(top, "no-such"), [run]) == [], "no decisions file means no event, and no error")
 sys.exit(1 if failed else 0)

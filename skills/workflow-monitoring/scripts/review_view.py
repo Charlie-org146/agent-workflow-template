@@ -5,6 +5,7 @@ import argparse
 import datetime
 import glob
 import importlib.util
+import json
 import os
 import subprocess
 import sys
@@ -39,6 +40,22 @@ def start_events(runs):
         review = run.get("start_review") or {}
         if review.get("mail") and not run.get("start_answer") and run.get("status") != "stopped":
             out.append(("start:%s:%s" % (run["slug"], review["code"]), "start review", run["slug"], review["mail"]))
+    return out
+
+
+def later_events(folder, runs):
+    """DLF-1.3 at a task's start: each stored later-class question, keyed by its (task, goal, class, files) key, until its goal is
+    answered or stopped. The text was scanned for private names before it was stored; nothing else reaches this sender."""
+    out = []
+    for run in runs:
+        if not (run.get("start_answer") or {}).get("task_record") or run.get("status") == "stopped":
+            continue
+        try:
+            with open(os.path.join(folder, run["slug"] + ".decisions.jsonl"), encoding="utf-8") as handle:
+                entries = [json.loads(line) for line in handle if line.strip()]
+        except (OSError, ValueError):
+            continue
+        out += [("later:%s:%s" % (run["slug"], e["key"]), "later class", run["slug"], e["text"]) for e in entries if e.get("kind") == "later-question"]
     return out
 
 
