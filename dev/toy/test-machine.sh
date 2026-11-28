@@ -93,6 +93,11 @@ if want machine-new-machine-docs; then
   # Machines.md is a pointer page now (v110-spec-in-2): MCH-1 resolves through spec_data.tsv to live spec requirement lines.
   # The Unreviewed/Reviewed marker is not on spec pages (decision line in the goal's PR notes).
   for id in MCH-1; do python3 "$here/dev/toy/spec-resolve.py" "$here" "$id" >/dev/null || no "$id is not listed"; done
+  # the status half (console C31): each resolved ID's spec line carries a status word; one without it fails the resolve
+  ns=$(mktemp -d); mkdir -p "$ns/docs/wiki" "$ns/skills/workflow-docs/scripts"; cp "$here"/docs/wiki/spec-*.md "$ns/docs/wiki/"; cp "$here/skills/workflow-docs/scripts/spec_data.tsv" "$ns/skills/workflow-docs/scripts/"
+  sed 's/^- \*\*MACH-3\*\* ([A-Za-z]*) /- **MACH-3** /' "$here/docs/wiki/spec-MACH.md" > "$ns/docs/wiki/spec-MACH.md"
+  python3 "$here/dev/toy/spec-resolve.py" "$ns" MCH-1 >/dev/null && no "a resolved ID whose spec line has lost its status word still resolves MCH-1"
+  rm -rf "$ns"
   echo "PASS: Setup has a New machine section linked from the README and MCH-1 resolves to live spec requirements"
 fi
 
