@@ -1,9 +1,8 @@
-# id	status	date	run	flaky
+# id	status	date	run	flaky	commit
 adopt-prerequisites	PASS	2026-11-27	
 adopt-record-qa	PASS	2026-11-27		c2d9ae715ff3
 adopt-set-1	PASS	2026-11-27			4495d93d3902
 adopt-set-3	PASS	2026-11-27			c739d0b8dcfa
-# id	status	date	run	flaky	commit
 adopt-set-5	PASS	2026-11-27	
 adopt-stamps-version	PASS	2026-11-27	
 adoption-golden	PASS	2026-11-27	
@@ -124,6 +123,7 @@ cut-fails-checks	PASS	2026-11-27
 cut-pass-current-commit	PASS	2026-11-27			bc7a29f24398
 defect-3854-long-pr-body	PASS	2026-11-27	
 defect-3939-lane-skips-node-modules	PASS	2026-11-27	
+defect-4115-lane-control	PASS	2026-11-27			f9d90de792b4
 defect-4375-toys-fake-machine	PASS	2026-11-27	
 defect-4379-health-key-posix	PASS	2026-11-27	
 defect-4496-checkin-goal-lines	PASS	2026-11-27	
@@ -138,7 +138,6 @@ defect-flow-steps	PASS	2026-11-27			f9d90de792b4
 defect-health	PASS	2026-11-27			f9d90de792b4
 defect-owed-branch-proved	PASS	2026-11-27	
 defect-wording	FAIL	2026-11-28	
-defect-4115-lane-control	PASS	2026-11-27			f9d90de792b4
 del-16-linked	PASS	2026-11-27	
 del-16-on-page	PASS	2026-11-28	
 del1-new-here-main-refused	PASS	2026-11-27	
@@ -276,8 +275,8 @@ grd4-govern	PASS	2026-11-27
 grd4-touches	PASS	2026-11-27	
 grd4-worker-commit-main-refused	PASS	2026-11-27	
 grd5-health-close	PASS	2026-11-27	
-grd6-head-moved	PASS	2026-11-27	
 grd5-regression-dry	PASS	2026-11-27			dd00f2364c17
+grd6-head-moved	PASS	2026-11-27	
 grd7-round-cost	PASS	2026-11-25	
 grd8-silent-worker	PASS	2026-11-27	
 guards-extra	PASS	2026-11-27	
@@ -373,11 +372,11 @@ known-recorded	PASS	2026-11-27
 lane-affected-memory	PASS	2026-11-27	
 lane-closure-posix-same	PASS	2026-11-27	
 lane-closure-slashes	PASS	2026-11-27	
+lane-control-all	PASS	2026-11-28			3d2aa1209222
 lane-died-signal	PASS	2026-11-27			f9d90de792b4
 lane-dll-init-real-fail	PASS	2026-11-27	
 lane-dll-init-rerun	PASS	2026-11-27	
 lane-env-states	PASS	2026-11-27	
-lane-control-all	PASS	2026-11-28			3d2aa1209222
 lane-fail-text	PASS	2026-11-27	
 lane-last-152	PASS	2026-11-28			3d2aa1209222
 lane-limit-150	PASS	2026-11-28			3d2aa1209222
@@ -587,13 +586,13 @@ perms-undeclared	PASS	2026-11-27
 pkg-no-echo-1	PASS	2026-11-27	
 pkg-no-echo-2	PASS	2026-11-27	
 pkg-secret-print-4-sizes	PASS	2026-11-27	
+plan-by-size-rounds	PASS	2026-11-27	
+plan-by-size-start	PASS	2026-11-27	
 plan-cache-key	FAIL	2026-11-27	
 plan-calls-flat	PASS	2026-11-27			f9d90de792b4
 plan-identity	PASS	2026-11-27			f9d90de792b4
-plan-sizes	PASS	2026-11-27			f9d90de792b4
-plan-by-size-rounds	PASS	2026-11-27	
-plan-by-size-start	PASS	2026-11-27	
 plan-seconds-nightly	PASS	2026-11-27			f9d90de792b4
+plan-sizes	PASS	2026-11-27			f9d90de792b4
 platform-sends-counted	PASS	2026-11-27	
 pods-blocks	PASS	2026-11-27	
 pods-caps-3919	PASS	2026-11-26	
@@ -674,6 +673,7 @@ release-fix-pr-releases	PASS	2026-11-27
 release-head-status	PASS	2026-11-27	
 release-hold-red	PASS	2026-11-27	
 release-lists-fixes	PASS	2026-11-28	
+release-off-merge	PASS	2026-11-28			a49132ad3d83
 release-progress-bars	PASS	2026-11-27	
 release-scripts-under-19000	PASS	2026-11-25	
 release-skill-no-size-4172	PASS	2026-11-27	
@@ -785,6 +785,10 @@ slot-counter	PASS	2026-11-27
 slot-pool-112	PASS	2026-11-27	
 spec-decisions-log	PASS	2026-11-27	
 spec-decisions-wording	PASS	2026-11-28	
+spec-old-ids-resolve	PASS	2026-11-28			a49132ad3d83
+spec-pages-listed	PASS	2026-11-28			a49132ad3d83
+spec-rows-link-live	PASS	2026-11-28			a49132ad3d83
+spec-sections-and-cap	PASS	2026-11-28			a49132ad3d83
 st-pass	PASS	2026-11-27	
 st-public-zero	PASS	2026-11-27	
 st-setup-readonly	PASS	2026-11-27	
@@ -831,6 +835,7 @@ sync-not-connected	PASS	2026-11-27
 sync-repo-delta	PASS	2026-11-18	
 sync-source-delta	PASS	2026-11-18	
 tables-prep-151	PASS	2026-11-28			3d2aa1209222
+tag-refused	PASS	2026-11-28			a49132ad3d83
 task-first	PASS	2026-11-27	
 task-first-1	PASS	2026-11-27	
 task-first-2	PASS	2026-11-27	
