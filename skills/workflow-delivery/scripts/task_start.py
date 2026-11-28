@@ -145,16 +145,13 @@ def within(path, names):
 
 
 def unlisted(top, slug, items):
-    """The start items the task's page does not list, renumbered under their own code; all of them when the goal's task does not
-    cover it or the page lists none. A listed class with no files covers that class at any files; with files, the item's files
-    must all be inside them."""
-    tasks = task_record.tasks_of(top, slug)
-    if len(tasks) != 1:
+    """The start items the task's page does not list, renumbered under their own code. Only a goal the task record COVERS (its
+    page has it and its lines are equal) is relieved of listed items; any other goal is asked every item. A listed class with no
+    files covers that class at any files; with files, the item's files must all be inside them."""
+    got = task_record.covers(top, slug, frozen_lines(top, slug))
+    if got[0] != "covered":
         return items
-    try:
-        listed = task_record.read(top, tasks[0])["items"]
-    except task_record.Refused:
-        return items
+    listed = got[2]
     left = [item for item in items if not any(
         item["class"] == page["class"] and (not page["files"] or (item["files"] and all(within(f, page["files"]) for f in item["files"])))
         for page in listed)]

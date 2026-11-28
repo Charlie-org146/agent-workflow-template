@@ -89,19 +89,23 @@ def sections(text):
     return out
 
 
-def page_items(path):
-    """The safety items a page copy lists: `- Safety item: <class>[:<file or folder/>]` lines, or one `- Safety items:` line with
-    a comma list. Items are read only from the hashed page copy, never from the task file."""
+def split_items(body):
     out = []
-    try:
-        text = open(path, encoding="utf-8").read()
-    except (OSError, ValueError):
-        raise Refused("page copy can't be read for its safety items")
-    for m in re.finditer(r"^- +Safety items? *: *(.*)$", text, re.M | re.I):
+    for m in re.finditer(r"^- +Safety items? *: *(.*)$", body, re.M | re.I):
         for part in filter(None, (p.strip() for p in m.group(1).split(","))):
             name, _, files = part.partition(":")
             out.append({"class": name.strip(), "files": [files.strip()] if files.strip() else []})
     return out
+
+
+def page_items(text):
+    """{goal: items} from the hashed page text: `- Safety item: <class>[:<file or folder/>]` lines (or one `- Safety items:` line
+    with a comma list) BEFORE the first goal heading list for every goal that page approves; one inside a goal's section lists for
+    that goal only. Items are read only from the hashed page, never from the task file."""
+    marks = list(HEAD.finditer(text))
+    wide = split_items(text[:marks[0].start()] if marks else text)
+    return {(m.group(1) or m.group(2)): wide + split_items(text[m.end():marks[i + 1].start() if i + 1 < len(marks) else len(text)])
+            for i, m in enumerate(marks)}
 
 
 def approved_lines(text):
@@ -138,8 +142,10 @@ def one_page(top, task, part, rows, started, committed=None, held=None):
     else:
         task in ids or raise_("record %s does not name %s" % (rid, task))
     time.monotonic() - started > LIMIT_SECONDS and raise_("the re-check ran past its %d-second limit" % LIMIT_SECONDS)
-    got = [(goal, lines, rid) for goal, lines in sections(raw.decode("utf-8")).items() if not added or goal in added]
-    for goal, lines, _ in got:
+    text = raw.decode("utf-8")
+    items = page_items(text)
+    got = [(goal, lines, rid, items.get(goal, [])) for goal, lines in sections(text).items() if not added or goal in added]
+    for goal, lines, _, _ in got:
         (committed or {}).get(goal) == lines or raise_("the task file's approved lines for %s are not the page copy's" % goal)
     return got
 
@@ -158,21 +164,20 @@ def read(top, task, started=None):
     rows is None and raise_("this machine keeps no ledger, so no record can be checked")
     rows or raise_("the ledger can't be read, so no record can be checked")
     goals, adds, bad, base, held = {}, {}, [], False, copies(top)
-    items = []
+    items = {}
     for part in sorted(pages, key=lambda part: len(part) > 3 and part[3].startswith("adds:")):  # base pages first
         try:
             got = one_page(top, task, part, rows, started, approved_lines(text), held)
-            clash = [goal for goal, _, _ in got if goal in goals]
+            clash = [goal for goal, _, _, _ in got if goal in goals]
             clash and raise_("goal %s is already approved by another page of %s: an amendment may not name a goal a base page lists" % (clash[0], task))
-            for goal, lines, rid in got:
-                goals[goal], adds[goal] = lines, rid
-            items += page_items(held[part[1]])
+            for goal, lines, rid, listed in got:
+                goals[goal], adds[goal], items[goal] = lines, rid, listed
         except Refused as why:  # a page that fails removes only the goals it lists; the others keep the pages they rest on
             bad.append(str(why))
         else:
             base = base or not (len(part) > 3 and part[3].startswith("adds:"))
     if not base:  # an amendment never opens a task by itself: it counts only beside a base page that matched
-        goals, items = {}, []
+        goals, items = {}, {}
         bad.append("no base page of %s matched, so an amendment alone opens nothing" % task)
     return {"goals": goals, "by": adds, "items": items, "bad": bad}
 
@@ -194,6 +199,6 @@ def covers(top, slug, frozen):
         return "none", str(why)
     if slug not in got["goals"]:
         return "none", "; ".join(got["bad"]) or "the approved page has no section for %s" % slug
-    if list(got["goals"][slug]) != list(frozen):
+    if not frozen or list(got["goals"][slug]) != list(frozen):
         return "differs", got["by"][slug], got["goals"][slug]
-    return "covered", got["by"][slug], got["items"]
+    return "covered", got["by"][slug], got["items"].get(slug, [])
