@@ -31,11 +31,14 @@ jobs:
           python3 -m compileall -q skills dev
           for f in $(git ls-files '*.sh'); do bash -n "$f" || { echo "FAIL lint: $f does not parse"; exit 1; }; done
       - name: docs check
-        run: python3 skills/workflow-docs/scripts/docs.py check || { echo "FAIL docs check: the docs check names the pages above"; exit 1; }
+        run: |
+          python3 skills/workflow-docs/scripts/docs.py check || { echo "FAIL docs check: the docs check names the pages above"; exit 1; }
       - name: private-name scan (local only)
-        run: echo "private-name scan: local only. The list stays off GitHub (owner o1192); the push hook scans before each push, and no secret is used here."
+        run: |
+          echo "private-name scan: local only. The list stays off GitHub (owner o1192); the push hook scans before each push, and no secret is used here."
       - name: size limits
-        run: python3 dev/package.py --static || { echo "FAIL size limits: dev/package.py --static names the files above"; exit 1; }
+        run: |
+          python3 dev/package.py --static || { echo "FAIL size limits: dev/package.py --static names the files above"; exit 1; }
   flag:
     needs: quick-checks
     if: always() && github.event_name == 'push' && needs.quick-checks.result != 'success'
