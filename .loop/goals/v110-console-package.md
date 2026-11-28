@@ -2,7 +2,7 @@
 
 - Slug: v110-console-package
 - Review: one
-- Touches: skills/workflow-monitoring, skills/workflow-health, dev/toy, .loop/regression.tsv
+- Touches: skills/workflow-monitoring, skills/workflow-health, dev/toy, .loop/regression.tsv, skills/workflow-setup/scripts/settings.py
 - ETA: 485 active minutes (estimate 388m plus a 25% margin)
 
 ## Done lines
