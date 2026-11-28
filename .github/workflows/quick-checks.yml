@@ -1,0 +1,65 @@
+# The quick checks (task 16, done lines 2 to 4): lint, the docs check, the private-name scan and the size limits. The job and the workflow are both
+# named quick-checks: that name is the ONE required check on main (promote_settings.py QUICK_CHECKS). It runs on pull requests, in the merge queue
+# and again on every push to main (GUARD-3: a push that skipped the local hooks is caught here and flagged). No test row runs here.
+name: quick-checks
+on:
+  pull_request:
+  merge_group:
+    types: [checks_requested]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: quick-checks-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  quick-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: lint (every script compiles and every shell script parses)
+        run: |
+          set -eu
+          python3 -m compileall -q skills dev
+          for f in $(git ls-files '*.sh'); do bash -n "$f" || { echo "FAIL lint: $f does not parse"; exit 1; }; done
+      - name: docs check
+        run: python3 skills/workflow-docs/scripts/docs.py check || { echo "FAIL docs check: the docs check names the pages above"; exit 1; }
+      - name: private-name scan
+        env:
+          LOOP_PRIVATE_NAMES_TEXT: ${{ secrets.PRIVATE_NAMES }}
+        run: |
+          set -eu
+          if [ -z "$LOOP_PRIVATE_NAMES_TEXT" ]; then echo "FAIL private-name scan: the repository secret PRIVATE_NAMES is not set (the owner's setting step)"; exit 1; fi
+          printf '%s\n' "$LOOP_PRIVATE_NAMES_TEXT" > "$RUNNER_TEMP/private-names"
+          base=main; [ "${{ github.event_name }}" = push ] && base=HEAD~1
+          LOOP_PRIVATE_NAMES="$RUNNER_TEMP/private-names" python3 skills/workflow-delivery/scripts/private.py scan --base "origin/$base" || { echo "FAIL private-name scan: a private name would be pushed"; exit 1; }
+      - name: size limits
+        run: python3 dev/package.py --static || { echo "FAIL size limits: dev/package.py --static names the files above"; exit 1; }
+  flag:
+    needs: quick-checks
+    if: always() && github.event_name == 'push' && needs.quick-checks.result != 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      issues: write
+    concurrency:
+      group: quick-checks-flag
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: open one issue for the failing push (GUARD-3), or add to the open one
+        run: |
+          set -eu
+          title="quick-checks failed on a push to main"
+          body="Commit ${GITHUB_SHA} on main failed the quick checks (a hook was skipped or the push bypassed the merge queue). Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          open=$(gh issue list --repo "$GITHUB_REPOSITORY" --search "\"$title\" in:title" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$open" ]; then gh issue comment "$open" --repo "$GITHUB_REPOSITORY" --body "$body"; else gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body" --label main-red; fi

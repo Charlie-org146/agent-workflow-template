@@ -1,6 +1,8 @@
 # Written by workflow-regression. It reads .loop/regression.tsv and .loop/regression-known.tsv.
 name: regression
 on:
+  push:
+    branches: [main]
   schedule:
     - cron: "17 */4 * * *"
   workflow_dispatch:

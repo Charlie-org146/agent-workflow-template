@@ -1,0 +1,75 @@
+# The promotion (task 16, done lines 1 and 6 to 11): the ONLY workflow that moves production. It runs promote.py's gate on the exact commit and fast-forwards
+# production to it (git push, never forced), then records the promotion as an annotated tag promote-<sha12> (the commit, the run and the skips RESULT line)
+# and, for a milestone, calls release.yml for the version tag and the GitHub Release. The skips result is attested by whoever dispatches this
+# (the owner or the watcher); nothing signs it. The `production` environment (main only, the owner as reviewer) gates the job.
+name: promote
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "the full 40-character main commit to promote"
+        required: true
+        type: string
+      skips_result:
+        description: "the local skips run: RESULT <counts> @ <sha>"
+        required: true
+        type: string
+      milestone:
+        description: "true: this promotion completes a milestone (tag and publish the GitHub Release)"
+        required: false
+        default: false
+        type: boolean
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: promote
+  cancel-in-progress: false
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: true
+      - run: git fetch origin production || true
+      - name: the gate
+        env:
+          SHA: ${{ inputs.sha }}
+          SKIPS: ${{ inputs.skips_result }}
+        run: python3 skills/workflow-release/scripts/promote.py gate "$SHA" --skips-result "$SKIPS" --repo "$GITHUB_REPOSITORY"
+      - name: fast-forward production (never forced), then record the promotion
+        env:
+          SHA: ${{ inputs.sha }}
+          SKIPS: ${{ inputs.skips_result }}
+        run: |
+          set -eu
+          if git ls-remote --exit-code origin refs/heads/production >/dev/null 2>&1; then
+            git merge-base --is-ancestor "$(git rev-parse origin/production)" "$SHA" || { echo "REFUSED (PROMOTE_NOT_MAIN): production is not an ancestor of $SHA. Nothing promoted."; exit 2; }
+          fi
+          git push origin "$SHA:refs/heads/production"
+          tag="promote-${SHA:0:12}"
+          msg=$(python3 skills/workflow-release/scripts/promote.py message "$SHA" --skips-result "$SKIPS" --repo "$GITHUB_REPOSITORY")
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1; then
+            git fetch --tags -q origin "refs/tags/$tag:refs/tags/$tag" || true
+            [ "$(git tag -l --format='%(contents)' "$tag")" = "$msg" ] || { echo "REFUSED: tag $tag exists with a different message. Nothing recorded."; exit 2; }
+          else
+            git -c user.name=github-actions -c user.email=actions@github.com tag -a "$tag" "$SHA" -m "$msg"
+            git push origin "refs/tags/$tag"
+          fi
+  release:
+    needs: promote
+    if: inputs.milestone
+    permissions:
+      contents: write
+      pull-requests: read
+      issues: read
+    uses: ./.github/workflows/release.yml
+    with:
+      sha: ${{ inputs.sha }}

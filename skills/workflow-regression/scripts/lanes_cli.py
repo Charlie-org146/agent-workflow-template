@@ -302,6 +302,9 @@ def workflow(root, given, write_main):
     main_path = os.path.join(base, "regression.yml")
     if ours(main_path) and "  matrix-smoke:" not in open(main_path).read():
         open(main_path, "a").write(MATRIX_JOB)
+    text = open(main_path).read() if ours(main_path) else ""  # task 16: every push to main gets the full run a promotion reads
+    if text and "  push:\n    branches: [main]\n" not in text:
+        open(main_path, "w").write(text.replace("\non:\n", "\non:\n  push:\n    branches: [main]\n", 1))
     path = os.path.join(base, "regression-pr.yml")
     if not os.path.exists(os.path.join(root, "skills", "workflow-regression", "scripts", "regression.py")):
         print("NOT WRITTEN: regression-pr.yml needs skills/workflow-regression/ in this repo (an adopting repo without it keeps the embedded runner)")
