@@ -465,7 +465,32 @@ def case_10():
         check(mark == "?" and "limit 10" in line, "an unreadable record's ? line carries the settings number too (limit 10)")
 
 
-CASES = {"1": case_1, "2": case_2, "3": case_3, "4": case_4, "5": case_5, "6": case_6, "7": case_7, "8": case_8, "9": case_9, "10": case_10}
+def case_11():
+    """Review ruling: a refused or unreadable console.file is loud, never silent: the check-in lines are crosses naming it, the hook
+    reports it and health fails; an empty console.file (off) is unchanged."""
+    ids = ["S1", "S2", "P1", "P2", "P3", "T2"]
+    with tempfile.TemporaryDirectory() as tmp:
+        outside = os.path.join(tmp, "outside")
+        os.makedirs(outside)
+        values = {"a relative path with ..": "../x.json", "an absolute path": os.path.join(outside, "x.json"),
+                  "a path leaving the repo by a link": ".loop/out-link/x.json", "a missing lists file": ".loop/none.json"}
+        for what, value in values.items():
+            root = clean_repo(tmp, "r" + str(abs(hash(what)) % 1000))
+            os.symlink(outside, os.path.join(root, ".loop", "out-link"))
+            json.dump({"base": "main", "console": {"file": value}}, open(os.path.join(root, ".loop", "config.json"), "w"))
+            code = "import sys; sys.path.insert(0, %r); import console_rules; print(chr(10).join(console_rules.lines(%r)))" % (SCRIPTS, root)
+            out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=dict(os.environ, HOME=tmp)).stdout
+            shown = [l for l in out.splitlines() if l.strip()]
+            check(len(shown) == 6 and all(l.split(" ")[1] == "\u2717" and "console file" in l for l in shown) and [l.split(" ")[0] for l in shown] == ids,
+                  "%s: the check-in's six rule lines are visible crosses naming the console file" % what)
+            check("console file" in hook(root, reply_text()), "%s: the hook's Rules check reports the console file" % what)
+            check(any(r["state"] == "FAIL" for r in (health(root) or [])), "%s: health console-timer FAILs, not silent" % what)
+        off = clean_repo(tmp, "off")
+        json.dump({"base": "main", "console": {"file": ""}}, open(os.path.join(off, ".loop", "config.json"), "w"))
+        check("console file" not in hook(off, reply_text()) and (health(off) or []) == [], "an empty console.file (off) is unchanged: no hook report, health quiet")
+
+
+CASES = {"1": case_1, "2": case_2, "3": case_3, "4": case_4, "5": case_5, "6": case_6, "7": case_7, "8": case_8, "9": case_9, "10": case_10, "11": case_11}
 for key in (sys.argv[1:] or sorted(CASES)):
     CASES[key]()
 sys.exit(1 if failed else 0)

@@ -21,7 +21,7 @@ def console_timer(root):
     except (OSError, ValueError, AttributeError):
         return [row("FAIL", "hygiene", "console", "console-timer", "the console's lists file named by console.file cannot be read", "restore it or clear console.file")] if mine.get("file") and isinstance(mine, dict) else []
     if lists is None:
-        return []
+        return [row("FAIL", "hygiene", "console", "console-timer", "console.file %s is refused: it must be a path inside this repo" % name, "fix console.file or clear it")] if name else []
     try:
         log = os.path.realpath(os.path.join(root, str(lists.get("timer_log") or "-")))
         if os.path.isabs(str(lists.get("timer_log"))) or not log.startswith(os.path.realpath(root) + os.sep):

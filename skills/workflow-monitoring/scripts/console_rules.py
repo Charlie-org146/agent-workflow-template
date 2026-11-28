@@ -71,8 +71,19 @@ def lists_file(root, cfg):
 
 
 def active(root, cfg):
-    """True when the repo runs a console: a valid lists file is set (the hook and health act only then)."""
-    return bool(lists_file(root, cfg)[0])
+    """True when the repo is set to run a console: console.file is not empty, a refused or unreadable value included, so a bad
+    value is reported by the check-in, the hook and health and never turns them off."""
+    return bool(str(settings(cfg)["file"] or ""))
+
+
+def broken(root, cfg):
+    """Why a set console.file cannot be used: refused (outside the repo, absolute, ..) or unreadable; "" when it is fine or off."""
+    name, refusal = lists_file(root, cfg)
+    if refusal:
+        return refusal
+    if name and not isinstance(read(os.path.join(root, name)), dict):
+        return "console file %s cannot be read" % name
+    return ""
 
 
 def lists(root, cfg):
@@ -232,6 +243,10 @@ def lines(root=None):
         return list(kept[1])
     cfg = config(root)
     num = settings(cfg)
+    if active(root, cfg) and broken(root, cfg):  # a bad console.file is loud: six crosses naming it
+        found = ["%s %s %s" % (rule, NO, broken(root, cfg)) for rule in IDS]
+        CACHE[root] = (datetime.datetime.now(), found)
+        return list(found)
     try:
         data, now = lists(root, cfg), datetime.datetime.now(datetime.timezone.utc)
         a, b, c = s2_p1_p2(root, cfg, data, num, now)
@@ -247,7 +262,8 @@ def lines(root=None):
 def hook_problems(text, cwd):
     """Done line 4: with a console set, the check-in's Rules section must carry all six rules, each with a tick, a cross or ?."""
     root = top(cwd or os.getcwd())
-    if not active(root, config(root)):
+    cfg = config(root)
+    if not active(root, cfg):
         return []
     body, inside, fenced = None, False, False
     for line in str(text or "").splitlines():
@@ -263,7 +279,8 @@ def hook_problems(text, cwd):
             inside = False
         elif inside:
             body.append(line)
+    bad = [broken(root, cfg)] if broken(root, cfg) else []
     if body is None:
-        return ["missing section Rules (the rules block: %s)" % " ".join(IDS)]
-    return ["missing rule %s in Rules" % rule for rule in IDS
-            if not any(re.match(r"^[\s>*_`-]*%s\s+[\u2713\u2717?]" % rule, line) for line in body)]
+        return bad + ["missing section Rules (the rules block: %s)" % " ".join(IDS)]
+    return bad + ["missing rule %s in Rules" % rule for rule in IDS
+                  if not any(re.match(r"^[\s>*_`-]*%s\s+[\u2713\u2717?]" % rule, line) for line in body)]
