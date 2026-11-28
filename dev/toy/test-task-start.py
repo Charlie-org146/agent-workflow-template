@@ -42,7 +42,7 @@ def mk(top):
     return os.path.join(top, ".git", "loop", "owner-words.tsv")
 
 
-PAGE = ("# a made-up task page\n\n**1. First goal** (`zz-first`)\n\n1. Given a, then b.\n2. Given c, then d.\n\n"
+PAGE = ("# a made-up task page\n\n- Safety item: money:src/pay/\n\n**1. First goal** (`zz-first`)\n\n1. Given a, then b.\n2. Given c, then d.\n\n"
         "**2. Second goal** (`zz-second`)\n\n1. Given e, then f.\n\n")
 AMEND = "# a made-up amendment\n\n**Goal `zz-added`, done lines:**\n1. Given g, then h.\n\n**Goal `zz-first`, done lines:**\n1. Given changed.\n\n"
 
@@ -61,7 +61,7 @@ def task(top, name="task-7", page=PAGE, amend=AMEND, rows=None, goals="zz-first,
     lines = "".join("- Lines %s: %s\n" % (g, json.dumps(v)) for g, v in tr.sections(page).items())
     lines += "".join("- Lines %s: %s\n" % (g, json.dumps(v)) for g, v in tr.sections(amend).items() if g == "zz-added")
     open(os.path.join(top, ".loop", "tasks", name + ".md"), "w").write(
-        "# made-up task\n\n- Release: v0\n- Goals: %s\n- Page: %s page | %s | o1\n- Page: %s amendment | %s | o2 | adds: zz-added\n%s- Safety items: money:src/pay/\n"
+        "# made-up task\n\n- Release: v0\n- Goals: %s\n- Page: %s page | %s | o1\n- Page: %s amendment | %s | o2 | adds: zz-added\n%s"
         % (goals, name, psha, name, ashaa, lines))
     ledger(top, rows if rows is not None else [("o1", "%s,sha256:%s" % (name, psha_[:12])), ("o2", "sha256:%s,zz-added,o9" % asha_[:12])])
     mk(top)
@@ -367,4 +367,25 @@ check(not ok and "deliver-first is off" in got, "deliver-first off for the task 
 open(os.path.join(top, ".loop", "config.json"), "w").write(_json.dumps({"deliver_first": {"task": {"task-7": True}}}))
 ok, got = ts.open_by_task(top, "zz-first", ["1. Given a, then b.", "2. Given c, then d."], "operation", "main")
 check(ok, "deliver-first on for the task opens a covered goal")
+
+# 15. the review's two must-fixes: an amendment may not overwrite a base goal; items come only from the hashed page copy
+AMEND2 = AMEND + "**Goal `zz-second`, done lines:**\n1. Given e, then CHANGED.\n\n"
+top = make("u")
+task(top, amend=AMEND2)
+os.makedirs(os.path.join(top, ".loop", "tasks"), exist_ok=True)
+text = open(os.path.join(top, ".loop", "tasks", "task-7.md")).read().replace("adds: zz-added", "adds: zz-added, zz-second")
+open(os.path.join(top, ".loop", "tasks", "task-7.md"), "w").write(text)
+ledger(top, [("o1", "task-7,sha256:%s" % hashlib.sha256(PAGE.encode()).hexdigest()[:12]), ("o2", "sha256:%s,zz-added,zz-second" % hashlib.sha256(AMEND2.encode()).hexdigest()[:12])])
+got = why(top, "zz-second", ["1. Given e, then f."])
+check(got[0] == "covered" and got[1] == "o1", "an amendment that names a base goal does not overwrite it: the base page's lines and record stay")
+check(why(top, "zz-added", ["1. Given g, then h."])[0] == "none", "the amendment that clashed with the base is refused whole")
+top = make("v")
+task(top)
+text = open(os.path.join(top, ".loop", "tasks", "task-7.md")).read() + "- Safety items: private data, security\n"
+open(os.path.join(top, ".loop", "tasks", "task-7.md"), "w").write(text)
+ok, got = ts.open_by_task(top, "zz-first", ["1. Given a, then b.", "2. Given c, then d."], "operation", "main")
+check(ok and [i["class"] for i in got["items"]] == ["money"], "safety items added by hand to the task file are ignored: only the page copy's items are approved")
+top = make("w")
+task(top, rows=[("o1", "task-7,sha256:%s" % hashlib.sha256(PAGE.encode()).hexdigest()[:7]), ("o2", "x")])
+check(why(top, "zz-first", ["1. Given a, then b.", "2. Given c, then d."])[0] == "none", "a sha token shorter than 8 hex characters covers nothing")
 sys.exit(1 if failed else 0)

@@ -2,10 +2,9 @@
 """A task file's approval (DLF-1.3 at a task's start): which pages the owner approved, which ledger rows say so, and what
 those pages list for each goal.
 
-A task file `.loop/tasks/<task>.md` holds, besides Goals and Release, no page text, only:
+A task file `.loop/tasks/<task>.md` holds, besides Goals and Release, no page text, no safety item (those come from the hashed page copy), only:
   - Page: <label> | <sha256 of the page copy's bytes> | <ledger record> [| adds: <goal slugs>]
   - Lines <goal>: <the goal's approved done lines, a JSON list>
-  - Safety items: <class>[:<file or folder/>][, ...]
 The page copy itself is kept OUTSIDE the repo: the Mac-local config `<git-common-dir>/loop/config.local.json` maps each page's sha256
 to its path under "task_page_copies". A checkout without the copy opens nothing (typed starts). The committed lines must equal the
 copy's lines, so a task file edited by hand no longer matches.
@@ -90,6 +89,16 @@ def sections(text):
     return out
 
 
+def page_items(path):
+    """The safety items a page copy lists, one `- Safety item: <class>[:<file or folder/>]` line each. Items are read only from the
+    hashed page copy, never from the task file, so a hand edit of the task file adds none."""
+    out = []
+    for m in re.finditer(r"^- +Safety item *: *(.*)$", open(path, encoding="utf-8").read(), re.M | re.I):
+        name, _, files = m.group(1).partition(":")
+        out.append({"class": name.strip(), "files": [files.strip()] if files.strip() else []})
+    return out
+
+
 def approved_lines(text):
     """{goal: [lines]} of a task file's `Lines <goal>: [...]` lines, as committed."""
     import json
@@ -144,12 +153,15 @@ def read(top, task, started=None):
     rows is None and raise_("this machine keeps no ledger, so no record can be checked")
     rows or raise_("the ledger can't be read, so no record can be checked")
     goals, adds, bad, base, held = {}, {}, [], False, copies(top)
-    for part in pages:
+    items = []
+    for part in sorted(pages, key=lambda part: len(part) > 3 and part[3].startswith("adds:")):  # base pages first
         try:
-            for goal, lines, rid in one_page(top, task, part, rows, started, approved_lines(text), held):
-                if goal in goals and not (len(part) > 3 and part[3].startswith("adds:")):
-                    raise_("goal %s is on two pages of %s" % (goal, task))
+            got = one_page(top, task, part, rows, started, approved_lines(text), held)
+            clash = [goal for goal, _, _ in got if goal in goals]
+            clash and raise_("goal %s is already approved by another page of %s: an amendment may not name a goal a base page lists" % (clash[0], task))
+            for goal, lines, rid in got:
                 goals[goal], adds[goal] = lines, rid
+            items += page_items(held[part[1]])
         except Refused as why:  # a page that fails removes only the goals it lists; the others keep the pages they rest on
             bad.append(str(why))
         else:
@@ -157,11 +169,6 @@ def read(top, task, started=None):
     if not base:  # an amendment never opens a task by itself: it counts only beside a base page that matched
         goals = {}
         bad.append("no base page of %s matched, so an amendment alone opens nothing" % task)
-    items = []
-    for m in re.finditer(r"^- +Safety items *: *(.*)$", text, re.M | re.I):
-        for part in filter(None, (p.strip() for p in m.group(1).split(","))):
-            name, _, files = part.partition(":")
-            items.append({"class": name.strip(), "files": [files.strip()] if files.strip() else []})
     return {"goals": goals, "by": adds, "items": items, "bad": bad}
 
 
