@@ -14,7 +14,7 @@ os.environ.update(GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1", GIT_EDITOR="t
 REPO, PRIVATE = "repo", "private"
 RISKY = ["^\\.github/", "(^|/)auth", "(^|/)migrations?/", "(^|/)(schema|data)\\b"]
 TABLE = [
-    ("base", REPO, "main", "The branch goals start from and pull requests target."),
+    ("base", REPO, "production", "The branch goals start from and pull requests target."),
     ("agent_command", REPO, [], "The command that runs a goal in the background; the prompt is its last argument."),
     ("check_slots", REPO, 2, "Open PRs with unfinished checks allowed before a push."),
     ("parallel", REPO, 0, "Workers running at once; 0 means unlimited."),
@@ -178,7 +178,7 @@ def repo_defaults():
     return {k: d for k, _, d, _ in keys(REPO)}
 
 
-RETIRED = ("criteria_max", "max_regression_rows", "health_script_bytes", "health_skill_lines")  # principle 5 (o988): a config may still hold them; ignored
+RETIRED = ("criteria_max", "max_regression_rows", "health_script_bytes", "health_skill_lines")  # principle 5 (o988): a config may hold them; ignored
 
 
 def check_depth(held, path):

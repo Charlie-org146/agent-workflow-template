@@ -346,7 +346,15 @@ def start_round(args, cfg):
     return begun, held
 
 
+def promotion_due():
+    """Task 16 line 12: say when main is promote_after_goals merges ahead of production."""
+    tool = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "workflow-release", "scripts", "promote.py")
+    said = subprocess.run([sys.executable, tool, "due"], capture_output=True, text=True).stdout.strip() if os.path.exists(tool) else ""
+    said.startswith("PROMOTE_DUE") and print(said + ". Next: run the skips rows, then dispatch promote.yml (promote.py docs)", flush=True)
+
+
 def keep_moving(cfg, skill_dir):
+    promotion_due()
     if not (cfg.get("mend") or cfg.get("resume_on_limit")):
         return False
     helper = beside("mend.py")

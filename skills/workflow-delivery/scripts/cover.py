@@ -98,7 +98,7 @@ def ruleset(root):
                for c in r["parameters"]["required_status_checks"]}
     except (ValueError, KeyError, TypeError):
         return "RULE"
-    return "" if got.get("affected") == APP and got.get("small") == APP else "RULE"
+    return "" if APP in (got.get("quick-checks"), got.get("affected") == got.get("small") and got.get("affected")) else "RULE"
 
 
 def facts(root, cfg):
