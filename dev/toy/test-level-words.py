@@ -507,8 +507,8 @@ def runbook():
     # Value: protects=the runbook speaks one set of level words and the old words that must still be typed are listed once, each with
     #   where and what replaces it; fails_when=an old word is back in the runbook, a level is missing, or a table line is dropped
     import re
-    page = open(os.path.join(root, "docs", "wiki", "Regression.md"), encoding="utf-8").read()
-    book = page.split("\n## Runbook\n", 1)[1].split("\n## Requirements", 1)[0]
+    page = open(os.path.join(root, "docs", "wiki", "How-to-use-Regression.md"), encoding="utf-8").read()  # the live guide holds the runbook now (v110-spec-in-2: Regression.md is a pointer page)
+    book = page.split("\n## Runbooks\n", 1)[1].split("\n## Links", 1)[0]
     found = sorted(set(w.lower() for w in re.findall(r"\b(land|nightly|covered|draft)\b", book, re.I)))
     check(not found, "the Runbook section holds none of land, nightly, covered, draft: %s" % (found or "none"))
     check(all(re.search(r"\b%s\b" % level, book) for level in ("L0", "L1", "L2")) and "L0, L1, L2 or one row id" in book, "the Runbook names the targets L0, L1, L2 and a row id")

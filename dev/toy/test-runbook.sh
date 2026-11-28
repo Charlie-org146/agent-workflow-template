@@ -138,17 +138,19 @@ PY
 }
 
 case_repo() {
-  for pair in "Health:health-round" "Regression:regression-round"; do
-    page=${pair%%:*}; routine=${pair##*:}
-    check "$page carries the $routine runbook with every field" "python3 - $here/docs/wiki/$page.md $routine <<'PY'
+  # Where each runbook lives (v110-spec-in-2): Regression's moved byte for byte onto the live guide's `## Runbooks` section (its page is a pointer
+  # page); Health's is read from dev/toy/fixtures/Health.md (a byte copy of the old page at e2fa360a9; the runbook has no live home).
+  for pair in "Health:health-round:$here/dev/toy/fixtures/Health.md" "Regression:regression-round:$here/docs/wiki/How-to-use-Regression.md"; do
+    page=${pair%%:*}; rest=${pair#*:}; routine=${rest%%:*}; file=${rest#*:}
+    check "$page carries the $routine runbook with every field" "python3 - $file $routine <<'PY'
 import re, sys
 text = open(sys.argv[1]).read()
-sec = text.split('\n## Runbook\n', 1)[1].split('\n## ', 1)[0]
+sec = text.split('\n## Runbooks\n' if '\n## Runbooks\n' in text else '\n## Runbook\n', 1)[1].split('\n## ', 1)[0]
 sub = sec.split('### ' + sys.argv[2] + '\n', 1)[1].split('\n### ', 1)[0]
 for field in ('Serves', 'Schedule', 'Steps', 'Full run', 'Output', 'Never', 'Check'):
     assert re.search(r'^- \*\*' + field + r':\*\* \S', sub, re.M), field
 PY"
-    check "$page's $routine runbook says a full run is live and a fixture never stands in" "python3 - $here/docs/wiki/$page.md $routine <<'PY'
+    check "$page's $routine runbook says a full run is live and a fixture never stands in" "python3 - $file $routine <<'PY'
 import re, sys
 sub = open(sys.argv[1]).read().split('### ' + sys.argv[2] + '\n', 1)[1].split('\n### ', 1)[0].split('\n## ', 1)[0]
 full = re.search(r'^- \*\*Full run:\*\* (.*)', sub, re.M).group(1).lower()
