@@ -58,7 +58,7 @@ def fake_bin(tmp):
     """gh answers pr list and run list from $FAKE_PRS / $FAKE_RUNS (JSON files); claude and codex log any call and fail."""
     bin_dir = os.path.join(tmp, "fakebin")
     os.makedirs(bin_dir)
-    scripts = {"gh": 'case "$1 $2" in "pr list") cat "${FAKE_PRS:-/dev/null}" 2>/dev/null || echo "[]";; "run list") cat "${FAKE_RUNS:-/dev/null}" 2>/dev/null || echo "[]";; *) echo "[]";; esac\n',
+    scripts = {"gh": 'case "$1 $2" in "pr list") if [ -f "$FAKE_PRS" ]; then cat "$FAKE_PRS"; else echo "[]"; fi;; "run list") if [ -f "$FAKE_RUNS" ]; then cat "$FAKE_RUNS"; else echo "[]"; fi;; *) echo "[]";; esac\n',
                "claude": 'echo "$0 $*" >> "$FAKE_CALLS"; exit 1\n', "codex": 'echo "$0 $*" >> "$FAKE_CALLS"; exit 1\n'}
     for name, body in scripts.items():
         path = os.path.join(bin_dir, name)

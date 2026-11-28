@@ -1,0 +1,237 @@
+#!/usr/bin/env python3
+"""The console's rule check (CNSL-5, CNSL-6, CNSL-9, CNSL-10): one line each for S1, S2, P1, P2, P3 and T2, from this repo's own
+records and GitHub. Read-only, no model call, nothing written. A source that can't be read prints `?`, never a tick.
+Settings: the `console` dict in .loop/config.json (file, ready_wait, late_factor, merge_within, gate_stale), merged per key over
+DEFAULTS. `file` is the repo-relative lists file (s1_paused, task_goals, timer_log, records, rules); empty = no console, and the
+package defaults in ../console/console.json are read."""
+import datetime
+import json
+import os
+import re
+import subprocess
+import sys
+
+sys.dont_write_bytecode = True
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import board_status as bs  # noqa: E402
+import graph  # noqa: E402
+
+DEFAULTS = {"file": "", "ready_wait": 10, "late_factor": 2, "merge_within": 15, "gate_stale": 30}
+IDS = ("S1", "S2", "P1", "P2", "P3", "T2")
+OK, NO, UNK = "\u2713", "\u2717", "?"
+PACKAGE = os.path.join(HERE, "..", "console")
+SECTIONS = ("all sessions", "dependencies", "needs you", "coming up", "re-plan", "auto-answered", "archived")
+
+
+def run(args, root, wait=20):
+    try:
+        done = subprocess.run(args, cwd=root, capture_output=True, text=True, timeout=wait)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return done.stdout if done.returncode == 0 else None
+
+
+def top(root):
+    return (run(["git", "rev-parse", "--show-toplevel"], root) or root).strip()
+
+
+def read(path):
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return json.load(handle)
+    except (OSError, ValueError):
+        return None
+
+
+def config(root):
+    cfg = read(os.path.join(root, ".loop", "config.json"))
+    return cfg if isinstance(cfg, dict) else {}
+
+
+def settings(cfg):
+    given = cfg.get("console")
+    return dict(DEFAULTS, **{k: v for k, v in given.items() if k in DEFAULTS} if isinstance(given, dict) else {})
+
+
+def lists_file(root, cfg):
+    """(repo-relative path or "", refusal text): a path that is absolute or leaves the repo is refused, not read."""
+    name = str(settings(cfg)["file"] or "")
+    if not name:
+        return "", ""
+    full = os.path.realpath(os.path.join(root, name))
+    inside = full == os.path.realpath(root) or full.startswith(os.path.realpath(root) + os.sep)
+    if os.path.isabs(name) or ".." in name.replace("\\", "/").split("/") or not inside:
+        return "", "console file %s refused: it must be a path inside this repo" % name
+    return name, ""
+
+
+def active(root, cfg):
+    """True when the repo runs a console: a valid lists file is set (the hook and health act only then)."""
+    return bool(lists_file(root, cfg)[0])
+
+
+def lists(root, cfg):
+    name, _ = lists_file(root, cfg)
+    found = read(os.path.join(root, name) if name else os.path.join(PACKAGE, "console.json"))
+    return found if isinstance(found, dict) else {}
+
+
+def stamp(text):
+    return graph.parse_at(text)
+
+
+def records(root):
+    """slug -> run record (None when unreadable), from <git common dir>/loop/runs."""
+    common = (run(["git", "rev-parse", "--git-common-dir"], root) or ".git").strip()
+    folder = os.path.join(os.path.abspath(os.path.join(root, common)), "loop", "runs")
+    found = {}
+    for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+        if name.endswith(".json"):
+            rec = read(os.path.join(folder, name))
+            found[name[:-5]] = rec if isinstance(rec, dict) else None
+    return found
+
+
+def last_activity(root, slug, rec):
+    """The newest of the goal's log stamps, its updated stamp and its branch's last commit."""
+    marks = [stamp(str(line).split(" ", 1)[0]) for line in rec.get("log") or []] + [stamp(rec.get("updated"))]
+    commit = (run(["git", "log", "-1", "--format=%cI", "refs/heads/loop/" + slug], root) or "").strip()
+    marks.append(stamp(commit))
+    marks = [m.astimezone(datetime.timezone.utc) if m.tzinfo else m.replace(tzinfo=datetime.timezone.utc) for m in marks if m]
+    return max(marks) if marks else None
+
+
+def mins(moment, now):
+    return int((now - moment).total_seconds() // 60)
+
+
+def s1(root, data):
+    paused = data.get("s1_paused") or {}
+    moved = []
+    for branch, sha in paused.items():
+        head = (run(["git", "rev-parse", "--short=%d" % len(str(sha)), "refs/heads/" + branch], root) or "").strip()
+        if head != sha:
+            moved.append("%s moved (%s, now %s)" % (branch, sha, head or "gone"))
+    return "S1 %s %d paused goal%s%s" % (NO if moved else OK, len(paused), "" if len(paused) == 1 else "s", ": " + "; ".join(moved) if moved else " unmoved")
+
+
+def goals(recs, data):
+    named = data.get("task_goals") or []
+    return {slug: recs.get(slug) for slug in named} if named else {s: r for s, r in recs.items() if r and r.get("status") != "done"}
+
+
+def s2_p1_p2(root, cfg, data, num, now):
+    recs = records(root)
+    wanted = goals(recs, data)
+    bad = [s for s, r in wanted.items() if r is None]
+    live = {s: r for s, r in wanted.items() if r}
+    waiting, silent, late = [], [], []
+    quiet = graph.silent_limit(cfg) // 60
+    seconds = lambda r: bs.seconds_by_step(r, now)
+    done = [r for r in recs.values() if r]
+    for slug, rec in live.items():
+        seen = last_activity(root, slug, rec)
+        idle = mins(seen, now) if seen else None
+        if rec.get("status") in ("queued", "failed", "stopped") and (idle is None or idle > num["ready_wait"]):
+            waiting.append("%s: %s at %s for %s" % (slug, rec.get("status"), rec.get("step"), "%d min" % idle if idle is not None else "an unknown time"))
+        if rec.get("status") == "running":
+            if idle is not None and idle > quiet:
+                silent.append("%s: nothing for %d min (step %s)" % (slug, idle, rec.get("step")))
+            step = rec.get("step")
+            usual = bs.usual(done, rec, step, seconds)
+            spent = seconds(rec).get(step)
+            if usual and spent and spent > usual * num["late_factor"]:
+                late.append("%s %s: %d min against a usual %d" % (slug, step, spent // 60, usual // 60))
+    out = []
+    for name, found, ok in (("S2", waiting, "no ready goal waits past %d min" % num["ready_wait"]),
+                            ("P1", silent, "no goal silent past %d min" % quiet),
+                            ("P2", late, "no step past %s times its usual time" % num["late_factor"])):
+        if bad:
+            out.append("%s %s run record %s unreadable" % (name, UNK, ", ".join(bad)))
+        else:
+            out.append("%s %s %s" % (name, NO, "; ".join(found)) if found else "%s %s %s" % (name, OK, ok))
+    return out
+
+
+def p3(root, data, num, now):
+    named = ["loop/" + s for s in data.get("task_goals") or []]
+    text = run(["gh", "pr", "list", "--state", "open", "--limit", "30", "--json", "number,headRefName,headRefOid"], root)
+    try:
+        pulls = json.loads(text) if text is not None else None
+    except ValueError:
+        pulls = None
+    if pulls is None:
+        return "P3 %s GitHub could not be read" % UNK
+    late = []
+    for pull in pulls:
+        if named and pull.get("headRefName") not in named:
+            continue
+        got = run(["gh", "run", "list", "--branch", str(pull.get("headRefName")), "--limit", "1", "--json", "conclusion,status,updatedAt,headSha"], root)
+        try:
+            latest = (json.loads(got) or [None])[0] if got is not None else None
+        except ValueError:
+            return "P3 %s a run list could not be read" % UNK
+        when = stamp(latest.get("updatedAt")) if latest else None
+        if latest and when and latest.get("conclusion") == "success" and latest.get("headSha") == pull.get("headRefOid") and mins(when, now) > num["merge_within"]:
+            late.append("#%s green for %d min and not merged" % (pull.get("number"), mins(when, now)))
+    return "P3 %s %s" % (NO, "; ".join(late)) if late else "P3 %s no green pull request waits past %d min" % (OK, num["merge_within"])
+
+
+def timer_log(root, data):
+    path = os.path.join(root, str(data.get("timer_log") or ""))
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return handle.read().splitlines()
+    except OSError:
+        return None
+
+
+def last_gate_minutes(lines, at=None):
+    """Minutes since the log's newest `gate check` line (local time stamps), or None when there is none."""
+    at = at or datetime.datetime.now()
+    found = []
+    for line in lines or []:
+        match = re.match(r"^(\d{4}-\d\d-\d\d \d\d:\d\d) gate check:", line)
+        if match:
+            found.append(datetime.datetime.strptime(match.group(1), "%Y-%m-%d %H:%M"))
+    return int((at - max(found)).total_seconds() // 60) if found else None
+
+
+def t2(root, data):
+    lines = timer_log(root, data)
+    if lines is None:
+        return "T2 %s the timer log could not be read" % UNK
+    cutoff = (datetime.datetime.now() - datetime.timedelta(minutes=60)).strftime("%Y-%m-%d %H:%M")
+    checks = [l for l in lines if l[:16] >= cutoff and " gate check:" in l]
+    noisy = [l for l in checks if not l.rstrip().endswith("gate check: clean")]
+    return "T2 %s %d of %d gate checks in the last hour were not one clean line (0 allowed)" % (NO if noisy else OK, len(noisy), len(checks))
+
+
+def lines(root=None):
+    """The six rule lines, in order."""
+    root = top(root or os.getcwd())
+    cfg = config(root)
+    num, data, now = settings(cfg), lists(root, cfg), datetime.datetime.now(datetime.timezone.utc)
+    a, b, c = s2_p1_p2(root, cfg, data, num, now)
+    return [s1(root, data), a, b, c, p3(root, data, num, now), t2(root, data)]
+
+
+def hook_problems(text, cwd):
+    """Done line 4: with a console set, the check-in's Rules section must carry all six rules."""
+    root = top(cwd or os.getcwd())
+    if not active(root, config(root)):
+        return []
+    body, inside = None, False
+    for line in str(text or "").splitlines():
+        name = re.sub(r"[\s>#*_`:-]+", " ", line).strip().lower()
+        if name == "rules":
+            body, inside = [], True
+        elif inside and (name in SECTIONS or name == "dependencies"):
+            inside = False
+        elif inside:
+            body.append(line)
+    if body is None:
+        return ["missing section Rules (the rules block: %s)" % " ".join(IDS)]
+    return ["missing rule %s in Rules" % rule for rule in IDS
+            if not any(re.match(r"^[\s>*_`-]*%s\b" % rule, line) for line in body)]
