@@ -214,6 +214,15 @@ code, said = call(review.main, "promote", "v2", "--owner-record", "o1", "--ref",
 check("promote refuses when the owner record does not name the version, and changes nothing", code not in (0, None) and "OWNER_RECORD" in said and "v2.0.0" not in tags(), said, "owner")
 code, said = call(review.main, "promote", "v2", "--owner-record", "o9", "--ref", rc, role="worker")
 check("a worker cannot promote", code not in (0, None) and "REVIEW_ROLE" in said and "v2.0.0" not in tags(), said, "owner")
+# v110-spec-in-2 (red team, done line 6): a vX.0.0 tag that exists ONLY on origin must refuse promote too, before main moves
+git("tag", "v2.0.0", rc2); git("push", "-q", "origin", "v2.0.0"); git("tag", "-d", "v2.0.0")
+main_before = git("ls-remote", origin, "refs/heads/main").stdout
+calls.clear()
+code, said = call(review.main, "promote", "v2", "--owner-record", "o9", "--ref", rc2)
+check("promote refuses an origin-only vX.0.0 tag with OWNER_RECORD, moves no branch and makes no tag or release", code not in (0, None) and "OWNER_RECORD" in said
+      and git("ls-remote", origin, "refs/heads/main").stdout == main_before and "v2.0.0" not in tags() and "release/v2" not in git("branch", "--list").stdout
+      and not [c for c in calls if c[:2] == ["release", "create"]], said, "owner")
+git("push", "-q", "origin", ":refs/tags/v2.0.0")
 OPEN[:] = [{"number": 8, "title": "late"}]
 calls.clear()
 code, said = call(review.main, "promote", "v2", "--owner-record", "o9", "--ref", rc2)

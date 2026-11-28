@@ -290,7 +290,8 @@ def state_report(top, ver, tag, sha, facts):
 
 def promote(top, cfg, ver, rec, ref, run=""):
     tag, rel, base = "v%d.0.0" % ver, "release/v%d" % ver, cfg.get("base", "main")
-    if tag not in re.split(r"[,\s]+", " ".join(r[4] for r in table(top, "owner-words.tsv") if r[0] == rec)) or OK(["refs/tags/" + tag], top):
+    if tag not in re.split(r"[,\s]+", " ".join(r[4] for r in table(top, "owner-words.tsv") if r[0] == rec)) or OK(["refs/tags/" + tag], top) \
+            or release.origin_has_tag(tag, top):  # an origin-only tag refuses too, before any push (done line 6, v110-spec-in-2)
         sys.exit("REFUSED (OWNER_RECORD): owner-words record %r must name %s, and %s must not exist. Nothing changed." % (rec, tag, tag))
     bad, facts = gate_refusals(top, cfg, ver, ref, True, run)
     if bad:
