@@ -174,9 +174,9 @@ def unanswered(state, top=None):
     answer = state.get("start_answer")
     if answer and answer.get("verdict") == "reject":
         return "%s's start review was rejected" % slug
-    if answer and answer.get("task_record") and top:
-        import task_start  # a start a task record opened is checked again at every gate
-        return task_start.recheck(top, state)
+    if answer and answer.get("task_record"):
+        import task_start  # a start a task record opened is checked again at every gate; with no repo it can't be, so it is not answered
+        return task_start.recheck(top, state) if top else "%s's start rests on a task record and can't be rechecked without the repo" % slug
     if answer or not held:
         return ""
     return ("%s needs the owner's start review and no accepted answer is saved. Fix: show it (goal.py start-review %s), then "

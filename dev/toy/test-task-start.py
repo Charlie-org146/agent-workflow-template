@@ -58,7 +58,11 @@ def task(top, name="task-7", page=PAGE, amend=AMEND, rows=None, goals="zz-first,
     open(outside(top, name + "-amend"), "wb").write(amend.encode())
     psha_, asha_ = hashlib.sha256(page.encode()).hexdigest(), hashlib.sha256(amend.encode()).hexdigest()
     psha, ashaa = sha or psha_, asha or asha_
-    lines = "".join("- Lines %s: %s\n" % (g, json.dumps(v)) for g, v in tr.sections(page).items())
+    try:
+        base_lines = tr.sections(page)
+    except tr.Refused:  # a page with a repeated heading: the fixture's committed lines are the first section's
+        base_lines = {"zz-first": ["1. Given a, then b.", "2. Given c, then d."], "zz-second": ["1. Given e, then f."]}
+    lines = "".join("- Lines %s: %s\n" % (g, json.dumps(v)) for g, v in base_lines.items())
     lines += "".join("- Lines %s: %s\n" % (g, json.dumps(v)) for g, v in tr.sections(amend).items() if g == "zz-added")
     open(os.path.join(top, ".loop", "tasks", name + ".md"), "w").write(
         "# made-up task\n\n- Release: v0\n- Goals: %s\n- Page: %s page | %s | o1\n- Page: %s amendment | %s | o2 | adds: zz-added\n%s"
@@ -451,4 +455,14 @@ open(os.path.join(top2, ".loop", "goals"), "w") if False else os.makedirs(os.pat
 open(os.path.join(top2, ".loop", "goals", "zz-first.md"), "w").write("# g\n\n## Done lines\n\n1. Given a, then CHANGED.\n")
 check([i["class"] for i in ts.unlisted(top2, "zz-first", [{"class": "money", "files": ["src/pay/a.py"], "n": 1}])] == ["money"], "a goal whose lines differ from the page's is asked every item, even a listed class")
 check(tr.covers(top2, "zz-first", [])[0] != "covered", "a goal with no done lines is never covered")
+
+# 21. hardening from the fresh adversarial read: no repo means not answered; a repeated heading refuses; a reason with "differ" in it
+st2 = {"slug": "zz-first", "one_review": {"at": "x"}, "start_answer": {"task_record": "o1", "verdict": "approve"}}
+check("without the repo" in start_review.unanswered(st2, None), "unanswered with no repo does not call a task-record start answered")
+top = make("af")
+task(top, page=PAGE + "**1. First goal again** (`zz-first`)\n\n1. Given other.\n\n")
+check(why(top, "zz-first", ["1. Given a, then b.", "2. Given c, then d."])[0] == "none", "a goal heading twice on one page refuses its lines")
+g8 = G(top, "zz-first", {"slug": "zz-first"})
+ts.cmd_task_start(g8, argparse.Namespace(slug="zz-first"))
+check("start_answer" not in g8.state, "a task whose page repeats a heading never opens (and a reason containing 'differ' does not crash task-start)")
 sys.exit(1 if failed else 0)

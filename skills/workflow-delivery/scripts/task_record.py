@@ -77,6 +77,8 @@ def tasks_of(top, slug):
 def sections(text):
     """{goal: [numbered done lines]} of a page: a heading names the goal, its `N. ` lines follow until a blank line."""
     out, marks = {}, list(HEAD.finditer(text))
+    names = [m.group(1) or m.group(2) for m in marks]
+    len(set(names)) == len(names) or raise_("a goal heading appears twice on one page, so its lines are not the ones the owner read")
     for i, mark in enumerate(marks):
         body = text[mark.end():marks[i + 1].start() if i + 1 < len(marks) else len(text)]
         lines = []

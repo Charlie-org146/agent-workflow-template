@@ -123,8 +123,9 @@ def cmd_task_start(g, args):
     frozen = g.done_lines(args.slug)
     ok, got = open_by_task(g.root(), args.slug, frozen, os.environ.get("LOOP_ROLE", ""), g.git("branch", "--show-current"))
     if not ok:
-        if "differ" in got:  # one question names the difference; the typed start holds the goal until it is answered
-            record, page = task_record.covers(g.root(), args.slug, frozen)[1:3]
+        res = task_record.covers(g.root(), args.slug, frozen)
+        if res[0] == "differs":  # one question names the difference; the typed start holds the goal until it is answered
+            record, page = res[1], res[2]
             text = difference_question(args.slug, record, page, frozen)
             if g.private.scan(g.root(), None, texts={"difference": text})["state"] in CLEAN:  # scanned before it is stored
                 state["start_difference"] = text
