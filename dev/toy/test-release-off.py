@@ -119,6 +119,8 @@ def main():
               "finish() with %s creates no release, no pull request and no tag" % label)
         check(state.get("release") == "merged" and not state.get("release_url"),
               "finish() with %s leaves the goal merged and not shown as released" % label)
+        check(git("show", "origin/main:VERSION", cwd=clone) == "1.0.0" and state.get("release_part") == "minor",
+              "finish() with %s ignores a recorded --bump minor: VERSION on the base stays 1.0.0 and the goal still records minor (u3)" % label)
 
     open(log, "w").close()
     done = {"slug": "toy", "release": "cut", "release_url": "https://example.com/r/1", "release_version": "1.0.1"}

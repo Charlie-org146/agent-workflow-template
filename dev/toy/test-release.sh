@@ -121,6 +121,10 @@ grep -q "NEED patch" <<<"$out" && grep -q "^CUT fixit" <<<"$out" && $rel show fi
   && ok "fix cut a patch draft with no --user" || bad "auto patch"
 $goal show fixit | grep -q '"release_need": "patch"' && $goal show fixit | grep -q release_reason && ok "need and reason recorded" || bad "need record"
 [ "$(git show loop/fixit:VERSION)" = "0.1.1" ] && ok "patch moved the last number" || bad "patch version"
+LOOP_BATCH=1 FILE=extra.py finish askonly
+v_before=$(git show loop/askonly:VERSION); out=$($rel ask askonly); echo "$out"  # u1 (review, v110-spec-in-2): ask alone leaves a batch goal waiting and uncut
+grep -q "NEED patch" <<<"$out" && ! grep -q "^CUT askonly" <<<"$out" && $rel show askonly | grep -qx "release=ask" && $goal show askonly | grep -q '"status": "waiting"' \
+  && [ "$(git show loop/askonly:VERSION)" = "$v_before" ] && ok "ask alone: a batch goal with NEED patch waits (release=ask), is not cut, VERSION unchanged" || bad "u1 ask alone waits"
 LOOP_BATCH=1 FILE=extra.py finish newcmd
 out=$($rel ask newcmd; $rel cut newcmd --bump patch --user); grep -q "NEED patch: a code change: patch by default" <<<"$out" && [ "$(git show loop/newcmd:VERSION)" = "0.1.1" ] && ok "new file cuts a patch (no goal bump set)" || bad "auto minor"
 LOOP_BATCH=1 FILE=NOTES.md finish onlydocs
