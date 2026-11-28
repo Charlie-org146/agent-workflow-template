@@ -375,7 +375,7 @@ def f_principle_map(root):
 
 
 def console_timer(root):
-    """CNSL-10: with a console set (.loop/config.json console.file), FAIL when the timer log's newest gate-check line is older than gate_stale (30) minutes."""
+    """CNSL-10: with console.file set, FAIL when the timer log's newest gate-check line is older than gate_stale (30) minutes."""
     mine = {}
     try:
         mine = json.load(open(os.path.join(root, ".loop", "config.json"))).get("console") or {}
@@ -386,7 +386,7 @@ def console_timer(root):
         lists = lists if isinstance(lists, dict) or lists is None else {}
         limit = int(mine.get("gate_stale") or 30)
     except (OSError, ValueError, AttributeError):
-        return [row("FAIL", "hygiene", "console", "console-timer", "the console's lists file named by console.file cannot be read", "restore it or clear console.file")] if mine.get("file") and isinstance(mine, dict) else []
+        return [row("FAIL", "hygiene", "console", "console-timer", "the console's lists file named by console.file cannot be read", "restore it or clear console.file")] if mine.get("file") else []
     if lists is None:
         return []
     try:
