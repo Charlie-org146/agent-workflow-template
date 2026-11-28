@@ -252,6 +252,31 @@ def cmd_red(args):
 
 
 
+def cmd_ids(args):
+    """QUICK-5: the id list of a pull request's full run: every row except the .loop/regression-skips.tsv rows (the local-only ones)
+    and the rows at level draft or covered (cmd_run drops those); the comma list goes to stdout, one NOT RUN or SKIPPED line per
+    row left out goes to stderr."""
+    root = top()
+    skips = set()
+    try:
+        skips = {line.split("\t")[0] for line in open(os.path.join(root, ".loop", "regression-skips.tsv")) if line[:1] not in ("#", "\n")}
+    except OSError:
+        pass
+    keep = []
+    for key, row in read_rows(root).items():
+        if key in skips and args.but_skips:
+            print("SKIPPED (local only): %s" % key, file=sys.stderr)
+        elif row["level"] in ("draft", "covered"):
+            print("NOT RUN: %s level %s" % (key, row["level"]), file=sys.stderr)
+        else:
+            keep.append(key)
+    if not keep:
+        print("REFUSED: no row is left to run (every row is skipped, draft or covered). Fix: check .loop/regression.tsv and .loop/regression-skips.tsv.", file=sys.stderr)
+        return 1
+    print(",".join(keep))
+    return 0
+
+
 def cmd_run(args):
     root = top()
     levels_gate.check_read(root)
@@ -261,6 +286,7 @@ def cmd_run(args):
         print("NO ROWS: nothing to run" if args.reuse else "NO ROWS: run add first")
         return 0 if args.reuse else 1
     ids = [i for i in (args.ids or "").split(",") if i]
+    args.ids is not None and not ids and sys.exit("REFUSED: --ids names no row. Fix: pass a comma list of row ids.")
     bad = [i for i in ids if i not in rows]
     bad and sys.exit("REFUSED: no row called %s." % ", ".join(bad))
     args.reuse = args.reuse or bool(ids)  # an ids lane (SKP-1.1) reuses, writes no tracked file
@@ -293,14 +319,14 @@ def cmd_run(args):
     path = os.environ.get("LOOP_ROW_TIMES", "")
     if args.tree or n > 1:
         tree = {r["id"] for r in picked if lanes.whole(root, r, {})}
-        todo = [k for k in todo if (k in tree) == args.tree and k not in completion.off_pr(root)]
+        todo = [k for k in todo if (k in tree) == args.tree and (ids or k not in completion.off_pr(root))]  # an explicit id list names every row it wants (QUICK-5)
     every, seen = todo, merged(path)
     todo.sort(key=lambda k: seen.get(k, [0, ""])[1] != "CUT")  # TD497
     if n > 1:
         mine = split(todo, {k: v[0] for k, v in seen.items() if v[0] > 0}, n)
         print("SPLIT %d/%d: %d of %d rows" % (i, n, len(mine[i]), len(todo)))
         todo = [key for key in todo if key in mine[i]]
-    heavy = args.target in ("land", "nightly", "L0", "L1", "L2") or ids
+    heavy = (args.target in ("land", "nightly", "L0", "L1", "L2") or ids) and not (ids and (n > 1 or args.tree))  # a PR shard (numbered or tree) on a runner has no slot state to wait on
     if todo and heavy:
         lanes_cli.wait_memory(root)
     if todo and heavy and (why or not args.reuse or ids):
@@ -395,6 +421,9 @@ def main():
     item.add_argument("--commit")
     item.add_argument("--timeout", type=int, default=900)
     item.set_defaults(func=cmd_red)
+    item = sub.add_parser("ids")
+    item.add_argument("--but-skips", action="store_true")
+    item.set_defaults(func=cmd_ids)
     item = sub.add_parser("run")
     item.add_argument("target", nargs="?", default="land")
     item.add_argument("--timeout", type=int, default=900)

@@ -246,6 +246,8 @@ Every requirement with its complete text, grouped by topic and feature (read fro
 | Requirement | Complete text |
 |---|---|
 | [SKP-1 Fast checks: skip what a later check covers, and time-limit the rest (not built)](https://github.com/Charlie-org146/agent-workflow-template/wiki/Fast-checks) | Each check names the later check that covers the same risk. When that later check is certain to run on the same change, the earlier one is skipped, and the record names the cover. One example: the local test run, when the PR's full GitHub run is the merge evidence. [SKP-1]<br>Generated files are regenerated once, from committed data only, right before the leak read. They're never regenerated in a loop. [SKP-1]<br>Each check has a time limit at each level: a goal step, a PR, a merge and a release. A check over its limit shows "missed: <cause>", and the next step starts at once. [SKP-1] |
+| [QUICK-3 No full test lane runs on the machine (not built)](https://github.com/Charlie-org146/agent-workflow-template/wiki/Fast-checks) | No full test lane runs on the machine. Tests run on GitHub (Pull request tests). A machine runs a lane only when GitHub is unavailable. [QUICK-3]<br>It extends SKP-1.1 for the test step: the local test run is skipped whenever GitHub is available, not only when a reached-test run covers it. [QUICK-3] |
+| [QUICK-5 A machine runs only the tests GitHub can't run (not built)](https://github.com/Charlie-org146/agent-workflow-template/wiki/Fast-checks) | A machine runs only the tests GitHub can't run: the rows in the skips list that the change reaches, before the pull request. Every other test is proven by the pull request's full run on GitHub, on the exact head, before the merge. [QUICK-5] |
 
 #### Cheap checks
 

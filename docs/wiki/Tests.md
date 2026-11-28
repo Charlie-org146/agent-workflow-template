@@ -287,6 +287,11 @@
 | <a id="t-cover-moves"></a>cover-moves | requirement | SKP-1 | PASS | 2026-11-27 | [CI 2026-11-27](https://github.com/Charlie-org146/agent-workflow-template/actions/workflows/regression.yml?query=created%3A2026-11-27) | 2026-11-25 |
 | <a id="t-cover-batch-body"></a>cover-batch-body | requirement | SKP-1 | PASS | 2026-11-27 | [CI 2026-11-27](https://github.com/Charlie-org146/agent-workflow-template/actions/workflows/regression.yml?query=created%3A2026-11-27) | 2026-11-25 |
 | <a id="t-cover-lane"></a>cover-lane | requirement | SKP-1 | PASS | 2026-11-27 | [CI 2026-11-27](https://github.com/Charlie-org146/agent-workflow-template/actions/workflows/regression.yml?query=created%3A2026-11-27) | 2026-11-25 |
+| <a id="t-github-record-no-lane"></a>github-record-no-lane | requirement | QUICK-5 | not run | - | local | 2026-11-28 |
+| <a id="t-github-merge-needs-green"></a>github-merge-needs-green | requirement | QUICK-5 | not run | - | local | 2026-11-28 |
+| <a id="t-github-down-runs-lane"></a>github-down-runs-lane | requirement | QUICK-3 | not run | - | local | 2026-11-28 |
+| <a id="t-github-size-form"></a>github-size-form | requirement | QUICK-3 | not run | - | local | 2026-11-28 |
+| <a id="t-github-ids-nightly"></a>github-ids-nightly | requirement | QUICK-5 | not run | - | local | 2026-11-28 |
 
 ## Guardrails
 

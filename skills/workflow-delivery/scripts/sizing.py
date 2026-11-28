@@ -18,6 +18,7 @@ BAD_LEVELS = "SIZING_BAD_LEVELS"
 ABSENT = object()  # a row with no `levels` key; `null` is not absent
 SIZE_LEVELS = {"small": ("L0", "L1"), "medium": ("L0", "L1"), "large": ("L0", "L1", "L2")}  # when a row has no `levels`
 FIXED = ("build-gate", "full-test-run", "leak-readers", "safety-classes")
+FIXED_OK = {"full-test-run": ("full", "github")}  # the forms a fixed check may use; every other fixed check accepts only "full" (QUICK-3)
 VARIABLE = ("plan-review", "red-team", "review")
 CHECKS_AT = {"plan": ("plan-review", "red-team"), "review": ("review",)}
 DEPTH_AT = {"plan": "plan-review", "review": "review"}
@@ -31,7 +32,9 @@ def _f(passes, covers, run=""):
 
 FORMS = {
     "build-gate": {"full": _f(1, "the build gate passes")},
-    "full-test-run": {"full": _f(1, "the full test run passes", "python3 skills/workflow-regression/scripts/regression.py run")},
+    "full-test-run": {"full": _f(1, "the full test run passes", "python3 skills/workflow-regression/scripts/regression.py run"),
+                      "github": _f(1, "every row but the local-only ones passes on GitHub for the exact head, and the local-only rows pass here",
+                                   "python3 skills/workflow-regression/scripts/regression.py run --ids <the local-only rows>")},
     "leak-readers": {"full": _f(2, "two leak readers before any push")},
     "safety-classes": {"full": _f(1, "safety classes ask the owner")},
     "plan-review": {"one-round": _f(1, "one round of plan review"), "full": _f(3, "CEO, design, engineering review")},
@@ -41,7 +44,7 @@ FORMS = {
 DEFAULTS = {"forms": FORMS}
 for _s, _p in (("small", ("one-round", "one-pass-no-rerun", "normal")), ("medium", ("full", "one-pass-no-rerun", "normal")),
                ("large", ("full", "full", "full"))):
-    DEFAULTS[_s] = dict({c: "full" for c in FIXED}, **dict(zip(VARIABLE, _p)))
+    DEFAULTS[_s] = dict({c: "full" for c in FIXED}, **dict(zip(VARIABLE, _p)), **{"full-test-run": "github"})
 
 
 class Refusal(Exception):
@@ -129,7 +132,7 @@ def _validate(raw):
         table["levels"][size], why = levels_of(size, row.pop("levels") if "levels" in row else ABSENT)
         if why:
             return None, why
-        bad = [c for c in FIXED if row.get(c) != "full"] or [c for c in VARIABLE if c not in row]
+        bad = [c for c in FIXED if row.get(c) not in FIXED_OK.get(c, ("full",))] or [c for c in VARIABLE if c not in row]
         if bad:
             return None, "row %s drops or lightens %s (fixed checks must be full)" % (size, bad[0])
         if any(f not in forms.get(c, {}) for c, f in row.items()):
@@ -324,6 +327,20 @@ def at_pr(g, state):
         g.guards.refuse_no_try(state, err.args[0], err.args[1], err.args[2], g.save)
 
 
+def full_without_run(state, part):
+    """QUICK-3: a CHECK line `full-test-run full` while the goal's record is on the github route: a cover claim means the lane that passed ran only the
+    local-only rows; a full lane (a dropped claim, route local) leaves no claim. A goal with no claim and no lane is stopped by the lane gate."""
+    if part[:2] != ["full-test-run", "full"]:
+        return False
+    if ((state.get("sized") or {}).get("checks") or {}).get("full-test-run", {}).get("form") != "github":
+        return False  # a goal still stored on the old form full keeps its full CHECK line
+    try:
+        import cover
+        return bool(cover.load(runs(), state["slug"]).get("claim"))
+    except (ImportError, OSError, ValueError, KeyError, TypeError):
+        return False
+
+
 def check(state, step, text):
     sized, ok = state.get("sized"), base_cfg()[2]
     if not on():
@@ -352,9 +369,12 @@ def check(state, step, text):
     for row in rows:
         part, stored = row.split(), sized["checks"].get((row.split() or [""])[0])
         miss = [m for m in forms[part[0]][part[1]].get("markers") or [] if m.lower() not in text.lower()] if stored and part[1:2] == [stored["form"]] else []
-        why = ("unknown check in CHECK:" + row[:50]) if not stored else "%s is not in its stored form %s" % (part[0], stored["form"]) if part[1:2] != [stored["form"]] \
+        why = ("unknown check in CHECK:" + row[:50]) if not stored else "FULL_NO_RUN" if full_without_run(state, part) else "%s is not in its stored form %s" % (part[0], stored["form"]) if part[1:2] != [stored["form"]] \
             else "%s names %s passes, its form has %d" % (part[0], part[2:3], stored["passes"]) if part[2:] != [str(stored["passes"])] \
             else "%s lacks the phase %s its form needs" % (part[0], miss[0]) if miss else ""
+        if why == "FULL_NO_RUN":
+            return ("full-test-run says full but no full lane passed on this head; the goal is on the github route (its local-only rows pass here, GitHub runs the rest)",
+                    "run the full lane (flow.py %s qa), or write the CHECK line the stored form names (full-test-run github 1)" % state["slug"], "SIZING_FULL_NO_RUN sizing")
         if why:
             return no(why, "LINE")
         seen[part[0]] = part[1]
