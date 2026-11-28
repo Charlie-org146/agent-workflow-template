@@ -292,6 +292,11 @@
 | <a id="t-github-down-runs-lane"></a>github-down-runs-lane | requirement | QUICK-3 | not run | - | local | 2026-11-28 |
 | <a id="t-github-size-form"></a>github-size-form | requirement | QUICK-3 | not run | - | local | 2026-11-28 |
 | <a id="t-github-ids-nightly"></a>github-ids-nightly | requirement | QUICK-5 | not run | - | local | 2026-11-28 |
+| <a id="t-promote-ok"></a>promote-ok | requirement | QUICK-5 | not run | - | local | 2026-11-28 |
+| <a id="t-promote-red"></a>promote-red | requirement | QUICK-5 | not run | - | local | 2026-11-28 |
+| <a id="t-promote-skips"></a>promote-skips | requirement | QUICK-5 | not run | - | local | 2026-11-28 |
+| <a id="t-promote-not-main"></a>promote-not-main | requirement | QUICK-5 | not run | - | local | 2026-11-28 |
+| <a id="t-promote-sha-mismatch"></a>promote-sha-mismatch | requirement | QUICK-5 | not run | - | local | 2026-11-28 |
 
 ## Guardrails
 
@@ -882,8 +887,3 @@
 | <a id="t-mem-start-line-pair"></a>mem-start-line-pair | requirement | done line v110-mem-start-line-2:2 | not run | - | local | 2026-11-28 |
 | <a id="t-mem-start-line-held"></a>mem-start-line-held | requirement | done line v110-mem-start-line-2:3 | not run | - | local | 2026-11-28 |
 | <a id="t-mem-start-line-settings"></a>mem-start-line-settings | requirement | done line v110-mem-start-line-2:4 | not run | - | local | 2026-11-28 |
-| <a id="t-promote-ok"></a>promote-ok | requirement | PROD-1 | not run | - | local | no |
-| <a id="t-promote-red"></a>promote-red | requirement | PROD-1 | not run | - | local | no |
-| <a id="t-promote-skips"></a>promote-skips | requirement | PROD-1 | not run | - | local | no |
-| <a id="t-promote-not-main"></a>promote-not-main | requirement | PROD-1 | not run | - | local | no |
-| <a id="t-promote-sha-mismatch"></a>promote-sha-mismatch | requirement | PROD-1 | not run | - | local | no |
