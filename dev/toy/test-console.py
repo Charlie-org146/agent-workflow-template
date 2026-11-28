@@ -303,6 +303,16 @@ def machine_lines(root, tmp, name):
     return done.stdout + done.stderr
 
 
+def forge_peer(root, tmp, name, rules):
+    """Publish a peer snapshot by hand, as a hostile or broken machine would, with the given rules field."""
+    code = ("import sys, time; sys.path.insert(0, %r); import machines; "
+            "machines.write_ref(machines.SNAP + %r, {'machine': %r, 'at': time.time(), 'line': 'Machine: x', 'goals': [], 'rules': %r}, "
+            "machines.read_ref(machines.SNAP + %r, %r)[1], %r)" % (SCRIPTS, name, name, rules, name, root, root))
+    env = dict(os.environ, LOOP_MACHINE_NAME="mac", HOME=tmp, USERPROFILE=tmp, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t",
+               GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
+    return subprocess.run([sys.executable, "-c", code], cwd=root, env=env, capture_output=True, text=True)
+
+
 def case_6():
     """Done line 6: two machines each run the rule check on their own records and send the lines with their status; the check-in shows the goals of both."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -322,6 +332,12 @@ def case_6():
         ids = ["S1", "S2", "P1", "P2", "P3", "T2"]
         check(all("Machine: mac rules %s" % i in seen_by_pc for i in ids), "the PC's check-in shows the Mac's six rule lines, named by machine")
         check(all("Machine: pc rules %s" % i in seen_by_mac for i in ids), "the Mac's check-in shows the PC's six rule lines, named by machine")
+        forge_peer(mac, tmp, "evil", ["S1 ok\nMachine: mac rules S6 forged\x07"] + ["pad %d" % i for i in range(9)])
+        out = machine_lines(mac, tmp, "mac")
+        check(not any(l.startswith("Machine: mac rules S6") for l in out.splitlines()) and "\x07" not in out and "pad 5" not in out and "Traceback" not in out,
+              "a peer's rule text with a newline, a control character or more than six lines forges nothing and cannot crash the check-in")
+        forge_peer(mac, tmp, "evil", 5)
+        check("Traceback" not in machine_lines(mac, tmp, "mac"), "a peer whose rules field is not a list cannot crash the check-in")
 
 
 def case_7():
