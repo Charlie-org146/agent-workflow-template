@@ -45,8 +45,13 @@ def repo(rows, limits=""):
 
 
 def case_ids():
-    here, env = repo([("plain", "exit 0"), ("night", "exit 0"), ("late", "exit 0")],
+    here, env = repo([("plain", "exit 0"), ("night", "exit 0"), ("late", "exit 0"), ("whole", "bash dev/toy/tree-once.sh")],
                      "# id\tlimit\treason\nnight\tnightly\tnightly row\n")
+    os.makedirs(os.path.join(here, "dev", "toy"))
+    with open(os.path.join(here, "dev", "toy", "tree-once.sh"), "w") as handle:
+        handle.write("exit 0\n")
+    subprocess.run(["git", "add", "-A"], cwd=here, check=True, capture_output=True)
+    subprocess.run(["git", "commit", "-qm", "tree row"], cwd=here, check=True, capture_output=True, env=env)
     times = os.path.join(here, "t.tsv")
 
     def run(*args, shard="0/2"):
@@ -60,17 +65,29 @@ def case_ids():
     check("PASS night" in split and split.count("PASS") == 3, "a sharded run with --ids runs the nightly row too, every named row in exactly one shard (ids)")
     without = run("land", "--reuse", shard="0/2") + run("land", "--reuse", shard="1/2")
     check("PASS night" not in without and "night" not in without.replace("nightly", ""), "without --ids a sharded run still drops the nightly row")
-    tree = run("--ids", "plain,night,late", "--tree", shard="0/1")
-    check("slot" not in tree.lower() and "waiting" not in tree.lower(), "a tree shard run with --ids waits for no slot or memory on a runner (ids)")
+    probe = ("import sys, os; sys.path.insert(0, %r); sys.dont_write_bytecode = True; import regression\n"
+             "calls = []\nregression.slots.acquire = lambda *a, **k: calls.append('slot')\n"
+             "regression.lanes_cli.wait_memory = lambda *a, **k: calls.append('memory')\n"
+             "sys.argv = ['regression.py', 'run', '--timeout', '30'] + sys.argv[1:]\n"
+             "regression.main()\nprint('CALLS', ','.join(calls) or 'none')\n") % os.path.dirname(REG)
+
+    def calls(*args, shard):
+        open(times, "w").close()
+        done = subprocess.run([sys.executable, "-c", probe] + list(args), cwd=here, env=dict(env, LOOP_PR_SHARD=shard, LOOP_ROW_TIMES=times),
+                              capture_output=True, text=True, timeout=120)
+        return [x for x in (done.stdout + done.stderr).splitlines() if x.startswith("CALLS")]
+    check(calls("--ids", "whole", "--tree", shard="0/1") == ["CALLS none"], "a tree shard run with --ids asks for no slot and no memory wait on a runner (ids)")
+    check(calls("--ids", "plain,night,late", shard="0/2") == ["CALLS none"], "a numbered shard run with --ids asks for no slot and no memory wait on a runner (ids)")
+    check(calls("--ids", "plain", shard="0/1") == ["CALLS memory,slot"], "negative control: an ids run outside a PR shard still waits for memory and a slot (ids)")
     empty = subprocess.run([sys.executable, REG, "run", "--ids", ""], cwd=here, env=env, capture_output=True, text=True, timeout=60)
     check(empty.returncode != 0 and "REFUSED: --ids names no row" in empty.stdout + empty.stderr, "an empty --ids refuses with one named line (ids)")
     os.makedirs(os.path.join(here, ".loop"), exist_ok=True)
     with open(os.path.join(here, ".loop", "regression-skips.tsv"), "w") as handle:
         handle.write("# id\treason\nlate\tmacOS only\n")
     listing = lambda *a: subprocess.run([sys.executable, REG, "ids"] + list(a), cwd=here, env=env, capture_output=True, text=True, timeout=60)
-    check(listing("--but-skips").stdout.strip().split(",") == ["plain", "night"] and "late" in listing().stdout, "ids --but-skips leaves the skips rows out and plain ids keeps them (ids)")
+    check(listing("--but-skips").stdout.strip().split(",") == ["plain", "night", "whole"] and "late" in listing().stdout, "ids --but-skips leaves the skips rows out and plain ids keeps them (ids)")
     with open(os.path.join(here, ".loop", "regression-skips.tsv"), "w") as handle:
-        handle.write("# id\treason\nplain\tx\nnight\tx\nlate\tx\n")
+        handle.write("# id\treason\nplain\tx\nnight\tx\nlate\tx\nwhole\tx\n")
     gone = listing("--but-skips")
     check(gone.returncode != 0 and "REFUSED: no row is left to run" in gone.stderr, "ids with every row skipped refuses with one named line (ids)")
     check("slot" not in both.lower() and "waiting" not in both.lower(), "a sharded ids run does not wait for a slot or memory on a runner")
