@@ -29,3 +29,4 @@ Frozen. A wrong done line needs a new goal.
 - Guards existing behaviour, not seen red: test 4's checks that a check-in with all six rules passes, that a ? line counts as a printed rule, and that a repo with no console is not asked for a Rules section.
 - Beyond the plan's Files line: skills/workflow-health/scripts/report.py (one word in the Hygiene rule list) and rules.py (the console-timer rule and its own negative control) carry the health rule.
 - The settings reference (skills/loop-files.md, docs/wiki/How-to-use-Setup.md) and docs/wiki/Tests.md are tool output; the console row and the new rows are the only changes.
+- `criteria.py render` also rewrote one REG-4 line each in README.md, Home.md and Principles.md: unrelated drift, left uncommitted.
