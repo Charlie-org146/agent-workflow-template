@@ -117,8 +117,15 @@ def cmd_task_start(g, args):
     g.guards.operation_only(g, "open the start of", args.slug)
     state = g.held(args.slug)
     state.get("start_answer") and g.no("%s already has its start answer" % args.slug)
-    ok, got = open_by_task(g.root(), args.slug, g.done_lines(args.slug), os.environ.get("LOOP_ROLE", ""), g.git("branch", "--show-current"))
+    frozen = g.done_lines(args.slug)
+    ok, got = open_by_task(g.root(), args.slug, frozen, os.environ.get("LOOP_ROLE", ""), g.git("branch", "--show-current"))
     if not ok:
+        if "differ" in got:  # one question names the difference; the typed start holds the goal until it is answered
+            record, page = task_record.covers(g.root(), args.slug, frozen)[1:3]
+            text = difference_question(args.slug, record, page, frozen)
+            if g.private.scan(g.root(), None, texts={"difference": text})["state"] in CLEAN:  # scanned before it is stored
+                state["start_difference"] = text
+                g.save(state, "start differs from task record %s" % record)
         print("NOT OPENED %s: %s. The typed start stays: goal.py start-review %s" % (args.slug, got, args.slug))
         return 0
     runs = g.state_dir()
@@ -128,3 +135,24 @@ def cmd_task_start(g, args):
     g.save(state, "start opened by task record %s" % got["task_record"])
     print("STARTED %s on task record %s. Nothing is asked of the owner at this start." % (args.slug, got["task_record"]))
     return 0
+
+
+def within(path, names):
+    return any(path.startswith(name) if name.endswith("/") else path == name for name in names)
+
+
+def unlisted(top, slug, items):
+    """The start items the task's page does not list, renumbered under their own code; all of them when the goal's task does not
+    cover it or the page lists none. A listed class with no files covers that class at any files; with files, the item's files
+    must all be inside them."""
+    tasks = task_record.tasks_of(top, slug)
+    if len(tasks) != 1:
+        return items
+    try:
+        listed = task_record.read(top, tasks[0])["items"]
+    except task_record.Refused:
+        return items
+    left = [item for item in items if not any(
+        item["class"] == page["class"] and (not page["files"] or (item["files"] and all(within(f, page["files"]) for f in item["files"])))
+        for page in listed)]
+    return [dict(item, n=number) for number, item in enumerate(left, 1)]

@@ -211,6 +211,8 @@ class G:
         self.guards = type("Gd", (), {"operation_only": staticmethod(lambda g, name, s: None)})
         self.slug = slug
         self.saved = []
+        self.scan_state = "clean"
+        self.private = type("P", (), {"scan": staticmethod(lambda top, base, texts=None: {"state": self.scan_state})})
 
     def held(self, slug):
         return self.state
@@ -247,7 +249,7 @@ ts.cmd_task_start(g, argparse.Namespace(slug="zz-first"))
 check(g.state.get("start_answer", {}).get("task_record") == "o1" and g.saved and "record" not in g.state["start_answer"], "a covered goal's start opens on its task record and writes no owner record")
 g2 = G(top, "zz-second", {"slug": "zz-second"})
 ts.cmd_task_start(g2, argparse.Namespace(slug="zz-second"))
-check("start_answer" not in g2.state and not g2.saved, "a goal whose lines differ from the page's writes nothing: the typed start stays")
+check("start_answer" not in g2.state, "a goal whose lines differ from the page's gets no start answer: the typed start stays")
 g3 = G(top, "zz-none", {"slug": "zz-none"})
 ts.cmd_task_start(g3, argparse.Namespace(slug="zz-none"))
 check("start_answer" not in g3.state and not g3.saved, "a goal on no task file writes nothing")
@@ -257,4 +259,21 @@ try:
     check(False, "a goal that already has its start answer is refused")
 except SystemExit as stop:
     check("already has its start answer" in str(stop), "a goal that already has its start answer is refused")
+
+# 10. done lines 2 and 3: one question for the difference; only the unlisted items are asked, under their own numbers
+g5 = G(top, "zz-second", {"slug": "zz-second"})
+ts.cmd_task_start(g5, argparse.Namespace(slug="zz-second"))
+check("start_difference" in g5.state and "'1. Given e, then f.'" in g5.state["start_difference"] and "CHANGED" in g5.state["start_difference"] and "Recommended: reject" in g5.state["start_difference"],
+      "differing done lines make one question that shows both sides with visible escapes, a recommendation and a default")
+g6 = G(top, "zz-second", {"slug": "zz-second"})
+g6.scan_state = "match"
+ts.cmd_task_start(g6, argparse.Namespace(slug="zz-second"))
+check("start_difference" not in g6.state and not g6.saved, "a difference question the private-name scan refuses is not stored")
+items = [{"class": "money", "files": ["src/pay/a.py"], "n": 1}, {"class": "money", "files": ["src/other/x.py"], "n": 2},
+         {"class": "private data", "files": ["docs/y.md"], "n": 3}, {"class": "money", "files": [], "n": 4}]
+left = ts.unlisted(top, "zz-first", items)
+check([i["files"] for i in left] == [["src/other/x.py"], ["docs/y.md"], []] and [i["n"] for i in left] == [1, 2, 3],
+      "a listed class inside its files needs no answer; the others are asked, renumbered under their own code")
+check(ts.unlisted(top, "zz-none", items) == items, "a goal outside any task asks every item, as today")
+
 sys.exit(1 if failed else 0)
