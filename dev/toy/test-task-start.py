@@ -200,4 +200,61 @@ check("no longer covers" in ts.recheck(top, state), "one byte added to the page 
 task(top)
 open(os.path.join(top, ".loop", "goals", "zz-first.md"), "w").write("# g\n\n## Done lines\n\n1. Given a, then b.\n2. Given c, then D.\n\n## Notes\n")
 check("differ" in ts.recheck(top, state), "done lines changed after the start refuse the next gate")
+
+# 9. goal.py task-start (the scheduler's call): a covered goal starts, an uncovered one does not
+import decisions  # noqa: E402
+
+
+class G:
+    def __init__(self, top, slug, state):
+        self.top, self.state = top, state
+        self.guards = type("Gd", (), {"operation_only": staticmethod(lambda g, name, s: None)})
+        self.slug = slug
+        self.saved = []
+
+    def held(self, slug):
+        return self.state
+
+    def done_lines(self, slug):
+        return ts.frozen_lines(self.top, slug)
+
+    def root(self):
+        return self.top
+
+    def git(self, *a):
+        return "main"
+
+    def state_dir(self):
+        return os.path.join(self.top, "runs")
+
+    def save(self, state, note):
+        self.saved.append(note)
+
+    def no(self, why):
+        raise SystemExit(why)
+
+
+top = make("p")
+task(top)
+os.makedirs(os.path.join(top, "runs"))
+open(os.path.join(top, ".loop", "goals", "zz-first.md"), "w") if os.path.isdir(os.path.join(top, ".loop", "goals")) else os.makedirs(os.path.join(top, ".loop", "goals"))
+open(os.path.join(top, ".loop", "goals", "zz-first.md"), "w").write("# g\n\n## Done lines\n\n1. Given a, then b.\n2. Given c, then d.\n")
+open(os.path.join(top, ".loop", "goals", "zz-second.md"), "w").write("# g\n\n## Done lines\n\n1. Given e, then CHANGED.\n")
+import argparse  # noqa: E402
+os.environ["LOOP_ROLE"] = "operation"
+g = G(top, "zz-first", {"slug": "zz-first"})
+ts.cmd_task_start(g, argparse.Namespace(slug="zz-first"))
+check(g.state.get("start_answer", {}).get("task_record") == "o1" and g.saved and "record" not in g.state["start_answer"], "a covered goal's start opens on its task record and writes no owner record")
+g2 = G(top, "zz-second", {"slug": "zz-second"})
+ts.cmd_task_start(g2, argparse.Namespace(slug="zz-second"))
+check("start_answer" not in g2.state and not g2.saved, "a goal whose lines differ from the page's writes nothing: the typed start stays")
+g3 = G(top, "zz-none", {"slug": "zz-none"})
+ts.cmd_task_start(g3, argparse.Namespace(slug="zz-none"))
+check("start_answer" not in g3.state and not g3.saved, "a goal on no task file writes nothing")
+g4 = G(top, "zz-first", {"slug": "zz-first", "start_answer": {"record": "o9"}})
+try:
+    ts.cmd_task_start(g4, argparse.Namespace(slug="zz-first"))
+    check(False, "a goal that already has its start answer is refused")
+except SystemExit as stop:
+    check("already has its start answer" in str(stop), "a goal that already has its start answer is refused")
 sys.exit(1 if failed else 0)
