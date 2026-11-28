@@ -98,9 +98,18 @@ def main():
     got = attempt(clone)
     check("tag v1.0.1 already exists" in got, "an ORIGIN-ONLY tag v1.0.1 refuses cut --bump patch with 'tag v1.0.1 already exists'")
 
+    # D1 (review, v110-spec-in-2): origin that cannot be read must refuse, never pass as "no tag" (ls-remote exit 128, not 2)
+    git("remote", "set-url", "origin", os.path.join(temp, "no-such-origin.git"), cwd=clone)
+    got = attempt(clone)
+    check("could not read origin's tags" in got, "an unreadable origin refuses cut --bump patch with 'could not read origin's tags' instead of passing as no tag (%s)" % got[:70])
+    git("remote", "set-url", "origin", origin, cwd=clone)
+    git("remote", "remove", "origin", cwd=clone)
+    got = attempt(clone)
+    check("already exists" not in got and "could not read" not in got, "a repo with no origin at all is not refused for tags (%s)" % got[:70])
+
     if failed:
         sys.exit(1)
-    print("PASS: a release whose next version already exists as a tag is refused (local tag and origin-only tag)")
+    print("PASS: a release whose next version already exists as a tag is refused (local tag and origin-only tag), and an unreadable origin refuses too")
 
 
 main()

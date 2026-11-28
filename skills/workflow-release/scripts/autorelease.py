@@ -174,7 +174,11 @@ def push_release_commit(top, cfg, state, part, to_branch=False):
       cur = open(vpath).read().strip() if os.path.exists(vpath) else None
       version = "0.1.0" if cur is None else release.bump(cur, "minor" if part == "major" and cur.startswith("0.") else part)
       tag = "v" + version
-      if sh(["git", "ls-remote", "--exit-code", "--tags", "origin", tag], cwd=top).returncode == 0:
+      try:
+        exists = release.origin_has_tag(tag, top)
+      except SystemExit as stop:
+        fail(state, str(stop).replace("REFUSED: ", "", 1))
+      if exists:
         fail(state, "tag %s already exists" % tag)
       cpath = os.path.join(tree, "CHANGELOG.md")
       old = open(cpath).read() if os.path.exists(cpath) else ""
