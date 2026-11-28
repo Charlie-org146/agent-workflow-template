@@ -35,3 +35,4 @@ scripts-no-hang	local-lane only; green on main 45236323222; #5860; removed by la
 defect-flow-steps	local-lane only; green on main 45236323222; #5860; removed by lane-home-isolation
 defect-closing-keywords	local-lane only; green on main 45236323222; #5860; removed by lane-home-isolation
 codex-ro-home	Mac-local red on main f7f86150d (fresh clone, clean env); #5925; TD1898
+reg2-wording	its requirement text is on no spec page (task-end item 21, console C64 (TD2533)); known until the owner settles it at task end: bring the rule back into the spec or retire the row; under RLS-5 it must be settled before v1.1.0 is cut
