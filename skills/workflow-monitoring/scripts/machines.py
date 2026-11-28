@@ -276,7 +276,8 @@ def lines(root, cfg, own):
             when = time.strftime("%H:%M", time.localtime(float(peer.get("at") or 0)))
             out.append("Machine %s (%s): %s; %d goal%s%s" % (name, when, str(peer.get("line", "")).replace("Machine: ", "", 1),
                                                            len(live), "" if len(live) == 1 else "s", ": " + ", ".join(live) if live else ""))
-            out += ["Machine: %s rules %s" % (name, rule) for rule in peer.get("rules") or []]
+            rules = peer.get("rules")  # a peer's text is data: six printable lines at most
+            out += ["Machine: %s rules %s" % (name, "".join(c if c.isprintable() else " " for c in str(rule))[:200]) for rule in (rules[:6] if isinstance(rules, list) else [])]
     return out
 
 

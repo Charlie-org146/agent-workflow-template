@@ -51,7 +51,11 @@ def config(root):
 
 def settings(cfg):
     given = cfg.get("console")
-    return dict(DEFAULTS, **{k: v for k, v in given.items() if k in DEFAULTS} if isinstance(given, dict) else {})
+    out = dict(DEFAULTS, **{k: v for k, v in given.items() if k in DEFAULTS} if isinstance(given, dict) else {})
+    for key, value in DEFAULTS.items():
+        if key != "file" and not isinstance(out[key], (int, float)) or isinstance(out[key], bool):
+            out[key] = value
+    return out
 
 
 def lists_file(root, cfg):
@@ -126,7 +130,7 @@ def s2_p1_p2(root, cfg, data, num, now):
     wanted = goals(recs, data)
     bad = [s for s, r in wanted.items() if r is None]
     live = {s: r for s, r in wanted.items() if r}
-    waiting, silent, late = [], [], []
+    waiting, silent, late, blind = [], [], [], {"P1": [], "P2": []}
     quiet = graph.silent_limit(cfg) // 60
     seconds = lambda r: bs.seconds_by_step(r, now)
     done = [r for r in recs.values() if r]
@@ -136,11 +140,15 @@ def s2_p1_p2(root, cfg, data, num, now):
         if rec.get("status") in ("queued", "failed", "stopped") and (idle is None or idle > num["ready_wait"]):
             waiting.append("%s: %s at %s for %s" % (slug, rec.get("status"), rec.get("step"), "%d min" % idle if idle is not None else "an unknown time"))
         if rec.get("status") == "running":
+            if idle is None:
+                blind["P1"].append("%s has no commit, step or report stamp" % slug)
             if idle is not None and idle > quiet:
                 silent.append("%s: nothing for %d min (step %s)" % (slug, idle, rec.get("step")))
             step = rec.get("step")
             usual = bs.usual(done, rec, step, seconds)
             spent = seconds(rec).get(step)
+            if not usual:
+                blind["P2"].append("%s: no finished goal to compare step %s with" % (slug, step))
             if usual and spent and spent > usual * num["late_factor"]:
                 late.append("%s %s: %d min against a usual %d" % (slug, step, spent // 60, usual // 60))
     out = []
@@ -149,6 +157,8 @@ def s2_p1_p2(root, cfg, data, num, now):
                             ("P2", late, "no step past %s times its usual time" % num["late_factor"])):
         if bad:
             out.append("%s %s run record %s unreadable" % (name, UNK, ", ".join(bad)))
+        elif not found and blind.get(name):
+            out.append("%s %s %s" % (name, UNK, "; ".join(blind[name])))
         else:
             out.append("%s %s %s" % (name, NO, "; ".join(found)) if found else "%s %s %s" % (name, OK, ok))
     return out
@@ -229,20 +239,25 @@ def lines(root=None):
 
 
 def hook_problems(text, cwd):
-    """Done line 4: with a console set, the check-in's Rules section must carry all six rules."""
+    """Done line 4: with a console set, the check-in's Rules section must carry all six rules, each with a tick, a cross or ?."""
     root = top(cwd or os.getcwd())
     if not active(root, config(root)):
         return []
-    body, inside = None, False
+    body, inside, fenced = None, False, False
     for line in str(text or "").splitlines():
+        if re.match(r"^\s*(```|~~~)", line):
+            fenced = not fenced
+            continue
+        if fenced:
+            continue
         name = re.sub(r"[\s>#*_`:-]+", " ", line).strip().lower()
-        if name == "rules":
+        if re.match(r"^\s{0,3}(#+\s*)?[*_`]*Rules[*_`]*:?\s*$", line):
             body, inside = [], True
-        elif inside and (name in SECTIONS or name == "dependencies"):
+        elif inside and name in SECTIONS:
             inside = False
         elif inside:
             body.append(line)
     if body is None:
         return ["missing section Rules (the rules block: %s)" % " ".join(IDS)]
     return ["missing rule %s in Rules" % rule for rule in IDS
-            if not any(re.match(r"^[\s>*_`-]*%s\b" % rule, line) for line in body)]
+            if not any(re.match(r"^[\s>*_`-]*%s\s+[\u2713\u2717?]" % rule, line) for line in body)]

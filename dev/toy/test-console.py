@@ -191,6 +191,9 @@ def case_3():
         check(mark == "\u2717" and "g-run" in line, "P2 names a step past twice its usual time")
         write_run(root, "g-run", "running", "plan", [iso(12) + " start", iso(5) + " plan"])
         check(mark_of(rules(root, tmp)[1], "P2")[0] == "\u2713", "P2 is a tick inside twice the usual time")
+        os.remove(os.path.join(root, ".git", "loop", "runs", "g-old.json"))
+        check(mark_of(rules(root, tmp)[1], "P2")[0] == "?", "P2 prints ? when no finished goal gives a usual time")
+        write_run(root, "g-old", "done", "done", [iso(600) + " start", iso(590) + " plan"])
         # P3: a green pull request not merged within merge_within
         prs, runs = os.path.join(tmp, "prs.json"), os.path.join(tmp, "runs.json")
         json.dump([{"number": 7, "headRefName": "loop/g-run", "headRefOid": "abc"}], open(prs, "w"))
@@ -244,6 +247,10 @@ def case_4():
         check("missing section Rules" not in out and "missing rule" not in out, "a check-in with all six rules passes the rules check")
         out = hook(root, reply_text(full[1:], before="Machine: pc rules S1 \u2713 ok"))
         check("missing rule S1 in Rules" in out, "a peer machine's S1 line does not stand in for this machine's S1")
+        out = hook(root, reply_text().replace("## Dependencies", "```\n## Rules\n" + "\n".join(full) + "\n```\n\n## Dependencies"))
+        check("missing section Rules" in out, "a Rules block inside a code fence does not count")
+        out = hook(root, reply_text(ids))
+        check("missing rule S1 in Rules" in out, "bare rule ids with no tick, cross or ? do not count")
         out = hook(root, reply_text(["S1 ? the paused list could not be read"] + full[1:]))
         check("missing rule" not in out, "a ? line counts as a printed rule")
     with tempfile.TemporaryDirectory() as tmp:

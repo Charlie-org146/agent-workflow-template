@@ -379,7 +379,8 @@ def console_timer(root):
     try:
         mine = json.load(open(os.path.join(root, ".loop", "config.json"))).get("console") or {}
         name = str(mine.get("file") or "")
-        lists = json.load(open(os.path.join(root, name))) if name and ".." not in name.split("/") and not os.path.isabs(name) else None
+        inside = os.path.realpath(os.path.join(root, name)).startswith(os.path.realpath(root) + os.sep)
+        lists = json.load(open(os.path.join(root, name))) if name and inside and ".." not in name.split("/") and not os.path.isabs(name) else None
         limit = int(mine.get("gate_stale") or 30)
     except (OSError, ValueError, AttributeError):
         return []

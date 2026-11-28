@@ -321,7 +321,7 @@ def left_out(text, cwd):
         import checkin
         gone, wrong = checkin.missing(text, cwd), checkin.unranked(text)
     except Exception:
-        return []
+        gone, wrong = [], []
     try:
         import console_rules
         rules = console_rules.hook_problems(text, cwd)
