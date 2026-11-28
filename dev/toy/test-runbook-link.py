@@ -34,11 +34,14 @@ ok(len(pf.linked("Health", "Runbook", [(10, "- **Output:** one comment (Deployme
 
 with tempfile.TemporaryDirectory() as tmp:
     shutil.copytree(os.path.join(ROOT, ".loop"), os.path.join(tmp, ".loop"))
+    os.makedirs(os.path.join(tmp, "docs", "wiki"))
+    shutil.copy(os.path.join(ROOT, "docs", "wiki", "How-to-use-Regression.md"), os.path.join(tmp, "docs", "wiki"))  # the live guide holds the regression-round runbook (v110-spec-in-2)
     for cmd in (["init", "-q", "-b", "main"], ["remote", "add", "origin", "https://github.com/o/r.git"]):
         subprocess.run(["git", "-C", tmp] + cmd, capture_output=True)
     block = counting.automation_block(tmp)
     ok("[health](https://github.com/o/r/wiki/Health#health-round)" in block, "the Automation block links health to its page's Runbook")
-    ok("[regression](https://github.com/o/r/wiki/Regression#regression-round)" in block, "the Automation block links regression to its page's Runbook")
+    ok("[regression](https://github.com/o/r/wiki/How-to-use-Regression#regression-round)" in block, "the Automation block links regression to the page that holds its Runbook (the guide: its page is a pointer page)")
+    ok("\n### regression-round\n" in open(os.path.join(tmp, "docs", "wiki", "How-to-use-Regression.md")).read(), "that anchor resolves: the guide has the ### regression-round heading")
     ok("[digest email](" not in block, "a routine with no Runbook stays plain text")
 print("ALL PASS" if not bad else "%d FAILED" % bad)
 sys.exit(1 if bad else 0)
