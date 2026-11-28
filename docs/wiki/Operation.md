@@ -50,8 +50,8 @@ How to use: [How-to-use-Operation](How-to-use-Operation)
   - The memory floor is measured per machine. [OPS-16]
   - **Memory is guarded on every machine by set limits.** At most one live session per 2 GB of memory, counting the operation sessions (8 on a 16 GB machine). [OPS-16]
   - A new worker starts only while the system's free-memory figure is at least 25%; a running lane stops when swap use passes 95% of its current size. [OPS-16]
-  - Below 20% free, or at 85% swap, idle sessions are archived and nothing new starts. [OPS-16]
-  - Below 10% free, or at 95% swap, the lowest-priority building goal is paused: its work is committed, not pushed, and it restarts when memory recovers. [OPS-16]
+  - (Planned, not yet built.) Below 20% free, or at 85% swap, idle sessions are archived and nothing new starts. [OPS-16]
+  - (Planned, not yet built.) Below 10% free, or at 95% swap, the lowest-priority building goal is paused: its work is committed, not pushed, and it restarts when memory recovers. [OPS-16]
   - Each reading is the lower of two taken a minute apart, so one swing does not trigger. [OPS-16]
   - Every STATUS reports the free figure, swap and live sessions, and health fails a machine that crossed a limit with no action recorded. [OPS-16]
 
