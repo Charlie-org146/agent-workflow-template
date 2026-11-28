@@ -106,6 +106,16 @@ top = make("g")
 task(top, rows=[("o9", "task-7,sha256:" + hashlib.sha256(PAGE.encode()).hexdigest()[:12])])
 check(why(top, "zz-first", ["1. Given a, then b.", "2. Given c, then d."])[0] == "none", "a record that isn't in the ledger opens nothing")
 
+# isolation: one bad page removes only its own goals
+top = make("j")
+task(top, rows=[("o1", "task-7,sha256:%s" % hashlib.sha256(PAGE.encode()).hexdigest()[:12]), ("o2", "nothing")])
+check(why(top, "zz-first", ["1. Given a, then b.", "2. Given c, then d."])[0] == "covered" and why(top, "zz-added", ["1. Given g, then h."])[0] == "none",
+      "a bad amendment row removes only the goal it adds; the base page's goals stay covered")
+top = make("k")
+task(top, rows=[("o1", "nothing"), ("o2", "sha256:%s,zz-added" % hashlib.sha256(AMEND.encode()).hexdigest()[:12])])
+check(why(top, "zz-first", ["1. Given a, then b.", "2. Given c, then d."])[0] == "none" and why(top, "zz-added", ["1. Given g, then h."])[0] == "covered",
+      "a bad base row removes the base page's goals; the amendment's own goal stays covered")
+
 # 3. None versus {} (the real reader, a copy of the real file shape)
 top = make("h")
 task(top)

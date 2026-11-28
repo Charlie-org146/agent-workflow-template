@@ -68,6 +68,29 @@ def sections(text):
     return out
 
 
+def one_page(top, task, part, rows, started):
+    """(goal, lines, record) for each goal one Page line approves, or Refused."""
+    len(part) >= 3 or raise_("a Page line of %s is torn" % task)
+    name, sha, rid = part[:3]
+    added = [s.strip() for s in part[3][len("adds:"):].split(",")] if len(part) > 3 and part[3].startswith("adds:") else []
+    try:
+        raw = open(os.path.join(top, name), "rb").read(LIMIT_BYTES + 1)
+    except OSError:
+        raise Refused("page copy %s can't be read" % name)
+    len(raw) > LIMIT_BYTES and raise_("page copy %s is over the %d-byte limit" % (name, LIMIT_BYTES))
+    hashlib.sha256(raw).hexdigest() == sha or raise_("page copy %s does not match its recorded sha256 (a changed or re-encoded copy opens nothing)" % name)
+    ids = rows.get(rid)
+    ids or raise_("record %s is not a row of the ledger" % rid)
+    ids = [token.strip() for token in ids]
+    [t for t in ids if t.startswith("sha256:") and len(t) >= 15 and sha.startswith(t[7:])] or raise_("record %s carries no sha256 token for %s" % (rid, name))
+    if added:
+        all(a in ids for a in added) or raise_("record %s does not name %s" % (rid, ", ".join(added)))
+    else:
+        task in ids or raise_("record %s does not name %s" % (rid, task))
+    time.monotonic() - started > LIMIT_SECONDS and raise_("the re-check ran past its %d-second limit" % LIMIT_SECONDS)
+    return [(goal, lines, rid) for goal, lines in sections(raw.decode("utf-8")).items() if not added or goal in added]
+
+
 def read(top, task, started=None):
     """The task's goals' approved done lines and listed safety items, or Refused with the reason."""
     started = started or time.monotonic()
@@ -81,41 +104,21 @@ def read(top, task, started=None):
     rows = ledger(top)
     rows is None and raise_("this machine keeps no ledger, so no record can be checked")
     rows or raise_("the ledger can't be read, so no record can be checked")
-    goals, adds = {}, {}
+    goals, adds, bad = {}, {}, []
     for part in pages:
-        len(part) >= 3 or raise_("a Page line of %s is torn" % task)
-        name, sha, rid = part[:3]
-        added = [s.strip() for s in part[3][len("adds:"):].split(",")] if len(part) > 3 and part[3].startswith("adds:") else []
         try:
-            raw = open(os.path.join(top, name), "rb").read(LIMIT_BYTES + 1)
-        except OSError:
-            raise Refused("page copy %s can't be read" % name)
-        len(raw) > LIMIT_BYTES and raise_("page copy %s is over the %d-byte limit" % (name, LIMIT_BYTES))
-        hashlib.sha256(raw).hexdigest() == sha or raise_("page copy %s does not match its recorded sha256 (a changed or re-encoded copy opens nothing)" % name)
-        ids = rows.get(rid)
-        ids or raise_("record %s is not a row of the ledger" % rid)
-        ids = [token.strip() for token in ids]
-        tokens = [t for t in ids if t.startswith("sha256:") and len(t) >= 15 and sha.startswith(t[7:])]
-        tokens or raise_("record %s carries no sha256 token for %s" % (rid, name))
-        if added:
-            all(a in ids for a in added) or raise_("record %s does not name %s" % (rid, ", ".join(added)))
-        else:
-            task in ids or raise_("record %s does not name %s" % (rid, task))
-        got = sections(raw.decode("utf-8"))
-        for goal, lines in got.items():
-            if added and goal not in added:
-                continue
-            if goal in goals and not added:
-                raise_("goal %s is on two pages of %s" % (goal, task))
-            goals[goal] = lines
-            adds[goal] = rid
-        time.monotonic() - started > LIMIT_SECONDS and raise_("the re-check ran past its %d-second limit" % LIMIT_SECONDS)
+            for goal, lines, rid in one_page(top, task, part, rows, started):
+                if goal in goals and not (len(part) > 3 and part[3].startswith("adds:")):
+                    raise_("goal %s is on two pages of %s" % (goal, task))
+                goals[goal], adds[goal] = lines, rid
+        except Refused as why:  # a page that fails removes only the goals it lists; the others keep the pages they rest on
+            bad.append(str(why))
     items = []
     for m in re.finditer(r"^- +Safety items *: *(.*)$", text, re.M | re.I):
         for part in filter(None, (p.strip() for p in m.group(1).split(","))):
             name, _, files = part.partition(":")
             items.append({"class": name.strip(), "files": [files.strip()] if files.strip() else []})
-    return {"goals": goals, "by": adds, "items": items}
+    return {"goals": goals, "by": adds, "items": items, "bad": bad}
 
 
 def raise_(why):
@@ -134,7 +137,7 @@ def covers(top, slug, frozen):
     except Refused as why:
         return "none", str(why)
     if slug not in got["goals"]:
-        return "none", "the approved page has no section for %s" % slug
+        return "none", "; ".join(got["bad"]) or "the approved page has no section for %s" % slug
     if list(got["goals"][slug]) != list(frozen):
         return "differs", got["by"][slug], got["goals"][slug]
     return "covered", got["by"][slug]
