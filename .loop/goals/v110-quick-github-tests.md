@@ -20,3 +20,6 @@ Frozen. A wrong done line needs a new goal.
 ## Verify by hand
 
 <!-- Numbered steps for a person, each with an Expect: line. A release needs this. -->
+
+## PR notes
+- Filed under task 20 (o1175); first frozen under task 1's D76 wording.
