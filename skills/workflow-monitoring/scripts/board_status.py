@@ -151,7 +151,7 @@ def memory():
         return None, None
 
 
-def allowed(cfg=None):
+def allowed(cfg=None, wait=False):
     """Goals memory lets start: 0 held by the start line, None any number, else the GB count (None: unreadable or floor 0)."""
     cfg = cfg if cfg is not None else read_json(os.path.join(git("rev-parse", "--show-toplevel") or ".", ".loop", "config.json")) or {}
 
@@ -164,7 +164,7 @@ def allowed(cfg=None):
         return None if commit is None or floor <= 0 else 0 if commit < floor else 1 + int((commit - floor) / 1.5)  # a worker needs about 1.5 GB
     import replan
     line = replan.memline()
-    return line.room(os.getcwd(), cfg, gb) if line else gb()
+    return line.room(os.getcwd(), cfg, gb, wait) if line else gb()
 
 
 def _run_text(argv, timeout=30):

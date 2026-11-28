@@ -130,14 +130,14 @@ LOW = "memory low: free commit is under min_free_memory_gb"
 WHY = LOW
 
 
-def memory_room():
+def memory_room(pair=False):
     """Goals free memory lets start (board_status.allowed); None: unknown or no floor. WHY is the text of a hold (the start line's, else the GB floor's)."""
     global WHY
     try:
         import board_status as bs
         import replan
         cfg = bs.read_json(os.path.join(bs.git("rev-parse", "--show-toplevel") or ".", ".loop", "config.json")) or {}
-        room = bs.allowed(cfg)
+        room = bs.allowed(cfg, pair)
         WHY = room == 0 and replan.memline().WHY or LOW
         return room
     except Exception:
@@ -162,14 +162,14 @@ def rank(needs, edges, live):
     return [row[3] for row in rows], {row[4]: n for n, row in enumerate(rows, 1) if row[4]}
 
 
-def ready(goals, records, limit, taken=None, why=""):
+def ready(goals, records, limit, taken=None, why="", pair=False):
     if taken is None and why:
         return [], [(goal, pool_fix(why)) for goal in goals]
     queued = {goal["slug"] for goal in goals}
     taken = taken or {}
     used = sum(1 for run in records.values() if run.get("status") in LIVE and holds_slot(run, taken))
     used += sum(1 for slug in taken if slug not in records)
-    start, held, room = [], [], memory_room() if goals else None
+    start, held, room = [], [], memory_room(pair) if goals else None
     for goal in goals:
         if goal["slug"] in records:
             continue

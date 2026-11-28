@@ -86,6 +86,32 @@ fake(26, 50)
 start, held = graph.ready(goals, {}, 1, {}, "")
 check(len(start) == 1 and "one heavy job at a time" in held[0][1] and "lane_limit" in held[0][1], "a goal held by full slots names the capacity and one heavy job at a time: %s" % held[:1])
 
+# graph.ready pairs too (TD2744): a start decides on the lower of two readings, a first start waits one interval
+def pair_start(first, second):
+    seq = [first, second, second]
+    real = memline.read
+    memline.read = lambda: (float(seq.pop(0)), 50.0) if seq else (float(second), 50.0)
+    try:
+        os.path.exists(store) and os.remove(store)
+        began = time.time()
+        got = graph.ready(goals, {}, 0, {}, "", pair=True)
+        return got, time.time() - began
+    finally:
+        memline.read = real
+
+
+(start, held), took = pair_start(20, 40)
+check(not start and held[0][1].startswith("memory start line: 20% free"), "a low reading then a high one cannot start work (the lower rules): %s" % held[:1])
+(start, held), took = pair_start(40, 20)
+check(not start and held[0][1].startswith("memory start line: 20% free"), "a high reading then a low one cannot start work (the lower rules)")
+(start, held), took = pair_start(40, 40)
+check(len(start) == 2 and 0.15 < took < 3, "two high readings start every ready goal, and a first start waits one interval (%.2f s)" % took)
+os.environ["LOOP_FREE_PCT"] = "24"
+os.environ["LOOP_SWAP_PCT"] = "50"
+seed(24, 50, 0.05)
+start, held = graph.ready(goals, {}, 0, {}, "")
+check(len(start) == 2, "a display call (pair false) never sleeps and never holds on one reading")
+
 # Done line 2: a reading is the lower of two a gap apart
 fake(20, 90)
 seed(30, 96, 0.3)

@@ -298,7 +298,7 @@ def plan(limit):
     sched = sl.warn(sl.load(root(), True))
     keep, held = sl.split(sched)
     recs = {state["slug"]: state for state in runs()}
-    start, wait = graph.ready(keep, recs, limit, graph.assigned(found), why)
+    start, wait = graph.ready(keep, recs, limit, graph.assigned(found), why, pair=True)
     return start, [h for h in held if h[0]["slug"] not in recs] + wait
 
 

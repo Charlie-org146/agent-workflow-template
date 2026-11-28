@@ -178,12 +178,12 @@ def show(root, cfg):
         return ""
 
 
-def room(root, cfg, fallback):
+def room(root, cfg, fallback, wait=False):
     """Goals memory lets start: 0 when held, None (any number) when the line is on and a reading exists, else the GB count."""
     global WHY
     WHY = ""
     try:
-        free, _, paired = steady(root, False)
+        free, _, paired = steady(root, wait)
         if free is None:
             return fallback()
         WHY = text(free, line(cfg)[0]) if paired and free < line(cfg)[0] else ""
