@@ -131,8 +131,8 @@ kept = open(os.path.join(work, "all.tsv")).read().split("\n")
 check("a\t5\tRAN" in kept and not any(x.endswith("SEL") for x in kept), "the saved times keep each row's own shard line and no SEL line")
 # D3 (pr-check-fast, fast-3min): 8 shards of 866 seconds (o852); docs.py check runs once per merge, in the merge-queue job `small` on the merged
 # ref with no review log (a clone has none), so a page-level LOCKED or FORMAT line fails the merge group, not the pull request's affected job.
-check("shard: [0, 1, 2, 3, 4, 5, 6, 7, tree]" in flow and "matrix.shard }}/8 " in flow and "B=866;" in flow and "--budget $B " in flow,
-      "the PR workflow runs 8 shards with an 866-second budget each (o852), and the tree cell")
+check("shard: [0, 1, 2, 3, 4, 5, 6, 7, tree]" in flow and "matrix.shard }}/8 " in flow and "B=-1" in flow and "--budget $B " in flow,
+      "the PR workflow runs 8 shards with no budget each (o1180, QUICK-5), and the tree cell")
 job = flow.split("\n  affected:")[1].split("\n  small:")[0]
 small = flow.split("\n  small:")[1]
 docs = "- run: python3 skills/workflow-docs/scripts/docs.py check"
@@ -203,10 +203,8 @@ def budget_of(changed):
 
 
 got = {rel: budget_of(rel) for rel in (".loop/regression.tsv", ".loop/regression-known.tsv", "dev/a.py", ".loop/regression-runs.tsv", "dev/regression.tsv", ".loop/regression.tsv.bak")}
-check(got[".loop/regression.tsv"] == "-1" and got[".loop/regression-known.tsv"] == "-1",
-      "a PR that changes .loop/regression.tsv or the known list runs its shard with no budget (--budget -1): %s" % got)
-check(all(got[k] == "866" for k in ("dev/a.py", ".loop/regression-runs.tsv", "dev/regression.tsv", ".loop/regression.tsv.bak")),
-      "negative control: a PR that changes any other file, even one named like the table, keeps the 866-second budget")
+check(all(v == "-1" for v in got.values()),
+      "a PR that changes any file runs its shard with no budget (--budget -1; QUICK-5, o1180): %s" % got)
 rows = tempfile.mkdtemp(prefix="rows-full-run-")
 for step in (["git", "init", "-q", "-b", "main"], ["git", "config", "commit.gpgsign", "false"]):
     subprocess.run(step, cwd=rows, check=True, capture_output=True)

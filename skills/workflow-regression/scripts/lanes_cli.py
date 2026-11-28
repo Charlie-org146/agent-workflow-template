@@ -186,11 +186,11 @@ jobs:
       - run: |
           S=${{ runner.temp }}/span.txt; echo "start $(date +%s)" > $S; export LOOP_FLAKY_FILE=${{ runner.temp }}/flaky.tsv
           trap 'c=$?; echo "end $(date +%s) $c" >> "$S"' EXIT
-          T=${{ runner.temp }}/t.tsv; D=$(git diff --name-only origin/@BASE@...HEAD) || { echo "FAIL cannot read the diff against origin/@BASE@: fetch the base (fetch-depth 0) and rerun the shard"; exit 1; }
-          printf %s "$D" | grep -qvE '[.]md$|^[.]loop/(goals|kept)/' || { echo "documents and goal records only: no rows to run"; >>$T; exit 0; }
+          T=${{ runner.temp }}/t.tsv
           touch all.tsv; cat .github/workflows/row-times.tsv all.tsv 2>/dev/null | awk -F'\t' -v OFS='\t' '$3!="CUT"{$3=""}1' >$T; rm all.tsv  # o852: committed times, the cache's over them
-          R="python3 skills/workflow-regression/scripts/regression.py run @LEVELS@ --reuse --tier goal"
-          B=866; printf %s "$D" | grep -qE '^[.]loop/regression(-known)?[.]tsv$' && B=-1  # rows changed: no budget, nothing LEFT
+          IDS=$(python3 skills/workflow-regression/scripts/regression.py ids --but-skips) || exit 1  # QUICK-5: every row but the local-only ones, on every pull request
+          R="python3 skills/workflow-regression/scripts/regression.py run --ids $IDS"
+          B=-1  # no budget, nothing LEFT
           [ "${{ matrix.shard }}" != tree ] || { LOOP_ROW_TIMES=$T $R --tree --timeout 300 --budget -1 && python3 skills/workflow-regression/scripts/cutgate.py $T tree.tsv .loop/regression-skips.tsv; exit $?; }
           LOOP_ROW_TIMES=$T LOOP_PR_SHARD=${{ matrix.shard }}/8 $R --budget $B --timeout 300
       - if: always()

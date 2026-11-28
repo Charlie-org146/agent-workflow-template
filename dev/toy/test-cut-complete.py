@@ -186,10 +186,11 @@ if case("diff-fails"):
         return here
 
     code, out, times = run_step(project(False, "dev.py"))
-    check(code != 0 and "RUNNER-REACHED" not in out and "documents and goal records only" not in out and "diff" in out,
-          "a shard that cannot read the diff against the base fails with a message and is not a documents-only change (exit %d)" % code)
+    check(code == 0 and "RUNNER-REACHED" in out and "documents and goal records only" not in out,
+          "a shard no longer reads the diff against the base: with no base it still reaches the runner (QUICK-5, exit %d)" % code)
     code, out, times = run_step(project(True, "README.md"))
-    check(code == 0 and "documents and goal records only" in out and os.path.exists(times), "control: a documents-only diff ends green at once and uploads its file (exit %d)" % code)
+    check(code == 0 and "RUNNER-REACHED" in out and "documents and goal records only" not in out,
+          "a documents-only diff has no early exit: it reaches the runner like any other (QUICK-5, exit %d)" % code)
     code, out, times = run_step(project(True, "dev.py"))
     check(code == 0 and "RUNNER-REACHED" in out, "control: a code diff reaches the runner (exit %d)" % code)
 
@@ -228,8 +229,8 @@ if case("over-budget"):
         for cell in ("0", "1"):
             temp = tempfile.mkdtemp(prefix="cut-complete-over-")
             step = shard_step(cell).replace("/8 ", "/2 ")
-            assert "B=866;" in step, "the step's budget line is not B=866"
-            step = step.replace("B=866;", "B=%d;" % budget)
+            assert "B=-1" in step, "the step's budget line is not B=-1"
+            step = step.replace("B=-1", "B=%d" % budget, 1)
             steps.append(subprocess.run(["bash", "--noprofile", "--norc", "-e", "-c", step], cwd=trees[cell], capture_output=True, text=True, env=dict(env, TEMP_DIR=temp)).returncode)
             files["s/shard-%s/t.tsv" % cell] = open(os.path.join(temp, "t.tsv")).read() if os.path.exists(os.path.join(temp, "t.tsv")) else ""
         return gate(files, known=[]) + (steps,)
@@ -261,10 +262,10 @@ if case("tree-budget"):
     check(code == 0 and "RUNNER-REACHED" in out and "--tree" in out and "--budget -1" in out,
           "the tree job runs with no budget (--budget -1), so a whole-tree row is not cut by one (exit %d)" % code)
     code, out, times = run_step(here, "3")
-    check(code == 0 and "--budget 866" in out and "--tree" not in out, "control: a numbered shard keeps its budget and does not take the tree line (exit %d)" % code)
+    check(code == 0 and "--budget -1" in out and "--tree" not in out, "control: a numbered shard runs with no budget (QUICK-5) and does not take the tree line (exit %d)" % code)
 
 def tree_project(command_exit, known=None):
-    here = repo({"ts": "python3 dev/package.py"})
+    here = repo({"ts": "python3 dev/package.py", "other": "exit 0"})
     os.makedirs(os.path.join(here, "dev"))
     with open(os.path.join(here, "dev", "package.py"), "w") as handle:
         handle.write("raise SystemExit(0)  # before the change\n")
@@ -299,7 +300,7 @@ if case("tree-skip"):  # a whole-tree row that skips goes through the same list 
     with open(os.path.join(here, ".loop", "regression-skips.tsv"), "w") as handle:
         handle.write("# id\treason\nts\tskips by design\n")
     code, out, times = run_step(here, "tree")
-    check(code == 0 and "SKIPPED ts: skips by design" in out, "control: a whole-tree row on main's skip list is SKIPPED and the tree job is green (exit %d)" % code)
+    check(code == 0 and "SKIPPED (local only): ts" in out and "FAIL" not in out, "control: a whole-tree row on main's skip list is named SKIPPED (local only), never run, and the tree job is green (QUICK-5, exit %d)" % code)
 
 if case("tree-timeout"):
     here = tree_project("import time; time.sleep(30)", known="ts")  # a known whole-tree row that never finishes within its row limit
