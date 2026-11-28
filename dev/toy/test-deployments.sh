@@ -21,6 +21,7 @@ mkdir -p "$T/r" && git -C "$here" ls-files skills docs .loop .claude README.md C
   tar -C "$here" -cf - -T - | tar -C "$T/r" -xf -
 python3 "$here/dev/toy/fixture.py" --old-repo "$T/r" || exit 1  # the old wiki comes from commit e2fa360a9, the tools from HEAD: this toy needs a whole clean old-shape repo (v110-spec-in-2)
 cd "$T/r" || exit 1
+python3 skills/workflow-docs/scripts/entry.py write  # scratch tree only (cwd is $T/r): the old wiki's settings text is not the START.md copied from HEAD, so write it from this scratch's own sources and the docs check judges pages, not a stale generated file (v110-spec-in-2)
 git init -q && echo '__pycache__/' >> .git/info/exclude && git add -A && git -c user.email=t@example.test -c user.name=Toy commit -qm base
 python3 skills/workflow-docs/scripts/criteria.py render >/dev/null 2>&1  # the generated Tests page follows this copy's history
 git add -A && git -c user.email=t@example.test -c user.name=Toy commit -qm render
