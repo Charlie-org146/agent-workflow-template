@@ -22,3 +22,10 @@ Frozen. A wrong done line needs a new goal.
 ## Verify by hand
 
 <!-- Numbered steps for a person, each with an Expect: line. A release needs this. -->
+
+## PR notes
+
+- Task 2's record is o1081, the owner's approval of task 2's six done lines (no page-file sha exists), so task-2.md has no Page line and opens no start.
+- task-2.md and the new Record line in task-18.md (o1095, with o1154 as the later re-approval of the same page) were written by hand: no tool writes .loop/tasks files. task-19.md already carries o1124 and is unchanged.
+- settings.py is 20,477 bytes, a 2-byte margin under the file size cap.
+- docs/wiki/Deliver-first.md is main's pointer page; the branch's one added row in its generated test table (task-start-record) is dropped from that page.
