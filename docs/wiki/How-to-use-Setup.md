@@ -152,11 +152,14 @@ Every repo setting from the template's settings reference, with this repo's valu
 
 | Name | What it means | How to set it | Default | This repo |
 |---|---|---|---|---|
-| `base` | The branch goals start from and pull requests target. | set "base" in .loop/config.json | `main` | default |
+| `promote_after_goals` | Merges ahead of production that start a promotion. | set "promote_after_goals" in .loop/config.json | `5` | default |
+| `base` | The branch goals start from and pull requests target. | set "base" in .loop/config.json | `production` | **overridden:** `main` |
 | `agent_command` | The command that runs a goal in the background; the prompt is its last argument. | set "agent_command" in .loop/config.json | `[]` | **overridden:** `["claude", "-p", "--model=sonnet", "--allowedTools=Bash,Read,Write,Edit,Skill"]` |
 | `check_slots` | Open PRs with unfinished checks allowed before a push. | set "check_slots" in .loop/config.json | `2` | default |
 | `parallel` | Workers running at once; 0 means unlimited. | set "parallel" in .loop/config.json | `0` | default |
 | `cadence` | Minutes between operation check-ins, 1 to 60, or off. | set "cadence" in .loop/config.json | `30` | **overridden:** `30` |
+| `board_max_age` | Minutes after which an unchanged board card shows as stale. | set "board_max_age" in .loop/config.json | `5` | default |
+| `checkin_every` | Least minutes between mailed check-ins, 5 to 10; sent only on a change. | set "checkin_every" in .loop/config.json | `10` | default |
 | `auto_approve` | true approves what a flow step leaves for the owner, logged auto-approved. | set "auto_approve" in .loop/config.json | `false` | **overridden:** `true` |
 | `auto_merge` | true lets the release step merge a goal's PR and publish. | set "auto_merge" in .loop/config.json | `false` | **overridden:** `true` |
 | `merge_queue` | true: GitHub's merge queue checks a moved base; merge.py waits for MERGED. | set "merge_queue" in .loop/config.json | `false` | default |
@@ -170,12 +173,12 @@ Every repo setting from the template's settings reference, with this repo's valu
 | `judge_env` | No longer read. | set "judge_env" in .loop/config.json | `ANTHROPIC_API_KEY` | default |
 | `judge_setup` | No longer read; old configs stay valid. | set "judge_setup" in .loop/config.json | `(empty)` | default |
 | `digest_owner` | Who the digest comment mentions; empty is the repo owner (an organisation: none). | set "digest_owner" in .loop/config.json | `(empty)` | default |
-| `digest_mail` | How the round's digest is mailed: cloudflare, smtp or off; keys live only in Actions secrets. | set "digest_mail" in .loop/config.json | `cloudflare` | default |
+| `digest_mail` | How the round's digest is mailed: cloudflare, smtp or off; keys stay in Actions secrets. | set "digest_mail" in .loop/config.json | `cloudflare` | default |
 | `smtp_host` | The SMTP server digest_mail smtp uses (with the DIGEST_SMTP_* secrets). | set "smtp_host" in .loop/config.json | `smtp.gmail.com` | default |
 | `smtp_port` | 465 (TLS) or 587 (STARTTLS) for digest_mail smtp. | set "smtp_port" in .loop/config.json | `465` | default |
-| `review_depth` | full runs the whole plan and review pipeline and refuses a condensed one; condensed allows a shorter run. | set "review_depth" in .loop/config.json | `full` | default |
-| `plan_fix_reads` | The most reads of fixes a plan gets after its reviews, on the changes only; wording findings are build notes. | set "plan_fix_reads" in .loop/config.json | `2` | default |
-| `criteria` | true makes docs check enforce the PRD page contract (Problem, Requirements, Non-goals, Success metrics, Tests). | set "criteria" in .loop/config.json | `true` | default |
+| `review_depth` | full runs the whole plan and review pipeline and refuses a condensed run; condensed allows one. | set "review_depth" in .loop/config.json | `full` | default |
+| `plan_fix_reads` | Most fix reads a plan gets after its reviews, on the changes only; wording findings are build notes. | set "plan_fix_reads" in .loop/config.json | `2` | default |
+| `criteria` | true: docs check enforces the PRD page contract (Problem, Requirements, Non-goals, Success metrics, Tests). | set "criteria" in .loop/config.json | `true` | default |
 | `wiki_dir` | The folder of wiki pages. | set "wiki_dir" in .loop/config.json | `docs/wiki` | default |
 | `risky_paths` | Regexes for paths whose goals need extra care. | set "risky_paths" in .loop/config.json | `["^\\.github/", "(^|/)auth", "(^|/)migrations?/", "(^|/)(schema|data)\\b"]` | default |
 | `step_limit` | Seconds a flow step may run when the flow file sets none; 0 is built-in. | set "step_limit" in .loop/config.json | `0` | default |
@@ -183,9 +186,9 @@ Every repo setting from the template's settings reference, with this repo's valu
 | `regression_runs` | Where the full regression runs: actions (public repo) or mac (private repo, each Mac tick); setup records it. | set "regression_runs" in .loop/config.json | `(empty)` | **overridden:** `actions` |
 | `machine_setup` | Machine setup items (allow, routine, secret, connector) machine.py applies on adoption. | set "machine_setup" in .loop/config.json | `[]` | default |
 | `automation` | Routines the Automation table lists: {name, does, cadence, runs}. | set "automation" in .loop/config.json | `[]` | **overridden:** `[{"name": "health", "does": "Checks the repo, files findings.", "cadence": "47 */4 * * *", "runs": "mac:agent-workflow-template-health-regression"}, {"name": "regression", "does": "Runs the regression rows.", "cadence": "17 */4 * * *", "runs": "mac:agent-workflow-template-health-regression"}, {"name": "digest email", "does": "Mails the round's digest.", "cadence": "with each health round", "runs": "mac:agent-workflow-template-health-regression"}]` |
-| `deliver_first` | Deliver first, default on: {goal: {ID: false}, task: {...}, release: {...}} turns it off for a scope (most specific wins); set only with an owner reference: dlf.py set deliver_first off --scope S --id ID --owner-record R. | set "deliver_first" in .loop/config.json | `{}` | default |
+| `deliver_first` | Default on. {goal: {ID: false}, task: {...}, release: {...}} turns it off for a scope (most specific wins); set only with dlf.py set deliver_first off --scope S --id ID --owner-record R. | set "deliver_first" in .loop/config.json | `{}` | default |
 | `one_review` | true: a goal asks the owner once, at its start (DLF-1.3). Read from committed config. false: later stops wait again; open findings stay. | set "one_review" in .loop/config.json | `false` | **overridden:** `true` |
-| `topics` | Home's Topic column: {topic: [feature pages]} in order; unlisted pages go under Other; empty is no column. | set "topics" in .loop/config.json | `{}` | **overridden:** `{"Build loop": ["Delivery", "Monitoring", "Operation", "Check-in-and-board", "Deliver-first", "Checks-by-size", "Autonomous-sizing"], "Quality": ["Regression", "Health", "Guardrails", "Fast-checks", "Cheap-checks"], "Operations": ["Automation", "Setup", "Machines", "Task-first"], "Docs": ["Documentation"]}` |
+| `topics` | Home's Topic column: {topic: [feature pages]} in order; unlisted pages go under Other; empty: no column. | set "topics" in .loop/config.json | `{}` | **overridden:** `{"Build loop": ["Delivery", "Monitoring", "Operation", "Check-in-and-board", "Deliver-first", "Checks-by-size", "Autonomous-sizing"], "Quality": ["Regression", "Health", "Guardrails", "Fast-checks", "Cheap-checks"], "Operations": ["Automation", "Setup", "Machines", "Task-first"], "Docs": ["Documentation"]}` |
 | `ci_levels` | Target of scheduled and tag regression runs: nightly (every row) or land. | set "ci_levels" in .loop/config.json | `nightly` | default |
 | `l1_minutes` | L1's time goal on a pull request, in minutes; a longer run prints missed: and why. | set "l1_minutes" in .loop/config.json | `10` | default |
 | `time_budget_minutes` | Active minutes before no new step starts; 0 is none. | set "time_budget_minutes" in .loop/config.json | `240` | default |
@@ -193,6 +196,8 @@ Every repo setting from the template's settings reference, with this repo's valu
 | `max_active_goals` | Goals live at once (or parallel, if smaller); 0 is none. | set "max_active_goals" in .loop/config.json | `20` | default |
 | `plan_pause_percent` | Weekly plan % above which no goal starts; 0 is off. | set "plan_pause_percent" in .loop/config.json | `80` | default |
 | `min_free_memory_gb` | Free GB below which no lane or goal starts; 0 off. | set "min_free_memory_gb" in .loop/config.json | `3` | default |
+| `memory_start_line` | Free memory to start work, 'N% free'. | set "memory_start_line" in .loop/config.json | `25% free` | default |
+| `memory_swap_stop` | Swap % over which a lane stops. | set "memory_swap_stop" in .loop/config.json | `95` | default |
 | `eta_margin_percent` | Percent added to a goal's estimate for its hard ETA, 0 to 300. | set "eta_margin_percent" in .loop/config.json | `25` | default |
 | `token_budget` | Tokens a goal may spend before no new step starts; 0 means none. | set "token_budget" in .loop/config.json | `0` | **overridden:** `3000000` |
 | `max_suite_seconds` | Longest the full suite may take (slowest of the last 3 runs); qa refuses a goal over it. | set "max_suite_seconds" in .loop/config.json | `1900` | **overridden:** `2800` |
@@ -213,10 +218,10 @@ Every repo setting from the template's settings reference, with this repo's valu
 | `govern_hook` | false turns off the govern-only hook (edits, commits, pushes refused in the operation session). | set "govern_hook" in .loop/config.json | `true` | default |
 | `full_auto` | Off keeps every gate; true lets the operation session take a worker's recommended option, safety ones wait. | set "full_auto" in .loop/config.json | `false` | **overridden:** `true` |
 | `pool_size` | Idle worker sessions the pool keeps; low, the operation session asks you for more. | set "pool_size" in .loop/config.json | `20` | default |
-| `silent_minutes` | Minutes a worker may send nothing before it shows under Needs you; LOOP_SESSION_QUIET (seconds) overrides. | set "silent_minutes" in .loop/config.json | `30` | default |
+| `silent_minutes` | Minutes of silence before a worker shows under Needs you; LOOP_SESSION_QUIET (s) overrides. | set "silent_minutes" in .loop/config.json | `30` | default |
 | `console` | Console: its lists file (empty = no console) and rule numbers. | set "console" in .loop/config.json | `{"file": "", "ready_wait": 10, "late_factor": 2, "merge_within": 15, "gate_stale": 30}` | default |
 | `feature_labels` | true tags each health and regression issue feature:<Page>, creating the label. | set "feature_labels" in .loop/config.json | `false` | default |
-| `workers` | app: no background process; a goal no session took waits for sessions.py bind. auto: a background agent when no session can start. | set "workers" in .loop/config.json | `(empty)` | **overridden:** `app` |
+| `workers` | app: no background process; an untaken goal waits for sessions.py bind. auto: a background agent if no session can start. | set "workers" in .loop/config.json | `(empty)` | **overridden:** `app` |
 <!-- settings:end -->
 
 ## URLs and deployments

@@ -1,112 +1,25 @@
-<!-- workflow-docs -->
 # Integrations
 
-How to use: [How-to-use-Integrations](How-to-use-Integrations)
+This page moved. Its requirements now live in the spec pages linked below; the How-to-use guide still shows the old IDs, and this page lists where each one went.
 
-Review: **Unreviewed** <!-- kept merge-queue-ci@2b2c3a54a -->
+[spec-ACCS.md](spec-ACCS.md): Least access
+[spec-ADAPT.md](spec-ADAPT.md): Adapters
+[spec-FEAT.md](spec-FEAT.md): Features
+[spec-PRIN.md](spec-PRIN.md): Principles
 
-## Problem
-- The loop works with systems outside the repo, such as documents, trackers, mail, chat, agents and deploy targets, and each one is wired in its own way, so a new system means rebuilding something.
-- A system outside the repo can break a check or silently change the repo's text, and I can't tell from one place which systems are connected or differ.
-- I need one contract so a new system plugs in without rebuilding anything, and nothing outside can break or silently change the repo.
-
-## Requirements
-
-### Functional
-- INT-1: **Unreviewed** Every integration is a declared, visible adapter
-  - Outside systems are opt-in integrations in one registry, added as adapters without changes to the loop's code, with state and deltas shown and counted. [INT-1]
-
-  - Feature markers v1
-  - Reference: Model Context Protocol: adopted
-  - Line 1: metric missing; test missing
-
-### Non-functional
-
-None
-
-## Non-goals
-- GitHub is the one system the loop assumes, so it is not an integration under this contract.
-- The mail digest, connector checks, agent profiles and deploy targets keep their own requirements (Automation, Setup, Delivery and Documentation); this page does not restate them.
-- No connector is attached for me: I attach each one with the narrowest access.
-
-## Success metrics
-- An integration that can't be reached prints not connected and changes nothing, and every check, test and publish still ends the same way.
-- Adding a system takes one reader or writer, one registry row and one How-to page, with no change to the loop's code.
-- Every open delta and every unreadable integration shows on the board and in health as waiting on me, never as passing.
-
-## Revisions
-
-### Retired
-
-- INT-2: moved to DOC-2
-- INT-3: moved to DOC-2
-- INT-4: moved to GRD-5
-- INT-5: moved to INT-1
-- INT-6: moved to INT-1
-- INT-7: moved to DOC-2
-- INT-8: moved to DOC-2
-
-### INT-1
-
-| rev | date | text | why | approved |
-|---|---|---|---|---|
-| r3 | 2026-11-20 | Every integration is a declared, visible adapter <br> Outside systems are opt-in integrations in one registry, added as adapters without changes to the loop's code, with state and deltas shown and counted. [INT-1] | readme-six: the owner-approved final README (o514) | o586: "yes build it" |
-| r2 | 2026-11-19 | Every integration is a declared, visible adapter <br> Anything outside the repo that the loop works with, a document, a tracker, a mailbox, a chat, an agent or a deploy target, is an integration declared in one registry: what it carries, which way it flows, where its secrets live and the health rule that proves it is connected. It is opt-in per repo or page. [INT-1] <br> Adding a system means one reader or writer, one registry row and one How-to page. No loop code changes, and an adopted repo gets it by declaring it, not by building it. [INT-6] <br> The board shows each integration's connection state and its open deltas as waiting on me, with the words to accept either side, and health counts an open delta or an unreadable integration as a finding, never as passing. [INT-5] | consolidation (TOP-DECISION 89) | o313: "consolidate the requirements ... absorb some requirements into the existing one requirement," |
-| r1 | 2026-11-18 | One contract for every integration <br> Anything outside the repo that the loop works with, a document, a tracker, a mailbox, a chat, an agent or a deploy target, is an integration declared in one registry: what it carries, which way it flows, where its secrets live and the health rule that proves it is connected. It is opt-in per repo or page. | migration r1; date from the run day | o155: "start regroup 3 and 4" |
-
-### INT-2
-
-| rev | date | text | why | approved |
-|---|---|---|---|---|
-| r3 | 2026-11-20 | Integrations never override the repo copy <br> Every check, test and publish reads the repo's own copy and never the outside system. An integration that can't be reached says not connected, changes nothing and never breaks the loop. [INT-2] <br> Where both sides can change the same thing, sync compares them with what they last agreed on. Each difference is a delta naming what changed and on which side, and it stays open until someone accepts one side's text. It is posted on the feature's Backlog milestone. [INT-3] <br> A repo can keep its GitHub milestones in step with an outside Milestones page under this contract, opt-in by one setting. [INT-8] | readme-six: absorbed into DOC-2 (o514) | o597: "yes build it" |
-| r2 | 2026-11-19 | Integrations never override the repo copy <br> Every check, test and publish reads the repo's own copy and never the outside system. An integration that can't be reached says not connected, changes nothing and never breaks the loop. [INT-2] <br> Where both sides can change the same thing, sync compares them with what they last agreed on. Each difference is a delta naming what changed and on which side, and it stays open until someone accepts one side's text. It is posted on the feature's Backlog milestone. [INT-3] <br> A repo can keep its GitHub milestones in step with an outside Milestones page under this contract, opt-in by one setting. [INT-8] | consolidation (TOP-DECISION 89) | o264: "consolidate the requirements ... absorb some requirements into the existing one requirement," |
-| r1 | 2026-11-18 | The repo stays the source of truth <br> Every check, test and publish reads the repo's own copy and never the outside system. An integration that can't be reached says not connected, changes nothing and never breaks the loop. | migration r1; date from the run day | o155: "start regroup 3 and 4" |
-
-### INT-3
-
-| rev | date | text | why | approved |
-|---|---|---|---|---|
-| r2 | 2026-11-19 | A difference is a delta, never a silent overwrite <br> Where both sides can change the same thing, sync compares them with what they last agreed on. Each difference is a delta naming what changed and on which side, and it stays open until someone accepts one side's text. It is posted on the feature's Backlog milestone. | consolidation (TOP-DECISION 89): absorbed into INT-2 | o265: "consolidate the requirements ... absorb some requirements into the existing one requirement," |
-| r1 | 2026-11-18 | A difference is a delta, never a silent overwrite <br> Where both sides can change the same thing, sync compares them with what they last agreed on. Each difference is a delta naming what changed and on which side, and it stays open until someone accepts one side's text. It is posted on the feature's Backlog milestone. | migration r1; date from the run day | o155: "start regroup 3 and 4" |
-
-### INT-4
-
-| rev | date | text | why | approved |
-|---|---|---|---|---|
-| r2 | 2026-11-19 | Nothing leaves without my say <br> An integration reads by default. It writes outside only behind an explicit switch and, for shared text, an accepted delta. I attach each connector myself with the narrowest access, and its secrets live outside the repo. | consolidation (TOP-DECISION 89): absorbed into GRD-5 | o296: "consolidate the requirements ... absorb some requirements into the existing one requirement," |
-| r1 | 2026-11-18 | Nothing leaves without my say <br> An integration reads by default. It writes outside only behind an explicit switch and, for shared text, an accepted delta. I attach each connector myself with the narrowest access, and its secrets live outside the repo. | migration r1; date from the run day | o155: "start regroup 3 and 4" |
-
-### INT-5
-
-| rev | date | text | why | approved |
-|---|---|---|---|---|
-| r2 | 2026-11-19 | Every integration is visible <br> The board shows each integration's connection state and its open deltas as waiting on me, with the words to accept either side, and health counts an open delta or an unreadable integration as a finding, never as passing. | consolidation (TOP-DECISION 89): absorbed into INT-1 | o314: "consolidate the requirements ... absorb some requirements into the existing one requirement," |
-| r1 | 2026-11-18 | Every integration is visible <br> The board shows each integration's connection state and its open deltas as waiting on me, with the words to accept either side, and health counts an open delta or an unreadable integration as a finding, never as passing. | migration r1; date from the run day | o155: "start regroup 3 and 4" |
-
-### INT-6
-
-| rev | date | text | why | approved |
-|---|---|---|---|---|
-| r2 | 2026-11-19 | A new system is an adapter, not a rewrite <br> Adding a system means one reader or writer, one registry row and one How-to page. No loop code changes, and an adopted repo gets it by declaring it, not by building it. | consolidation (TOP-DECISION 89): absorbed into INT-1 | o315: "consolidate the requirements ... absorb some requirements into the existing one requirement," |
-| r1 | 2026-11-18 | A new system is an adapter, not a rewrite <br> Adding a system means one reader or writer, one registry row and one How-to page. No loop code changes, and an adopted repo gets it by declaring it, not by building it. | migration r1; date from the run day | o155: "start regroup 3 and 4" |
-
-### INT-7
-
-| rev | date | text | why | approved |
-|---|---|---|---|---|
-| r3 | 2026-11-20 | PRDs may sync with an outside document <br> A PRD lives in the repo by default. A page can opt in to keep step with an outside document, in Notion or behind a link, under this contract; the repo's copy stays the one every check reads. [INT-7] | readme-six: absorbed into DOC-2 (o514) | o596: "yes build it" |
-| r2 | 2026-11-19 | PRDs may sync with an outside document <br> A PRD lives in the repo by default. A page can opt in to keep step with an outside document, in Notion or behind a link, under this contract; the repo's copy stays the one every check reads. [INT-7] | consolidation (TOP-DECISION 89) | o200: "consolidate the requirements ... absorb some requirements into the existing one requirement," |
-| r1 | 2026-11-18 | PRDs kept in an outside document <br> A PRD lives in the repo by default. A page can opt in to keep step with an outside document, in Notion or behind a link, under this contract; the repo's copy stays the one every check reads. | migration r1; date from the run day | o155: "start regroup 3 and 4" |
-
-### INT-8
-
-| rev | date | text | why | approved |
-|---|---|---|---|---|
-| r2 | 2026-11-19 | Milestones kept in step with an outside page <br> A repo can keep its GitHub milestones in step with an outside Milestones page under this contract, opt-in by one setting. | consolidation (TOP-DECISION 89): absorbed into INT-2 | o266: "consolidate the requirements ... absorb some requirements into the existing one requirement," |
-| r1 | 2026-11-18 | Milestones kept in step with an outside page <br> A repo can keep its GitHub milestones in step with an outside Milestones page under this contract, opt-in by one setting. | migration r1; date from the run day | o155: "start regroup 3 and 4" |
-
-## Tests
-
-| Test | Kind | Guards | Checks | Last result |
-|---|---|---|---|---|
-| - | requirement | INT-1 | no passing test | not enforced |
+- INT-1: moved to ADAPT-1
+  also: ADAPT-2, ADAPT-3
+- INT-2: moved to FEAT-3
+  also: FEAT-4, PRIN-1
+- INT-3: moved to FEAT-3
+  also: FEAT-4, PRIN-1
+- INT-4: moved to ACCS-5
+  also: ADAPT-2, ADAPT-3
+- INT-5: moved to ADAPT-1
+  also: ADAPT-2, ADAPT-3
+- INT-6: moved to ADAPT-1
+  also: ADAPT-2, ADAPT-3
+- INT-7: moved to FEAT-3
+  also: FEAT-4, PRIN-1
+- INT-8: moved to FEAT-3
+  also: FEAT-4, PRIN-1

@@ -30,6 +30,17 @@ def run(args, cwd=None, env=None):
     return subprocess.run(args, cwd=cwd, env=env, capture_output=True, text=True)
 
 
+def origin_has_tag(tag, cwd=None):
+    """True when origin holds the tag; False when it does not (ls-remote exit 2) or the repo has no origin at all. An origin
+    that cannot be read (any other exit, 128 offline or bad remote) refuses: it is never read as 'no tag' (v110-spec-in-2, D1)."""
+    if run(["git", "remote", "get-url", "origin"], cwd=cwd).returncode != 0:
+        return False
+    code = run(["git", "ls-remote", "--exit-code", "--tags", "origin", tag], cwd=cwd).returncode
+    if code in (0, 2):
+        return code == 0
+    sys.exit("REFUSED: could not read origin's tags (git ls-remote exit %s), so tag %s cannot be shown free. Fix: reach origin, then run this again." % (code, tag))
+
+
 def git(*args, cwd=None, check=True):
     done = run(["git"] + list(args), cwd=cwd)
     if check and done.returncode:
@@ -111,11 +122,6 @@ def cmd_ask(args):
         print("NEED %s: %s" % need)
         if need[0] == "leave":
             return do_leave(state, "the batch (%s)" % need[1])
-        try:
-            return cmd_cut(argparse.Namespace(slug=args.slug, bump=need[0], user=False, auto=True))
-        except SystemExit as stop:
-            print(stop, "\nThe owner decides.")
-            state = load(args.slug)
     words = ["cut " + args.slug, "leave " + args.slug]
     state.update(status="waiting", step="release", release="ask", waiting={"ask": ASK, "words": words})
     save(state, "waiting: " + ASK)
@@ -333,8 +339,7 @@ def cmd_cut(args):
     old_version = open(vpath).read().strip() if os.path.exists(vpath) else "none"
     version = bump(old_version, args.bump) if os.path.exists(vpath) else "0.1.0"
     tag = "v" + version
-    if run(["git", "rev-parse", "--verify", "--quiet", "refs/tags/" + tag], cwd=cwd).returncode == 0 or \
-            run(["git", "ls-remote", "--exit-code", "--tags", "origin", tag], cwd=cwd).returncode == 0:
+    if run(["git", "rev-parse", "--verify", "--quiet", "refs/tags/" + tag], cwd=cwd).returncode == 0 or origin_has_tag(tag, cwd):
         sys.exit("REFUSED: tag %s already exists. Fix: pick another --bump or set the version by hand." % tag)
     import wiki  # wiki imports release
     bullets = subjects(base, cwd) + wiki.fixes_lines(cwd)

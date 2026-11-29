@@ -75,19 +75,27 @@ grep -q "^### Regression lane" <<<"$body" && grep -q "^LANE pr " <<<"$body" && g
   && ok "the pull request body carries the pr lane's LANE line and each row with why it ran" || bad "pr body lane part: $(grep -c LANE <<<"$body")"
 git push -q origin loop/fix5 2>/dev/null || true
 
-echo "== merge.py merges and releases with the Fixes line"
+echo "== merge.py merges and makes no tag and no release (done line 5, v110-spec-in-2; C142's missed file), release.py cut still releases"
+git fetch -q origin; pre=$(git rev-parse origin/main); tags_pre=$(git ls-remote --tags origin)  # the toy repo starts with a v0.1.0 tag
 out=$(FAKE_GH_PR_STATE=OPEN FAKE_GH_MERGE_BRANCH=loop/fix5 python3 "$here/skills/workflow-release/scripts/merge.py" fix5 2>&1)
-grep -q "^RELEASED v0.1.1" <<<"$out" && ok "merged and released v0.1.1" || bad "merge: $out"
+grep -q "^MERGED " <<<"$out" && grep -q "^RELEASE off: fix5 merged, no tag\." <<<"$out" \
+  && [ "$(grep -c '^python3 skills/workflow-release/scripts/release.py cut fix5 --bump ' <<<"$out")" = 2 ] && grep -q -- "--bump patch" <<<"$out" && grep -q -- "--bump minor" <<<"$out" \
+  && ! grep -q "^RELEASED" <<<"$out" && ok "a merge prints RELEASE off: fix5 merged, no tag and the two release.py cut commands, and no RELEASED line" || bad "merge: $out"
 seen=$(awk -F'\t' '$1 == "fix5-5" {print $5}' .loop/regression.tsv)
 want="Fixes #5: test fix5-5, seen failing $seen, passing"
-# Value: protects=the published release note lists each issue the goal fixed with its defect test (REG-6, C-A3);
-# fails_when=autorelease drops the Fixes lines or lists a row the branch did not prove; why_new=no end-to-end run reached
-# the release; seam=none; no_claim=GitHub's real release page (fakegh records the notes)
-grep -qxF -- "- $want" "$FAKE_GH_DIR/notes.log" && ! grep -q "old-5" "$FAKE_GH_DIR/notes.log" \
-  && ok "the release note lists $want" || bad "release note: $(cat "$FAKE_GH_DIR/notes.log" 2>/dev/null)"
-# Value: protects=the CHANGELOG entry on the base lists the same Fixes line (REG-6); fails_when=push_release_commit
-# writes the bullets without it; why_new=as above; seam=none; no_claim=the CHANGELOG's other sections
-git fetch -q origin; log=$(git show origin/main:CHANGELOG.md)
-grep -qxF -- "- $want" <<<"$log" && ok "the CHANGELOG lists $want" || bad "CHANGELOG: $log"
+# Value: protects=a merge publishes no release note and makes no tag or release (done line 5); fails_when=merge.py or autorelease.finish calls
+# gh release create or tags; why_new=the old assertion checked the note a merge used to publish; seam=none; no_claim=GitHub's real release page
+[ ! -e "$FAKE_GH_DIR/notes.log" ] && ! grep -qE "^release (create|edit)" "$FAKE_GH_DIR/calls.log" && [ "$(git ls-remote --tags origin)" = "$tags_pre" ] \
+  && ok "a merge makes no release note, no gh release and no new tag on origin" || bad "release note or tag after a merge: notes.log=$([ -e "$FAKE_GH_DIR/notes.log" ] && echo present || echo absent) release calls=$(grep -E "^release " "$FAKE_GH_DIR/calls.log" | head -3 | tr "\n" "|") tags=$(git ls-remote --tags origin | head -3 | tr "\n" "|")"
+# Value: protects=a merge writes no CHANGELOG entry and moves no VERSION on the base; fails_when=push_release_commit runs on merge; why_new=as above
+git fetch -q origin
+[ -z "$(git diff --name-only "$pre" origin/main -- CHANGELOG.md VERSION)" ] && ! git show origin/main:CHANGELOG.md 2>/dev/null | grep -qF -- "$want" \
+  && ok "a merge writes no CHANGELOG entry and moves no VERSION on origin/main" || bad "CHANGELOG or VERSION changed by the merge"
+# The cut still releases: release.py cut makes the draft release and the CHANGELOG entry, both listing the Fixes line (REG-6).
+# Value: protects=release.py cut makes the release the merge no longer makes (the draft release and the CHANGELOG entry list the Fixes line);
+# fails_when=cut drops the Fixes line or the CHANGELOG write; why_new=the merge assertions above moved off the release; seam=none
+cut=$(python3 "$here/skills/workflow-release/scripts/release.py" cut fix5 --bump patch --user 2>&1)
+grep -qxF -- "- $want" "$FAKE_GH_DIR/notes.log" 2>/dev/null && ! grep -q "old-5" "$FAKE_GH_DIR/notes.log" && git show loop/fix5:CHANGELOG.md 2>/dev/null | grep -qxF -- "- $want" \
+  && ok "release.py cut still makes the draft release and the CHANGELOG entry listing $want, and lists no row the branch did not prove" || bad "cut: $(echo "$cut" | tail -3)"
 
 [ "$fails" = 0 ] && echo "ALL PASS" || { echo "$fails FAILED"; exit 1; }

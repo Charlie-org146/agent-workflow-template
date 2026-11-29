@@ -28,9 +28,11 @@ PIN = ("name: regression-pr\n", "  pull_request:\n  merge_group:\n    types: [ch
        "\n  small:\n", "cutgate.py", 'test "${{ needs.shard.result }}" = success')
 JOB = {"shard": "github.event_name != 'merge_group'", "affected": "always() && github.event_name != 'merge_group'",
        "small": "github.event_name == 'merge_group'"}  # each job's own if: (a disabled pull_request job is no cover)
-# sha1 of the base's regression-pr.yml as reviewed: any edit turns the cover off. Exactly two generated texts are reviewed (TD2357):
+# sha1 of the base's regression-pr.yml as reviewed: any edit turns the cover off. Exactly four generated texts are reviewed (TD2357, QUICK-5):
 WF_SHA = ("533fbed6f28fac049a2bd2c45eaa3bdbffed1ac6",  # the text with the `run nightly --reuse --tier goal` line (a table that is not armed)
-          "19b5c86b5523cea9c2219fb081e82592e9f48370")  # the text with the `run L1 --reuse --tier goal` line (an armed table)
+          "19b5c86b5523cea9c2219fb081e82592e9f48370",  # the text with the `run L1 --reuse --tier goal` line (an armed table)
+          "9dba8a9fce3c69f87dcf261ac0044c6295c81496",  # the every-row text of main until this goal merges (QUICK-5, o1180)
+          "77972d73c18a9235c1a3774cd88e68494871e095")  # the every-row text with the shard job's timeout-minutes 45 (C346, provisional)
 WF_FIX = ". Fix: python3 skills/workflow-regression/scripts/regression.py workflow, then commit .github/workflows/regression-pr.yml and merge it"
 SILENT = ("GH", "RUNS")
 PLAN = r"""
@@ -97,7 +99,7 @@ def ruleset(root):
                for c in r["parameters"]["required_status_checks"]}
     except (ValueError, KeyError, TypeError):
         return "RULE"
-    return "" if got.get("affected") == APP and got.get("small") == APP else "RULE"
+    return "" if APP in (got.get("quick-checks"), got.get("affected") == got.get("small") and got.get("affected")) else "RULE"
 
 
 def facts(root, cfg):
@@ -133,42 +135,42 @@ def ids_of(text, col=0, only=None):
 
 
 def select(root, cfg, names):
-    """(covered, local, code): the rows both planners select, less what GitHub does not run; code when unknown."""
+    """(covered, local, code): QUICK-5. The pull request runs every row but the skips rows, so local = the skips rows the change reaches
+    (all of them when the change is unmapped) and covered = every other row; code when something is unknown (REACH, LIST)."""
     base = cfg.get("base", "main")
     rc, out = sh([sys.executable, "-B", os.path.join(REG, "lanes_cli.py"), "affected", "--root", root, "--"] + names, root)
     found = re.search(r"^AFFECTED \d+ of \d+ rows \((.*)\)", out, re.M)
-    if rc or not found or re.search(r"^(UNMAPPED|DELETED) ", out, re.M):
+    unmapped = bool(re.search(r"^(UNMAPPED|DELETED) ", out, re.M))
+    if rc or not (found or unmapped):
         return [], [], "REACH"
-    reach = set(found.group(1).split(", ")) - {"none", ""}
-    rc, out = sh([sys.executable, "-B", "-c", PLAN, os.path.abspath(REG)], root)
-    try:
-        plan = json.loads(out.splitlines()[-1])
-    except (ValueError, IndexError):
-        return [], [], "PLAN"
-    gone = set(plan["bad"]) | set(plan.get("l0") or ())  # L0 rows always run here; GitHub reads the merge ref: a row on either the base's or this branch's list is not run there
-    for ref in ("origin/%s" % base, "HEAD"):
-        for name, only in (("skips", None), ("limits", "nightly")):
-            rc, out = sh(["git", "show", "%s:.loop/regression-%s.tsv" % (ref, name)], root)
-            if rc and sh(["git", "ls-tree", ref, "--", ".loop/regression-%s.tsv" % name], root) != (0, ""):
-                return [], [], "LIST"  # the list is there (or unknown) but unread: no row may be claimed
-            gone |= ids_of(out, 0, only)
-    todo, pr, l0 = list(plan["todo"]), plan.get("pr"), set(plan.get("l0") or ())
-    runs_there = todo if pr is None else pr
-    if pr is not None:  # GitHub reads the merge ref: an entry the base changed since the branch point may not run there
-        point = sh(["git", "merge-base", "origin/%s" % base, "HEAD"], root)[1]
-        was, now = (sh(["git", "show", "%s:.loop/regression-relevel.tsv" % ref], root) for ref in (point, "origin/%s" % base))
-        if not point or now[0]:
-            return [], [], "LIST"
-        old, new = ({x.split("\t")[0]: x for x in text[1].splitlines()} for text in (was, now))
-        gone |= {key for key in set(old) | set(new) if old.get(key) != new.get(key)}
-    covered = sorted(k for k in runs_there if k in reach and k not in gone)
-    local = sorted((set(todo) | (set(runs_there) & l0)) - set(covered))  # L0 stays local; what L1 won't run does too
-    left = [] if pr is None else [k for k in local if k not in set(pr) | l0]
-    if left:
-        print("NOT COVERED by %s: %s (the pull request's run leaves %s out; run locally)" % (
-            NAME, ", ".join(left[:12]) + (", +%d more" % (len(left) - 12) if len(left) > 12 else ""),
-            "it" if len(left) == 1 else "them"))
-    return covered, local, "" if covered else "NONE"
+    reach = (set(found.group(1).split(", ")) - {"none", ""}) if found else set()
+    skips = set()
+    for ref in ("origin/%s" % base, "HEAD"):  # GitHub reads the merge ref: a row on either the base's or this branch's list is not run there
+        rc, out = sh(["git", "show", "%s:.loop/regression-skips.tsv" % ref], root)
+        if rc and sh(["git", "ls-tree", ref, "--", ".loop/regression-skips.tsv"], root) != (0, ""):
+            return [], [], "LIST"  # the list is there (or unknown) but unread: no row may be claimed
+        skips |= ids_of(out, 0)
+    rc, out = sh(["git", "show", "HEAD:.loop/regression.tsv"], root)
+    if rc:
+        return [], [], "LIST"
+    rows = [x.split("\t") for x in out.splitlines() if x.strip() and x[0] != "#"]
+    everything = {r[0] for r in rows if r[1:2] and r[1] not in ("draft", "covered")}
+    local = sorted(skips & everything if unmapped else skips & reach)
+    covered = sorted(everything - skips)
+    return covered, local, ""
+
+
+def route_line(why):
+    """The record's route (done line 3): `route: github (why: ...)` while the pull request's run proves every other row."""
+    return "route: github (why: %s)" % why
+
+
+def route_local(code):
+    meaning = {"GH": "gh did not answer or the origin is not GitHub", "RUNS": "Actions is not the run source", "FETCH": "the base could not be fetched",
+               "WF": "the base's pull request workflow is not a reviewed text", "RULE": "the required checks are not set on the base", "PRIV": "the repository is private",
+               "DIFF": "the diff could not be read", "GHDIR": "the change edits the workflow files", "TOOL": "the change edits a regression tool",
+               "REACH": "the rows the change reaches could not be worked out", "LIST": "a row list could not be read"}.get(code, code)
+    return "route: local (why: %s: %s)" % (code, meaning)
 
 
 def drop(runs, slug):
@@ -189,7 +191,11 @@ def off(runs, slug, step, code):
         print("COVER OFF: %s. %sNothing is lost: the local lane runs in full; rerun %s if the cause was transient%s" % (
             code, "private repo: no cover. " if code == "PRIV" else "", "goal.py pr " + slug if step == "pr" else "flow.py %s %s" % (slug, step), WF_FIX if code == "WF" else ""))
     data.setdefault("off", {})[step] = code
-    if data.pop("claim", None):
+    data.setdefault("route", {})[step] = route_local(code)
+    print(route_local(code)) if code not in SILENT else None
+    lost = data.pop("claim", None)
+    if lost:
+        data.setdefault("lost", {})[step] = {"head": lost.get("head"), "result": lost.get("result", ""), "why": code}  # the earlier local-only RESULT stays on record
         drop(runs, slug)
         print("COVER LOST (COVER_LOST): %s. Non-fatal: the local lane now runs in full" % code)
     save(runs, slug, data)
@@ -201,6 +207,8 @@ def lane(fn, runs, slug, step, spec, cfg, wait=90):
     if not root or (step == "pr" and not data.get("claim")):
         return fn(runs, slug, step, spec, cfg, wait)
     code, names = facts(root, cfg)
+    docs = code == "DOC"  # a docs-only diff still has its skips rows run locally; the pull request runs every other row (QUICK-5)
+    code = "" if docs else code
     covered, local = [], []
     if not code:
         covered, local, code = select(root, cfg, names)
@@ -211,11 +219,15 @@ def lane(fn, runs, slug, step, spec, cfg, wait=90):
     was = data.get("claim") or {}
     if was and local and set(local) != set(was.get("local", [])):
         drop(runs, slug)  # other rows are local now: no earlier partial pass stands for them
-    data["claim"] = {"name": NAME, "head": head, "covered": covered, "local": local, "step": step, "ran": was.get("ran", [])}
+    data["claim"] = {"name": NAME, "head": head, "covered": covered, "local": local, "step": step, "ran": was.get("ran", []),
+                     "route": route_line("docs-only diff, skips rows run locally" if docs else "facts clear: GitHub runs every row but the skips rows"),
+                     "result": was.get("result", "") if was.get("head") == head and set(was.get("local", [])) == set(local) else ""}
     save(runs, slug, data)
     line = "COVERED %d rows by %s; running %d locally: %s (claimed; pending PR recheck and GitHub execution)" % (
         len(covered), NAME, len(local), ", ".join(local[:12]) + (", +%d more" % (len(local) - 12) if len(local) > 12 else "") or "none")
     if not local:
+        data["claim"]["result"] = "RESULT 0 passed (0 reused), 0 known, 0 failed, 0 unproven (no skips row is reached by this change)"
+        save(runs, slug, data)
         return "pass", line, []
     os.environ["LOOP_COVER_IDS"] = ",".join(local)
     try:
@@ -224,6 +236,8 @@ def lane(fn, runs, slug, step, spec, cfg, wait=90):
         os.environ.pop("LOOP_COVER_IDS", None)
     if status == "pass":  # the rows that ran locally, kept across steps for the PR text
         data["claim"]["ran"] = sorted(set(data["claim"].get("ran", [])) | set(local))
+        result = re.findall(r"^RESULT .*$", text or "", re.M)  # the local-only run's RESULT line, kept in the run record (done line 1)
+        data["claim"]["result"] = result[-1] if result else "RESULT %d passed (0 reused), 0 known, 0 failed, 0 unproven" % len(local)
         save(runs, slug, data)
     return status, line + "\n" + text, ids
 
@@ -242,6 +256,7 @@ def need(fn, over, runs, slug, reply, step="qa"):
     except (OSError, ValueError):
         cfg = {}
     code, names = facts(root, cfg)
+    code = "" if code == "DOC" else code  # a docs-only diff: the skips rows still run locally (QUICK-5)
     covered, local = [], []
     if not code:
         covered, local, code = select(root, cfg, names)
@@ -262,6 +277,7 @@ def late(runs, slug, cfg):
         return False
     root = sh(["git", "rev-parse", "--show-toplevel"])[1]
     code, names = facts(root, cfg)
+    code = "" if code == "DOC" else code
     if not code:
         got = select(root, cfg, names)
         code = got[2] or ("GREW" if not set(got[1]) <= set(load(runs, slug)["claim"]["local"]) else "")

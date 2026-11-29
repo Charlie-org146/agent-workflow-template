@@ -14,11 +14,14 @@ os.environ.update(GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1", GIT_EDITOR="t
 REPO, PRIVATE = "repo", "private"
 RISKY = ["^\\.github/", "(^|/)auth", "(^|/)migrations?/", "(^|/)(schema|data)\\b"]
 TABLE = [
-    ("base", REPO, "main", "The branch goals start from and pull requests target."),
+    ("promote_after_goals", REPO, 5, "Merges ahead of production that start a promotion."),
+    ("base", REPO, "production", "The branch goals start from and pull requests target."),
     ("agent_command", REPO, [], "The command that runs a goal in the background; the prompt is its last argument."),
     ("check_slots", REPO, 2, "Open PRs with unfinished checks allowed before a push."),
     ("parallel", REPO, 0, "Workers running at once; 0 means unlimited."),
     ("cadence", REPO, "30", "Minutes between operation check-ins, 1 to 60, or off."),
+    ("board_max_age", REPO, 5, "Minutes after which an unchanged board card shows as stale."),
+    ("checkin_every", REPO, 10, "Least minutes between mailed check-ins, 5 to 10; sent only on a change."),
     ("auto_approve", REPO, False, "true approves what a flow step leaves for the owner, logged auto-approved."),
     ("auto_merge", REPO, False, "true lets the release step merge a goal's PR and publish."),
     ("merge_queue", REPO, False, "true: GitHub's merge queue checks a moved base; merge.py waits for MERGED."),
@@ -32,12 +35,12 @@ TABLE = [
     ("judge_env", REPO, "ANTHROPIC_API_KEY", "No longer read."),
     ("judge_setup", REPO, "", "No longer read; old configs stay valid."),
     ("digest_owner", REPO, "", "Who the digest comment mentions; empty is the repo owner (an organisation: none)."),
-    ("digest_mail", REPO, "cloudflare", "How the round's digest is mailed: cloudflare, smtp or off; keys live only in Actions secrets."),
+    ("digest_mail", REPO, "cloudflare", "How the round's digest is mailed: cloudflare, smtp or off; keys stay in Actions secrets."),
     ("smtp_host", REPO, "smtp.gmail.com", "The SMTP server digest_mail smtp uses (with the DIGEST_SMTP_* secrets)."),
     ("smtp_port", REPO, 465, "465 (TLS) or 587 (STARTTLS) for digest_mail smtp."),
-    ("review_depth", REPO, "full", "full runs the whole plan and review pipeline and refuses a condensed one; condensed allows a shorter run."),
-    ("plan_fix_reads", REPO, 2, "The most reads of fixes a plan gets after its reviews, on the changes only; wording findings are build notes."),
-    ("criteria", REPO, True, "true makes docs check enforce the PRD page contract (Problem, Requirements, Non-goals, Success metrics, Tests)."),
+    ("review_depth", REPO, "full", "full runs the whole plan and review pipeline and refuses a condensed run; condensed allows one."),
+    ("plan_fix_reads", REPO, 2, "Most fix reads a plan gets after its reviews, on the changes only; wording findings are build notes."),
+    ("criteria", REPO, True, "true: docs check enforces the PRD page contract (Problem, Requirements, Non-goals, Success metrics, Tests)."),
     ("wiki_dir", REPO, "docs/wiki", "The folder of wiki pages."),
     ("risky_paths", REPO, RISKY, "Regexes for paths whose goals need extra care."),
     ("step_limit", REPO, 0, "Seconds a flow step may run when the flow file sets none; 0 is built-in."),
@@ -45,9 +48,9 @@ TABLE = [
     ("regression_runs", REPO, "", "Where the full regression runs: actions (public repo) or mac (private repo, each Mac tick); setup records it."),
     ("machine_setup", REPO, [], "Machine setup items (allow, routine, secret, connector) machine.py applies on adoption."),
     ("automation", REPO, [], "Routines the Automation table lists: {name, does, cadence, runs}."),
-    ("deliver_first", REPO, {}, "Deliver first, default on: {goal: {ID: false}, task: {...}, release: {...}} turns it off for a scope (most specific wins); set only with an owner reference: dlf.py set deliver_first off --scope S --id ID --owner-record R."),
+    ("deliver_first", REPO, {}, "Default on. {goal: {ID: false}, task: {...}, release: {...}} turns it off for a scope (most specific wins); set only with dlf.py set deliver_first off --scope S --id ID --owner-record R."),
     ("one_review", REPO, False, "true: a goal asks the owner once, at its start (DLF-1.3). Read from committed config. false: later stops wait again; open findings stay."),
-    ("topics", REPO, {}, "Home's Topic column: {topic: [feature pages]} in order; unlisted pages go under Other; empty is no column."),
+    ("topics", REPO, {}, "Home's Topic column: {topic: [feature pages]} in order; unlisted pages go under Other; empty: no column."),
     ("ci_levels", REPO, "nightly", "Target of scheduled and tag regression runs: nightly (every row) or land."),
     ("l1_minutes", REPO, 10, "L1's time goal on a pull request, in minutes; a longer run prints missed: and why."),
     ("time_budget_minutes", REPO, 240, "Active minutes before no new step starts; 0 is none."),
@@ -55,6 +58,8 @@ TABLE = [
     ("max_active_goals", REPO, 20, "Goals live at once (or parallel, if smaller); 0 is none."),
     ("plan_pause_percent", REPO, 80, "Weekly plan % above which no goal starts; 0 is off."),
     ("min_free_memory_gb", REPO, 3, "Free GB below which no lane or goal starts; 0 off."),
+    ("memory_start_line", REPO, "25% free", "Free memory to start work, 'N% free'."),
+    ("memory_swap_stop", REPO, 95, "Swap % over which a lane stops."),
     ("eta_margin_percent", REPO, 25, "Percent added to a goal's estimate for its hard ETA, 0 to 300."),
     ("token_budget", REPO, 0, "Tokens a goal may spend before no new step starts; 0 means none."),
     ("max_suite_seconds", REPO, 1900, "Longest the full suite may take (slowest of the last 3 runs); qa refuses a goal over it."),
@@ -75,12 +80,12 @@ TABLE = [
     ("govern_hook", REPO, True, "false turns off the govern-only hook (edits, commits, pushes refused in the operation session)."),
     ("full_auto", REPO, False, "Off keeps every gate; true lets the operation session take a worker's recommended option, safety ones wait."),
     ("pool_size", REPO, 20, "Idle worker sessions the pool keeps; low, the operation session asks you for more."),
-    ("silent_minutes", REPO, 30, "Minutes a worker may send nothing before it shows under Needs you; LOOP_SESSION_QUIET (seconds) overrides."),
+    ("silent_minutes", REPO, 30, "Minutes of silence before a worker shows under Needs you; LOOP_SESSION_QUIET (s) overrides."),
     ("console", REPO, {"file": "", "ready_wait": 10, "late_factor": 2, "merge_within": 15, "gate_stale": 30}, "Console: its lists file (empty = no console) and rule numbers."),
     ("feature_labels", REPO, False, "true tags each health and regression issue feature:<Page>, creating the label."),
-    ("workers", REPO, "", "app: no background process; a goal no session took waits for sessions.py bind. auto: a background agent when no session can start."),
+    ("workers", REPO, "", "app: no background process; an untaken goal waits for sessions.py bind. auto: a background agent if no session can start."),
     ("command", PRIVATE, ["claude", "-p"], "Flow file: the agent command that runs each flow step unattended."),
-    ("allowed_tools", PRIVATE, [], "Flow file: tools a step's agent may use, passed as --allowedTools; empty adds nothing."),
+    ("allowed_tools", PRIVATE, [], "Flow file: tools a step's agent may use (--allowedTools); empty adds nothing."),
     ("model", PRIVATE, "", "Flow file: the model a step's agent uses, passed as --model; empty keeps the command's own."),
     ("suite", PRIVATE, {"idea": "built-in", "plan": "built-in", "review": "built-in", "qa": "built-in", "ship": "built-in"},
      "Flow file: the skill for each step; built-in runs delivery's own routine."),
@@ -111,16 +116,23 @@ def shown(value):
     return json.dumps(value) if not isinstance(value, str) else value or "(empty)"
 
 
+HEAD = ["| Setting | Default | What it does |", "|---|---|---|"]
+
+
+def rows(home):
+    return ["| `%s` | `%s` | %s |" % (k, shown(d), t) for k, _, d, t in keys(home)]
+
+
 def reference():
     out = ["# Settings reference", "",
            "Generated by `settings.py reference --write`; do not edit by hand. Setup writes both halves with these defaults.",
            "", "## Repo settings", "", "In `.loop/config.json`, committed and shared. 0 for `parallel` means unlimited.", "",
-           "| Setting | Default | What it does |", "|---|---|---|"]
-    out += ["| `%s` | `%s` | %s |" % (k, shown(d), t) for k, _, d, t in keys(REPO)]
+           *HEAD]
+    out += rows(REPO)
     out += ["", "## Private settings", "", "Outside the repo, never committed: `~/.workflow-loop/flow.json` (or `$LOOP_FLOW`), "
             "`~/.workflow-loop/health.json` (or `$LOOP_HEALTH`) and `~/.workflow-loop/repos`.", "",
-            "| Setting | Default | What it does |", "|---|---|---|"]
-    out += ["| `%s` | `%s` | %s |" % (k, shown(d), t) for k, _, d, t in keys(PRIVATE)]
+            *HEAD]
+    out += rows(PRIVATE)
     return "\n".join(out) + "\n"
 
 
@@ -175,7 +187,7 @@ def repo_defaults():
     return {k: d for k, _, d, _ in keys(REPO)}
 
 
-RETIRED = ("criteria_max", "max_regression_rows", "health_script_bytes", "health_skill_lines")  # principle 5 (o988): a config may still hold them; ignored
+RETIRED = ("criteria_max", "max_regression_rows", "health_script_bytes", "health_skill_lines")
 
 
 def check_depth(held, path):

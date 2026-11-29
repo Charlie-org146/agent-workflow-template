@@ -1,0 +1,39 @@
+# spec_drops.tsv: one row per removed mark. Columns: source, source sha256, source line, page, removed text. Mark only, never the rest of the line (operation-mac, o1081).
+source	sha256	line	page	removed
+guided	3e9342cc2622f2e82cc6ef8e1fc3b30cde013758322521d926a8e2a4b0073300	267	spec-GOAL.md	Not in the repo.
+guided	3e9342cc2622f2e82cc6ef8e1fc3b30cde013758322521d926a8e2a4b0073300	361	spec-TASK.md	Not in the repo.
+guided	3e9342cc2622f2e82cc6ef8e1fc3b30cde013758322521d926a8e2a4b0073300	393	spec-PRIN.md	Not approved.
+guided	3e9342cc2622f2e82cc6ef8e1fc3b30cde013758322521d926a8e2a4b0073300	401	spec-PRIN.md	Not approved.
+guided	3e9342cc2622f2e82cc6ef8e1fc3b30cde013758322521d926a8e2a4b0073300	458	spec-PRIN.md	Not approved, and not in the repo.
+guided	3e9342cc2622f2e82cc6ef8e1fc3b30cde013758322521d926a8e2a4b0073300	459	spec-PRIN.md	Not in the repo.
+guided	3e9342cc2622f2e82cc6ef8e1fc3b30cde013758322521d926a8e2a4b0073300	572	spec-FEAT.md	Not in the repo.
+guided	3e9342cc2622f2e82cc6ef8e1fc3b30cde013758322521d926a8e2a4b0073300	683	spec-RLS.md	Not in the repo.
+aspect	4bcbb7eeedf931ae1c308da5428e86d0bd49b78937e63be49cdc25b5df9a9ec1	312	spec-TEST.md	Not in the repo.
+aspect	4bcbb7eeedf931ae1c308da5428e86d0bd49b78937e63be49cdc25b5df9a9ec1	398	spec-HLTH.md	Not in the repo.
+aspect	4bcbb7eeedf931ae1c308da5428e86d0bd49b78937e63be49cdc25b5df9a9ec1	471	spec-REVW.md	Not in the repo.
+aspect	4bcbb7eeedf931ae1c308da5428e86d0bd49b78937e63be49cdc25b5df9a9ec1	553	spec-CLOCK.md	Not in the repo.
+aspect	4bcbb7eeedf931ae1c308da5428e86d0bd49b78937e63be49cdc25b5df9a9ec1	638	spec-SIZE.md	Not in the repo.
+aspect	4bcbb7eeedf931ae1c308da5428e86d0bd49b78937e63be49cdc25b5df9a9ec1	712	spec-QUICK.md	Not in the repo.
+aspect	4bcbb7eeedf931ae1c308da5428e86d0bd49b78937e63be49cdc25b5df9a9ec1	783	spec-PRTS.md	Not in the repo.
+aspect	4bcbb7eeedf931ae1c308da5428e86d0bd49b78937e63be49cdc25b5df9a9ec1	855	spec-QUEUE.md	Not in the repo.
+aspect	4bcbb7eeedf931ae1c308da5428e86d0bd49b78937e63be49cdc25b5df9a9ec1	936	spec-BDGT.md	Not in the repo.
+aspect	4bcbb7eeedf931ae1c308da5428e86d0bd49b78937e63be49cdc25b5df9a9ec1	1015	spec-COST.md	Not in the repo.
+aspect	4bcbb7eeedf931ae1c308da5428e86d0bd49b78937e63be49cdc25b5df9a9ec1	1076	spec-MEANS.md	Not in the repo.
+aspect	4bcbb7eeedf931ae1c308da5428e86d0bd49b78937e63be49cdc25b5df9a9ec1	1156	spec-LIMIT.md	Not in the repo.
+aspect	4bcbb7eeedf931ae1c308da5428e86d0bd49b78937e63be49cdc25b5df9a9ec1	1232	spec-SCAN.md	Not in the repo.
+aspect	4bcbb7eeedf931ae1c308da5428e86d0bd49b78937e63be49cdc25b5df9a9ec1	1308	spec-ACCS.md	Not in the repo.
+aspect	4bcbb7eeedf931ae1c308da5428e86d0bd49b78937e63be49cdc25b5df9a9ec1	1384	spec-GUARD.md	Not in the repo.
+aspect	4bcbb7eeedf931ae1c308da5428e86d0bd49b78937e63be49cdc25b5df9a9ec1	1451	spec-SAFE.md	Not in the repo.
+aspect	4bcbb7eeedf931ae1c308da5428e86d0bd49b78937e63be49cdc25b5df9a9ec1	1525	spec-PACK.md	Not in the repo.
+aspect	4bcbb7eeedf931ae1c308da5428e86d0bd49b78937e63be49cdc25b5df9a9ec1	1615	spec-MACH.md	Not in the repo.
+aspect	4bcbb7eeedf931ae1c308da5428e86d0bd49b78937e63be49cdc25b5df9a9ec1	1692	spec-ADOPT.md	Not in the repo.
+aspect	4bcbb7eeedf931ae1c308da5428e86d0bd49b78937e63be49cdc25b5df9a9ec1	1769	spec-CNFG.md	Not in the repo.
+aspect	4bcbb7eeedf931ae1c308da5428e86d0bd49b78937e63be49cdc25b5df9a9ec1	1836	spec-ADAPT.md	Not in the repo.
+aspect	4bcbb7eeedf931ae1c308da5428e86d0bd49b78937e63be49cdc25b5df9a9ec1	1912	spec-DLVR.md	Not in the repo.
+aspect	4bcbb7eeedf931ae1c308da5428e86d0bd49b78937e63be49cdc25b5df9a9ec1	1984	spec-ASK.md	Not in the repo.
+aspect	4bcbb7eeedf931ae1c308da5428e86d0bd49b78937e63be49cdc25b5df9a9ec1	2056	spec-FIRST.md	Not in the repo.
+aspect	4bcbb7eeedf931ae1c308da5428e86d0bd49b78937e63be49cdc25b5df9a9ec1	2133	spec-BOARD.md	Not in the repo.
+aspect	4bcbb7eeedf931ae1c308da5428e86d0bd49b78937e63be49cdc25b5df9a9ec1	2227	spec-OPER.md	Not in the repo.
+aspect	4bcbb7eeedf931ae1c308da5428e86d0bd49b78937e63be49cdc25b5df9a9ec1	2320	spec-DCID.md	Not approved, and not in the repo.
+aspect	4bcbb7eeedf931ae1c308da5428e86d0bd49b78937e63be49cdc25b5df9a9ec1	2417	spec-RED.md	Not in the repo.
+aspect	4bcbb7eeedf931ae1c308da5428e86d0bd49b78937e63be49cdc25b5df9a9ec1	2493	spec-FIND.md	Not in the repo.
