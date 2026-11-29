@@ -20,7 +20,7 @@ sys.dont_write_bytecode = True
 import lanes_cli  # noqa: E402
 import regression  # noqa: E402
 
-TARGET = 866  # o852: the owner's per-shard budget, set in the workflow only after timed runs show every shard fits
+TARGET = -1  # o1180 (83 all, QUICK-5): every pull request runs every row but the skips rows on its shards with no budget (was 866 s, o852)
 failed = []
 
 
@@ -41,9 +41,9 @@ def cache_paths(text):
     return path("restore"), path("save")
 
 
-budget = re.search(r"B=(\d+);", flow)
-check(budget is not None and int(budget.group(1)) <= TARGET, "the workflow's own shard budget (B=%s) never exceeds the owner's %d s" % (budget and budget.group(1), TARGET))
-check(budget is not None and int(budget.group(1)) == TARGET, "the workflow's shard budget is the owner's %d s (o852), never raised or removed to fit a shard" % TARGET)
+budget = re.search(r"B=(-?\d+)", flow)
+check(budget is not None and budget.group(1) == "-1" and "--budget $B" in flow and "B=866" not in flow, "the workflow has no 866 s budget left: B is -1 and every shard passes it (QUICK-5)")
+check(budget is not None and int(budget.group(1)) == TARGET, "the workflow's shard budget is %d, no budget (o1180)" % TARGET)
 check(len(re.findall(r"--timeout 300(?!\d)", flow)) == 2, "the row limit of 300 s is on both the numbered shard line and the tree line")
 got = cache_paths(flow)
 check(got[0] == got[1] == "all.tsv", "the shard job restores the times cache from the path the affected job saves it to: %s" % (got,))
@@ -105,8 +105,9 @@ known = sorted(times[k] for k in ids)
 weights = dict({k: times[k] for k in ids}, **{k: known[len(known) // 2] for k in missing})
 load = loads(weights)
 print("loads: %s (rows %d, %d with no time; total %d s)" % ([round(x) for x in load], len(weights), len(missing), sum(weights.values())))
-check(len(ids) > 500 and max(load) <= TARGET, "the most loaded of 8 shards, %d s, fits the %d s budget" % (max(load), TARGET))
-grown = dict(weights, **{ids[0]: TARGET + 1})
-check(max(loads(grown)) > TARGET, "negative control: one row grown past the budget makes a shard exceed it")
+check(len(ids) > 500 and max(load) <= 1500, "the most loaded of 8 shards, %d s of recorded row time, fits the 25-minute (1500 s) check of QUICK-5" % max(load))
+LIMIT = 1500  # the 25-minute per-shard check of QUICK-5, in seconds of recorded row time
+grown = dict(weights, **{ids[0]: LIMIT + 1})
+check(max(loads(grown)) > LIMIT, "negative control: one row grown past the 25-minute check makes a shard exceed it")
 print("ALL PASS" if not failed else "FAILED: %d" % len(failed))
 sys.exit(1 if failed else 0)

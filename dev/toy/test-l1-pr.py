@@ -60,9 +60,9 @@ def queue():
     check(not queue_ok(flow.replace("always() && github.event_name != 'merge_group'", "always()")),
           "control: the affected job running in the queue is caught")
     shard = part(flow, "  shard:", "  affected:")
-    check('R="python3 skills/workflow-regression/scripts/regression.py run @LEVELS@ --reuse --tier goal"' in shard and
-          "B=866;" in shard and "cutgate.py $T tree.tsv" in shard and DOCS_LINE in shard,
-          "the shard keeps its command, its 866 s budget, its cut gate and its documents-only exit")
+    check('R="python3 skills/workflow-regression/scripts/regression.py run --ids $IDS"' in shard and
+          "B=-1" in shard and "cutgate.py $T tree.tsv" in shard and DOCS_LINE not in shard,
+          "the shard runs every row but the skips rows with no budget, keeps its cut gate and has no documents-only exit (QUICK-5)")
     check("always() && github.event_name != 'merge_group'" in part(flow, "  affected:", "  small:"), "affected keeps always()")
     check("trap 'c=$?; echo \"end $(date +%s) $c\" >> \"$S\"' EXIT" in shard and 'echo "start $(date +%s)" > $S' in shard,
           "every leg writes its span, its end even when a row fails or it exits early")

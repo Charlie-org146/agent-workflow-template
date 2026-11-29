@@ -165,7 +165,7 @@ jobs:
   shard:
     if: github.event_name != 'merge_group'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -186,11 +186,11 @@ jobs:
       - run: |
           S=${{ runner.temp }}/span.txt; echo "start $(date +%s)" > $S; export LOOP_FLAKY_FILE=${{ runner.temp }}/flaky.tsv
           trap 'c=$?; echo "end $(date +%s) $c" >> "$S"' EXIT
-          T=${{ runner.temp }}/t.tsv; D=$(git diff --name-only origin/@BASE@...HEAD) || { echo "FAIL cannot read the diff against origin/@BASE@: fetch the base (fetch-depth 0) and rerun the shard"; exit 1; }
-          printf %s "$D" | grep -qvE '[.]md$|^[.]loop/(goals|kept)/' || { echo "documents and goal records only: no rows to run"; >>$T; exit 0; }
+          T=${{ runner.temp }}/t.tsv
           touch all.tsv; cat .github/workflows/row-times.tsv all.tsv 2>/dev/null | awk -F'\t' -v OFS='\t' '$3!="CUT"{$3=""}1' >$T; rm all.tsv  # o852: committed times, the cache's over them
-          R="python3 skills/workflow-regression/scripts/regression.py run @LEVELS@ --reuse --tier goal"
-          B=866; printf %s "$D" | grep -qE '^[.]loop/regression(-known)?[.]tsv$' && B=-1  # rows changed: no budget, nothing LEFT
+          IDS=$(python3 skills/workflow-regression/scripts/regression.py ids --but-skips) || exit 1  # QUICK-5: every row but the local-only ones, on every pull request
+          R="python3 skills/workflow-regression/scripts/regression.py run --ids $IDS"
+          B=-1  # no budget, nothing LEFT
           [ "${{ matrix.shard }}" != tree ] || { LOOP_ROW_TIMES=$T $R --tree --timeout 300 --budget -1 && python3 skills/workflow-regression/scripts/cutgate.py $T tree.tsv .loop/regression-skips.tsv; exit $?; }
           LOOP_ROW_TIMES=$T LOOP_PR_SHARD=${{ matrix.shard }}/8 $R --budget $B --timeout 300
       - if: always()
@@ -302,6 +302,12 @@ def workflow(root, given, write_main):
     main_path = os.path.join(base, "regression.yml")
     if ours(main_path) and "  matrix-smoke:" not in open(main_path).read():
         open(main_path, "a").write(MATRIX_JOB)
+    text = open(main_path).read() if ours(main_path) else ""  # task 16: every push to main gets the full run a promotion reads
+    if text and "  push:\n    branches: [main]\n" not in text:
+        open(main_path, "w").write(text.replace("\non:\n", "\non:\n  push:\n    branches: [main]\n", 1))
+    text = open(main_path).read() if ours(main_path) else ""  # a push run is dry: no --live (a pull_request or dispatch run keeps its own)
+    if "&& github.event_name != 'push' && '--live'" not in text and "github.ref == 'refs/heads/main' && '--live'" in text:
+        open(main_path, "w").write(text.replace("github.ref == 'refs/heads/main' && '--live'", "github.ref == 'refs/heads/main' && github.event_name != 'push' && '--live'"))
     path = os.path.join(base, "regression-pr.yml")
     if not os.path.exists(os.path.join(root, "skills", "workflow-regression", "scripts", "regression.py")):
         print("NOT WRITTEN: regression-pr.yml needs skills/workflow-regression/ in this repo (an adopting repo without it keeps the embedded runner)")
@@ -388,32 +394,10 @@ def free_gb():
 
 
 def wait_memory(root):
-    """A lane about to run rows waits while free memory is below min_free_memory_gb (default 3, 0 is off); a running lane is
-    never stopped. Waits are logged in <git common dir>/loop/memory-waits.log; past 4x the limit it exits 6 (EXIT_ENV)."""
-    try:
-        need = json.load(open(os.path.join(root, ".loop", "config.json"))).get("min_free_memory_gb", 3)
-    except (OSError, ValueError, AttributeError):
-        need = 3
-    need = need if isinstance(need, (int, float)) and not isinstance(need, bool) and need > 0 else 0
-    began, told = time.time(), 0.0
-    cap = float(os.environ.get("LOOP_MEMORY_WAIT_SECONDS") or 4 * _slots().time_limit(root)[0])
-    while need:
-        free = free_gb()
-        if free is None or free >= need:
-            return
-        if time.time() - told > 300:
-            told = time.time()
-            line = "LANE_MEMORY: %.1f GB free, min_free_memory_gb is %g; waiting" % (free, need)
-            print(line, flush=True)
-            try:
-                with open(os.path.join(os.path.abspath(os.path.join(root, (lanes.git(root, "rev-parse", "--git-common-dir") or "").strip())), "loop", "memory-waits.log"), "a") as log:
-                    log.write("%s %s\n" % (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), line))
-            except OSError:
-                pass
-        if time.time() - began > cap:
-            _slots().note("MEMORY_WAIT: waited %ds for memory (%.1f GB free, min_free_memory_gb %g); nothing ran, no try used. Fix: run it again when memory frees" % (time.time() - began, free, need))
-            sys.exit(_slots().EXIT_ENV)
-        time.sleep(min(_slots().POLL * 5, max(cap / 4, 0.05)))
+    """A lane about to run rows waits while free memory is under min_free_memory_gb, or memline's start line or swap stop holds it
+    (memline.wait_memory)."""
+    import memline
+    return memline.wait_memory(root, free_gb, _slots(), lanes)
 
 
 if __name__ == "__main__":

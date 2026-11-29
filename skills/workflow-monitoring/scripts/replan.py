@@ -176,8 +176,29 @@ def plan_pause(cfg):
     return "plan usage %g%% is above plan_pause_percent %d%%; no new goal starts until it falls (PLAN_PAUSE)" % (used, limit) if limit and used is not None and used > limit else ""
 
 
-def memory_hold(cfg):
-    """Why no new goal starts, or '': free memory below min_free_memory_gb (default 3, 0 is off)."""
+def memline():
+    """memline.py (workflow-regression) loaded by path once, or None."""
+    if "memline" in sys.modules:
+        return sys.modules["memline"]
+    try:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("memline", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "workflow-regression", "scripts", "memline.py"))
+        module = importlib.util.module_from_spec(spec)
+        sys.modules["memline"] = module
+        spec.loader.exec_module(module)
+        return module
+    except Exception:
+        sys.modules.pop("memline", None)
+        return None
+
+
+def memory_hold(cfg, wait=False):
+    """Why no new goal starts, or '': the memory start line (memline, MACHINE-5; min_free_memory_gb 0 does not turn it off) or free
+    memory below min_free_memory_gb (default 3, 0 is off). wait True (watch.start_round) takes the pair of readings itself."""
+    line = memline()
+    held = line.hold(os.getcwd(), cfg, wait) if line else ""
+    if held:
+        return held
     need = cfg.get("min_free_memory_gb", 3)
     if isinstance(need, bool) or not isinstance(need, (int, float)) or need <= 0:
         return ""

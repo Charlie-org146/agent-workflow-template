@@ -287,6 +287,16 @@
 | <a id="t-cover-moves"></a>cover-moves | requirement | SKP-1 | PASS | 2026-11-27 | [CI 2026-11-27](https://github.com/Charlie-org146/agent-workflow-template/actions/workflows/regression.yml?query=created%3A2026-11-27) | 2026-11-25 |
 | <a id="t-cover-batch-body"></a>cover-batch-body | requirement | SKP-1 | PASS | 2026-11-27 | [CI 2026-11-27](https://github.com/Charlie-org146/agent-workflow-template/actions/workflows/regression.yml?query=created%3A2026-11-27) | 2026-11-25 |
 | <a id="t-cover-lane"></a>cover-lane | requirement | SKP-1 | PASS | 2026-11-27 | [CI 2026-11-27](https://github.com/Charlie-org146/agent-workflow-template/actions/workflows/regression.yml?query=created%3A2026-11-27) | 2026-11-25 |
+| <a id="t-github-record-no-lane"></a>github-record-no-lane | requirement | QUICK-5 | not run | - | local | 2026-11-28 |
+| <a id="t-github-merge-needs-green"></a>github-merge-needs-green | requirement | QUICK-5 | not run | - | local | 2026-11-28 |
+| <a id="t-github-down-runs-lane"></a>github-down-runs-lane | requirement | QUICK-3 | not run | - | local | 2026-11-28 |
+| <a id="t-github-size-form"></a>github-size-form | requirement | QUICK-3 | not run | - | local | 2026-11-28 |
+| <a id="t-github-ids-nightly"></a>github-ids-nightly | requirement | QUICK-5 | not run | - | local | 2026-11-28 |
+| <a id="t-promote-ok"></a>promote-ok | requirement | QUICK-5 | not run | - | local | 2026-11-28 |
+| <a id="t-promote-red"></a>promote-red | requirement | QUICK-5 | not run | - | local | 2026-11-28 |
+| <a id="t-promote-skips"></a>promote-skips | requirement | QUICK-5 | not run | - | local | 2026-11-28 |
+| <a id="t-promote-not-main"></a>promote-not-main | requirement | QUICK-5 | not run | - | local | 2026-11-28 |
+| <a id="t-promote-sha-mismatch"></a>promote-sha-mismatch | requirement | QUICK-5 | not run | - | local | 2026-11-28 |
 
 ## Guardrails
 
@@ -873,3 +883,9 @@
 | <a id="t-mailbox-comments-only-list"></a>mailbox-comments-only-list | requirement | done line v110-board-views:5 | not run | - | local | 2026-11-28 |
 | <a id="t-settings-new-keys-listed"></a>settings-new-keys-listed | requirement | done line v110-board-views:4 | not run | - | local | 2026-11-28 |
 | <a id="t-board-views-rows-add-only"></a>board-views-rows-add-only | requirement | done line v110-board-views:8 | not run | - | local | 2026-11-28 |
+| <a id="t-mem-start-line-start"></a>mem-start-line-start | requirement | done line v110-mem-start-line-2:1 | not run | - | local | 2026-11-28 |
+| <a id="t-mem-start-line-pair"></a>mem-start-line-pair | requirement | done line v110-mem-start-line-2:2 | not run | - | local | 2026-11-28 |
+| <a id="t-mem-start-line-held"></a>mem-start-line-held | requirement | done line v110-mem-start-line-2:3 | not run | - | local | 2026-11-28 |
+| <a id="t-mem-start-line-settings"></a>mem-start-line-settings | requirement | done line v110-mem-start-line-2:4 | not run | - | local | 2026-11-28 |
+| <a id="t-move-only-trim"></a>move-only-trim | requirement | done line v110-main-checks-green:2 | not run | - | local | 2026-11-28 |
+| <a id="t-move-only-limit"></a>move-only-limit | requirement | done line v110-main-checks-green:1 | not run | - | local | 2026-11-28 |

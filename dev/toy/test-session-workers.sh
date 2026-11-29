@@ -12,6 +12,7 @@
 # steps run inside the session, and issue 98 (a goal moved into a session shows with its session name and step, never as
 # a failed background worker). No model is called.
 # usage: test-session-workers.sh [DIR]
+export LOOP_FREE_PCT=100 LOOP_MEMLINE_GAP=0  # MACHINE-5: a real reading never holds this toy's work
 set -u
 unset LOOP_ROLE LOOP_SESSION LOOP_SESSION_TOOL LOOP_OPERATION_SESSION  # these tests act as the operation session
 here=$(cd "$(dirname "$0")/../.." && pwd)
