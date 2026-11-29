@@ -4,7 +4,7 @@
 # reads: skills/workflow-monitoring/scripts/board_page.py skills/workflow-release/scripts/merge.py
 # reads: skills/workflow-setup/scripts/setup.py
 unset LOOP_SESSION_TOOL LOOP_OPERATION_SESSION  # a toy test never reaches a real session tool
-# Proves the automatic release on a throwaway toy repo with a fake gh. usage: test-autorelease.sh [DIR]
+# Proves that a merge makes no release (v110-spec-in-2) on a throwaway toy repo with a fake gh: no tag, no version bump, no release call, the RELEASE off block. usage: test-autorelease.sh [DIR]
 unset LOOP_BATCH
 export LOOP_PRIVATE_NAMES=/dev/null  # o675: no list stops the scan, so a toy names an explicit empty one
 set -e
@@ -52,26 +52,25 @@ PY
   git push -q origin "loop/$slug" 2>/dev/null || true
 }
 
-echo "== 1. a merged goal bumps the version once, writes the changelog and a published release, with no question"
+echo "== 1. a merged goal makes no release: no version bump, no changelog, no release call, the RELEASE off block"
 finish one
 export FAKE_GH_MERGE_BRANCH=loop/one
+v0=$(remote_file VERSION)
 out=$(merge one); echo "$out"
-grep -q "^RELEASED v0.1.1" <<<"$out" && ok "released v0.1.1" || bad "released"
-[ "$(remote_file VERSION)" = "0.1.1" ] && ok "VERSION on origin/main" || bad "VERSION"
-remote_file CHANGELOG.md | grep -q "^## v0.1.1 - $(date -u +%F)" && remote_file CHANGELOG.md | grep -q "Expect: it has the new function" \
-  && ok "CHANGELOG has the note and verify steps" || bad "CHANGELOG"
-grep -q "^release create v0.1.1 --title v0.1.1 " "$FAKE_GH_DIR/calls.log" && ! grep -Eq "^release create .*--draft" "$FAKE_GH_DIR/calls.log" \
-  && ok "published release, no draft" || bad "release call"
-[ "$(state one release)" = cut ] && ok "recorded as cut" || bad "state"
-out=$(PRS=MERGED merge one); grep -q "^ALREADY" <<<"$out" && [ "$(remote_file VERSION)" = "0.1.1" ] && ok "a second run bumps nothing" || bad "twice"
-[ "$(git log origin/main --format=%s | grep -c '^Release ')" = 1 ] && ok "one release commit" || bad "release commits"
+grep -q "^RELEASE off: one merged, no tag" <<<"$out" && grep -q "release.py cut one --bump patch" <<<"$out" && grep -q "release.py cut one --bump minor" <<<"$out" \
+  && ok "the RELEASE off block names a cut command for each bump" || bad "released"
+[ "$(remote_file VERSION)" = "$v0" ] && ok "VERSION on origin/main is unchanged" || bad "VERSION"
+! git show origin/main:CHANGELOG.md >/dev/null 2>&1 && ok "no CHANGELOG written" || bad "CHANGELOG"
+! grep -q "^release create" "$FAKE_GH_DIR/calls.log" && ok "no release call" || bad "release call"
+[ "$(state one release)" != cut ] && ok "not recorded as cut" || bad "state"
+out=$(PRS=MERGED merge one); grep -q "^RELEASE off: one merged" <<<"$out" && [ "$(remote_file VERSION)" = "$v0" ] && ok "a second run bumps nothing" || bad "twice"
+[ "$(git log origin/main --format=%s | grep -c '^Release ')" = 0 ] && ok "no release commit" || bad "release commits"
 
-echo "== 2. a breaking change releases a patch with no question, the reason named"
+echo "== 2. a breaking change merges and makes no release either; a goal never bumps a major at cut"
 MSG="feat!: drop the old API" finish brk
 export FAKE_GH_MERGE_BRANCH=loop/brk
 out=$(merge brk); echo "$out"
-grep -q "^RELEASED v0.1.2" <<<"$out" && [ "$(state brk release_part)" = patch ] && state brk release_reason | grep -q "a commit says breaking" \
-  && ok "breaking released as a patch, named in the reason" || bad "breaking"
+grep -q "^RELEASE off: brk merged, no tag" <<<"$out" && [ "$(remote_file VERSION)" = "$v0" ] && ok "a breaking goal merges with no release and no bump" || bad "breaking"
 (cd "$here" && python3 - <<'PY'
 import sys; sys.path.insert(0, "skills/workflow-release/scripts")
 import release
@@ -120,13 +119,13 @@ finish mrg
 FAKE_GH_MERGE_FAIL=1 merge mrg && bad "merge failure ignored" || ok "failed merge refused"
 state mrg release_error | grep -q "could not merge" && ok "merge failure recorded" || bad "merge error record"
 
-echo "== 5. a release that fails after the push does not bump twice on retry"
+echo "== 5. a merge never calls gh release create, so a failing release tool cannot refuse it"
 finish half
 export FAKE_GH_MERGE_BRANCH=loop/half
-FAKE_GH_RELEASE_FAIL=1 merge half && bad "release failure ignored" || ok "failed release refused"
 v=$(remote_file VERSION)
-state half release_error | grep -q "gh release create" && ok "release failure recorded" || bad "release record"
-PRS=MERGED merge half | grep -q "^RELEASED" && [ "$(remote_file VERSION)" = "$v" ] && ok "retry only created the release" || bad "retry"
+FAKE_GH_RELEASE_FAIL=1 merge half | grep -q "^RELEASE off: half merged" && ok "the merge succeeds with the release tool failing" || bad "release failure ignored"
+[ -z "$(state half release_error)" ] && [ "$(remote_file VERSION)" = "$v" ] && ok "no release error recorded, VERSION unchanged" || bad "release record"
+PRS=MERGED merge half | grep -q "^RELEASE off" && [ "$(remote_file VERSION)" = "$v" ] && ok "a retry changes nothing" || bad "retry"
 
 echo "== 5b. a refusal never crashes on a goal state with no usable report"
 setrep() {  # SLUG JSON: the goal state's report becomes that JSON value (a reset leaves null)
@@ -139,14 +138,14 @@ PY
 for kind in null str num; do
   case $kind in null) value=null ;; str) value='"an old note"' ;; num) value='{"text": 7}' ;; esac
   finish rep-$kind; export FAKE_GH_MERGE_BRANCH=loop/rep-$kind; setrep rep-$kind "$value"
-  rc=0; out=$(FAKE_GH_RELEASE_FAIL=1 merge rep-$kind 2>"$d/err-$kind.txt") || rc=$?
+  rc=0; out=$(FAKE_GH_MERGE_FAIL=1 merge rep-$kind 2>"$d/err-$kind.txt") || rc=$?
   err=$(cat "$d/err-$kind.txt")
-  [ $rc -ne 0 ] && grep -q "^REFUSED: gh release create" <<<"$err" && grep -q "run merge.py again" <<<"$err" && ! grep -qE "Traceback|AttributeError|TypeError" <<<"$err$out" \
-    && ok "a $kind report: the release failure prints REFUSED on stderr with its fix, exit $rc, no traceback" || bad "a $kind report: refusal crashed or lost its text ($rc: ${err:0:160})"
+  [ $rc -ne 0 ] && grep -q "^REFUSED: " <<<"$err" && ! grep -qE "Traceback|AttributeError|TypeError" <<<"$err$out" \
+    && ok "a $kind report: the merge failure prints REFUSED on stderr, exit $rc, no traceback" || bad "a $kind report: refusal crashed or lost its text ($rc: ${err:0:160})"
   python3 - "$(git rev-parse --git-common-dir)/loop/runs/rep-$kind.json" "$kind" <<'PY' && ok "a $kind report: the failure is recorded on the goal in a dict report" || bad "a $kind report: nothing recorded"
 import json, sys
 state = json.load(open(sys.argv[1])); report = state["report"]
-assert isinstance(report, dict) and "Release failed: gh release create" in report["text"] and "gh release create" in state["release_error"]
+assert isinstance(report, dict) and "could not merge" in report["text"] and "could not merge" in state["release_error"]
 if sys.argv[2] == "str":
     assert "the stored report was a str and was reset" in report["text"]
 PY

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # windows: ok
 # reads: skills/workflow-release/scripts/autorelease.py .github/workflows/release.yml .github/workflows/regression.yml
-"""REL-15: with merge_queue on, the release is made in CI on push to main, so finish() pushes no commit and opens no pull request.
+"""REL-15 (as changed by v110-spec-in-2): a merge makes no release at all, so finish() pushes no commit, opens no pull request and creates no release, with merge_queue on too.
 
 A toy origin and a fake gh that logs every call. finish() with merge_queue must leave the base commit where it was, call
 gh for no pull request or release, and label_part must put release:minor or release:major (not patch) on the merged
@@ -68,7 +68,8 @@ def main():
         got = ar.finish(clone, {"merge_queue": True, "base": "main"}, state)
     calls = gh_calls()
     git("fetch", "-q", "origin", cwd=clone)
-    check(got is True and "RELEASE from CI" in out.getvalue(), "finish() with merge_queue on says the release comes from CI")
+    check("RELEASE off: toy merged, no tag" in out.getvalue() and "RELEASE from CI" not in out.getvalue(),
+          "finish() with merge_queue on says no release is made on a merge (the RELEASE off block)")
     check(git("rev-parse", "origin/main", cwd=clone) == base_before and not git("branch", "-r", cwd=clone).count("release/"),
           "finish() pushes no commit to the base and no release branch")
     check("pr create" not in calls and "release create" not in calls, "finish() opens no pull request and creates no release")
@@ -83,8 +84,9 @@ def main():
     check(gh_calls() == "", "a patch part and a repo without merge_queue add no label")
 
     release = open(os.path.join(root, ".github", "workflows", "release.yml")).read()
-    check("branches: [main]" in release and "regression.py" not in release and "pull_request" not in release.split("jobs:")[0],
-          "release.yml runs on push to main and runs no lane")
+    check("workflow_call" in release.split("jobs:")[0] and "branches: [main]" not in release and "regression.py" not in release
+          and "pull_request" not in release.split("jobs:")[0] and "push:" not in release.split("jobs:")[0],
+          "release.yml runs only on workflow_call (main's promotion calls it, task 16) and runs no lane")
     check("gh release create" in release and "--generate-notes" in release and "git push" not in release,
           "release.yml makes the release with gh release create --generate-notes and pushes nothing")
     flow = open(os.path.join(root, ".github", "workflows", "regression.yml")).read()
@@ -98,7 +100,7 @@ def main():
     check(git("rev-parse", "origin/main", cwd=clone) != base_before, "the control: a release commit on the base is detected")
     if failed:
         sys.exit(1)
-    print("PASS: REL-15: with merge_queue on, the release is made in CI and finish() pushes nothing and opens no pull request")
+    print("PASS: REL-15: a merge makes no release; finish() pushes nothing, opens no pull request, and release.yml is manual")
 
 
 main()

@@ -13,6 +13,7 @@ bad=0
 no() { echo "FAIL: $1"; bad=1; }
 groups=$(grep -v '^#' .loop/docs.tsv | cut -f1 | grep -vx Home)
 removed="Milestones"
+specs=$(awk -F'\t' '$1=="page"{print $2}' skills/workflow-docs/scripts/spec_data.tsv 2>/dev/null)  # the spec pages the registry names
 
 # the wiki titles, its headings, and the pages in .loop/docs.tsv
 for g in $removed; do
@@ -22,7 +23,7 @@ for g in $removed; do
 done
 for f in docs/wiki/*.md; do
   n=$(basename "$f" .md)
-  [ "$n" = Home ] || [ "$n" = Tests ] || [[ "$n" == How-to-use-* ]] || grep -qx "$n" <<<"$groups" || no "wiki page $n is not a feature group"
+  [ "$n" = Home ] || [ "$n" = Tests ] || [[ "$n" == How-to-use-* ]] || grep -qx "$n" <<<"$groups" || grep -Fqx "$n.md" <<<"$specs" || no "wiki page $n is not a feature group"
 done
 
 # the old name of the Documentation group, in the places that list groups
@@ -38,3 +39,18 @@ done
 # the step word and its skill stay: they are not a group
 grep -q "workflow-release" .loop/docs.tsv || no "the release step's skill left docs.tsv"
 [ $bad = 0 ] && echo "PASS: no removed feature group comes back" || exit 1
+
+# a spec page is not a feature group when spec_data.tsv names it (done line 3 of v110-spec-in-2); an unregistered spec-*
+# page and a non-spec page missing from docs.tsv still fail. Run on a scratch root so the real wiki is untouched.
+if [ -z "${1:-}" ]; then
+  scratch() { # $1 = extra wiki page name
+    d=$(mktemp -d); mkdir -p "$d/.loop" "$d/docs/wiki" "$d/skills/workflow-docs/scripts"
+    cp .loop/docs.tsv "$d/.loop/"; cp -R skills/loop-files.md "$d/skills/"; cp README.md "$d/"; mkdir -p "$d/docs"; cp docs/ROADMAP.md "$d/docs/"
+    printf 'Home\n' > "$d/docs/wiki/Home.md"; printf '# %s\n' "$1" > "$d/docs/wiki/$1.md"
+    printf 'page\tspec-foo.md\t1\tabc\n' > "$d/skills/workflow-docs/scripts/spec_data.tsv"; echo "$d"
+  }
+  d=$(scratch spec-foo); bash "$here/dev/toy/test-stale-groups.sh" "$d" >/dev/null 2>&1 && echo "PASS: a spec page named in spec_data.tsv is not flagged" || no "a spec page named in spec_data.tsv is flagged as not a feature group"
+  d=$(scratch spec-bar); bash "$here/dev/toy/test-stale-groups.sh" "$d" >/dev/null 2>&1 && no "an unregistered spec-bar page passes" || echo "PASS: an unregistered spec-* page still fails"
+  d=$(scratch Stray);    bash "$here/dev/toy/test-stale-groups.sh" "$d" >/dev/null 2>&1 && no "a non-spec page missing from docs.tsv passes" || echo "PASS: a non-spec page missing from docs.tsv still fails"
+  [ $bad = 0 ] || exit 1
+fi
