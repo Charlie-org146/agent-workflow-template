@@ -5,10 +5,11 @@ Facts only. Sources: GitHub run 46200263921 (workflow regression, push at 14437c
 ## Done line 1: the GitHub half
 
 - Run 46200263921 (14437c760): completed, failure, **44 red rows** (list below); the 44 match the count operation-mac gave. 14437c760 contains the merges of tasks 20, 3 and 16 (the production gate, #5966) on top of ab24021ef.
-- Run 46204016522 is a FINISHED full push run at 71ee5f1bb, conclusion failure, not the proof (TD2955); the run to read covers 3c31fa075: push run 46206233855, or the first run finishing at 3c31fa075 or later (as relayed by operation-mac; this file records no read of that run yet).
+- Run 46204016522 is a FINISHED full push run at 71ee5f1bb, conclusion failure, not the proof (TD2955); the run to read covers 3c31fa075: push run 46206233855, or the first run finishing at 3c31fa075 or later (as relayed by operation-mac; the later read of 46206233855 is below).
 - Read later, summary and failed-job log: run 46206233855 (push at 3c31fa075): failure; 714 passed, 25 failed, 28 known, 16 skipped of 783. Also run 46211609760 (push at 8f5d73ee0): failure; 715 passed, 25 failed, 28 known, 16 skipped of 784. Both are push runs, not scheduled runs.
 - In both, 4 rows did not run (out of job time) and are not green: toy-leak-merge-where, orv-checks-stay, spec-old-ids-resolve, mem-start-line-held.
 - The local half ran once, dry, on 577f1ee46 (its main part is 3c31fa075): `regression.py run --ids` with the 12 skips rows other than codex-key-commands ("not run: live Codex"): `RESULT 9 passed (0 reused), 2 known, 1 failed, 0 unproven`. After merging 8f5d73ee0 (7ea252b78), `run --ids ls-narrow-triggers`: `RESULT 1 passed (0 reused), 0 known, 0 failed, 0 unproven`. Both are partial runs of those rows. Swap peak 86.2% (first), 85.0% (second); lowest free memory sampled 40% and 39%; free_gb not logged.
+- Accepted for done line 1 (TD2989, as relayed by operation-mac): the two push runs, under C351 (a push run is named when there is no scheduled one); the 4 rows that did not run, named above; codex-key-commands not run live; the skips run as it is (made before the 8f5d73ee0 merge); plus the ls-narrow-triggers rerun after that merge.
 
 ## Done line 2: red rows, their baseline and candidate commits
 
@@ -74,6 +75,16 @@ DOCS OK: 22 pages
 ```
 
 No finding: no stale page, no format or link finding. (Nothing from this goal's own files.)
+
+Rerun (TD2989) of the same command at head 50c1aca5688c108e1d27ad8aa5e64fac15a68195, which differs from main 8f5d73ee0 only in this goal's three files under .loop/goals, exit 0, whole output:
+
+```
+NOTE: docs/wiki/Principles.md: front door kept as it is, owner o1108
+SPEC 34 pages, 182 IDs, 19 pointer pages: Automation, Autonomous-sizing, Cheap-checks, Check-in-and-board, Checks-by-size, Deliver-first, Delivery, Documentation, Fast-checks, Guardrails, Health, Integrations, Machines, Monitoring, Operation, Regression, Release, Setup, Task-first
+DOCS OK: 22 pages
+```
+
+It reports no stale page and no finding; it prints the one NOTE line above (docs/wiki/Principles.md).
 
 ## The agreed red list (54 rows; TD2986, TD2987, TD2988)
 
