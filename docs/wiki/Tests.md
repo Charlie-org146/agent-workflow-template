@@ -889,3 +889,4 @@
 | <a id="t-mem-start-line-settings"></a>mem-start-line-settings | requirement | done line v110-mem-start-line-2:4 | not run | - | local | 2026-11-28 |
 | <a id="t-move-only-trim"></a>move-only-trim | requirement | done line v110-main-checks-green:2 | not run | - | local | 2026-11-28 |
 | <a id="t-move-only-limit"></a>move-only-limit | requirement | done line v110-main-checks-green:1 | not run | - | local | 2026-11-28 |
+| <a id="t-flow-home-5955"></a>flow-home-5955 | defect | [#5955](https://github.com/Charlie-org146/agent-workflow-template/issues/5955) state unknown | PASS | 2026-11-28 | [CI 2026-11-28](https://github.com/Charlie-org146/agent-workflow-template/actions/workflows/regression.yml?query=created%3A2026-11-28) | 2026-11-28 |
