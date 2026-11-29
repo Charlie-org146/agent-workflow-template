@@ -1,7 +1,7 @@
 # spec_data.tsv: the spec pages and the old IDs. Rows: floor NAME N | rename OLD NEW | page FILE PRINCIPLE SHA256 | id NEW FILE | old OLD NEW,NEW|retired FILE [REASON] | oldpage FILE GUIDE | exempt FILE REASON | excluded SOURCE FIRST LAST SHA256 | drop in spec_drops.tsv.
 # Findings: SPEC_FLOOR (a count under its floor: change the floor row here only on the owner's word), SPEC_ID_DUPLICATE, SPEC_SECTION_ORDER, SPEC_PRINCIPLE_CAP, SPEC_POINTER_SHAPE, SPEC_ID_UNKNOWN, SPEC_LINK_MISSING, SPEC_LINK_RETIRED, SPEC_GUIDE_MISSING, SPEC_PAGE_HASH.
 floor	pages	34
-floor	ids	181
+floor	ids	182
 floor	principles	9
 rename	HEALTH	HLTH
 rename	REVIEW	REVW
@@ -23,7 +23,7 @@ page	spec-HLTH.md	2	e342b7180bf0b1f3a0917d2b470df4ac39f72a35ad58bdc1e332de1add4e
 page	spec-REVW.md	2	7832654f1185295aa1c69ac25aec14d24d75cb067bb05ca2843a4d9cce36f54b
 page	spec-CLOCK.md	3	7da1f73e694ac679c7e0f73ba21e40f1f6c63c2f2b4876ed9ca1aadf537aae9f
 page	spec-SIZE.md	3	52aedd8d050d09fef14188ab9570cf6ccad2a9c1cf3ae23e2e14336add96c43d
-page	spec-QUICK.md	3	2f6839974c366fe645a58a079a2a1f5ecffbf8cb951ee46d42955f88c0907763
+page	spec-QUICK.md	3	87bef00ffcf1193a40f91f64d3a389b08370ece0bd02318a2b5447c26fc93b49
 page	spec-PRTS.md	3	64249e25e5ff6cc8ca0da2d0e9777603ba4f121bf3b1b1d12a97647dac157846
 page	spec-QUEUE.md	3	96d10f810b1df719b17ff208973879e6f19eba22488c87d9942484ccc19d2ba7
 page	spec-BDGT.md	4	edf0ccbd2dd0a00cad29c7cacf8ad6540a05982607ead315d80a27eb4d64b119
@@ -35,7 +35,7 @@ page	spec-ACCS.md	6	71fcae379eb0042c88bfb8c87312b57afbdc8c8b0ea0a19e61e056faceac
 page	spec-GUARD.md	6	97e44d373f78f2b193be75d04e7878a8cf25c3e563805fc4cf12c4f1d63b140b
 page	spec-SAFE.md	6	3f31647b2efbf29dcc17f89f9b47d8f22c4b0a8d90a3d65f23126d87081370a3
 page	spec-PACK.md	7	245a10e176390ba0d8aeceaf81a5333862b3ca086bc22fd83ca545a8c3a25a02
-page	spec-MACH.md	7	58cda2a5ad79546f60e45856e2c518dd8e70dcca8c1168e92900e93928fbc4fd
+page	spec-MACH.md	7	4e4f9c7bf80a2d3d0869dc6434e47673ca0db6be01738310ac967bdb92f5312a
 page	spec-ADOPT.md	7	fe23ae67c710142287b42f49a9482a2660e01546cc72b0e693dea43893aef31a
 page	spec-CNFG.md	7	c321fe8d6345c9044e15ab13dc3b8bd0ba0099c37241a125ae2a08c59e096a12
 page	spec-ADAPT.md	7	22fe518d64e6903ac39a7dc448a742d9cd46516ded6b18082f33feda95648388
@@ -119,6 +119,7 @@ id	QUICK-1	spec-QUICK.md
 id	QUICK-2	spec-QUICK.md
 id	QUICK-3	spec-QUICK.md
 id	QUICK-4	spec-QUICK.md
+id	QUICK-5	spec-QUICK.md
 id	PRTS-1	spec-PRTS.md
 id	PRTS-2	spec-PRTS.md
 id	PRTS-3	spec-PRTS.md

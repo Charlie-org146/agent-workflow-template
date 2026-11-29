@@ -84,8 +84,9 @@ def main():
     check(gh_calls() == "", "a patch part and a repo without merge_queue add no label")
 
     release = open(os.path.join(root, ".github", "workflows", "release.yml")).read()
-    check("workflow_dispatch" in release.split("jobs:")[0] and "branches: [main]" not in release and "regression.py" not in release
-          and "pull_request" not in release.split("jobs:")[0], "release.yml runs only on workflow_dispatch (a manual run) and runs no lane")
+    check("workflow_call" in release.split("jobs:")[0] and "branches: [main]" not in release and "regression.py" not in release
+          and "pull_request" not in release.split("jobs:")[0] and "push:" not in release.split("jobs:")[0],
+          "release.yml runs only on workflow_call (main's promotion calls it, task 16) and runs no lane")
     check("gh release create" in release and "--generate-notes" in release and "git push" not in release,
           "release.yml makes the release with gh release create --generate-notes and pushes nothing")
     flow = open(os.path.join(root, ".github", "workflows", "regression.yml")).read()

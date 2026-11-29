@@ -9,6 +9,7 @@
 # reads: .loop/regression-known.tsv .loop/docs.tsv .loop/config.json scripts/public-origins.json
 # Prove the defect-tests goal's done lines, and guard the known defects. usage: test-defect.sh [CASE]
 # With a CASE it exits non-zero if that case fails (regression rows call it so); with none it prints one PASS per case.
+export LOOP_FREE_PCT=100 LOOP_MEMLINE_GAP=0  # MACHINE-5: a real reading never holds this toy's work
 set -u
 unset GITHUB_SERVER_URL GITHUB_REPOSITORY GITHUB_RUN_ID  # run cells and rendered Tests never depend on the runner
 unset LOOP_SESSION_TOOL LOOP_OPERATION_SESSION  # a toy test never reaches a real session tool

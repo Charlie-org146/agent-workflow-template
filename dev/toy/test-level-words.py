@@ -8,6 +8,7 @@ import contextlib
 import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import types
@@ -549,17 +550,17 @@ def prlevel():
         return text
     armed_land, armed_night = written(True, "land"), written(True, "nightly")
     plain_land = written(False, "land")
-    check("run L1 --reuse --tier goal" in armed_land and "run land" not in armed_land, "armed, ci_levels land: the check runs L1 and ci_levels does not steer it")
+    check("regression.py run --ids $IDS" in armed_land and "run land" not in armed_land, "armed, ci_levels land: the check runs the id list (every row but the skips rows) and ci_levels does not steer it (QUICK-5)")
     check(armed_land == armed_night, "armed: ci_levels land and nightly write the same file")
-    check("run land --reuse --tier goal" in plain_land, "not armed: ci_levels land still steers the check, as before")
-    check(armed_land.replace("run L1 ", "run land ") == plain_land, "the armed file differs from the unarmed one only in the run line: triggers, permissions and steps are the same")
+    check("regression.py run --ids $IDS" in plain_land and "--tier goal" not in plain_land, "not armed: the check runs the same id list, no tier steers it (QUICK-5)")
+    check(armed_land == plain_land, "the armed file equals the unarmed one: triggers, permissions and steps are the same (QUICK-5)")
     committed = open(os.path.join(root, ".github", "workflows", "regression-pr.yml"), encoding="utf-8").read()
     cover = open(os.path.join(root, "skills", "workflow-delivery", "scripts", "cover.py"), encoding="utf-8").read()
     sha = hashlib.sha1(committed.strip().replace("\r\n", "\n").encode()).hexdigest()
     sys.path.insert(0, os.path.join(root, "skills", "workflow-delivery", "scripts"))
     import cover as cover_mod
-    check(tuple(cover_mod.WF_SHA) == ("533fbed6f28fac049a2bd2c45eaa3bdbffed1ac6", sha), "cover.py's WF_SHA is exactly two shas: the nightly-line text and the sha1 of the committed regression-pr.yml (they move together)", cover_mod.WF_SHA)
-    check("run L1 --reuse --tier goal" in committed, "this repository's regression-pr.yml names L1")
+    check(tuple(cover_mod.WF_SHA) == ("533fbed6f28fac049a2bd2c45eaa3bdbffed1ac6", "19b5c86b5523cea9c2219fb081e82592e9f48370", "9dba8a9fce3c69f87dcf261ac0044c6295c81496", sha), "cover.py's WF_SHA is exactly four shas (the old every-row text stays until the shard-timeout goal merges): the nightly-line text, the L1 text and the sha1 of the committed regression-pr.yml (QUICK-5)", cover_mod.WF_SHA)
+    check("regression.py run --ids $IDS" in committed, "this repository's regression-pr.yml runs the id list of every row but the skips rows")
 
 
 def wfpin():
@@ -573,13 +574,14 @@ def wfpin():
     sys.path.insert(0, os.path.join(root, "skills", "workflow-setup", "scripts"))
     import cover
     new = open(os.path.join(root, ".github", "workflows", "regression-pr.yml"), encoding="utf-8").read()
-    old = new.replace("run L1 --reuse --tier goal", "run nightly --reuse --tier goal")
-    third = new.replace("run L1 --reuse --tier goal", "run L1 --reuse --tier goal --kind defect")
+    l1 = open(os.path.join(root, "dev", "toy", "regression-pr-l1.fixture.txt"), encoding="utf-8").read()  # the reviewed L1 text, kept as a fixture (it is not origin/main after QUICK-5)
+    old = l1.replace("run L1 --reuse --tier goal", "run nightly --reuse --tier goal")
+    third = new + "# edited\n"
     sha = lambda t: hashlib.sha1(t.strip().replace("\r\n", "\n").encode()).hexdigest()
-    check(tuple(cover.WF_SHA) == ("533fbed6f28fac049a2bd2c45eaa3bdbffed1ac6", "19b5c86b5523cea9c2219fb081e82592e9f48370") and sha(old) == cover.WF_SHA[0] and sha(new) == cover.WF_SHA[1],
-          "WF_SHA holds exactly two shas: the nightly-line text and the L1-line text", cover.WF_SHA)
-    check(cover.pinned(new) and cover.pinned(old), "the cover accepts the L1 text and the nightly text", (cover.pinned(new), cover.pinned(old)))
-    check(not cover.pinned(third), "a third, edited regression-pr.yml is still off")
+    check(tuple(cover.WF_SHA) == ("533fbed6f28fac049a2bd2c45eaa3bdbffed1ac6", "19b5c86b5523cea9c2219fb081e82592e9f48370", "9dba8a9fce3c69f87dcf261ac0044c6295c81496", sha(new)) and sha(old) == cover.WF_SHA[0] and sha(l1) == cover.WF_SHA[1],
+          "WF_SHA holds exactly four shas: the nightly-line text, the L1-line text, the old every-row text and the every-row text (QUICK-5)", cover.WF_SHA)
+    check(cover.pinned(new) and cover.pinned(old) and cover.pinned(l1), "the cover accepts the every-row text, the L1 text and the nightly text", (cover.pinned(new), cover.pinned(old), cover.pinned(l1)))
+    check(not cover.pinned(third), "a fourth, edited regression-pr.yml is still off")
     folder = tempfile.mkdtemp(prefix="test-level-words-cover.")
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
@@ -599,7 +601,7 @@ def wfpin():
         return got
     armed_old = report(True, old)
     check(armed_old and "regression.py workflow" in " ".join(armed_old) and "ci_levels" in " ".join(armed_old), "update names an old generated workflow on an armed table, the fix, and that ci_levels is ignored", armed_old)
-    check(report(True, new) == [], "update says nothing when the armed table's workflow is the L1 text")
+    check(report(True, l1) == [] and report(True, new) == [], "update says nothing when the armed table's workflow is the L1 text or the every-row text")
     check(report(False, old) == [], "update says nothing on an unarmed table: the nightly text is the one it writes")
 
 
@@ -695,7 +697,7 @@ def wfrows():
     risks = ["label\tsecurity\tsecurity\tfixture label"]
     rows = [row("lvl-armed"), row("a"), row("x"), row("n", level="nightly")]
     ents = [entry("lvl-armed"), entry("a"), entry("x", level="L2"), entry("n", old="nightly", level="L2")]
-    new = open(os.path.join(root, ".github", "workflows", "regression-pr.yml"), encoding="utf-8").read()
+    new = open(os.path.join(root, "dev", "toy", "regression-pr-l1.fixture.txt"), encoding="utf-8").read()  # the old generated L1 text, as a fixture
     for word, want in (("land", "ROWS: 1 row stops running in the pull request check: x"), ("nightly", "ROWS: no row stops running")):
         repo = Repo(rows, ents, risks)
         repo.write(".loop/config.json", json.dumps({"ci_levels": word}))

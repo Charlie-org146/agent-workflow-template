@@ -22,8 +22,10 @@ Principle 3, Fast · approved by you on 11-24 · 3 of 4 tools adopted, 0 in use 
 
 - **QUICK-1** (Reviewed) Quick checks run before every push through the standard pre-commit framework: lint, the docs check, the private-name scan and the size limits.
 - **QUICK-2** (New) Lint is Ruff for the Python scripts and ShellCheck for the shell scripts, each run as a pre-commit hook.
-- **QUICK-3** (Changed) No full test lane runs on the machine. Tests run on GitHub (Pull request tests). A machine runs a lane only when GitHub is unavailable.
+- **QUICK-3** (Changed) No full test lane runs on the machine. Tests run on GitHub, the full set on main (Pull request tests). A machine runs a lane only when GitHub is unavailable.
   - *What changed:* Your DEL-25.3. The pointer "DEL-26" is now the feature's name.
+- **QUICK-5** (New) A machine runs only the tests GitHub can't run: the rows in the skips list that the change reaches, before the pull request, and all of them on the main commit before its promotion. Every other test is proven by the full GitHub run on that exact commit, before the promotion to production.
+  - *What changed:* QUICK-3's text and QUICK-5 are the owner's yes-93 answer (o1186, staging-feature-changes-draft-2026-11-28.md, sha 13c74ff1).
 
 ### Non-functional requirements
 
@@ -44,6 +46,7 @@ Principle 3, Fast · approved by you on 11-24 · 3 of 4 tools adopted, 0 in use 
 | QUICK-2 | Scripts on main with a lint error. | 0 | No linter runs in the repo. |
 | QUICK-3 | Local full lanes while GitHub was available. | 0 | On 11-23 goals still ran local lanes: fast-cut ran three. |
 | QUICK-4 | Quick-check runs over their limit. | 0 | Not measured yet. |
+| QUICK-5 | Rows run on the machine that GitHub can run, while GitHub is available. | 0 | Not measured yet. |
 
 ### Tests
 
@@ -54,6 +57,8 @@ Principle 3, Fast · approved by you on 11-24 · 3 of 4 tools adopted, 0 in use 
 | QUICK-2 | A shell script with an unquoted variable fails ShellCheck. |
 | QUICK-3 | With GitHub available, a goal reaches its PR without a local lane. |
 | QUICK-4 | The quick checks on a typical goal finish within the limit. |
+| QUICK-5 | Given a change that reaches one GitHub-runnable row and one skips-list row, when the goal's test step runs, then only the skips-list row runs on the machine, and the merge waits for the full GitHub run on the exact head. |
+| QUICK-5 | Given GitHub is unavailable, when the test step runs, then the old local lane runs and the record says why. |
 
 ### Settings
 

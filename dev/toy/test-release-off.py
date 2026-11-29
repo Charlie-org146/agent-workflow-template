@@ -6,7 +6,7 @@
 A toy origin and a fake gh that logs every call. finish() (with merge_queue off and on) must leave the base commit where
 it was, push no tag and call gh for no release or pull request, and print the RELEASE off block with a runnable cut
 command for the goal. A goal already cut with a release_url keeps its ALREADY released return. release.yml must trigger
-only on workflow_dispatch and nothing else may dispatch it; auto_merge stays true.
+only on workflow_call (main's promotion calls it) and nothing else may call or dispatch it; auto_merge stays true.
 AUTORELEASE=PATH tests another copy of autorelease.py (a red run uses the one before this goal)."""
 import contextlib
 import io
@@ -134,9 +134,9 @@ def main():
           "a goal in state cut with no release_url makes no tag and no release and is not shown as released")
 
     text = open(os.path.join(root, ".github", "workflows", "release.yml")).read()
-    check(on_keys(text) == ["workflow_dispatch"], "release.yml triggers only on workflow_dispatch (got %s)" % on_keys(text))
-    check(on_keys('"on":\n  push:\n') == ["push"] and on_keys("on: [push, workflow_dispatch]\n") == ["push", "workflow_dispatch"]
-          and on_keys("name: x\non:\n  workflow_dispatch:\njobs:\n") == ["workflow_dispatch"],
+    check(on_keys(text) == ["workflow_call"], "release.yml triggers only on workflow_call, main's promotion (got %s)" % on_keys(text))
+    check(on_keys('"on":\n  push:\n') == ["push"] and on_keys("on: [push, workflow_call]\n") == ["push", "workflow_call"]
+          and on_keys("name: x\non:\n  workflow_call:\njobs:\n") == ["workflow_call"],
           "the on: reader sees a quoted key, a list form and a plain block (a control: it can fail)")
     check('git rev-parse -q --verify "refs/tags/v$major.$minor.$patch"' in text and "REFUSED: tag v$major.$minor.$patch already exists" in text,
           "the manual release.yml refuses a version whose tag already exists (D3, v110-spec-in-2)")
@@ -144,6 +144,7 @@ def main():
     # included (the check is real on origin AND local tags, not a grep of the YAML).
     m = re.search(r"- id: version\n(?:        [^\n]*\n)*?        run: \|\n((?:          [^\n]*\n|\n)+)", text)
     script = "".join(x[10:] + "\n" if x.strip() else "\n" for x in m.group(1).split("\n")[:-1]) if m else ""
+    script = script.replace("${{ inputs.sha }}", "$GITHUB_SHA")  # main's workflow_call input becomes the toy's env var
     check(bool(script) and "GITHUB_OUTPUT" in script, "the version step's shell is found in release.yml")
     git("config", "user.email", "t@example.com", cwd=clone)
     open(os.path.join(clone, "later.txt"), "w").write("later\n"); git("add", "later.txt", cwd=clone)

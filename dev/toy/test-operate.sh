@@ -11,6 +11,7 @@
 # Proves the operation loop with a stand-in agent: the dependency-graph planner, the base merge before a pull request, the one
 # operate command, the worker guard, live reports and follow-ups, the status block and token records. No model is called.
 # usage: test-operate.sh [DIR]   TOY_GROUP=timing runs only the polling sections (waits, status, reports, follow-up, worker guard) and TOY_GROUP=loop those plus the operate loop, for the load toys
+export LOOP_FREE_PCT=100 LOOP_MEMLINE_GAP=0  # MACHINE-5: a real reading never holds this toy's work
 set -u
 unset LOOP_SESSION_TOOL LOOP_OPERATION_SESSION  # a toy test never reaches a real session tool
 unset LOOP_ROLE  # these tests act as the operation session; workers get LOOP_ROLE=worker where they need it

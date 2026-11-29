@@ -72,11 +72,7 @@ def protected(top, base):
   return got.returncode == 0 and '"type":"pull_request"' in got.stdout.replace(" ", "")
 
 
-def sh(args, cwd=None):
-  try:
-    return subprocess.run(args, cwd=cwd, capture_output=True, text=True)
-  except OSError as error:
-    return subprocess.CompletedProcess(args, 127, "", str(error))
+from autorelease_gate import RED, fail, local_gap, sh, status_held  # noqa: E402,F401
 
 
 def sh_text(args, text, flag="--body-file", cwd=None):
@@ -88,17 +84,6 @@ def sh_text(args, text, flag="--body-file", cwd=None):
     os.remove(f.name)
 
 
-def fail(state, text):
-  state["release_error"] = text if len(text) <= 400 else text[:330] + " ... " + text[-65:]
-  report, note = state.get("report"), ""
-  if not isinstance(report, dict):
-    note = "" if report is None else "(the stored report was a %s and was reset) " % type(report).__name__
-    report = state["report"] = {}
-  report["text"] = ("%s %sRelease failed: %s" % (str(report.get("text") or ""), note, text)).strip()[:600]
-  if state.get("release") != "merged":
-    state["status"] = "failed"
-  release.save(state, "release failed: " + text[:200])
-  sys.exit("REFUSED: " + text)
 
 
 def reopen(state, code):
@@ -275,7 +260,6 @@ def release_statuses(top, cfg, state, branch, sha):
   state["release_status"] = "success" if ok and posted else "failure"
 
 
-RED = ("FAILURE", "ERROR", "TIMED_OUT", "CANCELLED", "STARTUP_FAILURE", "ACTION_REQUIRED")
 
 
 def main_reds(top, base, info, red):
@@ -295,7 +279,14 @@ def main_reds(top, base, info, red):
   return sorted(rows), urls
 
 
-def go_gate(top, base, info, go):
+def strict_name(name):
+  """A required check the workflow runs on a pull request: SKIPPED or NEUTRAL there is no pass (QUICK-5). `small` runs only in the merge queue."""
+  return name == "affected" or name.startswith("shard")
+
+
+
+
+def go_gate(top, base, info, go, slug=""):
   """None, or the refusal, unless the head is the GO's and every check is green (#5171)."""
   head = str(info.get("headRefOid"))
   if len(go) < 7 or not head.startswith(go):
@@ -303,32 +294,23 @@ def go_gate(top, base, info, go):
   module, stop = sibling("private")
   got = None if stop else module.required_checks(top, base)
   end = lambda c: str(c.get("conclusion") or c.get("state") or "").upper()
-  seen = {str(c.get("name") or c.get("context")): "CI_PENDING" if end(c) in ("", "PENDING", "EXPECTED") or str(c.get("status") or "COMPLETED").upper() != "COMPLETED"
-    else "CI_RED" if end(c) in RED else "" for c in info.get("statusCheckRollup") or [] if isinstance(c, dict)}
+  name_of = lambda c: str(c.get("name") or c.get("context"))
+  seen = {name_of(c): "CI_PENDING" if end(c) in ("", "PENDING", "EXPECTED") or str(c.get("status") or "COMPLETED").upper() != "COMPLETED"
+    else "CI_RED" if end(c) in RED else "CI_SKIPPED" if end(c) in ("SKIPPED", "NEUTRAL") and strict_name(name_of(c)) else ""
+    for c in info.get("statusCheckRollup") or [] if isinstance(c, dict)}
   need = sorted(set(got[0]) | set(got[1]) or seen) if got is not None else ["the required checks"]
-  for code in ("CI_RED", "CI_PENDING", "CI_MISSING"):
+  for code in ("CI_RED", "CI_SKIPPED", "CI_PENDING", "CI_MISSING"):
     names = [n for n in need if seen.get(n, "CI_MISSING") == code] or (["no check reported"] if code == "CI_MISSING" and not need else [])
     found = names and code == "CI_RED" and main_reds(top, base, info, names)
     if found:
       print("GO_HEAD ok: %s red only on known main reds (%s); logs: %s" % (", ".join(names), ", ".join(found[0]), ", ".join(found[1])))
     elif names:
-      return "REFUSED (%s): %s on head %s. Nothing merged. Fix: wait for green CI, then merge.py again." % (
-        code, ", ".join(names), head[:12])
+      fix = "rerun the workflow, or find why the check was skipped (a path filter or an if: condition), then merge.py again." if code == "CI_SKIPPED" \
+        else "wait for green CI, then merge.py again."
+      return "REFUSED (%s): %s on head %s. Nothing merged. Fix: %s" % (code, ", ".join(names), head[:12], fix)
+  return local_gap(top, slug or str(info.get("headRefName") or "").split("/", 1)[-1] * str(info.get("headRefName") or "").startswith("loop/"), head)
 
 
-def status_held(state, url, number, seen=None):
-  """Refuse (RELEASE_STATUS_*, RELEASE_CHECKS_FAILED) if the release PR head has no passing status or is red."""
-  red = [str(c.get("name") or c.get("context")) for c in (seen or {}).get("statusCheckRollup") or []
-    if isinstance(c, dict) and (c.get("conclusion") in RED or c.get("state") in RED)]
-  why = state.get("release_status") in ("failure", "untested") and state.get("release_status_why")
-  if red and not why:
-    fail(state, "the release PR %s (#%s) can't merge: required checks failed: %s. No owner merge is needed. Fix the cause, "
-      "run merge.py %s again (RELEASE_CHECKS_FAILED)"
-      % (url, number, ", ".join(sorted(set(red))[:8]), state["slug"]))
-  if not why:
-    return
-  fail(state, "the release PR %s (#%s) can't merge: %s. No owner merge is needed. Fix the cause, run merge.py %s again "
-    "(%s)" % (url, number, why, state["slug"], "RELEASE_STATUS_" + state["release_status"].upper().replace("FAILURE", "FAILED")))
 
 
 def release_hold(top, commit):

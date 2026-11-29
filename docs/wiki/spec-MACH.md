@@ -28,7 +28,7 @@ Principle 7, Reproducible, portable and adoptable · approved by you on 11-24 ·
 
 ### Non-functional requirements
 
-- **MACH-5** (New, Portable) A machine never runs out of memory because of the loop. New work starts only inside the start line (`25% free and swap under 80%`). Past the archive line, idle sessions are archived and nothing new starts. Past the pause line, the lowest-priority goal is paused with its work committed.
+- **MACH-5** (New, Portable) A machine never runs out of memory because of the loop. A new worker starts only while the system's free-memory figure is at least 25%; a running lane stops when swap use passes 95% of its current size. (Planned, not yet built.) Below 20% free, or at 85% swap, idle sessions are archived and nothing new starts. (Planned, not yet built.) Below 10% free, or at 95% swap, the lowest-priority building goal is paused: its work is committed, not pushed, and it restarts when memory recovers.
 - **MACH-6** (New, Fast) Every ready goal gets its own worker at once, unless a capacity limit holds it, and the board names the limit.
 
 ### Non-goals
