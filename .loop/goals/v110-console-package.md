@@ -98,3 +98,4 @@ VERDICT: fix read: approve a16077773
 - The AUTO-APPROVED line on qa is one_review's known behaviour (TD2555), not an owner decision.
 - No new leak or review reader ran after the merge of main; the reader results above are from earlier heads.
 - Merge only on a green GitHub run of the exact head with console-package-1..7 passing (C403).
+- Setup kept by audit.py keep() directly: restamp-own skips pointer pages (TD2983).
