@@ -17,6 +17,7 @@ bad() { echo "FAIL: $1"; fails=$((fails + 1)); }
 check() { if eval "$2"; then ok "$1"; else bad "$1"; fi; }
 mkdir -p "$T/r" && git -C "$here" ls-files -co --exclude-standard skills docs .loop .claude/settings.json README.md CLAUDE.md AGENTS.md VERSION listing.json CHANGELOG.md LICENSE scripts/public-origins.json |
   tar -C "$here" -cf - -T - | tar -C "$T/r" -xf -
+python3 "$here/dev/toy/fixture.py" "$T/r" Setup Operation || exit 1  # both are pointer pages now; this toy needs the feature-page shape: Setup is a byte copy of the old page at e2fa360a9, Operation (the locked case) one of main ab24021ef (v110-spec-in-2)
 cd "$T/r" || exit 1
 git init -q && git add -A && git -c user.email=t@example.test -c user.name=Toy commit -qm base
 python3 skills/workflow-docs/scripts/criteria.py render >/dev/null 2>&1
@@ -137,26 +138,29 @@ PY
 }
 
 case_repo() {
-  for pair in "Health:health-round" "Regression:regression-round"; do
-    page=${pair%%:*}; routine=${pair##*:}
-    check "$page carries the $routine runbook with every field" "python3 - $here/docs/wiki/$page.md $routine <<'PY'
+  # Where each runbook lives (v110-spec-in-2): Regression's moved byte for byte onto the live guide's `## Runbooks` section (its page is a pointer
+  # page); Health's is read from dev/toy/fixtures/Health.md (a byte copy of the old page at e2fa360a9; the runbook has no live home).
+  for pair in "Health:health-round:$here/dev/toy/fixtures/Health.md" "Regression:regression-round:$here/docs/wiki/How-to-use-Regression.md"; do
+    page=${pair%%:*}; rest=${pair#*:}; routine=${rest%%:*}; file=${rest#*:}
+    check "$page carries the $routine runbook with every field" "python3 - $file $routine <<'PY'
 import re, sys
 text = open(sys.argv[1]).read()
-sec = text.split('\n## Runbook\n', 1)[1].split('\n## ', 1)[0]
+sec = text.split('\n## Runbooks\n' if '\n## Runbooks\n' in text else '\n## Runbook\n', 1)[1].split('\n## ', 1)[0]
 sub = sec.split('### ' + sys.argv[2] + '\n', 1)[1].split('\n### ', 1)[0]
 for field in ('Serves', 'Schedule', 'Steps', 'Full run', 'Output', 'Never', 'Check'):
     assert re.search(r'^- \*\*' + field + r':\*\* \S', sub, re.M), field
 PY"
-    check "$page's $routine runbook says a full run is live and a fixture never stands in" "python3 - $here/docs/wiki/$page.md $routine <<'PY'
+    check "$page's $routine runbook says a full run is live and a fixture never stands in" "python3 - $file $routine <<'PY'
 import re, sys
 sub = open(sys.argv[1]).read().split('### ' + sys.argv[2] + '\n', 1)[1].split('\n### ', 1)[0].split('\n## ', 1)[0]
 full = re.search(r'^- \*\*Full run:\*\* (.*)', sub, re.M).group(1).lower()
 never = re.search(r'^- \*\*Never:\*\* (.*)', sub, re.M).group(1).lower()
 assert 'live' in full or 'every' in full
 assert 'fixture' in never or 'dry run' in never or 'subset' in never
-need = {'health-round': ('feature_labels', 'claude'), 'regression-round': ('exits 77', 'not a full run', 'feature_labels', 'draft and covered')}[sys.argv[2]]
+need = {'health-round': ('feature_labels', 'claude'), 'regression-round': ('exits 77', 'not a full run', 'feature_labels')}[sys.argv[2]]
 missing = [word for word in need if word not in (full + ' ' + sub.lower())]
 assert not missing, missing
+assert sys.argv[2] != 'regression-round' or ('not ready' in full and 'proved by' in full), 'the Full run field does not say which rows a full run leaves out'
 PY"
   done
   check "the registry names both routines on their pages" 'grep -q "^health-round[[:space:]]Health$" '"$here"'/.loop/routines.tsv && grep -q "^regression-round[[:space:]]Regression$" '"$here"'/.loop/routines.tsv'

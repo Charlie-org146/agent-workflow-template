@@ -8,6 +8,7 @@
 # failed, skipped, flaky or unproven row stays local; the whole base workflow is pinned; an unread list or a refusal that is not
 # about the lane never becomes a cover; a late loss's bookkeeping commit changes no tested input. No model is called.
 # usage: test-cover-lane.sh
+export LOOP_FREE_PCT=100 LOOP_MEMLINE_GAP=0  # MACHINE-5: a real reading never holds this toy's work
 set -u
 unset GITHUB_SERVER_URL GITHUB_REPOSITORY GITHUB_RUN_ID LOOP_SESSION_TOOL LOOP_OPERATION_SESSION GH_TOKEN GITHUB_TOKEN LOOP_COVER_IDS _LOOP_LANE_LABEL _LOOP_LANE_QUEUED _LOOP_LANE_STARTED _LOOP_LANE_NOTE _LOOP_LANE_PREP_BY _LOOP_LANE_HELD LOOP_LANE_LIMIT LOOP_LANE_PORT_BASE
 here=$(cd "$(dirname "$0")/../.." && pwd)
@@ -88,7 +89,7 @@ import sys; p='.github/workflows/regression-pr.yml'; t=open(p).read(); a,b=sys.a
 assert a in t, a
 open(p,'w').write(t.replace(a,b,1))" "$1" "$2"; git commit -qam "variant"; git push -q origin main; git switch -q feat; }
 unwf() { git switch -q main; git revert --no-edit HEAD >/dev/null; git push -q origin main; git switch -q feat; }
-wf "run nightly --reuse --tier goal" "run nightly --reuse --tier goal --kind defect"; off "a shard narrowed by another argument" WF; unwf
+wf "run L1 --reuse --tier goal" "run L1 --reuse --tier goal --kind defect"; off "a shard narrowed by another argument" WF; unwf
 wf '$R --budget $B --timeout 300' '$R --budget $B --timeout 300 --kind defect'; off "one shard call narrowed by another argument" WF; unwf
 wf "      - run: python3 skills/workflow-regression/scripts/cutgate.py 's/shard-[0-7]/t.tsv' all.tsv .loop/regression-skips.tsv 8
 " ""; off "no aggregate check of the shards" WF; unwf

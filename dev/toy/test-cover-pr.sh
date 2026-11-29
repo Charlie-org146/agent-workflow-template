@@ -8,6 +8,7 @@
 # still imports alone and in the cycle orders; the runner fingerprint covers row_reach.py and completion.py; the PR body refresh
 # refuses with BODY_STALE; a covered goal cannot join a batch merge. Parts: ids, moves, merge, all. No model is called.
 # usage: test-cover-pr.sh [ids|moves|merge|all]
+export LOOP_FREE_PCT=100 LOOP_MEMLINE_GAP=0  # MACHINE-5: a real reading never holds this toy's work
 set -u
 unset GITHUB_SERVER_URL GITHUB_REPOSITORY GITHUB_RUN_ID LOOP_SESSION_TOOL LOOP_OPERATION_SESSION GH_TOKEN GITHUB_TOKEN LOOP_COVER_IDS _LOOP_LANE_LABEL _LOOP_LANE_QUEUED _LOOP_LANE_STARTED _LOOP_LANE_NOTE _LOOP_LANE_PREP_BY _LOOP_LANE_HELD LOOP_LANE_LIMIT LOOP_LANE_PORT_BASE
 here=$(cd "$(dirname "$0")/../.." && pwd)

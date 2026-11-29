@@ -7,6 +7,7 @@
 # rest (a partial lane, run --ids), and names L1 as the cover; any unknown keeps the whole lane. Parts: ids (the regression-skill
 # lane flag and the moves), cover (the claim, the predicates, the ratchet, the certificates), all. No model is called.
 # usage: test-cover.sh [ids|cover|all]
+export LOOP_FREE_PCT=100 LOOP_MEMLINE_GAP=0  # MACHINE-5: a real reading never holds this toy's work
 set -u
 unset GITHUB_SERVER_URL GITHUB_REPOSITORY GITHUB_RUN_ID LOOP_SESSION_TOOL LOOP_OPERATION_SESSION GH_TOKEN GITHUB_TOKEN LOOP_COVER_IDS _LOOP_LANE_LABEL _LOOP_LANE_QUEUED _LOOP_LANE_STARTED _LOOP_LANE_NOTE _LOOP_LANE_PREP_BY _LOOP_LANE_HELD LOOP_LANE_LIMIT LOOP_LANE_PORT_BASE
 here=$(cd "$(dirname "$0")/../.." && pwd)
@@ -114,8 +115,8 @@ wf '  pull_request:
 '; off "a pull_request filter" WF; unwf
 wf "if: always() && github.event_name != 'merge_group'" "if: false"; off "a job that can be skipped" WF; unwf
 wf "if: always() && github.event_name != 'merge_group'" "if: github.event_name == 'merge_group'"; off "affected runs only in the merge queue" WF; unwf
-wf "run nightly --reuse --tier goal" "run nightly --tier goal"; off "a no-op shard (no --reuse)" WF; unwf
-wf "run nightly --reuse --tier goal" "run nightly --reuse --tier goal --ids example-row"; off "a shard limited to chosen rows" WF; unwf
+wf "run L1 --reuse --tier goal" "run L1 --tier goal"; off "a no-op shard (no --reuse)" WF; unwf
+wf "run L1 --reuse --tier goal" "run L1 --reuse --tier goal --ids example-row"; off "a shard limited to chosen rows" WF; unwf
 wf 'test "${{ needs.shard.result }}" = success' 'true'; off "a missing aggregate" WF; unwf
 git switch -q main; git rm -q .github/workflows/regression-pr.yml; git commit -qm "no workflow"; git push -q origin main; git switch -q feat
 off "no workflow on the base" WF; git switch -q main; git revert --no-edit HEAD >/dev/null; git push -q origin main; git switch -q feat

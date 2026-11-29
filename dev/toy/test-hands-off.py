@@ -8,6 +8,8 @@ usage: test-hands-off.py [fallback|archive|pressure|start|timer|feature|queued] 
 import datetime
 import json
 import os
+os.environ.setdefault("LOOP_FREE_PCT", "100")  # MACHINE-5: a real reading never holds this toy's work
+os.environ.setdefault("LOOP_MEMLINE_GAP", "0")
 import subprocess
 import sys
 import tempfile

@@ -16,6 +16,7 @@ import time
 import actions
 import completion
 import lanes
+import lanestop
 from completion import budget, fit, minutes  # noqa: F401
 
 # A prompt from gh must fail, not block.
@@ -25,6 +26,7 @@ if not sys.stdin or not sys.stdin.isatty():
 
 NAME = "regression-runs.tsv"
 HEADER = "# id\tstatus\tdate\trun\tflaky\n"
+HEADER6 = "# id\tstatus\tdate\trun\tflaky\tcommit\n"  # a levelled (armed) table also records the commit a result was run on
 ISSUE_LIMIT = 1000
 WAITS = (0, 5, 20)  # seconds before each of three tries
 SKIP_CODE = 77
@@ -69,7 +71,7 @@ def read(root):
             rows = [line.rstrip("\n").split("\t") for line in handle if line.strip() and line[0] != "#"]
     except OSError:
         return {}
-    return {cells[0]: (cells + [""] * 5)[:5] for cells in rows}
+    return {cells[0]: (cells + [""] * 6)[:6] for cells in rows}
 
 
 def where():
@@ -80,14 +82,14 @@ def where():
 def write(root, results, date, sha):
     if not results:
         return
-    ran, run = read(root), where()
+    ran, run, armed = read(root), where(), completion.armed(root)
     for item in results:
         if item["state"] == "SKIPPED" and ran.get(item["id"], "--")[1] in ("PASS", "FAIL"):
             continue  # a skip says nothing against the last result
         flag = item["flaky"] if "flaky" in item else ran.get(item["id"], [""] * 5)[4]
-        ran[item["id"]] = [item["id"], item["state"] if item["state"] in ("PASS", "SKIPPED") else "FAIL", date, run, flag[:12]]
+        ran[item["id"]] = [item["id"], item["state"] if item["state"] in ("PASS", "SKIPPED") else "FAIL", date, run, flag[:12], sha[:12] * armed]
     with open(path(root), "w") as handle:
-        handle.write(HEADER + "".join("\t".join(ran[key][:4 + bool(ran[key][4])]) + "\n" for key in sorted(ran)))
+        handle.write((HEADER6 if armed else HEADER) + "".join("\t".join(ran[key][:6 if ran[key][5] else 4 + bool(ran[key][4])]) + "\n" for key in sorted(ran)))
 
 
 def gh(*args, body=None):
@@ -174,6 +176,9 @@ def execute(root, picked, todo, est, limit, timeout, expected, reuse):
     by, results, start, first = {row["id"]: row for row in picked}, [], time.time(), {}
     secure = {k for k, v in completion.entries(root).items() if v[1] == "security"}
     for key in keep:
+        if lanestop.halted(root):  # swap over the stop: the rest stay left, nothing run is lost
+            left.append(key)
+            continue
         own = completion.limit(root, key, timeout)
         remaining = limit - (time.time() - start) if limit else own
         if remaining < 1 and key not in first:

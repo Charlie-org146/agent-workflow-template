@@ -3,6 +3,7 @@
 # reads: skills/workflow-docs/scripts/docs.py skills/workflow-health/scripts/health.py
 # reads: skills/workflow-monitoring/scripts/monitor.py skills/workflow-regression/scripts/regression.py
 # reads: skills/workflow-release/scripts/release.py skills/workflow-setup/scripts/setup.py
+export LOOP_FREE_PCT=100 LOOP_MEMLINE_GAP=0  # MACHINE-5: a real reading never holds this toy's work
 unset LOOP_SESSION_TOOL LOOP_OPERATION_SESSION  # a toy test never reaches a real session tool
 # Test the criteria contract across workflow-docs, workflow-regression and workflow-release. usage: test-criteria.sh [DIR]
 unset LOOP_BATCH

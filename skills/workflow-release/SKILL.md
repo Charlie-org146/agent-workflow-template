@@ -1,6 +1,6 @@
 ---
 name: workflow-release
-description: Releases a goal once it has a pull request. With auto_merge on, `merge` merges it and publishes the release (no draft), through a release PR on a protected base. Without auto_merge, it shows the docs and manual verify steps and asks `cut` or `leave`; `cut` moves the version, writes the changelog and creates a draft GitHub release for you to publish; `leave` changes nothing versioned. Use after workflow-delivery opens a pull request, or when asked to release or not release a goal.
+description: Releases a goal once it has a pull request. With auto_merge on, `merge` merges it; a merge makes no tag and no release. Without auto_merge, it shows the docs and manual verify steps and asks `cut` or `leave`; `cut` moves the version, writes the changelog and creates a draft GitHub release for you to publish; `leave` changes nothing versioned. Use after workflow-delivery opens a pull request, or when asked to release or not release a goal.
 ---
 
 # workflow-release
@@ -9,9 +9,9 @@ Two commands: `cut` and `leave`, after one question from `ask`. Run `scripts/rel
 skill's files aren't on disk, write the script to a temporary file, run it, and delete it. If `.loop/config.json` is
 missing, use `workflow-setup` first.
 
-Two paths, said plainly: with `auto_merge` on, `merge.py` publishes the release (no draft), and on a protected base it
-goes through a release PR. Without `auto_merge`, `cut` makes a draft that you publish yourself; `release.py` never
-publishes, never pushes a tag and never merges.
+Said plainly: a merge makes no tag and no release, with `auto_merge` on or off. `merge.py` merges and
+prints the two `release.py cut` commands. `cut` makes a draft that you publish yourself, and refuses a version whose tag
+already exists; `release.py` never publishes, never pushes a tag and never merges.
 
 **The release step is automatic.** Where `"auto_merge": true` is set, which this repo does, and `.loop/docs.tsv` exists,
 first bring the goal's wiki pages up to date:
@@ -22,23 +22,19 @@ python3 scripts/wiki.py prepare <slug>
 
 It lists every page `docs.py check` calls stale, mapped to a touched path or not. Rewrite those pages from what the goal changed, then run
 `wiki.py prepare <slug> --commit`: it commits them on the goal's branch and pushes it. It also commits README.md when it matches a clean render, and stops with WIKI_FRONT_DIRTY when README.md has edits a render would not make (commit or revert them and run it again). Then run `scripts/merge.py <slug>`
-after `goal.py pr`. It asks nothing, and it publishes the release (no draft):
+after `goal.py pr`. It asks nothing, and it makes no tag and no release:
 
 1. It refuses while any page `docs.py check` calls stale, naming each; there is no bypass, so a page that cannot be
    cleared stays under Issues until the owner rewrites it.
 2. It scans the branch and the release notes for private names (refusing with nothing merged), holds the merge
    (`REQUIREMENT_MISSING`) while a criterion row names a requirement ID no wiki page on the base names, and runs each
    `routines` entry of `.loop/config.json` as read from `origin/<base>`, refusing if one exits non-zero.
-3. It merges the goal's open pull request, then bumps the version once (the bump rule below), adds a CHANGELOG.md entry,
-   pushes them to the base and creates a published GitHub release (`autorelease.py`). On a protected base (a
-   `pull_request` rule, or a push refused for protection) the release PR `release/vX-<slug>` carries them; the loop
-   merges it with `gh pr merge --merge` (never `--admin`), waits while checks are pending, and records
-   `RELEASE_PR_BLOCKED` with your command when a review is required. A retry never bumps or releases twice.
+3. It merges the goal's open pull request. It makes no tag and no release; it prints `RELEASE off` and the two
+   `release.py cut` commands.
 4. It publishes the wiki from `origin/<base>` (`wiki.py publish <slug>`). A refused publish is `wiki_error`.
 
-**Bump rule:** patch by default. Minor or major only when the operation recorded the goal's bump with
-`goal.py set SLUG --bump minor|major`. A removed file or a `BREAKING` commit is named in the reason, never a major on
-its own. Every refusal ends with a code; the codes table is in the Release section of `loop-files.md` (`../` here, `shared/` in a pack).
+**Bump rule:** `cut` takes `--bump`. A bump recorded with `goal.py set SLUG --bump minor|major` is only a suggestion;
+`cut` ignores it. A removed file or a `BREAKING` commit is named in the reason, never a major on its own. Every refusal ends with a code; the codes table is in the Release section of `loop-files.md` (`../` here, `shared/` in a pack).
 
 Any release failure, a failed merge included, is recorded on the goal as `release_error` and shows under Issues.
 Without the switch it refuses, and the owner merges. `ask`, `cut` and `leave` below are the manual path.

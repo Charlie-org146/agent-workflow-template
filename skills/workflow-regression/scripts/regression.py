@@ -40,7 +40,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
-import actions, completion, lanes, lanes_cli, runs, slots, tiers  # noqa: E401,E402
+import actions, completion, lanes, lanes_cli, level_words, runs, slots, tiers  # noqa: E401,E402
 import levels_cli, levels_gate, levels_read, levels_write  # noqa: E401,E402
 from completion import split  # noqa: E402,F401
 from runs import chosen, clean, criteria_ids, criterion_rows, done_lines, lines_of, today  # noqa: E402,F401
@@ -53,42 +53,20 @@ if not sys.stdin or not sys.stdin.isatty():
 
 LEVELS = ("land", "nightly", "draft", "covered")
 ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,60}$")
-FIELDS = ("id", "level", "command", "goal", "seen_red", "description", "category", "link")
+from regression_rows import FIELDS, active, cells_of, cmd_criteria, cmd_ids, gaps, git, path_of, read_rows, run, top  # noqa: E402,F401
 SEEN = re.compile(r"\d{4}-\d{2}-\d{2}$")
 HEADER = "# " + "\t".join(FIELDS) + "\n"
 CRON = "17 */4 * * *"
-def run(args, cwd=None):
-    return subprocess.run(args, cwd=cwd, capture_output=True, text=True)
 
 
-def git(*args, cwd=None):
-    done = run(["git"] + list(args), cwd=cwd)
-    if done.returncode:
-        sys.exit("REFUSED: git %s: %s" % (" ".join(args), done.stderr.strip()[:300]))
-    return done.stdout.strip()
 
 
-def top():
-    return git("rev-parse", "--show-toplevel")
 
 
-def path_of(root, name):
-    return os.path.join(root, ".loop", name)
 
 
-def cells_of(root, name):
-    try:
-        with open(path_of(root, name)) as handle:
-            return [line.rstrip("\n").split("\t") + [""] * 8 for line in handle if line.strip() and line[0] != "#"]
-    except OSError:
-        return []
 
 
-def read_rows(root):
-    rows = {cells[0]: dict(zip(FIELDS, cells)) for cells in cells_of(root, "regression.tsv")}
-    for row in rows.values():
-        row["category"] = row["category"] or "criterion"
-    return rows
 
 
 def edit_rows(root, change, options=None):
@@ -113,6 +91,7 @@ def cmd_add(args):
     if not ID.match(args.id):
         sys.exit("REFUSED: bad id. Fix: letters, digits, dots, dashes.")
     root = top()
+    level_words.need_stage(root, args)
     if args.category == "defect" and not args.link:
         sys.exit("REFUSED: a defect row links to its issue or finding. Fix: add --link URL or finding:SLUG.")
 
@@ -127,28 +106,8 @@ def cmd_add(args):
     return 0
 
 
-def active(root, slug):
-    """A goal still being built: its run record is not done, failed, retired or stopped."""
-    common = os.path.join(root, git("rev-parse", "--git-common-dir", cwd=root) or ".git")
-    try:
-        with open(os.path.join(common, "loop", "runs", slug + ".json")) as handle:
-            return json.load(handle).get("status") not in ("done", "failed", "retired", "stopped")
-    except (OSError, ValueError, AttributeError):
-        return False
 
 
-def gaps(root):
-    rows = read_rows(root)
-    covered = {row["goal"] for row in rows.values() if row["goal"]}
-    out = []
-    for path in sorted(glob.glob(path_of(root, "goals/*.md"))):
-        slug = os.path.basename(path)[:-3]
-        if not active(root, slug):
-            continue
-        for number, line in done_lines(path):
-            if "%s:%s" % (slug, number) not in covered:
-                out.append((slug, number, line))
-    return out
 
 
 def cmd_sync(args):
@@ -176,7 +135,7 @@ def cmd_sync(args):
         edit_rows(root, lambda current: [current.setdefault(k, v) for k, v in drafted.items()])
     drafts = [row["id"] for row in rows.values() if row["level"] == "draft"]
     for key in drafts:
-        print("DRAFT %s: not run until it has a command and level" % key)
+        print(level_words.draft_line(key))
     never = runs.unproven(root, [row for row in rows.values() if row["level"] in ("land", "nightly")], SEEN)
     for key in never:
         print("UNPROVEN %s: never seen failing. Run red." % key)
@@ -193,21 +152,6 @@ def cmd_sync(args):
     return 0
 
 
-def cmd_criteria(_args):
-    root = top()
-    levels_gate.check_read(root)
-    rows = read_rows(root)
-    unmet = []
-    for key in criteria_ids(root):
-        found = criterion_rows(rows, key)
-        if not found:
-            unmet.append("%s (no regression row)" % key)
-        for row in found:
-            if row["level"] == "draft" or (row["level"] != "covered" and subprocess.run(["sh", "-c", row["command"]], cwd=root,
-        capture_output=True, env=actions.row_env()).returncode not in (0, runs.SKIP_CODE)):
-                unmet.append("%s (row %s is a draft or failing)" % (key, row["id"]))
-    print("\n".join(unmet))
-    return 1 if unmet else 0
 
 
 def cmd_red(args):
@@ -250,21 +194,25 @@ def cmd_red(args):
 
 
 
+
+
 def cmd_run(args):
     root = top()
     levels_gate.check_read(root)
     rows = read_rows(root)
+    level_words.not_run(rows)
     if not rows:
         print("NO ROWS: nothing to run" if args.reuse else "NO ROWS: run add first")
         return 0 if args.reuse else 1
     ids = [i for i in (args.ids or "").split(",") if i]
+    args.ids is not None and not ids and sys.exit("REFUSED: --ids names no row. Fix: pass a comma list of row ids.")
     bad = [i for i in ids if i not in rows]
     bad and sys.exit("REFUSED: no row called %s." % ", ".join(bad))
-    args.reuse = args.reuse or bool(ids)  # an ids lane (SKP-1.1) reuses and keeps the record, never writes a tracked file
+    args.reuse = args.reuse or bool(ids)  # an ids lane (SKP-1.1) reuses, writes no tracked file
     expected, picked = known(root), []
     for row in tiers.kinds([rows[i] for i in ids] if ids else chosen(rows, tiers.target(root, args)), args.kind):
         if row["level"] in ("draft", "covered"):
-            print("SKIP %s: %s" % (row["id"], row["level"]))
+            row["level"] == "covered" and print("SKIP %s: covered" % row["id"])
         else:
             picked.append(row)
     head, record, unclean = git("rev-parse", "HEAD"), lanes.record_path(root), lanes.dirty(root)
@@ -290,16 +238,17 @@ def cmd_run(args):
     path = os.environ.get("LOOP_ROW_TIMES", "")
     if args.tree or n > 1:
         tree = {r["id"] for r in picked if lanes.whole(root, r, {})}
-        todo = [k for k in todo if (k in tree) == args.tree and k not in completion.off_pr(root)]
+        todo = [k for k in todo if (k in tree) == args.tree and (ids or k not in completion.off_pr(root))]  # an explicit id list names every row it wants (QUICK-5)
     every, seen = todo, merged(path)
-    todo.sort(key=lambda k: seen.get(k, [0, ""])[1] != "CUT")  # TD497: cut last time, first now
+    todo.sort(key=lambda k: seen.get(k, [0, ""])[1] != "CUT")  # TD497
     if n > 1:
         mine = split(todo, {k: v[0] for k, v in seen.items() if v[0] > 0}, n)
         print("SPLIT %d/%d: %d of %d rows" % (i, n, len(mine[i]), len(todo)))
         todo = [key for key in todo if key in mine[i]]
-    if todo and (args.target in ("land", "nightly") or ids):
+    heavy = (args.target in ("land", "nightly", "L0", "L1", "L2") or ids) and not (ids and (n > 1 or args.tree))  # a PR shard (numbered or tree) on a runner has no slot state to wait on
+    if todo and heavy:
         lanes_cli.wait_memory(root)
-    if todo and (args.target in ("land", "nightly") or ids) and (why or not args.reuse or ids):
+    if todo and heavy and (why or not args.reuse or ids):
         slot = slots.acquire(root, os.environ.get("_LOOP_LANE_LABEL") or os.path.basename(root) + " by hand", head, unclean)
     else:
         slots.started()
@@ -358,7 +307,7 @@ def cmd_run(args):
         print("NOTRUNNABLE %d: %s" % (len(cannot), ", ".join(cannot)))
     if env:
         print("ENV %d of %d rows could not start: rerun when memory allows" % (len(env), len(results)))
-    return 1 if failed or never else slots.EXIT_ENV if len(env) * 2 > len(results) else 0
+    return slots.EXIT_ENV if runs.lanestop.TEXT else 1 if failed or never else slots.EXIT_ENV if len(env) * 2 > len(results) else 0
 
 
 def cmd_workflow(args):
@@ -391,6 +340,9 @@ def main():
     item.add_argument("--commit")
     item.add_argument("--timeout", type=int, default=900)
     item.set_defaults(func=cmd_red)
+    item = sub.add_parser("ids")
+    item.add_argument("--but-skips", action="store_true")
+    item.set_defaults(func=cmd_ids)
     item = sub.add_parser("run")
     item.add_argument("target", nargs="?", default="land")
     item.add_argument("--timeout", type=int, default=900)

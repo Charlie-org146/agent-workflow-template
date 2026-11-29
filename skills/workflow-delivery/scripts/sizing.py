@@ -13,35 +13,19 @@ import lanekit  # noqa: E402
 fcntl = lanekit.fcntl
 os.environ.update(GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1", GIT_EDITOR="true", GIT_ASKPASS="true", SSH_ASKPASS="true")  # no prompt ever blocks (DEL-10)
 
-ORDER = ("small", "medium", "large")
-BAD_LEVELS = "SIZING_BAD_LEVELS"
-ABSENT = object()  # a row with no `levels` key; `null` is not absent
-SIZE_LEVELS = {"small": ("L0", "L1"), "medium": ("L0", "L1"), "large": ("L0", "L1", "L2")}  # when a row has no `levels`
-FIXED = ("build-gate", "full-test-run", "leak-readers", "safety-classes")
-VARIABLE = ("plan-review", "red-team", "review")
+from sizing_rules import ABSENT, BAD_LEVELS, FIXED, FIXED_OK, FORMS, ORDER, SIZE_LEVELS, VARIABLE, _f, _validate, levels_of, validate  # noqa: E402,F401
 CHECKS_AT = {"plan": ("plan-review", "red-team"), "review": ("review",)}
 DEPTH_AT = {"plan": "plan-review", "review": "review"}
 GRAMMAR = "One line per check before STEP: CHECK: <check> <form> <passes>"
 FIX_SIZE = "python3 skills/workflow-delivery/scripts/sizing.py size "
 
 
-def _f(passes, covers, run=""):
-    return {"passes": passes, "covers": covers, "run": run, "markers": []}
 
 
-FORMS = {
-    "build-gate": {"full": _f(1, "the build gate passes")},
-    "full-test-run": {"full": _f(1, "the full test run passes", "python3 skills/workflow-regression/scripts/regression.py run")},
-    "leak-readers": {"full": _f(2, "two leak readers before any push")},
-    "safety-classes": {"full": _f(1, "safety classes ask the owner")},
-    "plan-review": {"one-round": _f(1, "one round of plan review"), "full": _f(3, "CEO, design, engineering review")},
-    "red-team": {"one-pass-no-rerun": _f(1, "one pass, no rerun"), "full": _f(2, "red team and a rerun")},
-    "review": {"normal": _f(1, "one review pass"), "full": _f(2, "review and adversarial")},
-}
 DEFAULTS = {"forms": FORMS}
 for _s, _p in (("small", ("one-round", "one-pass-no-rerun", "normal")), ("medium", ("full", "one-pass-no-rerun", "normal")),
                ("large", ("full", "full", "full"))):
-    DEFAULTS[_s] = dict({c: "full" for c in FIXED}, **dict(zip(VARIABLE, _p)))
+    DEFAULTS[_s] = dict({c: "full" for c in FIXED}, **dict(zip(VARIABLE, _p)), **{"full-test-run": "github"})
 
 
 class Refusal(Exception):
@@ -88,54 +72,10 @@ def on(base=None):
     return ok and "checks_by_size" in cfg
 
 
-def levels_of(size, given):
-    """The test levels a size runs: its row's list (L0, L1, L2; L0 and L1 always), else the second default."""
-    if given is ABSENT:
-        return list(SIZE_LEVELS[size]), ""
-    show = 'write "levels": ["L0","L1"] (with "L2" if wanted), or remove the key for the default'
-    if not isinstance(given, list) or not all(isinstance(x, str) for x in given):
-        return None, "%s size %s: levels is not a list; %s" % (BAD_LEVELS, size, show)
-    odd = [x for x in given if x not in ("L0", "L1", "L2")]
-    gone = [x for x in ("L0", "L1") if x not in given]
-    if odd or gone:
-        return None, "%s size %s %s; %s" % (BAD_LEVELS, size, "names %s, which is not L0, L1 or L2" % ", ".join(odd)
-                                            if odd else "leaves out " + " and ".join(gone), show)
-    return list(given), ""
 
 
-def validate(raw):
-    try:
-        return _validate(raw)
-    except (AttributeError, TypeError):
-        return None, "checks_by_size is malformed"
 
 
-def _validate(raw):
-    forms = {c: {f: dict(d) for f, d in fs.items()} for c, fs in FORMS.items()}
-    for c, fs in (raw.get("forms") or {}).items():
-        for f, d in (fs or {}).items():
-            have = FORMS.get(c, {}).get(f)
-            if not have or not isinstance(d, dict):
-                return None, "form %s of %s is not a shipped form" % (f, c)
-            if d.get("passes", have["passes"]) != have["passes"]:
-                return None, "form %s of %s changes its pass count" % (f, c)
-            forms[c][f].update({k: d[k] for k in ("covers", "run", "markers") if k in d})
-    table = {"forms": forms, "levels": {}}
-    for size in ORDER:
-        row = raw.get(size)
-        if not isinstance(row, dict):
-            return None, "row %s is missing" % size
-        row = dict(row)  # `levels` is read from a copy and is not a check
-        table["levels"][size], why = levels_of(size, row.pop("levels") if "levels" in row else ABSENT)
-        if why:
-            return None, why
-        bad = [c for c in FIXED if row.get(c) != "full"] or [c for c in VARIABLE if c not in row]
-        if bad:
-            return None, "row %s drops or lightens %s (fixed checks must be full)" % (size, bad[0])
-        if any(f not in forms.get(c, {}) for c, f in row.items()):
-            return None, "row %s names a check or form that is not shipped" % size
-        table[size] = row
-    return table, ""
 
 
 def read_table():
@@ -324,6 +264,20 @@ def at_pr(g, state):
         g.guards.refuse_no_try(state, err.args[0], err.args[1], err.args[2], g.save)
 
 
+def full_without_run(state, part):
+    """QUICK-3: a CHECK line `full-test-run full` while the goal's record is on the github route: a cover claim means the lane that passed ran only the
+    local-only rows; a full lane (a dropped claim, route local) leaves no claim. A goal with no claim and no lane is stopped by the lane gate."""
+    if part[:2] != ["full-test-run", "full"]:
+        return False
+    if ((state.get("sized") or {}).get("checks") or {}).get("full-test-run", {}).get("form") != "github":
+        return False  # a goal still stored on the old form full keeps its full CHECK line
+    try:
+        import cover
+        return bool(cover.load(runs(), state["slug"]).get("claim"))
+    except (ImportError, OSError, ValueError, KeyError, TypeError):
+        return False
+
+
 def check(state, step, text):
     sized, ok = state.get("sized"), base_cfg()[2]
     if not on():
@@ -352,9 +306,12 @@ def check(state, step, text):
     for row in rows:
         part, stored = row.split(), sized["checks"].get((row.split() or [""])[0])
         miss = [m for m in forms[part[0]][part[1]].get("markers") or [] if m.lower() not in text.lower()] if stored and part[1:2] == [stored["form"]] else []
-        why = ("unknown check in CHECK:" + row[:50]) if not stored else "%s is not in its stored form %s" % (part[0], stored["form"]) if part[1:2] != [stored["form"]] \
+        why = ("unknown check in CHECK:" + row[:50]) if not stored else "FULL_NO_RUN" if full_without_run(state, part) else "%s is not in its stored form %s" % (part[0], stored["form"]) if part[1:2] != [stored["form"]] \
             else "%s names %s passes, its form has %d" % (part[0], part[2:3], stored["passes"]) if part[2:] != [str(stored["passes"])] \
             else "%s lacks the phase %s its form needs" % (part[0], miss[0]) if miss else ""
+        if why == "FULL_NO_RUN":
+            return ("full-test-run says full but no full lane passed on this head; the goal is on the github route (its local-only rows pass here, GitHub runs the rest)",
+                    "run the full lane (flow.py %s qa), or write the CHECK line the stored form names (full-test-run github 1)" % state["slug"], "SIZING_FULL_NO_RUN sizing")
         if why:
             return no(why, "LINE")
         seen[part[0]] = part[1]
@@ -368,27 +325,41 @@ def check(state, step, text):
         return no("ship refused: added checks lack evidence: " + ", ".join(unmet(state["sized"])), "ADDED_UNMET")
 
 
+def start(state, step):
+    """(row, forms, passes) a plan step starts from before it is sized (fit.start_row); empty once sized, overridden, one_review or off."""
+    import fit
+    try:
+        return fit.start_row(state, step, runs(), base_cfg()[1], read_table()[0]) if on() else ("", "", 0)
+    except (Refusal, KeyError, TypeError):
+        return "", "", 0
+
+
 def prompted(fn):
     def wrapped(step, state=None, runs=None):
         text = fn(step, state, runs)
         if state is None or not on():
             return text
         doc = open(os.path.join(HERE, os.pardir, "references", "commands.md"), newline="").read().replace("\r\n", "\n")
+        import fit
+        row, words, _ = start(state, step)
 
         def part(name):
             found = re.search(r"^## sizing %s\n(.*?)(?=^## |\Z)" % name, doc, re.M | re.S)
-            return found.group(1).strip().format(path=os.path.join(HERE, "sizing.py"), slug=state["slug"], step=step) if found else ""
+            return found.group(1).strip().format(path=os.path.join(HERE, "sizing.py"), slug=state["slug"], step=step, row=row, forms=words,
+                                                 reads=fit.plan_reads(base_cfg()[1])) if found else ""
         d = depth(state, step)
-        return "\n".join(x for x in (part("depth " + d) if d else text, part("plan" if step == "plan" else "check") if step in ("plan", "review", "qa", "ship") else "") if x)
+        lead = part("start") if row and d == "condensed" else part("depth " + d) if d else text
+        return "\n".join(x for x in (lead, part("plan" if step == "plan" else "check") if step in ("plan", "review", "qa", "ship") else "",
+                                     part("rounds") if step == "plan" else "") if x)
     return wrapped
 
 
 def depth(state, step):
     import fit
-    if fit.view(state, runs()).get("depth_override"):
+    if fit.overridden(fit.view(state, runs())):
         return ""
-    got = (state.get("sized") or {}).get("checks", {}).get(DEPTH_AT.get(step, ""))
-    return ("full" if got["passes"] > 1 else "condensed") if got else ""
+    got = (state.get("sized") or {}).get("checks", {}).get(DEPTH_AT.get(step, "")) or {"passes": start(state, step)[2]}
+    return ("full" if got["passes"] > 1 else "condensed") if got["passes"] else ""
 
 
 def lite(c, v):

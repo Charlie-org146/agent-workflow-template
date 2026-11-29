@@ -33,6 +33,7 @@ import counting
 import criteria
 import entry
 import render
+import spec
 import pageformat
 import deployments
 from deployments import slurp
@@ -196,7 +197,7 @@ def problems(root, base):
     held = os.path.join(root, folder)
     if os.path.isdir(held):
         for name in sorted(os.listdir(held)):
-            if name.endswith(".md") and name[:-3] not in rows and name[:-3] not in pageformat.GENERATED:
+            if name.endswith(".md") and name[:-3] not in rows and name[:-3] not in pageformat.GENERATED and name[:-3] not in spec.names(root):
                 found.append(("UNMAPPED", name[:-3], "not in .loop/docs.tsv" + (" (a How-to-use page whose feature has no page: an orphan)" if name.startswith(deployments.HOWTO) else "")))
     if config(root).get("criteria"):
         found += render.stale_blocks(root) + (render.generated(root) if feature_pages(root) else [])
@@ -232,7 +233,7 @@ def guarded(root, page):
 
 def feature_pages(root):
     return [page for page in sorted(read_map(root)) if PAGE.match(page) and page != "Home" and page not in pageformat.GENERATED
-            and os.path.exists(page_file(root, page)) and not guide(root, page)]
+            and os.path.exists(page_file(root, page)) and not guide(root, page) and page not in spec.pointers(root)]
 
 
 def counts(root):
@@ -250,7 +251,7 @@ def contract(root):
             found.append(("FORMAT", page, "DOC-1 a guide page holds no requirement or Review line (got %s). Fix: remove "
                           "the line %s and use the feature page format, or move them to a feature page"
                           % (guarded(root, page), pageformat.GUIDE)))
-    return found + criteria.contract(root, names, {}) + render.front(root, names) + deployments.howto(root, wiki_dir(root), names)
+    return found + criteria.contract(root, names, spec.seen(root)) + render.front(root, names) + deployments.howto(root, wiki_dir(root), names)
 
 
 def cmd_criteria(args):
@@ -282,6 +283,8 @@ def cmd_check(args):
     point = entry.problems(root)
     notes = [item for item in point if item[0] in ("LAG", "SKIPPED")]
     found = problems(root, args.base) + contract(root) + counts(root) + [i for i in point if i not in notes]
+    bad, memo = spec.check(root), spec.notes(root)
+    found = spec.quiet(root, found)
     notes += [i for i in found if i[0] == "NOTE"]
     found = [i for i in found if i[0] != "NOTE"]
     from entry import perm_check
@@ -292,7 +295,13 @@ def cmd_check(args):
         found, notes = audit.own_split(root, found, notes, read_map(root), config(root).get("base") or "main", args.own)
     for kind, page, detail in found + notes:
         print("%s %s: %s" % (kind, page, detail))
-    if found:
+    # the spec notes and the SPEC summary line print in a plain check; --own is the goal's own-findings view, whose consumers (the
+    # review-findings rows) read only CHANGED/FINDING/DOCS OK lines (v110-spec-in-2, console C168)
+    extra = [] if args.own else memo + [spec.line(root)] * bool(spec.names(root))
+    block = "\n".join(bad[:20] + ["... and %d more findings" % (len(bad) - 20)] * (len(bad) > 20) + extra).strip()
+    if block:
+        print(block)
+    if found or bad:
         return 1
     print("DOCS OK: %d pages" % len(read_map(root)))
     return 0
