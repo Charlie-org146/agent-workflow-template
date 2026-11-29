@@ -91,3 +91,10 @@ No new bugs found.
 VERDICT: fix read: approve a16077773
 ```
 - worker note: review redo on the final head (K3 b): two fresh readers read a16077773 (review and adversarial, both "changes needed", no must-fix against a done line); the code that was wrong was fixed red first in ef4bc490c (a NUL console file refused, start and rules say a broken lists file is broken, the hook reports a failing Rules check, one unreadable record no longer hides a cross, health validates gate_stale) and one fresh fix reader approved that commit; the readers' outputs are in the recorded review reply. Filed, not fixed (the operation's deliver-first lines): S2 for paused or dependent goals, P1 for waiting goals, the P3 worst case and 30-PR cap, draft PRs in P3, a one-character S1 prefix, the hook's unknown-heading end, machines.py at 20,477 bytes.
+- After the merge of main (72a113620, 8f5d73ee0): console-package-1..7 are proven on the PR's GitHub run (L1). The local qa lane ran only the 11 skips-list rows (RESULT 8 passed (0 reused), 3 known, 0 failed, 0 unproven, on f5476d541); codex-key-commands was not among them (not run: live Codex).
+- Evidence outside the gate, a hand run of console-package-1..7 on f5476d541: "RESULT 7 passed (0 reused), 0 known, 0 failed, 0 unproven".
+- dev/toy/test-console.py carries the standard '# windows: skip' header.
+- Safety classes: safety_scan.diff_classes vs origin/main at f5476d541 listed one class, "a test loosened or deleted", on the new dev/toy/test-console.py (its only match is that header); ruled not a loosening by the owner (o1208) and the console (C409, as relayed by the operation).
+- The AUTO-APPROVED line on qa is one_review's known behaviour (TD2555), not an owner decision.
+- No new leak or review reader ran after the merge of main; the reader results above are from earlier heads.
+- Merge only on a green GitHub run of the exact head with console-package-1..7 passing (C403).
