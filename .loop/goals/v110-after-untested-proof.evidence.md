@@ -6,7 +6,9 @@ Facts only. Sources: GitHub run 46200263921 (workflow regression, push at 14437c
 
 - Run 46200263921 (14437c760): completed, failure, **44 red rows** (list below); the 44 match the count operation-mac gave. 14437c760 contains the merges of tasks 20, 3 and 16 (the production gate, #5966) on top of ab24021ef.
 - Run 46204016522 is a FINISHED full push run at 71ee5f1bb, conclusion failure, not the proof (TD2955); the run to read covers 3c31fa075: push run 46206233855, or the first run finishing at 3c31fa075 or later (as relayed by operation-mac; this file records no read of that run yet).
-- The local half (the skips rows) has not run: it waits for operation-mac's word; codex-key-commands is "not run: live Codex".
+- Read later, summary and failed-job log: run 46206233855 (push at 3c31fa075): failure; 714 passed, 25 failed, 28 known, 16 skipped of 783. Also run 46211609760 (push at 8f5d73ee0): failure; 715 passed, 25 failed, 28 known, 16 skipped of 784. Both are push runs, not scheduled runs.
+- In both, 4 rows did not run (out of job time) and are not green: toy-leak-merge-where, orv-checks-stay, spec-old-ids-resolve, mem-start-line-held.
+- The local half ran once, dry, on 577f1ee46 (its main part is 3c31fa075): `regression.py run --ids` with the 12 skips rows other than codex-key-commands ("not run: live Codex"): `RESULT 9 passed (0 reused), 2 known, 1 failed, 0 unproven`. After merging 8f5d73ee0 (7ea252b78), `run --ids ls-narrow-triggers`: `RESULT 1 passed (0 reused), 0 known, 0 failed, 0 unproven`. Both are partial runs of those rows. Swap peak 86.2% (first), 85.0% (second); lowest free memory sampled 40% and 39%; free_gb not logged.
 
 ## Done line 2: red rows, their baseline and candidate commits
 
@@ -72,3 +74,70 @@ DOCS OK: 22 pages
 ```
 
 No finding: no stale page, no format or link finding. (Nothing from this goal's own files.)
+
+## The agreed red list (54 rows; TD2986, TD2987, TD2988)
+
+'red in' is run 46206233855 / run 46211609760. 'real red' means red in both runs with a PASS in the ab24021ef record (a record, not a run); no cause or blame is established. A KNOWN row's reason is the tree's known list and was not re-checked. Open-issue matches come from one list of 548 open issues (title 'Regression: <id>' or the row's marker); closed issues were not searched.
+
+Groups, as top set them: (a) 7 rows, likely, unproven: task 20's QUICK-5 PR-selection change (#5965). The output lines read do not themselves name it, and lvl-l1-select shows a timeout. No separate issues; re-check after task 23. (b) 3 rows, likely, unproven: task 3's memline.py; all three print a DEL-10 line naming it; #5765 is related. (c) 2 rows, FileNotFoundError; no path in the lines matched; cause unknown.
+
+Issues: NONE FILED by this goal. The 3 baseline-unknown rows get no issue (the plan). The 7 KNOWN rows without an issue get none here. #4061 (ls-narrow-triggers) stays open. Filing for the other rows moves to task 21 goal 2.
+
+For task 21 goal 2: file the issues; find why the CI job printed 'WOULD gh issue create' and opened none (once CI files them itself they are marked and close on their own); the 7 KNOWN rows without an issue; the 4 rows that did not run; package-rows-tracked (PASS on the Mac, the tool says FIXED: remove it from the known list).
+
+| # | row | where | red in | baseline at ab24021ef | cause class | first matching output line or known-list reason | group | existing open issue |
+|---|---|---|---|---|---|---|---|---|
+| 1 | aut-email-file | main CI | yes/yes | PASS 2026-11-27 | real red: red in both runs, record says PASS at ab24021ef; cause unknown | FAIL: schedule | - | NONE |
+| 2 | cover-claim | main CI | yes/yes | PASS 2026-11-27 | real red: red in both runs, record says PASS at ab24021ef; cause unknown | FAIL: the PR text names L1, says pending GitHub execution, lists both sets and an estimate | (a) likely, unproven: task 20 QUICK-5 PR selection (#5965); NO separate issue; re-check after task 23 | NONE |
+| 3 | cover-lane | main CI | yes/yes | PASS 2026-11-27 | real red: red in both runs, record says PASS at ab24021ef; cause unknown | FAIL: a row left unrun by a narrowed run stays local, never planned as reused | (a) likely, unproven: task 20 QUICK-5 PR selection (#5965); NO separate issue; re-check after task 23 | NONE |
+| 4 | cut-fails-checks | main CI | yes/yes | PASS 2026-11-25 | real red: red in both runs, record says PASS at ab24021ef; cause unknown | 1 FAILED | - | NONE |
+| 5 | gap-floor-default-3 | main CI | yes/yes | none | baseline unknown: no PASS record at ab24021ef (no issue per the plan); cause unknown | FAIL lvl-table-refused | - | NONE |
+| 6 | grd2-limits-in-settings | main CI | yes/yes | PASS 2026-11-25 | real red: red in both runs, record says PASS at ab24021ef; cause unknown | FileNotFoundError: [Errno 2] No such file or directory | (c) FileNotFoundError, one group; cause unknown | NONE |
+| 7 | grd2-time-stop | main CI | yes/yes | PASS 2026-11-25 | real red: red in both runs, record says PASS at ab24021ef; cause unknown | FileNotFoundError: [Errno 2] No such file or directory | (c) FileNotFoundError, one group; cause unknown | NONE |
+| 8 | hands-off-fallback | main CI | yes/yes | none | baseline unknown: no PASS record at ab24021ef (no issue per the plan); cause unknown | TypeError: round_with.<locals>.<lambda>() takes 1 positional argument but 2 were given | - | NONE |
+| 9 | held-all | main CI | yes/yes | PASS 2026-11-27 | real red: red in both runs, record says PASS at ab24021ef; cause unknown | FAIL: a pool entry with no run counts against parallel | - | NONE |
+| 10 | home-guard-catches-leak | main CI | yes/yes | PASS 2026-11-27 | real red: red in both runs, record says PASS at ab24021ef; cause unknown | FAIL DEL-10: /home/runner/work/agent-workflow-template/agent-workflow-template/skills/workflow-regression/scripts/memline.py starts processes without  | (b) likely, unproven: task 3 memline.py (C410's log); ONE issue for the cause | NONE (title also names it, not confirmed as its issue: #5765) |
+| 11 | lvl-l1-cover | main CI | yes/yes | PASS 2026-11-27 | real red: red in both runs, record says PASS at ab24021ef; cause unknown | FAIL: line 2: the cover claims the L1 row; the L0 row and the L2 row L1 leaves out run locally; no private row is added | (a) likely, unproven: task 20 QUICK-5 PR selection (#5965); NO separate issue; re-check after task 23 | NONE |
+| 12 | lvl-l1-pin | main CI | yes/yes | PASS 2026-11-27 | real red: red in both runs, record says PASS at ab24021ef; cause unknown | FAIL: the cover refuses a workflow with a changed shard budget | (a) likely, unproven: task 20 QUICK-5 PR selection (#5965); NO separate issue; re-check after task 23 | NONE |
+| 13 | lvl-l1-select | main CI | yes/yes | PASS 2026-11-27 | real red: red in both runs, record says PASS at ab24021ef; cause unknown; output shows a timeout, load not ruled out | processes at the timeout: | (a) likely, unproven: task 20 QUICK-5 PR selection (#5965); NO separate issue; re-check after task 23 | NONE |
+| 14 | lvl-table-refused | main CI | yes/yes | PASS 2026-11-27 | real red: red in both runs, record says PASS at ab24021ef; cause unknown | FAIL: an L0 row stays on the local lane | (a) likely, unproven: task 20 QUICK-5 PR selection (#5965); NO separate issue; re-check after task 23 | NONE |
+| 15 | no-done-line-refused | main CI | yes/yes | PASS 2026-11-28 | real red: red in both runs, record says PASS at ab24021ef; cause unknown | FAIL DEL-10: /home/runner/work/agent-workflow-template/agent-workflow-template/skills/workflow-regression/scripts/memline.py starts processes without  | (b) likely, unproven: task 3 memline.py (C410's log); ONE issue for the cause | NONE |
+| 16 | publish-tables-regen | main CI | yes/yes | PASS 2026-11-13 | real red: red in both runs, record says PASS at ab24021ef; cause unknown; not in the 14437c760 table | FAIL: setup: a corrupted Tests page is STALE Tests | - | NONE |
+| 17 | release-fix-pr-releases | main CI | yes/yes | none | baseline unknown: no PASS record at ab24021ef (no issue per the plan); cause unknown | FAIL: an open main-red issue: the job prints held: main red (#12) and sets held=1, ending green | - | NONE |
+| 18 | release-hold-red | main CI | yes/yes | PASS 2026-11-24 | real red: red in both runs, record says PASS at ab24021ef; cause unknown | FAIL: the hold step is the first step of the release job | - | NONE |
+| 19 | rows-pr-full | main CI | yes/yes | PASS 2026-11-27 | real red: red in both runs, record says PASS at ab24021ef; cause unknown | FAIL cover-claim | (a) likely, unproven: task 20 QUICK-5 PR selection (#5965); NO separate issue; re-check after task 23 | NONE |
+| 20 | scripts-no-hang | main CI | yes/yes | PASS 2026-11-27 | real red: red in both runs, record says PASS at ab24021ef; cause unknown; not in the 14437c760 table | FAIL DEL-10: /home/runner/work/agent-workflow-template/agent-workflow-template/skills/workflow-regression/scripts/memline.py starts processes without  | (b) likely, unproven: task 3 memline.py (C410's log); ONE issue for the cause | NONE |
+| 21 | settings-default-row | main CI | yes/yes | PASS 2026-11-26 | real red: red in both runs, record says PASS at ab24021ef; cause unknown | FAIL: overridden rows: 2: 88 | - | NONE |
+| 22 | settings-overridden | main CI | yes/yes | PASS 2026-11-26 | real red: red in both runs, record says PASS at ab24021ef; cause unknown | 3 FAILED | - | NONE |
+| 23 | settings-reference-fresh | main CI | yes/yes | PASS 2026-11-27 | real red: red in both runs, record says PASS at ab24021ef; cause unknown | FAIL release-hold-red | - | NONE |
+| 24 | skill-size-116 | main CI | yes/yes | PASS 2026-11-27 | real red: red in both runs, record says PASS at ab24021ef; cause unknown; not in the 14437c760 table | skills/workflow-regression/scripts/regression.py: primitives: path_of is not defined in both files. fix: copy it unchanged | - | NONE |
+| 25 | task-first-3 | main CI | yes/yes | PASS 2026-11-25 | real red: red in both runs, record says PASS at ab24021ef; cause unknown; output shows a timeout, load not ruled out; not in the 14437c760 table | processes at the timeout: | - | NONE |
+| 26 | apply-rerender-blocks | main CI | yes/yes | - | known list (#4993) | fails on main since v1.0.96; fixed by kept-reds-2; see #4993 | - | #4993 |
+| 27 | defect-categories | main CI | yes/yes | - | known list (#5774) | fails on main (order-dependent: runs after a row writes regression-runs.tsv); known until its fix right after the v1.1.0 cut, see #5774 (owner o760) | - | NONE (title also names it, not confirmed as its issue: #5774) |
+| 28 | del9-scan-sites | main CI | yes/yes | - | known list (#4129) | fails on main since v1.0.91; see #4129 | - | #4129 |
+| 29 | doc19-readme-links | main CI | yes/yes | - | known list (#4992) | fails on main since v1.0.93; see #4992 | - | #4992 |
+| 30 | entry-committed-config | main CI | yes/yes | - | known list (#5352) | fails on main since v1.0.100; fixed by kept-reds-5; see #5352 | - | NONE |
+| 31 | format-frontdoor | main CI | yes/yes | - | known list (#5382) | fails on main since v1.0.109; fixed by principle-8-readme; see #5382 | - | #5382 (title also names it, not confirmed as its issue: #4961) |
+| 32 | guards-resume | main CI | yes/yes | - | known list (#4104) | fails on main since v1.0.72 or earlier (unverified: v1.0.72 is the oldest run checked); see #4104 | - | #4104 |
+| 33 | hlt2-twelve-groups | main CI | yes/yes | - | known list (#5326) | fails on main since v1.0.100; see #5326 | - | #5326 |
+| 34 | lane-messages-table | main CI | yes/yes | - | known list (#4091) | fails on main since v1.0.72 or earlier (unverified: v1.0.72 is the oldest run checked); see #4091 | - | #4091 |
+| 35 | lanes-trace | main CI | yes/yes | - | known list (#4153) | fails on main since v1.0.72 or earlier (unverified: v1.0.72 is the oldest run checked); see #4153 | - | #4153 (title also names it, not confirmed as its issue: #5693, #5868) |
+| 36 | lanes-trace-check | main CI | yes/yes | - | known list (#4097) | fails on main since v1.0.72 or earlier (unverified: v1.0.72 is the oldest run checked); see #4097 | - | #4097 |
+| 37 | merge-guard-base-head | main CI | yes/yes | - | known list (#4113) | fails on main since v1.0.72 or earlier (unverified: v1.0.72 is the oldest run checked); see #4113 | - | #4113 |
+| 38 | migration-robustness | main CI | yes/yes | - | known list (#5323) | fails on main since v1.0.100; see #5323 | - | #5323 |
+| 39 | plan-cache-key | main CI | yes/yes | - | known list (#5372) | fails on main since v1.0.107; fixed by kept-reds-5; see #5372 | - | #5372 |
+| 40 | prd-repo-green | main CI | yes/yes | - | known list (no issue number) | fails on clean main since v0.27.17; fixed by package-cap-3 | - | NONE |
+| 41 | reg2-wording | main CI | yes/yes | - | known list (no issue number) | its requirement text is on no spec page (task-end item 21, console C64 (TD2533)); known until the owner settles it at task end: bring the rule back in | - | NONE |
+| 42 | rel-major-refused | main CI | yes/yes | - | known list (#5796) | fails on clean main: test-release-gate.py major finds the Release page without REL-3, REL-12 and REL-13 (its size check was retired by principle 5, o9 | - | NONE (title also names it, not confirmed as its issue: #5796) |
+| 43 | reply-hook-blocks | main CI | yes/yes | - | known list (#4549) | fails on main since v1.0.72 or earlier (unverified: v1.0.72 is the oldest run checked); see #4549 | - | #4549 |
+| 44 | repo-narrow-178 | main CI | yes/yes | - | known list (#4090) | fails on main since v1.0.72 or earlier (unverified: v1.0.72 is the oldest run checked); see #4090 | - | #4090 |
+| 45 | runbook-registry | main CI | yes/yes | - | known list (#5343) | red on main 427590d4: test-runbook.sh fails 'the same routine passes once its page carries the runbook' and 'with no registry file the check still pas | - | NONE |
+| 46 | setup-no-milestone-step | main CI | yes/yes | - | known list (#5312) | fails on main since v1.0.99; see #5312 | - | #5312 |
+| 47 | size-140 | main CI | yes/yes | - | known list (#5933) | fails on clean main since v0.27.17: docs.py imports back sources from counting.py, which the case's moved-names list does not name (split-check.py nam | - | NONE (title also names it, not confirmed as its issue: #5933) |
+| 48 | st-union-contexts | main CI | yes/yes | - | known list (#4258) | fails on main since v1.0.72 or earlier (unverified: v1.0.72 is the oldest run checked); see #4258 | - | #4258 |
+| 49 | stale-code-page-reviewed | main CI | yes/yes | - | known list (#5368) | fails on main since v1.0.72 or earlier (unverified: v1.0.72 is the oldest run checked); see #5368 | - | #5368 |
+| 50 | toy-no-leftovers | main CI | yes/yes | - | known list (#4092) | fails on main since v1.0.72 or earlier (unverified: v1.0.72 is the oldest run checked); see #4092 | - | #4092 |
+| 51 | who-merges-report | main CI | yes/yes | - | known list (#5299) | fails on main since v1.0.94; see #5299 | - | #5299 |
+| 52 | ls-judge-login | Mac skips run (3c31fa075 tree); CI skips it | - | - | known #5343 (known list) | red on main f3a20557: test-local-schedule.sh judge fails 'the default judge_command grants no tools (--tools "")'; see #5343 | - | #4096 |
+| 53 | ls-size-budget | Mac skips run (3c31fa075 tree); CI skips it | - | - | known #5343 (known list) | red on this Mac at f7f86150d: test-local-schedule.sh scheduledrule fails 'a leftover health.yml is a WARN naming git rm' (its size case was retired by | - | #4139 |
+| 54 | ls-narrow-triggers | Mac skips run; CI skips it | - | - | fixed on main | red at 3c31fa075, fixed on main by #5970 (8f5d73ee0) | - | #4061 |
