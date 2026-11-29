@@ -13,6 +13,10 @@ Frozen. A wrong done line needs a new goal.
 2. Each red row that fails on main after the merges and passed before them (on ab24021ef) gets an issue naming the merged commit that broke it.
 3. The docs check runs on main, and every finding is named.
 
+## PR notes
+
+TD2955: 46204016522 is a finished full push run at 71ee5f1bb (failure), not the proof; the run read covers 3c31fa075 (46206233855 or the first run finishing at 3c31fa075 or later). plan.md lines 13/22/30 stay as recorded and are superseded by TD2955.
+
 ## Verify by hand
 
 <!-- Numbered steps for a person, each with an Expect: line. A release needs this. -->
