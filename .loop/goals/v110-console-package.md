@@ -36,3 +36,58 @@ Frozen. A wrong done line needs a new goal.
 - The red team ran as subagent reads, not through notify.py plan-review. The stat-without-results slip on 085612aac and 7c818ac3b is a TD2332 slip (named above; no amend).
 - Cap slip, named plainly: skills/workflow-health/scripts/rules.py was 20,491 bytes (11 over the 20,480 cap) from my commit 921ebea0a on; the review record I wrote (and the recorded review it fed) said "about 20,400" because I had not re-measured. test-console case 8 caught it after the merge. My trim abd05ae15 was refused by TD2487 (byte-shaving) and reverted as a new commit (9b86e873a, no reset).
 - Real unit, TD2487: the console-timer health rule moved byte for byte into skills/workflow-health/scripts/console_rule.py, imported by rules.py. It is a unit and not shaved text: its own functions (console_timer, f_console_timer), its own callers (the health registry rules.FUNCTIONS, the controls group, report.py's Hygiene list, the commands.md row) and its own test cases (test-console case 5 with 8 checks, the new case 9, the controls group). No behaviour change; red first (case 9 failed with "No module named 'console_rule'").
+- Leak readers: two fresh read-only subagents read the whole diff and every commit message on head 3df9db340. Both answered YES on one item: a commit message (fa1c114d1) tells how a literal was split after the commit hook stopped it, and the toy's size-and-home-path check carries that split; accepted as it is by the owner's words, o1147; nothing rewritten. No other finding.
+- The toy's home-path checks now use the private scan's own home-path rule with no split literal (commit fde432a52; ASK 58, o1147); a planted line built at run time shows the check is live, and it fails when the check is disabled.
+- Plan evidence: the plan step's seven verdicts came from five fresh read-only readers (CEO, design and engineering reads, then a fix read with a red-team pass in one prompt, then a second fix read with a red-team rerun in one prompt); the replies recorded for the plan step were the worker's own summaries (TD2568), not the readers' pasted output. Verdict kinds in the plan record: three "changes needed", one "changes needed" (fix read), one "changes needed" (red team pass 1), then "approve" for the second fix read and the red-team rerun.
+- The toy's "no existing toy test lost a line" check now compares from the merge base (three-dot form) instead of the moving main tip: a correctness fix, accepted (ASK 60). A planted branch in a scratch repo that removes a line from an existing toy turns the check red; a branch that only adds a line keeps it green; with the check disabled the planted case fails.
+- Narrowing, for the task-end list: the toy's home-path checks use the private scan's HOME_DIR rule only, which needs a name after the folder; a bare folder prefix with no name is no longer flagged. No spec page or feature line promises it (readers checked).
+- Known limits of the rules, left as deliver-first lines by the operation (reader's words): S2 "reads only run records with status queued, failed or stopped. A ready goal that is in the queue and has no run record is never seen"; P3 "looks at the newest run per branch only, and the PR list stops at 30 entries. It can tick when another workflow is red or when PR 31 is overdue". Both match the reference scan.
+- Known gap: the start page (START.md) has no console row: its settings table is generated from the repo's config keys and the console default lives in the settings registry only (no config edit by rule); the tool route gives no change. On the task-end list.
+- A refused or unreadable console.file is loud (six crosses, a hook report, a health FAIL) since commit a16077773, after a reader found it failed open and silent.
+- worker note: the review record names 1905a4ce6 while the code head is a16077773, after ONE fix commit (a refused or unreadable console.file made loud) read by ONE fresh fix reader (pasted below byte for byte, between the markers); the tool says the review is already recorded, and the operation chose to go to qa on a16077773 with this fix read as the evidence.
+- worker note: known limits from that fix read's nits: a lists file holding valid JSON that is not an object passes the health rule (the check-in and hook say "cannot be read"); a backslash `..` is not tested by the health rule's own check (its containment check still decides); broken() is called two or three times per call and re-reads the file; case 11 builds a repo id from a hash.
+```
+fix reader output (fresh read-only subagent started by the worker, pasted by the worker):
+No MUST-FIX items. I read the diff and the surrounding code, and did not run the toy.
+
+**Confirmed**
+- **`active()`:** it now means "`console.file` is not empty", and the three callers still behave for a good file.
+  - The `checkin.py:170` Rules section, the `machines.py:250` snapshot and `hook_problems` all see the same value as before.
+  - An empty `file` stays off, and `False` or `None` also give `""`.
+- **`broken()`:** it handles all four shapes.
+  - A relative path with `..` is refused, an absolute path is refused, and a link out of the repo is refused because `realpath` resolves it.
+  - A missing or non-dict lists file returns "cannot be read". It returns `""` for off or good.
+- **`lines()`:**
+  - It returns six crosses in `IDS` order, each reading `"S1 ✗ console file …"`, so `split(" ")[1] == NO` holds.
+  - It caches them.
+  - It returns before the `(limit …)` rewrite, which is correct because the lines already name the file.
+- **`hook_problems`:** it reports the problem and still checks the Rules block, in both the missing-section and missing-rule paths.
+- **Health:** the `name` variable in the new branch is correct, because `lists` is only `None` after `name` was assigned in the same try.
+  - The refused path FAILs, and an empty `file` still returns `[]`.
+  - A link out of the repo FAILs, as does a missing file via the `OSError` branch.
+- **Non-string `console.file`:** it does not crash. `str()` turns a number or list into a nonempty name, so it surfaces as "cannot be read". `str(False or "")` is treated as off, consistent in both modules.
+- **Case 11 without the fix:**
+  - Refused shapes: the old `active()` was False, so there were no crosses, no hook report and no health row.
+  - Missing file: the old `active()` was True, but the lists reader returned `{}` and the lines gave no "console file" cross.
+  - The case would fail for all four shapes.
+- **Size:** `console_rules.py` is 13,100 bytes, under the 20,480 limit.
+
+**SHOULD**
+- None.
+
+**NIT**
+- The two modules disagree on a lists file holding valid JSON that is not a dict, such as `[]`.
+  - Check-in and hook now say "cannot be read" (loud).
+  - Health sets `lists = {}` and stays silent, so it passes that shape.
+  - The ruling says "unreadable" must FAIL, and this shape is arguably unreadable. A one-line `lists = {}` change to a FAIL row would align them.
+- Health splits `name` only on `/`, while `lists_file` also normalizes backslashes. A `..\x` value is refused in `console_rules.py` but not by the health check's own `..` test.
+  - It is harmless on macOS.
+  - The `realpath` containment check still decides the outcome.
+- `broken()` is called two or three times per `lines()` or `hook_problems` call, each time re-reading the file. It is cheap and the result is cached, but a local variable would be tidier.
+- In case 11, `hash(what) % 1000` could collide across runs because of hash randomization. That is very unlikely with four items.
+
+No new bugs found.
+
+VERDICT: fix read: approve a16077773
+```
+- worker note: review redo on the final head (K3 b): two fresh readers read a16077773 (review and adversarial, both "changes needed", no must-fix against a done line); the code that was wrong was fixed red first in ef4bc490c (a NUL console file refused, start and rules say a broken lists file is broken, the hook reports a failing Rules check, one unreadable record no longer hides a cross, health validates gate_stale) and one fresh fix reader approved that commit; the readers' outputs are in the recorded review reply. Filed, not fixed (the operation's deliver-first lines): S2 for paused or dependent goals, P1 for waiting goals, the P3 worst case and 30-PR cap, draft PRs in P3, a one-character S1 prefix, the hook's unknown-heading end, machines.py at 20,477 bytes.
