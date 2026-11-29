@@ -63,7 +63,6 @@ adopted() {
   private_list
   "$here/dev/toy/make.sh" "$1" >/dev/null || exit 1
   (cd "$1/repo" && python3 "$S/workflow-setup/scripts/setup.py" >/dev/null 2>&1; git switch -q main; git merge -q --no-edit workflow-setup)
-  ensure_flow "setup's own write left none in the home (the toy's setup writes the flow to LOOP_FLOW, set by reap.sh, which an agent's sandbox may not inherit)"
 }
 
 # The commands the prompt names, one "NAME: COMMAND" line each, in order; the codex run and the stand-in run the same.
@@ -110,14 +109,15 @@ verify() {
 # exit other than 0 is a failure, whatever the run's files say.
 as_codex() {
   "$here/dev/toy/make.sh" "$T/$1" >/dev/null || exit 1
-  private_list; ensure_flow "before Codex starts: setup runs inside Codex's sandbox, where its own write is not checked here"
-  local R="$T/$1/repo" rc; mkdir -p "$R/.codex-out"; echo ".codex-out/" >> "$R/.git/info/exclude"
-  # The flow file the agent's commands read is the home file (inside the sandbox's writable roots), not reap.sh's LOOP_FLOW in a temp folder
-  # outside them: setup then writes it where it can, and go reads the file setup wrote (#5955).
-  (cd "$R" && LOOP_FLOW="$HOME/.workflow-loop/flow.json" python3 "$CR" limited "${4:-$LIVE_DEADLINE}" -- "$2" exec --skip-git-repo-check -s workspace-write \
+  private_list
+  local R="$T/$1/repo" rc flow=${LOOP_FLOW:-}; mkdir -p "$R/.codex-out"; echo ".codex-out/" >> "$R/.git/info/exclude"
+  # The live run only: the flow file the agent's commands read is the home file (inside the sandbox's writable roots), not reap.sh's LOOP_FLOW
+  # in a temp folder outside them (#5955). The stand-in runs keep LOOP_FLOW and get no flow from the toy, so a setup that writes none fails them.
+  if [ "$1" = live ]; then ensure_flow "before Codex starts: setup runs inside Codex's sandbox, where its own write is not checked here"; flow="$HOME/.workflow-loop/flow.json"; fi
+  (cd "$R" && LOOP_FLOW="$flow" python3 "$CR" limited "${4:-$LIVE_DEADLINE}" -- "$2" exec --skip-git-repo-check -s workspace-write \
      -c "sandbox_workspace_write.writable_roots=[\"$(git rev-parse --absolute-git-dir)\",\"$T/$1/origin.git\",\"$HOME/.workflow-loop\"]" \
      -c model_reasoning_effort=low ${3:+-m $3} "$(prompt)" > "$T/$1.log" 2>&1); rc=$?
-  { echo "DIAG: HOME=$HOME"; echo "DIAG: LOOP_FLOW for the run=$HOME/.workflow-loop/flow.json, a file of $(wc -c < "$HOME/.workflow-loop/flow.json" 2>/dev/null | tr -d ' ') bytes after the run"
+  [ "$1" = live ] && { echo "DIAG: HOME=$HOME"; echo "DIAG: LOOP_FLOW for the run=$HOME/.workflow-loop/flow.json, a file of $(wc -c < "$HOME/.workflow-loop/flow.json" 2>/dev/null | tr -d ' ') bytes after the run"
     echo "DIAG: go exit=$(cat "$R/.codex-out/go.rc" 2>/dev/null); its output, first lines:"; head -n 5 "$R/.codex-out/go.txt" 2>/dev/null; } >> "$T/$1.log"
   if [ -n "${KEEP:-}" ] && ! cr keep "$T/$1.log" "$KEEP" "$here"; then bad "$1: the kept log you asked for (KEEP) was not saved"; fi
   if [ $rc = 124 ]; then coded CODEX-E03 "$1" "${4:-$LIVE_DEADLINE} s"
