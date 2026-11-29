@@ -336,7 +336,7 @@ def case_6():
         fake_bin(tmp)
         mac = clean_repo(tmp, "alpha")
         origin = os.path.join(tmp, "origin.git")
-        subprocess.run(["git", "init", "-q", "--bare", origin], check=True)
+        subprocess.run(["git", "init", "-q", "--bare", "-b", "main", origin], check=True)
         subprocess.run(["git", "-C", mac, "remote", "add", "origin", origin], check=True)
         subprocess.run(["git", "-C", mac, "push", "-q", "origin", "main"], check=True, capture_output=True)
         pc = os.path.join(tmp, "pc-clone")
