@@ -19,6 +19,12 @@ def cmd_record(args):
     lane = cover.need(_s.role.need_lane, _s.role.over_caps, _s.state_dir(), slug, args.file, step) if step in ("qa", "ship") else None
     if lane:
         _s.guards.refuse_no_try(state, *lane, _s.save)
+    if step in ("qa", "ship"):  # done line 3: the record names the route that was used and why
+        data = cover.load(_s.state_dir(), slug)
+        route = (data.get("claim") or {}).get("route") or (data.get("route") or {}).get(step) or ""
+        if route:
+            print(route)
+            state.setdefault("log", []).append("%s %s %s" % (_s.now(), step, route))
     reply = os.path.realpath(args.file)
     if reply != os.path.realpath(os.path.join(_s.state_dir(), "%s.%s.txt" % (slug, step))) or not os.path.exists(ran):
         _s.guards.refuse_no_try(state, "%s wasn't run by flow.py" % step, "run flow.py %s %s until it prints NEXT" % (
