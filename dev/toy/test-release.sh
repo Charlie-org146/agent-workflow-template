@@ -116,40 +116,44 @@ sed -i.bak 's/"mend": false/"mend": false, "release_auto": true/' .loop/config.j
 grep -q release_auto .loop/config.json && git commit -qam "Turn release_auto on" && ok "release_auto on" || bad "config"
 n=$(wc -l < "$FAKE_GH_DIR/calls.log")
 LOOP_BATCH=1 finish fixit
-out=$($rel ask fixit); echo "$out"
+out=$($rel ask fixit; $rel cut fixit --user); echo "$out"  # the cut is its own step now (a merge makes no release); no --bump: patch by default
 grep -q "NEED patch" <<<"$out" && grep -q "^CUT fixit" <<<"$out" && $rel show fixit | grep -qx "release=cut" \
   && ok "fix cut a patch draft with no --user" || bad "auto patch"
 $goal show fixit | grep -q '"release_need": "patch"' && $goal show fixit | grep -q release_reason && ok "need and reason recorded" || bad "need record"
 [ "$(git show loop/fixit:VERSION)" = "0.1.1" ] && ok "patch moved the last number" || bad "patch version"
+LOOP_BATCH=1 FILE=extra.py finish askonly
+v_before=$(git show loop/askonly:VERSION); out=$($rel ask askonly); echo "$out"  # u1 (review, v110-spec-in-2): ask alone leaves a batch goal waiting and uncut
+grep -q "NEED patch" <<<"$out" && ! grep -q "^CUT askonly" <<<"$out" && $rel show askonly | grep -qx "release=ask" && $goal show askonly | grep -q '"status": "waiting"' \
+  && [ "$(git show loop/askonly:VERSION)" = "$v_before" ] && ok "ask alone: a batch goal with NEED patch waits (release=ask), is not cut, VERSION unchanged" || bad "u1 ask alone waits"
 LOOP_BATCH=1 FILE=extra.py finish newcmd
-out=$($rel ask newcmd); grep -q "NEED patch: a code change: patch by default" <<<"$out" && [ "$(git show loop/newcmd:VERSION)" = "0.1.1" ] && ok "new file cuts a patch (no goal bump set)" || bad "auto minor"
+out=$($rel ask newcmd; $rel cut newcmd --bump patch --user); grep -q "NEED patch: a code change: patch by default" <<<"$out" && [ "$(git show loop/newcmd:VERSION)" = "0.1.1" ] && ok "new file cuts a patch (no goal bump set)" || bad "auto minor"
 LOOP_BATCH=1 FILE=NOTES.md finish onlydocs
 out=$($rel ask onlydocs); grep -q "NEED leave" <<<"$out" && $rel show onlydocs | grep -qx "release=leave" && ok "docs only leaves" || bad "docs leave"
 LOOP_BATCH=1 MSG="feat!: drop the old API" finish brk
-out=$($rel ask brk); grep -q "NEED patch: .*a commit says breaking" <<<"$out" && $rel show brk | grep -qx "release=cut" && ok "breaking commit cuts a patch, named in the reason" || bad "breaking"
+out=$($rel ask brk; $rel cut brk --bump patch --user); grep -q "NEED patch: .*a commit says breaking" <<<"$out" && $rel show brk | grep -qx "release=cut" && ok "breaking commit cuts a patch, named in the reason" || bad "breaking"
 [ "$(git show loop/brk:VERSION)" = "0.1.1" ] && ok "breaking commit never becomes major" || bad "breaking version"
 LOOP_BATCH=1 finish owner --release ask
 out=$($rel ask owner); grep -q "WAITING owner" <<<"$out" && ok "release: ask still waits" || bad "release ask"
 NO_VERIFY=1 LOOP_BATCH=1 finish nosteps
-out=$($rel ask nosteps); grep -q "REFUSED" <<<"$out" && grep -q "WAITING nosteps" <<<"$out" && ok "missing verify steps refuse, owner decides" || bad "nosteps"
+out=$($rel ask nosteps 2>&1; $rel cut nosteps --bump patch --user 2>&1 || true); grep -q "REFUSED" <<<"$out" && grep -q "WAITING nosteps" <<<"$out" && ok "missing verify steps refuse, owner decides" || bad "nosteps"
 LOOP_BATCH=1 MSG="feat: calc gets a helper" finish featmsg
-out=$($rel ask featmsg); grep -q "NEED patch" <<<"$out" && ok "feat commit cuts a patch" || bad "feat minor"
+out=$($rel ask featmsg; $rel cut featmsg --bump patch --user); grep -q "NEED patch" <<<"$out" && ok "feat commit cuts a patch" || bad "feat minor"
 git switch -q main; echo old > old.py; git add old.py; git commit -qm "Add old.py"; git push -q origin main
 LOOP_BATCH=1 finish rmfile
 git rm -q old.py; git commit -qm "Remove old.py"
-out=$($rel ask rmfile); grep -q "NEED patch: .*removes old.py" <<<"$out" && $rel show rmfile | grep -qx "release=cut" && ok "removed file cuts a patch, named in the reason (#170)" || bad "removed file"
+out=$($rel ask rmfile; $rel cut rmfile --bump patch --user); grep -q "NEED patch: .*removes old.py" <<<"$out" && $rel show rmfile | grep -qx "release=cut" && ok "removed file cuts a patch, named in the reason (#170)" || bad "removed file"
 LOOP_BATCH=1 MSG="Rework calc
 
 BREAKING CHANGE: calc output moved" finish brkword
-out=$($rel ask brkword); grep -q "NEED patch: .*a commit says breaking" <<<"$out" && ok "BREAKING CHANGE footer cuts a patch, named" || bad "breaking footer"
+out=$($rel ask brkword; $rel cut brkword --bump patch --user); grep -q "NEED patch: .*a commit says breaking" <<<"$out" && ok "BREAKING CHANGE footer cuts a patch, named" || bad "breaking footer"
 LOOP_BATCH=1 FILE=dev/install-local.sh finish devtool
-out=$($rel ask devtool); grep -q "NEED patch" <<<"$out" && ok "shipped dev tooling is not docs" || bad "dev tooling"
+out=$($rel ask devtool; $rel cut devtool --bump patch --user); grep -q "NEED patch" <<<"$out" && ok "shipped dev tooling is not docs" || bad "dev tooling"
 LOOP_BATCH=1 FILE=tests/test_more.py finish testsonly
 out=$($rel ask testsonly); grep -q "NEED leave: only docs, tests" <<<"$out" && ok "tests only leaves" || bad "tests leave"
 git switch -q main; mkdir -p docs/wiki; echo page > docs/wiki/Calc.md; printf 'Calc\tcalc.py\n' > .loop/docs.tsv
 git add -A; git commit -qm "Map the Calc page"
 LOOP_BATCH=1 finish stalepage
-out=$($rel ask stalepage); grep -q "REFUSED: the docs audit found trouble" <<<"$out" && grep -q "WAITING stalepage" <<<"$out" && ok "stale page refuses, owner decides" || bad "stale gate"
+out=$($rel ask stalepage 2>&1; $rel cut stalepage --bump patch --user 2>&1 || true); grep -q "REFUSED: the docs audit found trouble" <<<"$out" && grep -q "WAITING stalepage" <<<"$out" && ok "stale page refuses, owner decides" || bad "stale gate"
 git switch -q main; git rm -q .loop/docs.tsv docs/wiki/Calc.md; git commit -qm "Unmap the Calc page"
 grep -Eq "draft=false|release edit|release upload" "$FAKE_GH_DIR/calls.log" && bad "publish call" || ok "auto mode only made drafts"
 [ "$(grep -c '^release create' "$FAKE_GH_DIR/calls.log")" = "$(( $(grep -c '^release create' <(head -n "$n" "$FAKE_GH_DIR/calls.log")) + 7 ))" ] && ok "exactly seven auto drafts" || bad "draft count"

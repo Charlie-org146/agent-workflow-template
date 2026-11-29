@@ -41,6 +41,10 @@ for name in ("skills", "docs", ".loop", "README.md"):
         shutil.copytree(src, os.path.join(work, name), ignore=shutil.ignore_patterns(".git", "__pycache__", "worktrees"))
     elif os.path.exists(src):
         shutil.copy(src, work)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import fixture  # noqa: E402
+fixture.place(work, "Documentation")
+fixture.place(work, "Setup")  # Documentation and Setup are pointer pages now; DOC-2 and SET-10 and their revisions need the old feature-page shape (v110-spec-in-2)
 run("git", "init", "-q", "-b", "loop/delegation-records")
 run("git", "add", "-A")
 run("git", "commit", "-qm", "base")

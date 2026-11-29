@@ -139,8 +139,9 @@ def front(root, names):
     on, folder, out = cr.rules()["format"], os.path.join(root, cr.folder_of(root)), []
     readme, home = read(os.path.join(root, "README.md")) or "", read(os.path.join(folder, "Home.md"))
     listing = read(os.path.join(root, "skills", "workflow-health", "references", "commands.md")) or ""
-    pages = "".join(read(os.path.join(folder, n + ".md")) or "" for n in names)
-    ids, old = set(re.findall(r"^- ([A-Z]{2,5}-\d+): \*\*", pages, re.M)), set(re.findall(r"^- ([A-Z]{2,5}-\d+): moved to ", pages, re.M))
+    pages = "".join(read(os.path.join(folder, n)) or "" for n in sorted(os.listdir(folder)) if n.endswith(".md"))
+    ids, old = set(re.findall(r"^- (?:([A-Z]{2,5}-\d+): \*\*|\*\*([A-Z]{2,5}-\d+)\*\*)", pages, re.M)), set(re.findall(r"^- ([A-Z]{2,5}-\d+): (?:moved to |Retired)", pages, re.M))
+    ids = {a or b for a, b in ids}
     ids |= {"flows/" + n for _, _, fs in os.walk(os.path.join(folder, "flows")) for n in fs}
     own = "## The principles" in listing
     if "home" in on and home is not None:

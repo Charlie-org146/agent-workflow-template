@@ -159,7 +159,11 @@ def push_release_commit(top, cfg, state, part, to_branch=False):
       cur = open(vpath).read().strip() if os.path.exists(vpath) else None
       version = "0.1.0" if cur is None else release.bump(cur, "minor" if part == "major" and cur.startswith("0.") else part)
       tag = "v" + version
-      if sh(["git", "ls-remote", "--exit-code", "--tags", "origin", tag], cwd=top).returncode == 0:
+      try:
+        exists = release.origin_has_tag(tag, top)
+      except SystemExit as stop:
+        fail(state, str(stop).replace("REFUSED: ", "", 1))
+      if exists:
         fail(state, "tag %s already exists" % tag)
       cpath = os.path.join(tree, "CHANGELOG.md")
       old = open(cpath).read() if os.path.exists(cpath) else ""
@@ -362,36 +366,14 @@ def label_part(top, cfg, state):
 
 
 def finish(top, cfg, state):
-  """After the merge."""
+  """After the merge: no tag and no release is made; a person cuts one with release.py (v110-spec-in-2)."""
   if state.get("release") == "cut" and state.get("release_url"):
     print("ALREADY released %s as v%s" % (state["slug"], state.get("release_version")))
     return
-  base = cfg.get("base", "main")
-  if cfg.get("merge_queue"):  # REL-15: release.yml tags on push to the base; no commit, no pull request
-    print("RELEASE from CI: tags %s (part %s)" % (state["slug"], state.get("release_part")))
-    return True
-  held = release_hold(top, "origin/" + base)  # asked before any version is pushed
-  held and fail(state, held)
-  if not state.get("release_pushed"):
-    stage_notes(top, state, cfg)
-    stage_part(top, state)
-    part, reason = state["release_part"], state["release_reason"]
-    version = sha = None
-    if not state.get("release_pr") and not protected(top, base):
-      version, sha = push_release_commit(top, cfg, state, part)
-    if version is None:  # a protected base: the release pull request lands VERSION and CHANGELOG
-      import merge as release_pr
-      got = release_pr.advance(top, cfg, state)
-      if not got:
-        return False
-      version, sha = got
-    state.update(release_pushed=version, release_part=part, release_target=sha)
-    release.save(state, "version pushed: v%s (%s)" % (version, reason))
-  version = state["release_pushed"]
-  url = create_release(top, cfg, state, version, state.get("release_target") or base)
-  state.update(release="cut", release_version=version, release_url=url, status="done", waiting=None)
   for key in ("release_error", "release_pr_waiting"):
     state.pop(key, None)
-  release.save(state, "release v%s published %s" % (version, url))
-  print("RELEASED v%s %s (%s bump)" % (version, url, state["release_part"]))
-  return True
+  release.save(state, "merged: no tag, no release")
+  user = " --user" * bool(state.get("batch"))
+  print("RELEASE off: %s merged, no tag. To release, run one of these two commands:" % state["slug"])
+  for part in ("patch", "minor"):
+    print("python3 skills/workflow-release/scripts/release.py cut %s --bump %s%s" % (state["slug"], part, user))
