@@ -41,13 +41,22 @@ jobs:
           part=patch
           echo "$labels" | grep -qx 'release:minor' && part=minor
           echo "$labels" | grep -qx 'release:major' && part=major
-          last=$(git tag --list 'v[0-9]*' --sort=-v:refname | head -n 1)
+          # origin's tags are read with the job token (persist-credentials is false, so origin carries none) and never prompt
+          auth=(); [ -z "${GH_TOKEN:-}" ] || auth=(-c "http.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')")
+          remote=$(GIT_TERMINAL_PROMPT=0 git ${auth[@]+"${auth[@]}"} ls-remote --tags --refs origin 'v[0-9]*') || { echo "REFUSED: could not read origin's tags, so the next version cannot be shown free"; exit 1; }
+          last=$( { git tag --list 'v[0-9]*'; printf '%s\n' "$remote" | sed -n 's#.*refs/tags/##p'; } | grep -E '^v[0-9]+[.][0-9]+[.][0-9]+$' | sort -u | sort -V | tail -n 1)
+          last=${last:-v0.0.0}
           IFS=. read -r major minor patch <<< "${last#v}"
           case "$part" in
             major) major=$((major + 1)); minor=0; patch=0 ;;
             minor) minor=$((minor + 1)); patch=0 ;;
             *) patch=$((patch + 1)) ;;
           esac
+          # the next tag is checked on both sides, with a fresh read of origin (a release made since the list above counts)
+          if git rev-parse -q --verify "refs/tags/v$major.$minor.$patch" > /dev/null; then echo "REFUSED: tag v$major.$minor.$patch already exists"; exit 1; fi
+          seen=0; GIT_TERMINAL_PROMPT=0 git ${auth[@]+"${auth[@]}"} ls-remote --exit-code --tags origin "refs/tags/v$major.$minor.$patch" > /dev/null || seen=$?
+          if [ "$seen" = 0 ]; then echo "REFUSED: tag v$major.$minor.$patch already exists on origin"; exit 1; fi
+          if [ "$seen" != 2 ]; then echo "REFUSED: could not read origin's tags, so v$major.$minor.$patch cannot be shown free"; exit 1; fi
           echo "version=$major.$minor.$patch" >> "$GITHUB_OUTPUT"
       - if: steps.version.outputs.skip != '1'
         run: |

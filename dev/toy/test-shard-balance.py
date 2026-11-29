@@ -144,6 +144,15 @@ subprocess.run(["git", "clone", "-q", root, clone], check=True, capture_output=T
 subprocess.run(["git", "update-ref", "refs/remotes/origin/main", "HEAD"], cwd=clone, check=True)  # the base is the pull request's own start
 good = subprocess.run([BASH, "-c", step[0]], cwd=clone, capture_output=True, text=True)
 check(good.returncode == 0 and "DOCS OK" in good.stdout, "a pull request whose docs pass passes the docs step (exit %d)" % good.returncode)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import fixture  # noqa: E402
+fixture.old_repo(clone)  # the Reviewed fixture needs the old feature-page shape: the old wiki from e2fa360a9 with HEAD's tools, a whole clean old-shape repo (v110-spec-in-2)
+# its START.md, Settings and Tests are HEAD's, not the old wiki's: render and write them in the CLONE (cwd = clone, never this repo) and commit the old repo as one "fixture" commit, before the
+# Reviewed-fixture commit and the origin/main update-ref (console C149, ASK 94)
+for tool in ("criteria.py", "entry.py"):
+    subprocess.run([sys.executable, os.path.join(clone, "skills", "workflow-docs", "scripts", tool)] + (["render"] if tool == "criteria.py" else ["write"]), cwd=clone, check=True, capture_output=True)
+subprocess.run(["git", "add", "-A"], cwd=clone, check=True, capture_output=True)
+subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "fixture: the old-shape wiki and its own START.md"], cwd=clone, check=True, capture_output=True)
 setup = os.path.join(clone, "docs", "wiki", "Setup.md")
 lines = open(setup).read().split("\n")
 # The fixture holds its own Reviewed line (the live pages may hold none: a feature is marked Reviewed only by the owner's words):

@@ -56,8 +56,7 @@ import merge, machines
 merge.release.auto_need = lambda t, s: (s["bump"] if s.get("bump") in ("minor", "major") else "patch", "toy")
 calls = []
 def finish(t, cfg, lead):
-    calls.append(lead["slug"]); lead.update(release="cut", release_version="9.9.9", release_url="https://example.test/r/9", release_pushed="9.9.9")
-    merge.release.save(lead); return True
+    calls.append(lead["slug"]); return True  # a merge makes no release (done line 5): the stub sets no release, version or url, as the real finish()
 merge.ar.finish = finish
 cfg = {"base": "main", "merge_batch": True}
 out, err = io.StringIO(), io.StringIO()
@@ -141,9 +140,9 @@ out=$(drive g2,g5 "${bh2:0:12}")
 check "a GO on the draft's green head merges the draft with the head bound, and releases once" \
   'grep -q "RC=0" <<<"$out" && grep -q "FINISH=1" <<<"$out" && calls | grep -q "pr ready $pr2" && calls | grep -q "pr merge $pr2 --merge --match-head-commit $bh2" && [ "$(rec $b2 phase)" = released ]'
 check "the bump is the largest of the members (minor), carried by the goal that releases" '[ "$(python3 -c "import json;print(json.load(open(\"$common/loop/runs/g2.json\")).get(\"bump\"))")" = minor ]'
-check "every member shows the one release and is marked merged" \
-  'for s in g2 g5; do python3 -c "import json,sys; s=json.load(open(sys.argv[1])); sys.exit(0 if s.get(\"release_version\")==\"9.9.9\" and s.get(\"status\")==\"done\" else 1)" "$common/loop/runs/$s.json" || exit 1; done'
-check "the release notes carry every member's change once" \
+check "every member is marked merged and done, with no release version or url (a merge makes no release: done line 5, v110-spec-in-2)" \
+  '( for s in g2 g5; do python3 -c "import json,sys; s=json.load(open(sys.argv[1])); sys.exit(0 if s.get(\"release_version\") is None and s.get(\"release_url\") is None and s.get(\"status\")==\"done\" else 1)" "$common/loop/runs/$s.json" || exit 1; done )'
+check "the lead's bullets carry every member's change once (kept for release.py cut)" \
   'python3 -c "import json,sys; b=json.load(open(sys.argv[1]))[\"release_bullets\"]; sys.exit(0 if b==[\"Change g2\",\"Change g5\"] else 1)" "$common/loop/runs/g2.json"'
 out=$(drive g2,g5 "${bh2:0:12}"); check "running the released batch again changes nothing: ALREADY merged, no second release" 'grep -q "RC=0" <<<"$out" && grep -q "FINISH=0" <<<"$out" && [ "$(calls | grep -c "pr merge $pr2")" = 1 ]'
 [ "$fails" = 0 ] && echo "ALL PASS" || { echo "$fails FAILED"; exit 1; }

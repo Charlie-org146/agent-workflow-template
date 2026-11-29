@@ -36,7 +36,7 @@ def agree(yml, reg, aut):
 
 
 yml = open(".github/workflows/regression.yml").read()
-reg = open("docs/wiki/Regression.md").read()
+reg = open("docs/wiki/How-to-use-Regression.md").read()  # the runbook (its Steps hold the sharding) lives in the guide now (v110-spec-in-2)
 aut = open("docs/wiki/How-to-use-Delivery.md").read()
 errs = agree(yml, reg, aut)
 controls = {"DEL-17 (was HLT-7) without the 30-minute budget": agree(yml, reg, aut.replace("%d-minute regression budget" % b, "regression budget")),

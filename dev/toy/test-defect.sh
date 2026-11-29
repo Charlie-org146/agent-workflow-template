@@ -67,22 +67,48 @@ case "$case" in
     [ "$HOME" != "$real_home" ] || no "HOME is still the real HOME"
     [ -f "$HOME/.workflow-loop/repos" ] || no "setup wrote nothing under the sandbox HOME"
     ;;
-  wording) # done lines 1 and 2: REG-1, REG-2 and DEL-1 carry the owner's words, Reviewed 2026-11-08, seals intact
+  wording) # done lines 1 and 2: REG-1 and REG-2 now live on the spec pages (v110-spec-in-2); DEL-1's check is dropped (console C57 (2))
     python3 - "$here" <<'PY' || no "the wording differs"
-import re, sys
-want = {
- "docs/wiki/Regression.md": {
-  "REG-1": "Two kinds of tests. The suite has two categories: criteria tests, which prove each Reviewed criterion, and defect tests, one for every finding, issue or bug that gets fixed, which prove it stays fixed. A criterion with no passing test shows as not enforced, and a fix isn't finished until its defect test exists and passes.",
-  "REG-2": "Test format. Every test is listed in one fixed format, grouped by feature, wherever tests are shown (the wiki, the GitHub run summary, the health report): its category (requirement or defect); what it guards (the requirement's ID and words, or a link to the issue or finding it came from, with that issue's state); what it checks in one plain line; when it runs; its last result and date; and whether it has been seen failing once."},  # reworded by the owner 2026-11-08 (goal regression-summary)
- "docs/wiki/Delivery.md": {
-  "DEL-1": "The loop. I give one sentence and the done lines, and a worker runs it unattended through these steps, in order: freeze the done lines, office-hours (shape the idea), plan, build, review, qa, ship, pull request, release. Review is the only gate. Each step can be mapped to any skill or plugin I choose, in a private setting outside the repo, and my preferred skill suite is the default; each step runs that skill in its unattended mode. It won't start without the flow set up, and it stops and says why after 3 failed tries."}}
-for page, ids in want.items():
-    text = open("%s/%s" % (sys.argv[1], page)).read()
-    for key, words in ids.items():
-        sealed = re.search(r"^- %s: \*\*Reviewed \d{4}-\d\d-\d\d\*\* \S.* <!-- reviewed \w+ -->$" % key, text, re.M)  # the owner's latest words, sealed
-        # a requirement the v2 rewrite revised reads Unreviewed, and the owner's sealed words stay as its first revision r1
-        kept = re.search(r"^- %s: (?:\*\*Unreviewed\*\* \S|moved to )" % key, text, re.M) and re.search(r"^### %s\n\n(?:\|.*\n)+?\| r1 \| \d{4}-\d\d-\d\d \| .*o\d+: " % key, text, re.M)
-        assert sealed or kept, key
+import os, re, shutil, sys, tempfile
+# REG-1 and REG-2 resolve through spec_data.tsv to FEAT-6, TEST-1 (REG-1) and TEST-3 (REG-2): each line must be on the page spec_data.tsv gives its ID,
+# anchored on its ID and status word, with its wording. Copies of the pages, each broken one way, prove the check fails: no line, the wording changed,
+# no status word. The old check (a sealed 'Reviewed 2026-11-08' line, or Unreviewed or 'moved to' plus an r1 revision row) and DEL-1's leg are gone:
+# the seals and the revision tables are not on the spec pages (task-end list).
+WANT = [("FEAT-6", "New, Sensed", 'Every Reviewed requirement has at least one passing test on main. One without shows as "not enforced".'),
+        ("TEST-1", "New", "Every Reviewed requirement, whole flow and fixed issue has its kind of test: requirement, flow or defect. A fix leaves a defect test behind."),
+        ("TEST-3", "New", "A test counts as proven only after it was seen failing. A flaky test is marked, never silently retried, and its first failure stays on record.")]
+
+
+def check(root):
+    bad = []
+    rows = [l.split("\t") for l in open(os.path.join(root, "skills/workflow-docs/scripts/spec_data.tsv")).read().split("\n") if l.startswith("id\t")]
+    page_of = {r[1]: r[2] for r in rows}
+    for key, status, text in WANT:
+        page = page_of.get(key)
+        lines = open(os.path.join(root, "docs/wiki", page)).read().split("\n") if page else []
+        if "- **%s** (%s) %s" % (key, status, text) not in lines:
+            bad.append(key)
+    return bad
+
+
+def copy(tmp, name, fn):
+    shutil.copytree(os.path.join(sys.argv[1], "docs/wiki"), os.path.join(tmp, "docs/wiki"))
+    os.makedirs(os.path.join(tmp, "skills/workflow-docs/scripts"))
+    shutil.copy(os.path.join(sys.argv[1], "skills/workflow-docs/scripts/spec_data.tsv"), os.path.join(tmp, "skills/workflow-docs/scripts"))
+    page = os.path.join(tmp, "docs/wiki", name)
+    text = open(page).read()
+    open(page, "w").write(fn(text))
+    return tmp
+
+
+assert not check(sys.argv[1]), check(sys.argv[1])
+rows = {l.split("\t")[1]: l.split("\t")[2] for l in open(os.path.join(sys.argv[1], "skills/workflow-docs/scripts/spec_data.tsv")).read().split("\n") if l.startswith("id\t")}
+for key, status, text in WANT:
+    line = "- **%s** (%s) %s" % (key, status, text)
+    for what, fn in (("no line", lambda t: t.replace(line + "\n", "")), ("wording changed", lambda t: t.replace(text, text + " Also.")),
+                     ("no status word", lambda t: t.replace("- **%s** (%s) " % (key, status), "- **%s** " % key))):
+        with tempfile.TemporaryDirectory() as tmp:
+            assert check(copy(tmp, rows[key], fn)) == [key], "negative control passed: %s, %s" % (key, what)
 PY
     out=$(real && python3 skills/workflow-docs/scripts/docs.py check 2>&1); grep -q "LOCKED" <<<"$out" && no "a reviewed criterion's seal is broken"
     exit 0;;
