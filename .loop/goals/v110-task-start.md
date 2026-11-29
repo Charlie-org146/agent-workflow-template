@@ -29,3 +29,7 @@ Frozen. A wrong done line needs a new goal.
 - task-2.md and the new Record line in task-18.md (o1095, with o1154 as the later re-approval of the same page) were written by hand: no tool writes .loop/tasks files. task-19.md already carries o1124 and is unchanged.
 - settings.py is 20,477 bytes, a 2-byte margin under the file size cap.
 - docs/wiki/Deliver-first.md is main's pointer page; the branch's one added row in its generated test table (task-start-record) is dropped from that page.
+- Evidence outside the gate: a hand run of the goal's own row at 3ca228e45 printed PASS task-start-record, RESULT 1 passed (0 reused), 0 known, 0 failed, 0 unproven. The goal's rows are to be proven on the PR's GitHub run (L1); the PR merges only on a green GitHub run of its exact head with those rows passing.
+- QA was recorded as failed at 3ca228e45 (done lines 4 and 7). The fix waits until after the Nov 30 reset (TD2975).
+- Ruling, done line 7 (TD2975): a "console record" is a ledger row that (i) has a writer field naming the console session ("console" or "owner-console"), or (ii) has an id of the console's form (C plus digits), or (iii) cites a C-number among its ids as its source. Any of the three is refused for opening a start; relays --from top stay refused as now. The toy gets one case per form.
+- Ruling, done line 4 (TD2975): the key is the goal plus the item (its class and action), not the set of classes. A new unlisted item gets its own one question, once, and never re-sends an earlier one.
