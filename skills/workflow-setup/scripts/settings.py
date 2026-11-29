@@ -8,6 +8,8 @@ import os
 import re
 import subprocess
 import sys
+sys.path.append(os.path.dirname(__file__))
+from update import DEPTHS, check_depth
 
 os.environ.update(GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1", GIT_EDITOR="true", GIT_ASKPASS="true", SSH_ASKPASS="true")
 
@@ -105,7 +107,6 @@ TABLE = [
     ("notify_budget", PRIVATE, 20, "Daily mail budget."),
 ]
 FLOW_KEYS = ("command", "allowed_tools", "model", "suite", "steps", "overrides", "env", "probe", "probe_expect", "full_markers", "limit")
-DEPTHS = ("full", "condensed")
 
 
 def keys(home):
@@ -190,11 +191,6 @@ def repo_defaults():
 RETIRED = ("criteria_max", "max_regression_rows", "health_script_bytes", "health_skill_lines")
 
 
-def check_depth(held, path):
-    if "review_depth" in held and held["review_depth"] not in DEPTHS:
-        sys.exit("REFUSED: review_depth is %r in %s. Fix: full or condensed." % (held["review_depth"], path))
-
-
 def repo_help(held):
     found = held.get("_help") if isinstance(held.get("_help"), dict) else {}
     return dict({k: t for k, _, _, t in TABLE if k in ("review_depth",)}, **found)
@@ -238,7 +234,6 @@ def health_path():
 
 @functools.lru_cache(None)
 def names():
-    """The owner's private-name patterns, from private.py."""
     try:
         path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "workflow-delivery", "scripts", "private.py")
         spec = importlib.util.spec_from_file_location("private_names", path)
@@ -257,7 +252,6 @@ def private_value(text):
 
 
 def resolve(repo):
-    """[(setting, value, layer, home)]."""
     held, flow, health = load(os.path.join(repo, ".loop", "config.json")), load(private_path()), load(health_path())
     named = lambda var, path: "$" + var if os.environ.get(var) else path.replace(os.path.expanduser("~"), "~")
     homes = {"flow": named("LOOP_FLOW", private_path()), "health": named("LOOP_HEALTH", health_path())}
