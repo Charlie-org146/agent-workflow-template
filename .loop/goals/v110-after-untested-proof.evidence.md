@@ -5,7 +5,7 @@ Facts only. Sources: GitHub run 46200263921 (workflow regression, push at 14437c
 ## Done line 1: the GitHub half
 
 - Run 46200263921 (14437c760): completed, failure, **44 red rows** (list below); the 44 match the count operation-mac gave. 14437c760 contains the merges of tasks 20, 3 and 16 (the production gate, #5966) on top of ab24021ef.
-- Run 46204016522 (71ee5f1bb, push, workflow regression): **queued** at the time of this read (created 2026-11-28T23:57:00Z). Not polled. Per operation-mac (C351) the next scheduled regression run on main at 71ee5f1bb or later is read at the 20:35 PST deadline; if none comes, this run stands in, named "dry".
+- Run 46204016522 is a FINISHED full push run at 71ee5f1bb, conclusion failure, not the proof (TD2955); the run to read covers 3c31fa075: push run 46206233855, or the first run finishing at 3c31fa075 or later (as relayed by operation-mac; this file records no read of that run yet).
 - The local half (the skips rows) has not run: it waits for operation-mac's word; codex-key-commands is "not run: live Codex".
 
 ## Done line 2: red rows, their baseline and candidate commits
