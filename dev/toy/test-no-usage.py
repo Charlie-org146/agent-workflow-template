@@ -31,6 +31,9 @@ with tempfile.TemporaryDirectory() as tmp:
     for name in ("docs", ".loop", "README.md"):
         src = os.path.join(ROOT, name)
         (shutil.copytree if os.path.isdir(src) else shutil.copy)(src, os.path.join(tmp, name))
+    sys.path.insert(0, HERE)
+    import fixture  # noqa: E402
+    fixture.place(tmp, "Health")  # Health is a pointer page now; the Usage case needs the old feature-page shape (v110-spec-in-2)
     for cmd in (["init", "-q", "-b", "main"], ["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@example.test", "commit", "-qm", "toy"]):
         run(tmp, "git", *cmd)
     code, out = run(tmp, sys.executable, os.path.join(DOCS, "docs.py"), "check")

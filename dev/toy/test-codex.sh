@@ -8,7 +8,7 @@
 # codex). No part runs all five.
 # Exit 77 (SKIPPED, never PASS) when every other part passed but the live part could not run: codex is not installed,
 # not signed in, or cannot answer (usage limit, unsupported model). CODEX_BIN names another codex; CODEX_MODEL a model.
-# usage: test-codex.sh [home|collide|skip|fake|live]
+# usage: test-codex.sh [home|collide|skip|fake|live|flow]   (flow runs only when named)
 # Codes, each printed with its fix (dev/toy/codexrun.py): CODEX-E01 not installed and CODEX-E02 not signed in (both skip, 77);
 # CODEX-E03 the live part's deadline passed; CODEX-E04 a command exited with an error; CODEX-E05 a command didn't finish the way
 # it should. KEEP=<file outside the repository> keeps a screened copy of Codex's log; Codex's files never go inside the repository.
@@ -17,7 +17,7 @@ unset LOOP_ROLE LOOP_SESSION LOOP_SESSION_TOOL LOOP_OPERATION_SESSION LOOP_FLOW 
 here=$(cd "$(dirname "$0")/../.." && pwd)
 . "$here/dev/toy/reap.sh"
 only=${1:-}
-case "$only" in ""|home|collide|skip|fake|live) ;; *) echo "test-codex.sh: no part '$only'; usage: test-codex.sh [home|collide|skip|fake|live]" >&2; exit 2 ;; esac
+case "$only" in ""|home|collide|skip|fake|live|flow) ;; *) echo "test-codex.sh: no part '$only'; usage: test-codex.sh [home|collide|skip|fake|live|flow]" >&2; exit 2 ;; esac
 want() { [ -z "$only" ] || [ "$only" = "$1" ]; }
 LIVE_DEADLINE=270  # seconds for the whole live part, strictly under the row limit of every lane that could run it
 PROBE_LIMIT=30     # seconds for each admission probe (sign-in status, one-word reply)
@@ -42,6 +42,14 @@ RG="python3 $S/workflow-regression/scripts/regression.py"
 
 # The practice home's private-name list: empty, which setup needs before it writes anything.
 private_list() { mkdir -p "$HOME/.workflow-loop" && : > "$HOME/.workflow-loop/private-names"; }
+# The built-in flow the go step needs (#5955). The go step reads LOOP_FLOW when it is set and ~/.workflow-loop/flow.json when it is not;
+# the toy's setup writes to LOOP_FLOW (reap.sh sets it), but an agent that does not inherit LOOP_FLOW reads the home file. Written
+# only when the home has none, and a NOTE says so, so a setup that writes the home file shows no NOTE. $1 says why it was needed.
+ensure_flow() {
+  [ -e "$HOME/.workflow-loop/flow.json" ] && return 0
+  python3 -c "import json,sys;json.dump({'suite':{s:'built-in' for s in ('idea','plan','review','qa','ship')},'steps':{}},open(sys.argv[1],'w'))" "$HOME/.workflow-loop/flow.json" &&
+    echo "NOTE: flow.json was written by the toy: $1"
+}
 # CODE NAME [DETAIL]; a line the helper can't print is still a failure
 coded() { local said; said=$(cr line "$@") && [ -n "$said" ] || said="$1: $2: the line helper failed"; bad "$said"; }
 # a reason to skip the live part; if the helper can't print it, that is a failure, never a silent pass
@@ -102,10 +110,15 @@ verify() {
 as_codex() {
   "$here/dev/toy/make.sh" "$T/$1" >/dev/null || exit 1
   private_list
-  local R="$T/$1/repo" rc; mkdir -p "$R/.codex-out"; echo ".codex-out/" >> "$R/.git/info/exclude"
-  (cd "$R" && python3 "$CR" limited "${4:-$LIVE_DEADLINE}" -- "$2" exec --skip-git-repo-check -s workspace-write \
+  local R="$T/$1/repo" rc flow=${LOOP_FLOW:-}; mkdir -p "$R/.codex-out"; echo ".codex-out/" >> "$R/.git/info/exclude"
+  # The live run only: the flow file the agent's commands read is the home file (inside the sandbox's writable roots), not reap.sh's LOOP_FLOW
+  # in a temp folder outside them (#5955). The stand-in runs keep LOOP_FLOW and get no flow from the toy, so a setup that writes none fails them.
+  if [ "$1" = live ]; then ensure_flow "before Codex starts: setup runs inside Codex's sandbox, where its own write is not checked here"; flow="$HOME/.workflow-loop/flow.json"; fi
+  (cd "$R" && LOOP_FLOW="$flow" python3 "$CR" limited "${4:-$LIVE_DEADLINE}" -- "$2" exec --skip-git-repo-check -s workspace-write \
      -c "sandbox_workspace_write.writable_roots=[\"$(git rev-parse --absolute-git-dir)\",\"$T/$1/origin.git\",\"$HOME/.workflow-loop\"]" \
      -c model_reasoning_effort=low ${3:+-m $3} "$(prompt)" > "$T/$1.log" 2>&1); rc=$?
+  [ "$1" = live ] && { echo "DIAG: HOME=$HOME"; echo "DIAG: LOOP_FLOW for the run=$HOME/.workflow-loop/flow.json, a file of $(wc -c < "$HOME/.workflow-loop/flow.json" 2>/dev/null | tr -d ' ') bytes after the run"
+    echo "DIAG: go exit=$(cat "$R/.codex-out/go.rc" 2>/dev/null); its output, first lines:"; head -n 5 "$R/.codex-out/go.txt" 2>/dev/null; } >> "$T/$1.log"
   if [ -n "${KEEP:-}" ] && ! cr keep "$T/$1.log" "$KEEP" "$here"; then bad "$1: the kept log you asked for (KEEP) was not saved"; fi
   if [ $rc = 124 ]; then coded CODEX-E03 "$1" "${4:-$LIVE_DEADLINE} s"
   elif [ $rc != 0 ]; then coded CODEX-E04 "$1" "codex exec exit $rc"; fi
@@ -205,6 +218,17 @@ if want fake; then
   controls
   counted=$((ran - before))
   [ $counted = $FAKE_CHECKS ] || bad "fake: $counted checks ran, expected $FAKE_CHECKS"
+fi
+
+if [ "$only" = flow ]; then   # #5955: the go step finds a flow in the home when setup's own write left none
+  private_list
+  "$here/dev/toy/make.sh" "$T/f" >/dev/null || exit 1
+  mkdir -p "$T/ro"; chmod 555 "$T/ro"   # setup's own flow write goes to a folder it cannot write (the sandbox case)
+  (cd "$T/f/repo" && LOOP_FLOW="$T/ro/flow.json" python3 "$S/workflow-setup/scripts/setup.py" >/dev/null 2>&1; git switch -q main; git merge -q --no-edit workflow-setup)
+  chmod 755 "$T/ro"
+  ensure_flow "setup's own write left none in the home (the case this part shows)" >/dev/null
+  (cd "$T/f/repo" && env -u LOOP_FLOW LOOP_ROLE=worker python3 "$S/workflow-delivery/scripts/goal.py" new codex-toy --here --goal 'Add a subtract function' --done 'calc.py has subtract(a, b) returning a - b' > "$T/f.go" 2>&1)
+  check "flow: the go step is accepted when setup's own flow write left none and the toy supplies the built-in flow" "grep -q '^FROZEN codex-toy' $T/f.go"
 fi
 
 if want live; then

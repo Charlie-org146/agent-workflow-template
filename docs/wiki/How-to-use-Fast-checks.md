@@ -26,6 +26,8 @@ Nothing is built yet, so there is nothing to say or run. Goal v110-skp-1 builds 
 Each requirement and how it is delivered:
 
 - SKP-1: Fast checks: skip what a later check covers, and time-limit the rest. Written, not built; goal v110-skp-1 builds it.
+- QUICK-3: No full test lane runs on the machine. Written, not built; goal v110-quick-github-tests builds it.
+- QUICK-5: A machine runs only the tests GitHub can't run. Written, not built; goal v110-quick-github-tests builds it.
 
 ### Skill: workflow-delivery
 - **Say:** none

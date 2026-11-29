@@ -303,7 +303,7 @@ def plan(limit):
     sched = sl.warn(sl.load(root(), True))
     keep, held = sl.split(sched)
     recs = {state["slug"]: state for state in runs()}
-    start, wait = graph.ready(keep, recs, limit, graph.assigned(found), why)
+    start, wait = graph.ready(keep, recs, limit, graph.assigned(found), why, pair=True)
     return start, [h for h in held if h[0]["slug"] not in recs] + wait
 
 
@@ -315,7 +315,7 @@ def start_round(args, cfg):
     if sessions:
         sessions.HUNG.clear()
     begun, held = plan(limit_of(args, cfg))
-    stop = begun and (lim.plan_pause(cfg) or lim.memory_hold(cfg))
+    stop = begun and (lim.plan_pause(cfg) or lim.memory_hold(cfg, True))
     if stop:
         begun, held = [], held + [(goal, stop) for goal in begun]
     for goal in list(begun):
@@ -351,7 +351,15 @@ def start_round(args, cfg):
     return begun, held
 
 
+def promotion_due():
+    """Task 16 line 12: when main is promote_after_goals merges ahead of production, start a promotion (promote.py start)."""
+    tool = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "workflow-release", "scripts", "promote.py")
+    said = subprocess.run([sys.executable, tool, "start"], capture_output=True, text=True).stdout.strip() if os.path.exists(tool) else ""
+    said.startswith(("PROMOTION_STARTED", "PROMOTE_NOT_STARTED")) and print(said, flush=True)
+
+
 def keep_moving(cfg, skill_dir):
+    promotion_due()
     if not (cfg.get("mend") or cfg.get("resume_on_limit")):
         return False
     helper = beside("mend.py")

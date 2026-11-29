@@ -12,6 +12,8 @@ regression row runs. usage: test-lane-once.py (env LANE_ONCE_SCRIPTS names anoth
 import inspect
 import json
 import os
+os.environ.setdefault("LOOP_FREE_PCT", "100")  # MACHINE-5: a real reading never holds this toy's work
+os.environ.setdefault("LOOP_MEMLINE_GAP", "0")
 import shutil
 import subprocess
 import sys

@@ -52,12 +52,16 @@
   "pool_size": 20,
   "silent_minutes": 30,
   "min_free_memory_gb": 3.0,
+  "memory_start_line": "25% free",
+  "memory_swap_stop": 95,
   "govern_hook": true,
   "digest_mail": "cloudflare",
   "test_budget_minutes": 15,
   "step_budget_minutes": 30,
   "prep_budget_minutes": 25,
   "cadence": "30",
+  "board_max_age": 5,
+  "checkin_every": 10,
   "smtp_host": "smtp.gmail.com",
   "smtp_port": 465,
   "step_limit": 0,
@@ -201,6 +205,12 @@
           "covers": "the full test run passes",
           "run": "python3 skills/workflow-regression/scripts/regression.py run",
           "markers": []
+        },
+        "github": {
+          "passes": 1,
+          "covers": "every row but the local-only ones passes on GitHub for the exact head, and the local-only rows pass here",
+          "run": "python3 skills/workflow-regression/scripts/regression.py run --ids <the local-only rows>",
+          "markers": []
         }
       },
       "leak-readers": {
@@ -264,7 +274,7 @@
     },
     "small": {
       "build-gate": "full",
-      "full-test-run": "full",
+      "full-test-run": "github",
       "leak-readers": "full",
       "safety-classes": "full",
       "plan-review": "one-round",
@@ -273,7 +283,7 @@
     },
     "medium": {
       "build-gate": "full",
-      "full-test-run": "full",
+      "full-test-run": "github",
       "leak-readers": "full",
       "safety-classes": "full",
       "plan-review": "full",
@@ -282,7 +292,7 @@
     },
     "large": {
       "build-gate": "full",
-      "full-test-run": "full",
+      "full-test-run": "github",
       "leak-readers": "full",
       "safety-classes": "full",
       "plan-review": "full",

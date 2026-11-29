@@ -1,618 +1,71 @@
-<!-- workflow-docs -->
 # Delivery
 
-Milestone: https://github.com/jcl2018/agent-workflow-template/milestone/1
-
-Review: **Unreviewed** <!-- kept rel-15-queue@88a93af7b -->
-
-How to use: [How-to-use-Delivery](How-to-use-Delivery)
-
-## Problem
-- I have more changes to make than time to babysit them: I want to hand over one sentence and walk away.
-- Without a loop, a change stalls at whatever step I stopped watching: no review, no tests, no release.
-- I need every change to arrive the same way: reviewed, tested, documented and released, with a record of what happened.
-
-## Requirements
-
-### Functional
-- DEL-1: **Unreviewed** One sentence runs unattended to a release, and a major ships only through the gate
-  - A sentence and its done lines run unattended to a recorded pull request and a release made from a tag. [DEL-1]
-  - A merge is refused only for the goal's own findings, never left half done. [DEL-1]
-  - A major exists only after the gate: milestone closed, full suite run, health green, everything Reviewed. [DEL-1]
-  - Promotion and revert need the operation session and my words. [DEL-1]
-
-  - Feature markers v1
-  - Reference: GitHub merge queue, tag release workflow, Semantic Versioning: adopted; SonarQube quality gates: adapted; the sentence-to-PR pipeline: own
-  - Line 1: metric missing; test 27 linked rows, see Tests
-  - Line 2: metric missing; test 27 linked rows, see Tests
-  - Line 3: metric missing; test 27 linked rows, see Tests
-  - Line 4: metric missing; test 27 linked rows, see Tests
-- DEL-3: **Unreviewed** It stops only for decisions that are mine, and asks them clearly
-  - My decisions on a goal are made once, at its start; later ones are made on the recommendation, with the safe option for safety, and listed for me to revert (DLF-1.3). [DEL-3]
-  - Full auto applies everything except the safety classes. [DEL-3]
-  - Merges wait only on gates I set. [DEL-3]
-  - Every question to me is one decision in plain words, with a recommendation, the exact words or button that answers it, and what happens if I don't answer. [DEL-3]
-  - Questions are numbered and never asked twice. [DEL-3]
-  - What was decided for me is listed. [DEL-3]
-
-  - Feature markers v1
-  - Reference: GitHub auto-merge with required checks: adopted; GitHub environments required reviewers: adapted
-  - Line 1: metric missing; test 10 linked rows, see Tests
-  - Line 2: metric missing; test 10 linked rows, see Tests
-  - Line 3: metric missing; test 10 linked rows, see Tests
-  - Line 4: metric missing; test 10 linked rows, see Tests
-  - Line 5: metric missing; test 10 linked rows, see Tests
-  - Line 6: metric missing; test 10 linked rows, see Tests
-- DEL-17: **Reviewed 2026-11-22** Fast end to end: every step has a time limit, and lead time is measured per step <!-- reviewed ea780fe5 -->
-  - Principle 3, Fast · Topic: Delivery
-  - ### Requirements
-  - DEL-17.1 **Every step on DEL-19's list has a time limit in settings,** with template defaults, and a repo may change them. The checks themselves (health, the docs check, the board) also have limits.
-  - **Metric.** Steps with no limit in settings. Target 0.
-  - **Test.** Change a step's limit in settings: the new limit applies with no code change.
-  - DEL-17.2 **Lead time is measured per step and per goal,** from my ask to main, and shown on the board.
-  - **Metric.** Merged goals with no per-step lead time. Target 0.
-  - **Test.** After a toy goal merges, the board shows its minutes for each step.
-  - DEL-17.3 **A step over its limit shows as missed with its cause,** and the next step starts at once; no step waits silently.
-  - **Metric.** Steps over their limit not shown missed. Target 0.
-  - **Test.** A step past its limit shows "missed (was …): cause".
-  - DEL-17.4 **Every ETA is a commitment**: who made it, when and on what basis, and a passed one shows as missed. ETAs come from measured history, not guesses.
-  - **Metric.** Passed ETAs not shown missed; ETAs with no basis. Target 0.
-  - **Test.** An ETA records its basis, the history it came from.
-  - DEL-17.5 **No release while main is known broken.** Merges go on; the first push after main is green again releases everything since.
-  - **Metric.** Releases made while main was known red. Target 0.
-  - **Test.** With a main-red issue open, a cut is refused naming the issue.
-  - ### Reference
-  - adapted
-  - [DORA four keys](https://dora.dev/guides/dora-metrics-four-keys/), lead time for changes.
-  - adapted
-  - [Google SRE: service level objectives](https://sre.google/sre-book/service-level-objectives/).
-  - reference
-  - Monte Carlo forecasting from past runs, for ETAs.
-- DEL-22: **Reviewed 2026-11-22** Fast plans: a goal's plan is ready in a set time and never stalls on a tool fault <!-- reviewed 92d4311b -->
-  - Principle 3, Fast · Topic: Delivery
-  - Milestone: [v1.1.0 dry run](https://github.com/Charlie-org146/agent-workflow-template/milestone/34)
-  - ### Problem
-  - Last night no full plan finished in any worker session. The planning tool's guard refused every plan in a session that had once planned a file since deleted. Its log shows 6 such refusals.
-  - Two goals stopped on it (the #5727 fix and H1). To unblock them you started a fresh session and typed two lines.
-  - Nothing says how long a plan may take, the reviews inside a plan run one after another, and a one-line bug fix gets the same depth as a feature.
-  - ### Requirements
-  - DEL-22.1 **Every goal gets one plan level, by fixed rules.** When a goal is frozen, the tool gives it a level from one list of levels, using rules it can check on its own, for example how many files it touches and whether it changes what a feature promises. The level and the rule that chose it are recorded, and the board shows them.
-  - **Metric.** Frozen goals without a recorded level and rule. Target 0.
-  - **Test.** Freeze two toy goals of different sizes: each gets the level its rule says, with the rule recorded; the same goal always gets the same level.
-  - DEL-22.2 **Each level's needs and time limit are settings.** For each level, a setting says what its plan must include and how long it may take. The template ships default values, and a repo may change them in its settings. Past its limit, the plan step says so and the board shows it as missed with its cause.
-  - **Metric.** Plans over their level's time limit, per release. Target 0. Today: no limits.
-  - **Test.** Set a level's limit to 1 minute in a toy repo: a plan that takes longer is reported missed. Change the setting, and the new limit applies without a code change.
-  - DEL-22.3 **A plan's reviews run side by side,** and the plan is ready when the slowest finishes.
-  - **Metric.** A plan's time beyond its slowest review. Target 5 minutes or less. Today: the reviews run one after another.
-  - **Test.** Three stand-in reviews of 2, 4 and 6 minutes produce a ready plan in under 8 minutes.
-  - Default settings, not part of the requirement (you can change them later): three levels. **Small**: touches a few files and changes no feature's promise; one review; 10 minutes. **Normal**: changes one feature's behaviour; the full set of reviews; 30 minutes. **Large**: changes a safety check or more than one feature; the full set plus one extra independent review; 45 minutes.
-  - DEL-22.4 A tool fault never stops a goal. When the planning tool refuses for a reason that isn't the goal's own (a record it can't read, an old file that's gone), the step takes the tool's own fallback at once. It quotes the refusal word for word in the goal's record and opens one issue. No one has to start a session or type words. The guard itself is never bypassed or changed. The fallback is the route the tool offers, and you approve it once in the release's brief.
-  - **Metric.** Goals stopped by a planning-tool fault. Target 0. Last night: 2.
-  - **Test.** A stand-in guard refuses with "evidence". The goal goes on through the fallback, its record quotes the refusal, and one issue is opened.
-  - DEL-22.5 Each plan records the minutes and tokens of every review it ran. The board shows them, and a review past twice its usual is flagged.
-  - **Metric.** Plans with time and tokens recorded per review. Target 100%. Today: 0%.
-  - **Test.** After a plan finishes, the board shows each review's minutes and tokens. A review recorded at three times its usual shows a flag.
-  - ### Non-goals
-  - It doesn't decide what gets built; the brief does.
-  - It doesn't pick reviews by hand: the level's setting decides.
-  - It never changes or works around a guard or hook. It only takes the fallback the tool itself names.
-  - Test-lane and CI speed stay in DEL-17, fixed as patches.
-  - It doesn't fix the outside planning tool. That's reported to its makers, which is your call.
-  - ### Success metrics
-  - Plans within their level's time limit · 100% · not measured
-  - Goals stopped by a planning-tool fault · 0 · 2 (last night)
-  - Your words or sessions needed to unblock a plan · 0 · 2 lines and 1 fresh session (last night)
-  - ### Reference
-  - adapted
-  - [DORA four keys, lead time for changes](https://dora.dev/guides/dora-metrics-four-keys/). The plan step gets its own measured share of lead time.
-  - adapted
-  - [Circuit breaker (Martin Fowler)](https://martinfowler.com/bliki/CircuitBreaker.html). A known fault switches to a declared fallback instead of failing the caller, and the switch is recorded.
-  - reference
-  - [Google engineering practices: speed of code reviews](https://google.github.io/eng-practices/review/reviewer/speed.html). Slow reviews hold up the whole team, so a review has a response-time limit.
-- DEL-25: **Unreviewed** Fast build and checks: quick checks before every push, no local test lane
-  - Principle 3, Fast · Topic: Delivery
-  - ### Problem
-  - Each goal ran three 15-minute test lanes on the Mac, one goal at a time, and queued for hours behind the single slot.
-  - ### Requirements
-  - DEL-25.1 **Quick checks run before every push** through the standard pre-commit framework: lint, the docs check and the private-name scan.
-  - **Metric.** Pushes that skipped the quick checks. Target 0.
-  - **Test.** A push with a private word is refused before it leaves the machine.
-  - DEL-25.2 **The quick checks finish within their limit,** default 1 minute.
-  - **Metric.** Quick-check runs over their limit. Target 0.
-  - **Test.** The quick checks on a typical goal finish within the default limit.
-  - DEL-25.3 **No full test lane runs on the machine.** Tests run on GitHub (DEL-26). A machine runs a lane only when GitHub is unavailable.
-  - **Metric.** Local full lanes while GitHub was available. Target 0.
-  - **Test.** With GitHub available, a goal reaches its PR without a local lane.
-  - DEL-25.4 **Generated files are made the same way every time and checked, never rewritten at PR time,** so opening a PR never changes the version that was tested.
-  - **Metric.** PR openings that changed the tested version. Target 0.
-  - **Test.** Opening a PR on a tested head leaves the head unchanged.
-  - ### Reference
-  - adopted
-  - [pre-commit](https://pre-commit.com/).
-  - adapted
-  - [trunk-based development](https://trunkbaseddevelopment.com/): small changes, checked fast.
-- DEL-26: **Reviewed 2026-11-22** Fast tests: on GitHub, in parallel, only what the change reaches, results reused <!-- reviewed b8a1141c -->
-  - Principle 3, Fast · Topic: Delivery
-  - ### Problem
-  - A PR's tests took about 21 minutes, and a test cut for time still showed green (#5757).
-  - ### Requirements
-  - DEL-26.1 **Tests run as parallel jobs on GitHub,** split so each job finishes within its limit.
-  - **Metric.** PR test runs over their limit. Target 0.
-  - **Test.** A PR's tests finish within the default limit, split across jobs.
-  - DEL-26.2 **A PR runs only the tests its change reaches,** chosen by the standard affected-test method, and never fewer than that.
-  - **Metric.** Reached tests skipped. Target 0.
-  - **Test.** A change to one script runs that script's tests and nothing unrelated.
-  - DEL-26.3 **Results for unchanged inputs are reused** from the cache, never re-run.
-  - **Metric.** Tests re-run with unchanged inputs. Target 0.
-  - **Test.** Rerunning a PR with no change reuses every result.
-  - DEL-26.4 **A test cut for time, or not run, fails the checks** and names the test and its time. Green means every chosen test ran and passed.
-  - **Metric.** Green runs with a cut or missing test. Target 0.
-  - **Test.** A toy job with one test over its limit doesn't end green.
-  - DEL-26.5 **Nothing private goes to GitHub:** no private-name list and no secrets; CI uses the empty list.
-  - **Metric.** Private data in CI. Target 0.
-  - **Test.** CI's logs and inputs contain no private-name list.
-  - ### Reference
-  - adopted
-  - [GitHub Actions matrix jobs](https://docs.github.com/en/actions/using-jobs/using-a-matrix-for-your-jobs).
-  - adopted
-  - [actions/cache](https://github.com/actions/cache).
-  - adapted
-  - [test impact analysis](https://martinfowler.com/articles/rise-test-impact-analysis.html).
-- DEL-27: **Reviewed 2026-11-24** Fast merge: the full tests run once, on the merged result, through the merge queue <!-- reviewed 737bf6b9 -->
-  - Principle 3, Fast · Topic: Delivery
-  - ### Problem
-  - Tests ran on the PR and again in the merge queue, and PRs could open only one at a time.
-  - ### Requirements
-  - DEL-27.1 **A PR opens within its limit**, default 1 minute, and any number of goals can open PRs at once.
-  - **Metric.** PR openings over their limit or waiting in line. Target 0.
-  - **Test.** Two goals open PRs at the same moment; both open.
-  - DEL-27.2 **A green PR enters the merge queue at once,** and the queue tests several PRs together on the merged result.
-  - **Metric.** Green PRs waiting outside the queue past 2 minutes. Target 0.
-  - **Test.** A green PR is in the queue within 2 minutes.
-  - DEL-27.3 **The full test set never blocks a merge;** the PR runs the quick set and the tests its change reaches, and only those block. The full set runs on main after merges, and a red full run opens one issue.
-  - **Metric.** Merges held by a full-set run. Target 0.
-  - **Test.** A PR whose reached tests pass merges before the full set runs; a red full run on main opens one issue.
-  - DEL-27.4 **From green to main within its limit,** default 10 minutes, and a merge never makes another ready PR re-test.
-  - **Metric.** Green-to-main time over its limit. Target 0.
-  - **Test.** A green PR in a quiet queue reaches main within the default limit.
-  - ### Reference
-  - adopted
-  - [GitHub merge queue](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue), with merge groups.
-- DEL-28: **Reviewed 2026-11-22** Every step has a token budget <!-- reviewed 5c225018 -->
-  - **Tokens:** each step has a budget from its measured usual; past twice that it is flagged; waiting is done in a script. [DEL-28]
-
-  - Feature markers v1
-  - Reference: reference missing
-  - Line 1: metric missing; test missing
-- DEL-19: **Reviewed 2026-11-22** One change, one goal, one list of steps, every step logged <!-- reviewed dee74654 -->
-  - Principle 1, Guided · Topic: Delivery · Release: v1.1.0
-  - Milestone: [v1.1.0 dry run](https://github.com/Charlie-org146/agent-workflow-template/milestone/34)
-  - ### Problem
-  - Two features described the goal round: DEL-19 with the old steps, and a new step-log draft with a different list. There should be one.
-  - Nothing recorded each step, so the same problems repeated and nobody could see which step cost most.
-  - ### Requirements
-  - DEL-19.1 **A goal is one change, in one fixed file format:** title, the task it serves, done lines (each "Given … when … then …"), what it touches, and its release. It's frozen when it starts, and its done lines never change after that.
-  - **Metric.** Goals missing a part, or whose done lines changed after the freeze. Target 0.
-  - **Test.** Freezing a goal with no task named, or editing a frozen done line, is refused.
-  - DEL-19.2 **Every goal runs one list of steps:** freeze, plan, build, quick checks, tests, merge, after the merge, release. Every feature, report and the board use this list, and main changes only through a goal's merge.
-  - **Metric.** Places that name a step outside the list, and commits on main from no goal. Target 0.
-  - **Test.** A report naming a step not on the list fails the docs check; a direct push to main is refused.
-  - DEL-19.3 **Every step is logged:** start, end, minutes, tokens and result. When a step goes wrong (refused, failed, over its time limit or redone), the log says what happened and why, in plain words.
-  - **Metric.** Steps with no log entry, and wrong steps with no cause. Target 0.
-  - **Test.** After a toy goal merges, its log has one entry per step; a step refused twice shows both refusals quoted with a cause.
-  - DEL-19.4 **Each cause gets one suggested fix,** to a tool, a setting or a feature, filed once, linked to its step and grouped with the same cause seen again. Every release shows a per-step summary, worst first. A fix is applied only through the normal routes: a bug fix, or your review if it changes a feature.
-  - **Metric.** Repeat causes filed more than once; releases without the step summary. Target 0.
-  - **Test.** Two goals hitting the same refusal produce one issue with both linked; the release record lists each step's time and failures.
-  - DEL-19.5 **The goal format and the steps are drawn on one page, generated from the code,** so the picture can't drift from what runs.
-  - **Metric.** Differences between the drawn steps and the code. Target 0.
-  - **Test.** Add a step to the code without regenerating, and the docs check fails.
-  - ### Reference
-  - adopted
-  - [GitHub merge queue](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue).
-  - adapted
-  - [trunk-based development](https://trunkbaseddevelopment.com/).
-  - adapted
-  - [Google SRE: blameless postmortems](https://sre.google/sre-book/postmortem-culture/).
-- DEL-21: **Unreviewed** Every requirement names what it follows and adopts a standard tool by default, scored
-  - Every requirement names a specific tool, standard or production system, links its source, and gives each one a tag: adopted, adapted or own. [DEL-21]
-  - General guidance is not a reference. [DEL-21]
-  - A drop-in tool is used as it is; adapted names the design it copies and why. [DEL-21]
-  - The adoption score is shown per requirement, per principle and overall. [DEL-21]
-  - The target is 50%, and I set it. [DEL-21]
-  - Every goal that adds or rewrites a requirement first checks whether a tool can be adopted. [DEL-21]
-  - A change that lowers the score needs my words. [DEL-21]
-
-  - Feature markers v1
-  - Reference: MADR decision records: adapted; OpenSSF Scorecard: adapted
-  - Line 1: metric missing; test 1 linked rows, see Tests
-  - Line 2: metric missing; test 1 linked rows, see Tests
-  - Line 3: metric missing; test 1 linked rows, see Tests
-  - Line 4: metric missing; test 1 linked rows, see Tests
-  - Line 5: metric missing; test 1 linked rows, see Tests
-  - Line 6: metric missing; test 1 linked rows, see Tests
-  - Line 7: metric missing; test 1 linked rows, see Tests
-- DEL-23: **Reviewed 2026-11-21** Tasks: a brief I write once and freeze, run as goals <!-- reviewed 7129cd65 -->
-  - Principle 1, Guided · Topic: Delivery · Release: v1.1.0
-  - Milestone: [v1.1.0 dry run](https://github.com/Charlie-org146/agent-workflow-template/milestone/34)
-  - ### Problem
-  - I think in tasks ("migrate the features", "fix #5727"), but the loop only knows goals. Last night T1, T2 and T3 lived in a brief while their goals were re-frozen four or five times, and I couldn't tell what a "T" was.
-  - I want to keep adding work whenever I think of it, without tying it to a release.
-  - ### Requirements
-  - DEL-23.1 A task starts from a short brief I write: its name, the feature it serves, what it's for in my words, and its done-when lines. My typed word freezes it, and a frozen brief can't be edited. A change means a new task that replaces it.
-  - **Metric.** Tasks running without a frozen brief, plus edits to a frozen brief. Target 0.
-  - **Test.** Starting a task with no frozen brief is refused. Changing one word of a frozen brief fails the check.
-  - DEL-23.2 I can add a task at any time. It goes on one task list with its name, state (queued, running, waiting, done or replaced), the goals it produced and its ETA. A task doesn't need a release to exist.
-  - **Metric.** Tasks I added that don't appear on the list within one minute. Target 0.
-  - **Test.** Add a task. It shows on the list as queued, by name.
-  - DEL-23.3 Tasks are independent of each other. A task that needs another one finished names it, and doesn't start before that one is done. Two tasks that touch the same files can both build; the second merges up before its tests.
-  - **Metric.** Tasks started before a task they name was done. Target 0.
-  - **Test.** A task naming another can't start until that one is done. Two tasks with no dependency can both be running at once.
-  - DEL-23.4 A task runs as one or more goals, using the goal loop (DEL-19). It's done when every done-when line in its brief is met and all its goals have merged. The board shows each task by name, with its goals under it.
-  - **Metric.** Tasks marked done with a done-when line unmet or a goal unmerged. Target 0.
-  - **Test.** A task whose last goal is still open can't be marked done.
-  - ### Non-goals
-  - It doesn't decide when a task starts or in what order tasks run. Scheduling is left for later.
-  - It doesn't pick what goes into a release; the release brief does.
-  - It never writes a brief for me. An agent may draft one; freezing it is mine.
-  - ### Reference
-  - adapted
-  - [Shape Up: the pitch](https://basecamp.com/shapeup). A short written brief, fixed before work starts.
-
-### Non-functional
-- DEL-9: **Unreviewed** Nothing private is committed, shipped or copied
-  - Every commit, push and pull request passes the scoped private-name scan. [DEL-9]
-  - Private files, the mail address and keys stay local and are never copied. [DEL-9]
-
-  - Feature markers v1
-  - Reference: gitleaks: adopted; GitHub push protection: adopted; GitGuardian on the organization: adopted
-  - Line 1: metric missing; test 11 linked rows, see Tests
-  - Line 2: metric missing; test 11 linked rows, see Tests
-
-## Non-goals
-- It doesn't decide what to build.
-- It never changes a done line once started.
-- It doesn't run several goals at once (Monitoring does).
-
-## Success metrics
-- Every merged pull request carries its done lines, plan, verify steps and step results.
-- A goal that fails three tries stops and says why.
-- No goal merges while a wiki page its own diff made stale is still stale. Routing subprocesses disable Git and GitHub terminal prompts so unattended commands fail instead of waiting for input.
-
-## Revisions
-
-### Retired
-
-- DEL-10: moved to MCH-1
-- DEL-11: moved to MCH-1
-- DEL-12: moved to MCH-1
-- DEL-13: moved to DEL-3
-- DEL-14: moved to HLT-4
-- DEL-15: moved to DEL-17
-- DEL-16: moved to SET-10
-- DEL-18: moved to DEL-19
-- DEL-2: moved to DEL-19
-- DEL-4: moved to DEL-1
-- DEL-5: moved to DEL-1
-- DEL-6: merged into DEL-3
-- DEL-7: moved to MCH-1
-- DEL-8: merged into MCH-1
-
-### DEL-1
-
-| rev | date | text | why | approved |
-|---|---|---|---|---|
-| r7 | 2026-11-20 | One sentence runs unattended to a release, and a major ships only through the gate <br> A sentence and its done lines run unattended to a recorded pull request and a release made from a tag. [DEL-1] <br> A merge is refused only for the goal's own findings, never left half done. [DEL-1] <br> A major exists only after the gate: milestone closed, full suite run, health green, everything Reviewed. [DEL-1] <br> Promotion and revert need the operation session and my words. [DEL-1] | readme-six: the owner-approved final README (o514) | o572: "yes build it" |
-| r6 | 2026-11-19 | One sentence runs unattended to a released PR <br> I give one sentence and its done lines, and a worker runs it unattended through freeze, idea, plan, build, review, qa, ship, pull request and release. Each step maps to a skill I choose. It won't start until the flow is set up. Review is the only gate a person has to pass. [DEL-1] <br> Every pull request carries the done lines, the plan, how to verify by hand, and each step's result. [DEL-4] <br> With auto_merge on, a finished goal is merged and released automatically: version bump, release note, published release and wiki. With auto_merge off it makes a draft release and merges nothing. Any failure shows under Needs you. [REL-10] <br> Every release has a release note that says what changed and lists the issues it fixed; the test that proves each fix is Regression's (REG-9). [REL-14] <br> `merge.py` refuses a DOC-19 or DOC-4 finding on a page the goal's diff changes (a How-to-use page counts as changed when its feature page is), a page the diff made stale, and a stale generated block or table (the Tests tables, START.md); the same findings on a page the goal leaves alone never refuse it, and a page only merge.py's own re-render of the Tests tables changed counts as left alone. On the base branch itself every finding counts. [REL-9] <br> Each such untouched page gets one issue on its feature's "Backlog: <Feature>" milestone (Home and skill docs on "Backlog: Documentation"), made when missing and not again while one is open; the prepare step lists them as left for health and files nothing, and a gh that cannot file leaves the merge going and says so. [REL-9] <br> A merge is refused only for a page the goal's own change made stale, and the pull-request checks catch that before a merge slot is spent. If the merge lands but the release fails, the goal reads "merged, release owed", and a second run finishes it without merging twice. [REL-11] <br> (v2.0 planned) plan-red-team (see HLT-2). <br> (v2.0 planned) A pr record commit (the regression run and issue records and re-rendered wiki tables) never sends the goal back to pr: it carries the lane that passed. [DEL-1] | TD116 (b): REG-6 is now REG-9 | o437: "approved by operation-top under owner delegation (DOC-2, o371); mechanical fix like TOP-DECISION" |
-| r5 | 2026-11-19 | One sentence runs unattended to a released PR <br> I give one sentence and its done lines, and a worker runs it unattended through freeze, idea, plan, build, review, qa, ship, pull request and release. Each step maps to a skill I choose. It won't start until the flow is set up. Review is the only gate a person has to pass. [DEL-1] <br> Every pull request carries the done lines, the plan, how to verify by hand, and each step's result. [DEL-4] <br> With auto_merge on, a finished goal is merged and released automatically: version bump, release note, published release and wiki. With auto_merge off it makes a draft release and merges nothing. Any failure shows under Needs you. [REL-10] <br> Every release has a release note that says what changed and lists the issues it fixed; the test that proves each fix is Regression's (REG-6). [REL-14] <br> `merge.py` refuses a DOC-19 or DOC-4 finding on a page the goal's diff changes (a How-to-use page counts as changed when its feature page is), a page the diff made stale, and a stale generated block or table (the Tests tables, START.md); the same findings on a page the goal leaves alone never refuse it, and a page only merge.py's own re-render of the Tests tables changed counts as left alone. On the base branch itself every finding counts. [REL-9] <br> Each such untouched page gets one issue on its feature's "Backlog: <Feature>" milestone (Home and skill docs on "Backlog: Documentation"), made when missing and not again while one is open; the prepare step lists them as left for health and files nothing, and a gh that cannot file leaves the merge going and says so. [REL-9] <br> A merge is refused only for a page the goal's own change made stale, and the pull-request checks catch that before a merge slot is spent. If the merge lands but the release fails, the goal reads "merged, release owed", and a second run finishes it without merging twice. [REL-11] <br> (v2.0 planned) plan-red-team (see HLT-2). <br> (v2.0 planned) A pr record commit (the regression run and issue records and re-rendered wiki tables) never sends the goal back to pr: it carries the lane that passed. [DEL-1] | merge-queue-b stamp bullet (TOP-DECISION 113) | o421: "approved by operation-top under owner delegation (DOC-2, o371); TOP-DECISION 113: add the" |
-| r4 | 2026-11-19 | One sentence runs unattended to a released PR <br> I give one sentence and its done lines, and a worker runs it unattended through freeze, idea, plan, build, review, qa, ship, pull request and release. Each step maps to a skill I choose. It won't start until the flow is set up. Review is the only gate a person has to pass. [DEL-1] <br> Every pull request carries the done lines, the plan, how to verify by hand, and each step's result. [DEL-4] <br> With auto_merge on, a finished goal is merged and released automatically: version bump, release note, published release and wiki. With auto_merge off it makes a draft release and merges nothing. Any failure shows under Needs you. [REL-10] <br> Every release has a release note that says what changed and lists the issues it fixed; the test that proves each fix is Regression's (REG-6). [REL-14] <br> `merge.py` refuses a DOC-19 or DOC-4 finding on a page the goal's diff changes (a How-to-use page counts as changed when its feature page is), a page the diff made stale, and a stale generated block or table (the Tests tables, START.md); the same findings on a page the goal leaves alone never refuse it, and a page only merge.py's own re-render of the Tests tables changed counts as left alone. On the base branch itself every finding counts. [REL-9] <br> Each such untouched page gets one issue on its feature's "Backlog: <Feature>" milestone (Home and skill docs on "Backlog: Documentation"), made when missing and not again while one is open; the prepare step lists them as left for health and files nothing, and a gh that cannot file leaves the merge going and says so. [REL-9] <br> A merge is refused only for a page the goal's own change made stale, and the pull-request checks catch that before a merge slot is spent. If the merge lands but the release fails, the goal reads "merged, release owed", and a second run finishes it without merging twice. [REL-11] <br> (v2.0 planned) plan-red-team (see HLT-2). | consolidation (TOP-DECISION 89): second revision (TOP-DECISIONs 91, 94, 95) | o356: "I want to merge the 2.1 into 2.0 ... (owner ~01:35, o355)" |
-| r3 | 2026-11-19 | One sentence runs unattended to a released PR <br> I give one sentence and its done lines, and a worker runs it unattended through freeze, idea, plan, build, review, qa, ship, pull request and release. Each step maps to a skill I choose. It won't start until the flow is set up. Review is the only gate a person has to pass. [DEL-1] <br> Every pull request carries the done lines, the plan, how to verify by hand, and each step's result. [DEL-4] <br> With auto_merge on, a finished goal is merged and released automatically: version bump, release note, published release and wiki. With auto_merge off it makes a draft release and merges nothing. Any failure shows under Needs you. [REL-10] <br> Every release has a release note that says what changed and lists the issues it fixed; the test that proves each fix is Regression's (REG-6). [REL-14] <br> `merge.py` refuses a DOC-19 or DOC-4 finding on a page the goal's diff changes (a How-to-use page counts as changed when its feature page is), a page the diff made stale, and a stale generated block or table (the Tests tables, START.md); the same findings on a page the goal leaves alone never refuse it, and a page only merge.py's own re-render of the Tests tables changed counts as left alone. On the base branch itself every finding counts. [REL-9] <br> Each such untouched page gets one issue on its feature's "Backlog: <Feature>" milestone (Home and skill docs on "Backlog: Documentation"), made when missing and not again while one is open; the prepare step lists them as left for health and files nothing, and a gh that cannot file leaves the merge going and says so. [REL-9] <br> A merge is refused only for a page the goal's own change made stale, and the pull-request checks catch that before a merge slot is spent. If the merge lands but the release fails, the goal reads "merged, release owed", and a second run finishes it without merging twice. [REL-11] <br> (v2.1 planned) plan-red-team: an adversarial red-team pass runs over each goal's plan before build (named only; no guarantee stated yet). | consolidation (TOP-DECISION 89) | o222: "consolidate the requirements ... absorb some requirements into the existing one requirement," |
-| r2 | 2026-11-18 | The loop <br> I give one sentence and its done lines, and a worker runs it unattended through freeze, idea, plan, build, review, qa, ship, pull request and release. <br> Each step maps to a skill I choose. <br> It won't start until the flow is set up. <br> Review is the only gate a person has to pass. | v2 rewrite text (prd-rewrite-to-10) | o47: "Yes, start it end." |
-| r1 | 2026-11-08 | The loop <br> I give one sentence and its done lines; a worker runs it unattended. <br> Steps, in order: freeze, idea, plan, build, review, qa, ship, pull request, release. <br> Review is the only gate. <br> Each step maps to a skill I choose, in a private setting outside the repo. <br> It won't start without the flow set up, and stops with a reason after 3 failed tries. | migration r1; date from its stamp | o30: "Yes, I want this to be implemented in the 2.0, so it's" |
-
-### DEL-2
-
-| rev | date | text | why | approved |
-|---|---|---|---|---|
-| r3 | 2026-11-19 | Done lines are frozen <br> Done lines can't change once the goal starts; a change means a new goal. | consolidation (TOP-DECISION 89): absorbed into DEL-19 | o199: "consolidate the requirements ... absorb some requirements into the existing one requirement," |
-| r2 | 2026-11-18 | Done lines are frozen <br> Done lines can't change once the goal starts; a change means a new goal. | v2 rewrite text (prd-rewrite-to-10) | o47: "Yes, start it end." |
-| r1 | 2026-11-08 | Frozen done lines <br> Done lines can't change once the goal starts; a change means a new goal. | migration r1; date from its stamp | o30: "Yes, I want this to be implemented in the 2.0, so it's" |
-
-### DEL-3
-
-| rev | date | text | why | approved |
-|---|---|---|---|---|
-| r7 | 2026-11-27 | It stops only for decisions that are mine, and asks them clearly <br> My decisions on a goal are made once, at its start; later ones are made on the recommendation, with the safe option for safety, and listed for me to revert (DLF-1.3). [DEL-3] <br> Full auto applies everything except the safety classes. [DEL-3] <br> Merges wait only on gates I set. [DEL-3] <br> Every question to me is one decision in plain words, with a recommendation, the exact words or button that answers it, and what happens if I don't answer. [DEL-3] <br> Questions are numbered and never asked twice. [DEL-3] <br> What was decided for me is listed. [DEL-3] | v110-one-review: decisions are made once, at a goal's start (TD2128 A) | o1046: "approve the DEL-3 line for v110-one-review as worded in TD2128 A" |
-| r6 | 2026-11-20 | It stops only for decisions that are mine, and asks them clearly <br> My decisions wait for me or are auto-approved where allowed. [DEL-3] <br> Full auto applies everything except the safety classes. [DEL-3] <br> Merges wait only on gates I set. [DEL-3] <br> Every question to me is one decision in plain words, with a recommendation, the exact words or button that answers it, and what happens if I don't answer. [DEL-3] <br> Questions are numbered and never asked twice. [DEL-3] <br> What was decided for me is listed. [DEL-3] | readme-six: the owner-approved final README (o514) | o587: "yes build it" |
-| r5 | 2026-11-19 | It stops only for decisions that are mine <br> A decision that is mine waits under Needs you, or is auto-approved and logged where the repo allows. Plan and review run at full depth unless the repo or I choose condensed. Tests never shrink. [DEL-3] <br> Full auto is off in a new repo until I turn it on. With it on, the operation session applies every recommendation without asking, except a safety class: destructive, money, security, private data, a steward merge, or anything that contradicts my words. A merge is not a safety class. Those wait for me. A safety class is judged by what the action does, not by a word in its name. [OPS-11] <br> Standing safety rules hold on every layer: relay counts except safety, so OWNER-WORDS from top count as owner words except for safety classes and are refused from a peer; machine sessions are STATUS-only. Caps are operation-top's to decide; raising a package limit still takes my own words (GRD-21). [OPS-11] <br> One standing instruction to merge, recorded once for named goals or all, replaces a go per merge, and a worker accepts an owner record the operation session names without asking me again. A record covers only the IDs it lists. [OPS-18] | TOP-DECISION 129: the safety-class list names a steward merge | o442: "approved by operation-top under owner delegation (DOC-2, o371); TOP-DECISION 129: DEL-3's safety" |
-| r4 | 2026-11-19 | It stops only for decisions that are mine <br> A decision that is mine waits under Needs you, or is auto-approved and logged where the repo allows. Plan and review run at full depth unless the repo or I choose condensed. Tests never shrink. [DEL-3] <br> Full auto is off in a new repo until I turn it on. With it on, the operation session applies every recommendation without asking, except a safety class: destructive, money, security, private data, or anything that contradicts my words. A merge is not a safety class. Those wait for me. A safety class is judged by what the action does, not by a word in its name. [OPS-11] <br> Standing safety rules hold on every layer: relay counts except safety, so OWNER-WORDS from top count as owner words except for safety classes and are refused from a peer; machine sessions are STATUS-only. Caps are operation-top's to decide; raising a package limit still takes my own words (GRD-21). [OPS-11] <br> One standing instruction to merge, recorded once for named goals or all, replaces a go per merge, and a worker accepts an owner record the operation session names without asking me again. A record covers only the IDs it lists. [OPS-18] | carries the owner-approved #5186 OPS-11 r3 sentences (o141-o144) | o423: "approve OPS-11 r3, OPS-16 r3, OPS-13 r2, CHK-1 r3. (owner ~23:28, relayed" |
-| r3 | 2026-11-19 | It stops only for decisions that are mine <br> A decision that is mine waits under Needs you, or is auto-approved and logged where the repo allows. Plan and review run at full depth unless the repo or I choose condensed. Tests never shrink. [DEL-3] <br> Full auto is off in a new repo until I turn it on. With it on, the operation session applies every recommendation without asking, except a safety class: destructive, money, security, private data, a merge on another machine, or anything that contradicts my words. Those wait for me. A safety class is judged by what the action does, not by a word in its name. [OPS-11] <br> Standing safety rules hold on every layer: relay counts except safety, so OWNER-WORDS from top count as owner words except for safety classes and are refused from a peer; machine sessions are STATUS-only; caps stay the owner's. [OPS-11] <br> One standing instruction to merge, recorded once for named goals or all, replaces a go per merge, and a worker accepts an owner record the operation session names without asking me again. A record covers only the IDs it lists. [OPS-18] | consolidation (TOP-DECISION 89) | o332: "consolidate the requirements ... absorb some requirements into the existing one requirement," |
-| r2 | 2026-11-18 | It only stops for me when it must <br> A decision that is mine waits under Needs you, or is auto-approved and logged where the repo allows. <br> Plan and review run at full depth unless the repo or I choose condensed. <br> Tests never shrink. | v2 rewrite text (prd-rewrite-to-10) | o47: "Yes, start it end." |
-| r1 | 2026-11-08 | Decisions <br> A decision for me waits under Needs you, or, where the repo allows, is auto-approved and logged. | migration r1; date from its stamp | o30: "Yes, I want this to be implemented in the 2.0, so it's" |
-
-### DEL-4
-
-| rev | date | text | why | approved |
-|---|---|---|---|---|
-| r3 | 2026-11-19 | The pull request is the record <br> Every pull request carries the done lines, the plan, how to verify by hand, and each step's result. | consolidation (TOP-DECISION 89): absorbed into DEL-1 | o223: "consolidate the requirements ... absorb some requirements into the existing one requirement," |
-| r2 | 2026-11-18 | The pull request is the record <br> Every pull request carries the done lines, the plan, how to verify by hand, and each step's result. | v2 rewrite text (prd-rewrite-to-10) | o47: "Yes, start it end." |
-| r1 | 2026-11-08 | The pull request <br> Carries the done lines, the plan, how to verify by hand, and each step's result. | migration r1; date from its stamp | o30: "Yes, I want this to be implemented in the 2.0, so it's" |
-
-### DEL-5
-
-| rev | date | text | why | approved |
-|---|---|---|---|---|
-| r2 | 2026-11-18 | Release <br> Every goal ends with release. With auto_merge on it is fully automatic: it bumps the version, writes the release note, refuses to merge while a page its own changes made stale is still stale (a page left stale by another goal's commit is reported as a finding, and health still flags it), runs my routines, merges, publishes the release and the wiki. With auto_merge off it makes a draft release for me to publish and merges nothing. Any failure shows under Needs you. | v2 regroup: moved:REL-10 | o47: "Yes, start it end." |
-| r1 | 2026-11-14 | Release <br> Every goal ends with release. With auto_merge on it is fully automatic: it bumps the version, writes the release note, refuses to merge while a page its own changes made stale is still stale (a page left stale by another goal's commit is reported as a finding, and health still flags it), runs my routines, merges, publishes the release and the wiki. With auto_merge off it makes a draft release for me to publish and merges nothing. Any failure shows under Needs you. | migration r1; date from its stamp | o30: "Yes, I want this to be implemented in the 2.0, so it's" |
-
-### DEL-6
-
-| rev | date | text | why | approved |
-|---|---|---|---|---|
-| r2 | 2026-11-18 | Review depth fits the goal <br> Plan and review run at full depth by default (`review_depth: full`); a condensed plan and review happens only when `review_depth: condensed`, and I can override it per goal. Tests never shrink: every goal runs its test lane, the affected rows within the test budget (REG-7). | v2 regroup: merged:DEL-3 | o47: "Yes, start it end." |
-| r1 | 2026-11-13 | Review depth fits the goal <br> Plan and review run at full depth by default (`review_depth: full`); a condensed plan and review happens only when `review_depth: condensed`, and I can override it per goal. Tests never shrink: every goal runs its test lane, the affected rows within the test budget (REG-7). | migration r1; date from its stamp | o30: "Yes, I want this to be implemented in the 2.0, so it's" |
-
-### DEL-7
-
-| rev | date | text | why | approved |
-|---|---|---|---|---|
-| r4 | 2026-11-20 | Work survives failure and moves by backup <br> A failed step is retried, and after three failed tries the goal stops with a reason. [DEL-7] <br> A stopped or crashed goal resumes from its last recorded step. [DEL-7] <br> Past its time or token budget a goal starts no new step and waits under Needs you; only my recorded words raise a limit. [DEL-7] <br> A step that fails because its session or tool is unusable restarts in a fresh session with its notes. [DEL-7] <br> `machine.py backup DIR` copies the restorable state (machine record, peer link, flow file, routine files and scheduled task folders) to a folder no repo holds, and `machine.py restore DIR` puts it back on a new machine or account; neither ever copies or creates a secret or a private-names list, and both end by naming those owner-only items. A folder inside a repo, or one with no manifest, is refused. [MCH-3] | readme-six: absorbed into MCH-1 (o514) | o608: "yes build it" |
-| r3 | 2026-11-19 | Work survives failure and moves by backup <br> A failed step is retried, and after three failed tries the goal stops with a reason. [DEL-7] <br> A stopped or crashed goal resumes from its last recorded step. [DEL-7] <br> Past its time or token budget a goal starts no new step and waits under Needs you; only my recorded words raise a limit. [DEL-7] <br> A step that fails because its session or tool is unusable restarts in a fresh session with its notes. [DEL-7] <br> `machine.py backup DIR` copies the restorable state (machine record, peer link, flow file, routine files and scheduled task folders) to a folder no repo holds, and `machine.py restore DIR` puts it back on a new machine or account; neither ever copies or creates a secret or a private-names list, and both end by naming those owner-only items. A folder inside a repo, or one with no manifest, is refused. [MCH-3] | consolidation (TOP-DECISION 89) | o302: "consolidate the requirements ... absorb some requirements into the existing one requirement," |
-| r2 | 2026-11-18 | It survives failure <br> A failed step is retried, and after three failed tries the goal stops with a reason. <br> A stopped or crashed goal resumes from its last recorded step. <br> Past its time or token budget a goal starts no new step and waits under Needs you; only my recorded words raise a limit. <br> A step that fails because its session or tool is unusable restarts in a fresh session with its notes. | v2 rewrite: changed: last sentence is new (the planning-tool risk). | o47: "Yes, start it end." |
-| r1 | 2026-11-10 | Resumable <br> A stopped or crashed goal resumes from its last recorded step, never from the start. | migration r1; date from its stamp | o30: "Yes, I want this to be implemented in the 2.0, so it's" |
-
-### DEL-8
-
-| rev | date | text | why | approved |
-|---|---|---|---|---|
-| r2 | 2026-11-18 | Budgeted <br> Each goal has a time and token budget, and going over shows on the board. <br> Each review and ship step has a time limit, a setting no lower than 15 minutes; a step that reaches it finishes with what it has done, records what it left, and the goal goes on instead of restarting. <br> A lane that stops at its preparation budget is recorded on the goal with the part that ran long, and the board and health list it beside the step and test budget hits. <br> A goal past its time budget (`time_budget_minutes`, active time) or its `token_budget` starts no new step, and a merge-and-rerun round past `max_merge_rounds` (default 8) is refused: the goal waits under Needs you, and only the operation session raises a limit. | v2 regroup: merged:DEL-7 | o47: "Yes, start it end." |
-| r1 | 2026-11-15 | Budgeted <br> Each goal has a time and token budget, and going over shows on the board. <br> Each review and ship step has a time limit, a setting no lower than 15 minutes; a step that reaches it finishes with what it has done, records what it left, and the goal goes on instead of restarting. <br> A lane that stops at its preparation budget is recorded on the goal with the part that ran long, and the board and health list it beside the step and test budget hits. <br> A goal past its time budget (`time_budget_minutes`, active time) or its `token_budget` starts no new step, and a merge-and-rerun round past `max_merge_rounds` (default 8) is refused: the goal waits under Needs you, and only the operation session raises a limit. | migration r1; date from its stamp | o30: "Yes, I want this to be implemented in the 2.0, so it's" |
-
-### DEL-9
-
-| rev | date | text | why | approved |
-|---|---|---|---|---|
-| r3 | 2026-11-20 | Nothing private is committed, shipped or copied <br> Every commit, push and pull request passes the scoped private-name scan. [DEL-9] <br> Private files, the mail address and keys stay local and are never copied. [DEL-9] | readme-six: the owner-approved final README (o514) | o578: "yes build it" |
-| r2 | 2026-11-19 | Nothing private is committed, shipped or copied <br> Every commit, push and pull request passes the private-name scan before it is pushed, and local settings and private values are never written into a repo. [DEL-9, GRD-3] <br> The list may scope a line to public repos (`@public REGEX`) or to named repos (`@repos=a,b REGEX`); a line with no scope applies to every repo. [DEL-9, GRD-3] <br> The email address and the mail key live only in one local secrets file outside git, shared by both mailers and read only by the local runner. They never appear in the repo, logs, issues or the digest, and mail goes only to the one address I set. [AUT-6] <br> Each machine's private files, the private-name lists, mail settings, secrets and local overrides, stay outside the repo and are never copied to another machine, a log or a report. A new machine gets empty private files and asks me to fill them. [MCH-9] | consolidation (TOP-DECISION 89) | o290: "consolidate the requirements ... absorb some requirements into the existing one requirement," |
-| r1 | 2026-11-15 | Nothing private ships <br> Every commit and pull request passes the private-name scan before it is pushed. <br> The list may scope a line to public repos (`@public REGEX`) or to named repos (`@repos=a,b REGEX`); a line with no scope applies to every repo. | migration r1; date from its stamp | o30: "Yes, I want this to be implemented in the 2.0, so it's" |
-
-### DEL-10
-
-| rev | date | text | why | approved |
-|---|---|---|---|---|
-| r2 | 2026-11-18 | A goal started on another machine can be adopted <br> `goal.py adopt SLUG`, run in the goal's worktree on branch `loop/SLUG`, creates this machine's run record at step qa from the pushed branch, its frozen goal file and its open pull request; idea, plan and review are recorded `done on another machine`. <br> qa, ship and the pull request are never recorded from another machine's evidence: they run again here before release. <br> A record here that is running with no pid and no recorded step (a stale, never-started one) is replaced and the replacement logged; a record with a pid, a recorded step or a finished status makes adopt refuse. | v2 regroup: moved:MCH-8 | o47: "Yes, start it end." |
-| r1 | 2026-11-13 | A goal started on another machine can be adopted <br> `goal.py adopt SLUG`, run in the goal's worktree on branch `loop/SLUG`, creates this machine's run record at step qa from the pushed branch, its frozen goal file and its open pull request; idea, plan and review are recorded `done on another machine`. <br> qa, ship and the pull request are never recorded from another machine's evidence: they run again here before release. <br> A record here that is running with no pid and no recorded step (a stale, never-started one) is replaced and the replacement logged; a record with a pid, a recorded step or a finished status makes adopt refuse. | migration r1; date from its stamp | o30: "Yes, I want this to be implemented in the 2.0, so it's" |
-
-### DEL-11
-
-| rev | date | text | why | approved |
-|---|---|---|---|---|
-| r2 | 2026-11-18 | Adopt never trusts an unpushed branch <br> A branch that is not on origin, a worktree missing its commits, a goal with no done line or no open pull request is refused with one line, and no run record is written. | v2 regroup: moved:MCH-8 | o47: "Yes, start it end." |
-| r1 | 2026-11-13 | Adopt never trusts an unpushed branch <br> A branch that is not on origin, a worktree missing its commits, a goal with no done line or no open pull request is refused with one line, and no run record is written. | migration r1; date from its stamp | o30: "Yes, I want this to be implemented in the 2.0, so it's" |
-
-### DEL-12
-
-| rev | date | text | why | approved |
-|---|---|---|---|---|
-| r2 | 2026-11-19 | Windows-safe on merge <br> A pull request that adds a POSIX-only call without its guard (fcntl, os.getuid, os.killpg, signal.SIGHUP, os.kill(pid, 0)) fails its lane, so main cannot break native Windows unseen. <br> A long pull request body, issue text or release notes goes to gh in a file (`--body-file`, `--notes-file`), never on the command line, so a pull request with a body over 32,000 characters opens on native Windows. | consolidation (TOP-DECISION 89): absorbed into MCH-1 | o415: "consolidate the requirements ... absorb some requirements into the existing one requirement" |
-| r1 | 2026-11-13 | Windows-safe on merge <br> A pull request that adds a POSIX-only call without its guard (fcntl, os.getuid, os.killpg, signal.SIGHUP, os.kill(pid, 0)) fails its lane, so main cannot break native Windows unseen. <br> A long pull request body, issue text or release notes goes to gh in a file (`--body-file`, `--notes-file`), never on the command line, so a pull request with a body over 32,000 characters opens on native Windows. | migration r1; date from its stamp | o30: "Yes, I want this to be implemented in the 2.0, so it's" |
-
-### DEL-13
-
-| rev | date | text | why | approved |
-|---|---|---|---|---|
-| r2 | 2026-11-18 | A review hold before auto merge <br> Where a review hold is set, the release step merges only after the operation session records that it has read the diff, and the board shows a merge waiting on review. | v2 regroup: moved:REL-12 | o47: "Yes, start it end." |
-| r1 | 2026-11-13 | A review hold before auto merge <br> Where a review hold is set, the release step merges only after the operation session records that it has read the diff, and the board shows a merge waiting on review. | migration r1; date from its stamp | o30: "Yes, I want this to be implemented in the 2.0, so it's" |
-
-### DEL-14
-
-| rev | date | text | why | approved |
-|---|---|---|---|---|
-| r3 | 2026-11-19 | Every goal feeds back what it found <br> When a goal ships, each finding it did not fix is filed once: a break of a Reviewed requirement as an issue labelled defect, and an improvement, idea or saving as an issue labelled backlog on its feature's Backlog milestone. | consolidation (TOP-DECISION 89): absorbed into HLT-4 | o211: "consolidate the requirements ... absorb some requirements into the existing one requirement," |
-| r2 | 2026-11-18 | Every goal feeds back what it found <br> When a goal ships, each finding it did not fix is filed once: a break of a Reviewed requirement as an issue labelled defect, and an improvement, idea or saving as an issue labelled backlog on its feature's Backlog milestone. | v2 rewrite text (prd-rewrite-to-10) | o47: "Yes, start it end." |
-| r1 | 2026-11-13 | Leftover findings are filed by kind at ship <br> When a goal ships, each finding it did not fix is filed once. A break of a Reviewed requirement inside the goal's touches is fixed in place; outside them it is an open issue labelled `defect`. An improvement, idea or saving is an issue labelled `backlog` on its feature's milestone "Backlog: <Feature>" ("Backlog: Other" when it fits no feature). Filing writes to GitHub only with `--live`, which the goal passes after ship is recorded, and a finding already filed is not filed again. | migration r1; date from its stamp | o30: "Yes, I want this to be implemented in the 2.0, so it's" |
-
-### DEL-15
-
-| rev | date | text | why | approved |
-|---|---|---|---|---|
-| r2 | 2026-11-18 | Fast merge queue. PRs merge one after another, but each waits only as long as needed. <br> A pr lane that runs again after main moved reruns only the rows both the goal's diff and main's new commits reach; a row only main's new commits reach keeps its earlier result. <br> Goals at pr queue behind each other only when their touches overlap; goals with disjoint touches run their lanes at once. <br> Three or four ready pull requests with disjoint touches are verified together and merged in one go, and a failing batch splits to name the culprit. | v2 regroup: moved:REL-13 | o47: "Yes, start it end." |
-| r1 | 2026-11-14 | Fast merge queue. PRs merge one after another, but each waits only as long as needed. <br> A pr lane that runs again after main moved reruns only the rows both the goal's diff and main's new commits reach; a row only main's new commits reach keeps its earlier result. <br> Goals at pr queue behind each other only when their touches overlap; goals with disjoint touches run their lanes at once. <br> Three or four ready pull requests with disjoint touches are verified together and merged in one go, and a failing batch splits to name the culprit. | migration r1; date from its stamp | o30: "Yes, I want this to be implemented in the 2.0, so it's" |
-
-### DEL-16
-
-| rev | date | text | why | approved |
-|---|---|---|---|---|
-| r3 | 2026-11-19 | Each step runs on the agent I pick <br> A private setting maps each step and goal size to an agent profile. <br> A missing or signed-out agent falls back to the default with a warning. <br> The run record names the agent, model and tokens of every step. | consolidation (TOP-DECISION 89): absorbed into SET-10 | o305: "consolidate the requirements ... absorb some requirements into the existing one requirement," |
-| r2 | 2026-11-18 | Each step runs on the agent I pick <br> A private setting maps each step and goal size to an agent profile. <br> A missing or signed-out agent falls back to the default with a warning. <br> The run record names the agent, model and tokens of every step. | v2 rewrite text (prd-rewrite-to-10) | o47: "Yes, start it end." |
-| r1 | 2026-11-18 | Each step runs on the agent the config picks <br> A private config maps each step and each goal size to an agent profile (a command, a model and a cost per token): heavy work on Claude, cheap work on Codex or any other agent added as one more profile entry, with no code change. <br> Setup asks which agents are installed and logged in and writes the profiles; an agent that is missing or logged out falls back to Claude with a one-line warning. <br> Review stays on the heavy profile unless the config routes it by name; the run record names the agent, the model and the tokens of every step. | migration r1; date from its stamp | o30: "Yes, I want this to be implemented in the 2.0, so it's" |
-
-### DEL-17
-
-| rev | date | text | why | approved |
-|---|---|---|---|---|
-| r10 | 2026-11-22 | Fast end to end: every step has a time limit, and lead time is measured per step <br> Principle 3, Fast · Topic: Delivery <br> ### Requirements <br> DEL-17.1 **Every step on DEL-19's list has a time limit in settings,** with template defaults, and a repo may change them. The checks themselves (health, the docs check, the board) also have limits. <br> **Metric.** Steps with no limit in settings. Target 0. <br> **Test.** Change a step's limit in settings: the new limit applies with no code change. <br> DEL-17.2 **Lead time is measured per step and per goal,** from my ask to main, and shown on the board. <br> **Metric.** Merged goals with no per-step lead time. Target 0. <br> **Test.** After a toy goal merges, the board shows its minutes for each step. <br> DEL-17.3 **A step over its limit shows as missed with its cause,** and the next step starts at once; no step waits silently. <br> **Metric.** Steps over their limit not shown missed. Target 0. <br> **Test.** A step past its limit shows "missed (was …): cause". <br> DEL-17.4 **Every ETA is a commitment**: who made it, when and on what basis, and a passed one shows as missed. ETAs come from measured history, not guesses. <br> **Metric.** Passed ETAs not shown missed; ETAs with no basis. Target 0. <br> **Test.** An ETA records its basis, the history it came from. <br> DEL-17.5 **No release while main is known broken.** Merges go on; the first push after main is green again releases everything since. <br> **Metric.** Releases made while main was known red. Target 0. <br> **Test.** With a main-red issue open, a cut is refused naming the issue. <br> ### Reference <br> adapted <br> [DORA four keys](https://dora.dev/guides/dora-metrics-four-keys/), lead time for changes. <br> adapted <br> [Google SRE: service level objectives](https://sre.google/sre-book/service-level-objectives/). <br> reference <br> Monte Carlo forecasting from past runs, for ETAs. | the owner's 17:42 pin, scope line o797 | o797: "v110-fast-text-2 may revise DEL-17 (without its Tokens line, as o756) and DEL-19," |
-| r9 | 2026-11-22 | Every change runs on one clock, from my ask to main <br> **Normal goal:** freeze to build takes the goal's own ETA; then one local lane (5 minutes, only the tests the change reaches, reused by later steps), push and PR CI (5 minutes, one run per push, parallel jobs), and ready to main (5 minutes: the merge queue tests the merged result, merges, and the release is made from a tag; **no release while main is known red:** while an open main-red issue names a failing test on main, merges go on but no release is made, and the first push after it closes releases everything since); **from push to main takes at most 3 minutes**, checks and queue together. [DEL-17] <br> **Small fix:** 2 minutes to edit and push, 2 for the lane, 3 for CI, 3 for the queue: 10 minutes from my ask. [DEL-17] <br> **Every ETA is a commitment:** it records who made it, when, and on what basis; a passed one shows as missed with its cause and stays visible. [DEL-17] <br> A merge never makes another ready pull request re-run. [DEL-17] <br> **The merge queue runs at full use:** every pull request goes into the queue the moment its check is green on its exact head, never later; goals are planned and stacked so several turn green together, and the queue builds and merges up to its limit of five at once; health prints the queue's use for the last 20 merges (pull requests per merge, and minutes a green pull request waited outside the queue) and fails any wait over 2 minutes. [DEL-17] <br> Test count and suite time stay capped. [DEL-17] | The Tokens line moves to DEL-28, Cheap's feature (owner record o756) | o756: "DEL-17 without its Tokens line is reviewed; DEL-28, Cheap's feature holding that" |
-| r8 | 2026-11-20 | Every change runs on one clock, from my ask to main <br> **Normal goal:** freeze to build takes the goal's own ETA; then one local lane (5 minutes, only the tests the change reaches, reused by later steps), push and PR CI (5 minutes, one run per push, parallel jobs), and ready to main (5 minutes: the merge queue tests the merged result, merges, and the release is made from a tag; **no release while main is known red:** while an open main-red issue names a failing test on main, merges go on but no release is made, and the first push after it closes releases everything since); **from push to main takes at most 3 minutes**, checks and queue together. [DEL-17] <br> **Small fix:** 2 minutes to edit and push, 2 for the lane, 3 for CI, 3 for the queue: 10 minutes from my ask. [DEL-17] <br> **Tokens:** each step has a budget from its measured usual; past twice that it is flagged; waiting is done in a script. [DEL-17] <br> **Every ETA is a commitment:** it records who made it, when, and on what basis; a passed one shows as missed with its cause and stays visible. [DEL-17] <br> A merge never makes another ready pull request re-run. [DEL-17] <br> **The merge queue runs at full use:** every pull request goes into the queue the moment its check is green on its exact head, never later; goals are planned and stacked so several turn green together, and the queue builds and merges up to its limit of five at once; health prints the queue's use for the last 20 merges (pull requests per merge, and minutes a green pull request waited outside the queue) and fails any wait over 2 minutes. [DEL-17] <br> Test count and suite time stay capped. [DEL-17] | TD507 clause, owner record o672 (the owner typed it: release should pause) | o672: "release should pause yes" |
-| r7 | 2026-11-20 | Every change runs on one clock, from my ask to main <br> **Normal goal:** freeze to build takes the goal's own ETA; then one local lane (5 minutes, only the tests the change reaches, reused by later steps), push and PR CI (5 minutes, one run per push, parallel jobs), and ready to main (5 minutes: the merge queue tests the merged result, merges, and the release is made from a tag); **from push to main takes at most 3 minutes**, checks and queue together. [DEL-17] <br> **Small fix:** 2 minutes to edit and push, 2 for the lane, 3 for CI, 3 for the queue: 10 minutes from my ask. [DEL-17] <br> **Tokens:** each step has a budget from its measured usual; past twice that it is flagged; waiting is done in a script. [DEL-17] <br> **Every ETA is a commitment:** it records who made it, when, and on what basis; a passed one shows as missed with its cause and stays visible. [DEL-17] <br> A merge never makes another ready pull request re-run. [DEL-17] <br> **The merge queue runs at full use:** every pull request goes into the queue the moment its check is green on its exact head, never later; goals are planned and stacked so several turn green together, and the queue builds and merges up to its limit of five at once; health prints the queue's use for the last 20 merges (pull requests per merge, and minutes a green pull request waited outside the queue) and fails any wait over 2 minutes. [DEL-17] <br> Test count and suite time stay capped. [DEL-17] | v2.0 text, owner record o667 (relayed by operation-top) | o667: "Yes, please be aware that we need to apply the three minutes" |
-| r6 | 2026-11-20 | Every change runs on one clock, from my ask to main <br> **Normal goal:** freeze to build takes the goal's own ETA; then one local lane (5 minutes, only the tests the change reaches, reused by later steps), push and PR CI (5 minutes, one run per push, parallel jobs), and ready to main (5 minutes: the merge queue tests the merged result, merges, and the release is made from a tag). [DEL-17] <br> **Small fix:** 2 minutes to edit and push, 2 for the lane, 3 for CI, 3 for the queue: 10 minutes from my ask. [DEL-17] <br> **Tokens:** each step has a budget from its measured usual; past twice that it is flagged; waiting is done in a script. [DEL-17] <br> **Every ETA is a commitment:** it records who made it, when, and on what basis; a passed one shows as missed with its cause and stays visible. [DEL-17] <br> A merge never makes another ready pull request re-run. [DEL-17] <br> **The merge queue runs at full use:** every pull request goes into the queue the moment its check is green on its exact head, never later; goals are planned and stacked so several turn green together, and the queue builds and merges up to its limit of five at once; health prints the queue's use for the last 20 merges (pull requests per merge, and minutes a green pull request waited outside the queue) and fails any wait over 2 minutes. [DEL-17] <br> Test count and suite time stay capped. [DEL-17] | readme-six: the owner approved one added sentence (TD386) | o648: "approve" |
-| r5 | 2026-11-20 | Every change runs on one clock, from my ask to main <br> **Normal goal:** freeze to build takes the goal's own ETA; then one local lane (5 minutes, only the tests the change reaches, reused by later steps), push and PR CI (5 minutes, one run per push, parallel jobs), and ready to main (5 minutes: the merge queue tests the merged result, merges, and the release is made from a tag). [DEL-17] <br> **Small fix:** 2 minutes to edit and push, 2 for the lane, 3 for CI, 3 for the queue: 10 minutes from my ask. [DEL-17] <br> **Tokens:** each step has a budget from its measured usual; past twice that it is flagged; waiting is done in a script. [DEL-17] <br> **Every ETA is a commitment:** it records who made it, when, and on what basis; a passed one shows as missed with its cause and stays visible. [DEL-17] <br> A merge never makes another ready pull request re-run. [DEL-17] <br> Test count and suite time stay capped. [DEL-17] | readme-six: the owner-approved final README (o514) | o574: "yes build it" |
-| r4 | 2026-11-20 | Every change runs on one clock, from my ask to main <br> Every goal records an ETA when it is frozen. [DEL-17] <br> Past it, the goal finishes its current step, starts no new one, and I choose: ship now, extend once, or defer. [DEL-17] <br> Decisions a goal can foresee are asked once, up front, each with a recommendation. [DEL-17] <br> Time spent waiting for a queue, for memory or for me does not count. [DEL-17] <br> The whole path from my ask to main has a limit for each step, in the clock table on How-to-use-Delivery: a normal goal takes about 15 minutes after the build, and a small fix (one script or page, a few lines, no requirement change) takes 10 minutes from my ask. [DEL-17] <br> Each step has a token budget from its measured usual, a step past twice its budget is flagged while it runs, and an unread count shows "unread", never 0. [DEL-17] <br> A step that passes its limit says so at once, a small fix that passes one becomes a normal goal, and a missed limit or ETA stays on the board as missed, with its cause. [DEL-17] <br> A merge never makes another ready pull request re-run, and health prints each step's time and tokens for the last 20 changes and fails a step over its limit. [DEL-17] | principle 3 as one picture: every change runs on one clock from my ask to main (draft 3) | o499: "Yes" |
-| r3 | 2026-11-19 | Goal ETAs are hard limits <br> Every goal records an ETA when it is frozen. [DEL-17] <br> Past it, the goal finishes its current step, starts no new one, and I choose: ship now, extend once, or defer. [DEL-17] <br> Decisions a goal can foresee are asked once, up front, each with a recommendation. [DEL-17] <br> Time spent waiting for a queue, for memory or for me does not count. [DEL-17] | consolidation (TOP-DECISION 89): second revision (TOP-DECISIONs 91, 94, 95) | o357: "I want to merge the 2.1 into 2.0 ... (owner ~01:35, o355)" |
-| r2 | 2026-11-19 | Goal ETAs and release freezes are hard limits <br> Every goal records an ETA when it is frozen. [DEL-17] <br> Past it, the goal finishes its current step, starts no new one, and I choose: ship now, extend once, or defer. [DEL-17] <br> Decisions a goal can foresee are asked once, up front, each with a recommendation. [DEL-17] <br> Time spent waiting for a queue, for memory or for me does not count. [DEL-17] | consolidation (TOP-DECISION 89) | o267: "consolidate the requirements ... absorb some requirements into the existing one requirement," |
-| r1 | 2026-11-18 | A goal's ETA is a hard limit <br> Every goal records an ETA when it is frozen. <br> Past it, the goal finishes its current step, starts no new one, and I choose: ship now, extend once, or defer. <br> Decisions a goal can foresee are asked once, up front, each with a recommendation. <br> Time spent waiting for a queue, for memory or for me does not count. | migration r1; date from the run day | o47: "Yes, start it end." |
-
-### DEL-18
-
-| rev | date | text | why | approved |
-|---|---|---|---|---|
-| r2 | 2026-11-19 | Everything goes through a goal <br> Every change to a repo's main branch arrives through a goal: its pull request and its release commit. <br> Nothing else writes to main, and health's Traceability group flags a commit on main that no goal accounts for. | consolidation (TOP-DECISION 89): absorbed into DEL-19 | o198: "consolidate the requirements ... absorb some requirements into the existing one requirement," |
-| r1 | 2026-11-18 | Everything goes through a goal <br> Every change to a repo's main branch arrives through a goal: its pull request and its release commit. <br> Nothing else writes to main, and health's Traceability group flags a commit on main that no goal accounts for. | migration r1; date from the run day | o47: "Yes, start it end." |
-
-### DEL-19
-
-| rev | date | text | why | approved |
-|---|---|---|---|---|
-| r5 | 2026-11-22 | One change, one goal, one list of steps, every step logged <br> Principle 1, Guided · Topic: Delivery · Release: v1.1.0 <br> Milestone: [v1.1.0 dry run](https://github.com/Charlie-org146/agent-workflow-template/milestone/34) <br> ### Problem <br> Two features described the goal round: DEL-19 with the old steps, and a new step-log draft with a different list. There should be one. <br> Nothing recorded each step, so the same problems repeated and nobody could see which step cost most. <br> ### Requirements <br> DEL-19.1 **A goal is one change, in one fixed file format:** title, the task it serves, done lines (each "Given … when … then …"), what it touches, and its release. It's frozen when it starts, and its done lines never change after that. <br> **Metric.** Goals missing a part, or whose done lines changed after the freeze. Target 0. <br> **Test.** Freezing a goal with no task named, or editing a frozen done line, is refused. <br> DEL-19.2 **Every goal runs one list of steps:** freeze, plan, build, quick checks, tests, merge, after the merge, release. Every feature, report and the board use this list, and main changes only through a goal's merge. <br> **Metric.** Places that name a step outside the list, and commits on main from no goal. Target 0. <br> **Test.** A report naming a step not on the list fails the docs check; a direct push to main is refused. <br> DEL-19.3 **Every step is logged:** start, end, minutes, tokens and result. When a step goes wrong (refused, failed, over its time limit or redone), the log says what happened and why, in plain words. <br> **Metric.** Steps with no log entry, and wrong steps with no cause. Target 0. <br> **Test.** After a toy goal merges, its log has one entry per step; a step refused twice shows both refusals quoted with a cause. <br> DEL-19.4 **Each cause gets one suggested fix,** to a tool, a setting or a feature, filed once, linked to its step and grouped with the same cause seen again. Every release shows a per-step summary, worst first. A fix is applied only through the normal routes: a bug fix, or your review if it changes a feature. <br> **Metric.** Repeat causes filed more than once; releases without the step summary. Target 0. <br> **Test.** Two goals hitting the same refusal produce one issue with both linked; the release record lists each step's time and failures. <br> DEL-19.5 **The goal format and the steps are drawn on one page, generated from the code,** so the picture can't drift from what runs. <br> **Metric.** Differences between the drawn steps and the code. Target 0. <br> **Test.** Add a step to the code without regenerating, and the docs check fails. <br> ### Reference <br> adopted <br> [GitHub merge queue](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue). <br> adapted <br> [trunk-based development](https://trunkbaseddevelopment.com/). <br> adapted <br> [Google SRE: blameless postmortems](https://sre.google/sre-book/postmortem-culture/). | the owner's 17:42 pin, scope line o797 | o797: "v110-fast-text-2 may revise DEL-17 (without its Tokens line, as o756) and DEL-19," |
-| r4 | 2026-11-21 | The goal loop: one change, one goal, one fixed format <br> Principle 1, Guided · Topic: Delivery · Release: v1.1.0 <br> Milestone: [v1.1.0 dry run](https://github.com/Charlie-org146/agent-workflow-template/milestone/34) <br> ### Problem <br> The goal loop already runs every change, but its format is spread over many pages and scripts. I can't see in one place what a goal is, what steps it takes, or what it leaves behind. <br> Last night, goals were re-frozen, relabelled and restarted in ways I couldn't follow from the board. <br> ### Requirements <br> DEL-19.1 A goal is one change, written in one fixed file format: its title, the task it serves, its done lines (each "Given … when … then …"), what it touches, and its release. It's frozen when it starts, and its done lines never change after that. A wrong done line needs a new goal. <br> **Metric.** Goals whose file is missing a part, or whose done lines changed after the freeze. Target 0. <br> **Test.** Freezing a goal with no task named, or editing a frozen done line, is refused. <br> DEL-19.2 Every goal runs the same steps in its own worktree and session: plan, build, review, test lanes, pull request, merge queue, merge. Each step writes its result to the goal's run record, and the board shows the current step. <br> **Metric.** Merged goals with a step missing from their run record. Target 0. <br> **Test.** A goal that skips its review step can't open its pull request. <br> DEL-19.3 Main changes only through a goal's pull request, merged when every check is green on its exact head. <br> **Metric.** Commits on main that came from no goal's pull request. Target 0. <br> **Test.** A direct push to main is refused, and a pull request whose head moved after its checks can't merge. <br> DEL-19.4 The goal format and its steps are drawn on one page, generated from the code, so the picture can't drift from what runs. <br> **Metric.** Differences between the drawn steps and the steps the code runs. Target 0. <br> **Test.** Add a step to the code without regenerating, and the docs check fails. <br> ### Non-goals <br> It doesn't decide what to build; tasks do. It doesn't decide when to release; releases do. <br> No change to how the steps work today. This feature describes and enforces the existing loop. <br> ### Reference <br> adopted <br> [GitHub merge queue](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue). Merging only on green checks for the exact merged result. <br> adapted <br> [Trunk-based development](https://trunkbaseddevelopment.com/). Short-lived branches, one per change, merged to main. | the owner's pinned page frozen-source-v1.1.0-1052 (sha256 cd66455a83be4a0b): the goal loop as one fixed format | o721: "DEL-19, DEL-23 and DOC-28 reviewed as in frozen-source-v1.1.0-1052; principle 1 may hold" |
-| r3 | 2026-11-20 | Every change is a goal inside the loop, serving a requirement <br> The loop's steps are: ask, frozen goal, worker build in its own worktree, tests, CI and the merge queue, merge, release from a tag, then health and the reviewer, whose findings become the next goal. [DEL-19] <br> Everything in the repo is part of one of those steps or keeps them running. [DEL-19] <br> Main changes only through a goal's pull request. [DEL-19] <br> A goal freezes only when it names a Reviewed requirement and the step of the loop it changes; a goal that serves no step is refused. [DEL-19] <br> Done lines never change after the freeze. [DEL-19] <br> "What this is" is generated from this text. [DEL-19] | readme-six: the owner-approved final README (o514) | o570: "yes build it" |
-| r2 | 2026-11-19 | Every change is a goal serving a requirement <br> Every change to a repo's main branch arrives through a goal: its pull request and its release commit. Nothing else writes to main, and health's Traceability group flags a commit on main that no goal accounts for. [DEL-18] <br> A goal is frozen only when it names the Reviewed requirement it builds, fixes or keeps true. A goal that names none is refused at freeze, and health's Traceability group flags any that slipped through. [DEL-19] <br> Work that no requirement covers starts as a goal that changes the PRD, with the new text in its done lines and my approval; the build follows as a second goal. [DEL-19] <br> Done lines can't change once the goal starts; a change means a new goal. [DEL-2] | consolidation (TOP-DECISION 89) | o197: "consolidate the requirements ... absorb some requirements into the existing one requirement," |
-| r1 | 2026-11-18 | Every goal serves a requirement <br> A goal is frozen only when it names the Reviewed requirement it builds, fixes or keeps true. <br> Work that no requirement covers starts as a goal that changes the PRD, with the new text in its done lines and my approval; the build follows as a second goal. <br> A goal that names none is refused at freeze, and health's Traceability group flags any that slipped through. | migration r1; date from the run day | o47: "Yes, start it end." |
-
-### DEL-21
-
-| rev | date | text | why | approved |
-|---|---|---|---|---|
-| r2 | 2026-11-20 | Every requirement names what it follows and adopts a standard tool by default, scored <br> Every requirement names a specific tool, standard or production system, links its source, and gives each one a tag: adopted, adapted or own. [DEL-21] <br> General guidance is not a reference. [DEL-21] <br> A drop-in tool is used as it is; adapted names the design it copies and why. [DEL-21] <br> The adoption score is shown per requirement, per principle and overall. [DEL-21] <br> The target is 50%, and I set it. [DEL-21] <br> Every goal that adds or rewrites a requirement first checks whether a tool can be adopted. [DEL-21] <br> A change that lowers the score needs my words. [DEL-21] | readme-six: the owner-approved final README (o514) | o590: "yes build it" |
-| r1 | 2026-11-19 | Adopt a standard tool by default <br> Adopt by default: a requirement with a drop-in standard tool uses it. Adapted is an exception that names the proven design it copies and gives a one-line reason, and health lists every exception. A requirement with no reference is replaced by its industry-standard counterpart or cut. [DEL-21] | principle-7-readme: the seventh principle, Standard, not home-made. Wording approved by operation-top under owner delegation (DOC-2 r4), TD221; owner records o474, o475. | o474: "Apply your recommendation and fill the reconstruction in V2. And also" |
-
-### DEL-22
-
-| rev | date | text | why | approved |
-|---|---|---|---|---|
-| r1 | 2026-11-22 | Fast plans: a goal's plan is ready in a set time and never stalls on a tool fault <br> Principle 3, Fast · Topic: Delivery <br> Milestone: [v1.1.0 dry run](https://github.com/Charlie-org146/agent-workflow-template/milestone/34) <br> ### Problem <br> Last night no full plan finished in any worker session. The planning tool's guard refused every plan in a session that had once planned a file since deleted. Its log shows 6 such refusals. <br> Two goals stopped on it (the #5727 fix and H1). To unblock them you started a fresh session and typed two lines. <br> Nothing says how long a plan may take, the reviews inside a plan run one after another, and a one-line bug fix gets the same depth as a feature. <br> ### Requirements <br> DEL-22.1 **Every goal gets one plan level, by fixed rules.** When a goal is frozen, the tool gives it a level from one list of levels, using rules it can check on its own, for example how many files it touches and whether it changes what a feature promises. The level and the rule that chose it are recorded, and the board shows them. <br> **Metric.** Frozen goals without a recorded level and rule. Target 0. <br> **Test.** Freeze two toy goals of different sizes: each gets the level its rule says, with the rule recorded; the same goal always gets the same level. <br> DEL-22.2 **Each level's needs and time limit are settings.** For each level, a setting says what its plan must include and how long it may take. The template ships default values, and a repo may change them in its settings. Past its limit, the plan step says so and the board shows it as missed with its cause. <br> **Metric.** Plans over their level's time limit, per release. Target 0. Today: no limits. <br> **Test.** Set a level's limit to 1 minute in a toy repo: a plan that takes longer is reported missed. Change the setting, and the new limit applies without a code change. <br> DEL-22.3 **A plan's reviews run side by side,** and the plan is ready when the slowest finishes. <br> **Metric.** A plan's time beyond its slowest review. Target 5 minutes or less. Today: the reviews run one after another. <br> **Test.** Three stand-in reviews of 2, 4 and 6 minutes produce a ready plan in under 8 minutes. <br> Default settings, not part of the requirement (you can change them later): three levels. **Small**: touches a few files and changes no feature's promise; one review; 10 minutes. **Normal**: changes one feature's behaviour; the full set of reviews; 30 minutes. **Large**: changes a safety check or more than one feature; the full set plus one extra independent review; 45 minutes. <br> DEL-22.4 A tool fault never stops a goal. When the planning tool refuses for a reason that isn't the goal's own (a record it can't read, an old file that's gone), the step takes the tool's own fallback at once. It quotes the refusal word for word in the goal's record and opens one issue. No one has to start a session or type words. The guard itself is never bypassed or changed. The fallback is the route the tool offers, and you approve it once in the release's brief. <br> **Metric.** Goals stopped by a planning-tool fault. Target 0. Last night: 2. <br> **Test.** A stand-in guard refuses with "evidence". The goal goes on through the fallback, its record quotes the refusal, and one issue is opened. <br> DEL-22.5 Each plan records the minutes and tokens of every review it ran. The board shows them, and a review past twice its usual is flagged. <br> **Metric.** Plans with time and tokens recorded per review. Target 100%. Today: 0%. <br> **Test.** After a plan finishes, the board shows each review's minutes and tokens. A review recorded at three times its usual shows a flag. <br> ### Non-goals <br> It doesn't decide what gets built; the brief does. <br> It doesn't pick reviews by hand: the level's setting decides. <br> It never changes or works around a guard or hook. It only takes the fallback the tool itself names. <br> Test-lane and CI speed stay in DEL-17, fixed as patches. <br> It doesn't fix the outside planning tool. That's reported to its makers, which is your call. <br> ### Success metrics <br> Plans within their level's time limit · 100% · not measured <br> Goals stopped by a planning-tool fault · 0 · 2 (last night) <br> Your words or sessions needed to unblock a plan · 0 · 2 lines and 1 fresh session (last night) <br> ### Reference <br> adapted <br> [DORA four keys, lead time for changes](https://dora.dev/guides/dora-metrics-four-keys/). The plan step gets its own measured share of lead time. <br> adapted <br> [Circuit breaker (Martin Fowler)](https://martinfowler.com/bliki/CircuitBreaker.html). A known fault switches to a declared fallback instead of failing the caller, and the switch is recorded. <br> reference <br> [Google engineering practices: speed of code reviews](https://google.github.io/eng-practices/review/reviewer/speed.html). Slow reviews hold up the whole team, so a review has a response-time limit. | the owner's 17:42 pin, scope line o797 | o797: "v110-fast-text-2 may revise DEL-17 (without its Tokens line, as o756) and DEL-19," |
-
-### DEL-23
-
-| rev | date | text | why | approved |
-|---|---|---|---|---|
-| r1 | 2026-11-21 | Tasks: a brief I write once and freeze, run as goals <br> Principle 1, Guided · Topic: Delivery · Release: v1.1.0 <br> Milestone: [v1.1.0 dry run](https://github.com/Charlie-org146/agent-workflow-template/milestone/34) <br> ### Problem <br> I think in tasks ("migrate the features", "fix #5727"), but the loop only knows goals. Last night T1, T2 and T3 lived in a brief while their goals were re-frozen four or five times, and I couldn't tell what a "T" was. <br> I want to keep adding work whenever I think of it, without tying it to a release. <br> ### Requirements <br> DEL-23.1 A task starts from a short brief I write: its name, the feature it serves, what it's for in my words, and its done-when lines. My typed word freezes it, and a frozen brief can't be edited. A change means a new task that replaces it. <br> **Metric.** Tasks running without a frozen brief, plus edits to a frozen brief. Target 0. <br> **Test.** Starting a task with no frozen brief is refused. Changing one word of a frozen brief fails the check. <br> DEL-23.2 I can add a task at any time. It goes on one task list with its name, state (queued, running, waiting, done or replaced), the goals it produced and its ETA. A task doesn't need a release to exist. <br> **Metric.** Tasks I added that don't appear on the list within one minute. Target 0. <br> **Test.** Add a task. It shows on the list as queued, by name. <br> DEL-23.3 Tasks are independent of each other. A task that needs another one finished names it, and doesn't start before that one is done. Two tasks that touch the same files can both build; the second merges up before its tests. <br> **Metric.** Tasks started before a task they name was done. Target 0. <br> **Test.** A task naming another can't start until that one is done. Two tasks with no dependency can both be running at once. <br> DEL-23.4 A task runs as one or more goals, using the goal loop (DEL-19). It's done when every done-when line in its brief is met and all its goals have merged. The board shows each task by name, with its goals under it. <br> **Metric.** Tasks marked done with a done-when line unmet or a goal unmerged. Target 0. <br> **Test.** A task whose last goal is still open can't be marked done. <br> ### Non-goals <br> It doesn't decide when a task starts or in what order tasks run. Scheduling is left for later. <br> It doesn't pick what goes into a release; the release brief does. <br> It never writes a brief for me. An agent may draft one; freezing it is mine. <br> ### Reference <br> adapted <br> [Shape Up: the pitch](https://basecamp.com/shapeup). A short written brief, fixed before work starts. | the owner's pinned page frozen-source-v1.1.0-1052 (sha256 cd66455a83be4a0b): tasks as a frozen brief run as goals | o721: "DEL-19, DEL-23 and DOC-28 reviewed as in frozen-source-v1.1.0-1052; principle 1 may hold" |
-
-### DEL-25
-
-| rev | date | text | why | approved |
-|---|---|---|---|---|
-| r2 | 2026-11-25 | Fast build and checks: quick checks before every push, no local test lane <br> Principle 3, Fast · Topic: Delivery <br> ### Problem <br> Each goal ran three 15-minute test lanes on the Mac, one goal at a time, and queued for hours behind the single slot. <br> ### Requirements <br> DEL-25.1 **Quick checks run before every push** through the standard pre-commit framework: lint, the docs check and the private-name scan. <br> **Metric.** Pushes that skipped the quick checks. Target 0. <br> **Test.** A push with a private word is refused before it leaves the machine. <br> DEL-25.2 **The quick checks finish within their limit,** default 1 minute. <br> **Metric.** Quick-check runs over their limit. Target 0. <br> **Test.** The quick checks on a typical goal finish within the default limit. <br> DEL-25.3 **No full test lane runs on the machine.** Tests run on GitHub (DEL-26). A machine runs a lane only when GitHub is unavailable. <br> **Metric.** Local full lanes while GitHub was available. Target 0. <br> **Test.** With GitHub available, a goal reaches its PR without a local lane. <br> DEL-25.4 **Generated files are made the same way every time and checked, never rewritten at PR time,** so opening a PR never changes the version that was tested. <br> **Metric.** PR openings that changed the tested version. Target 0. <br> **Test.** Opening a PR on a tested head leaves the head unchanged. <br> ### Reference <br> adopted <br> [pre-commit](https://pre-commit.com/). <br> adapted <br> [trunk-based development](https://trunkbaseddevelopment.com/): small changes, checked fast. | o1020: revised as approved in o1007; drops our size limits (principle 5) | o1020: "For v110-no-size-cap-a, revise DOC-26, GRD-20, REG-4, DEL-25 and DOC-27 as approved in" |
-| r1 | 2026-11-22 | Fast build and checks: quick checks before every push, no local test lane <br> Principle 3, Fast · Topic: Delivery <br> ### Problem <br> Each goal ran three 15-minute test lanes on the Mac, one goal at a time, and queued for hours behind the single slot. <br> ### Requirements <br> DEL-25.1 **Quick checks run before every push** through the standard pre-commit framework: lint, the docs check, the private-name scan and the size limits. <br> **Metric.** Pushes that skipped the quick checks. Target 0. <br> **Test.** A push with a private word or an over-size file is refused before it leaves the machine. <br> DEL-25.2 **The quick checks finish within their limit,** default 1 minute. <br> **Metric.** Quick-check runs over their limit. Target 0. <br> **Test.** The quick checks on a typical goal finish within the default limit. <br> DEL-25.3 **No full test lane runs on the machine.** Tests run on GitHub (DEL-26). A machine runs a lane only when GitHub is unavailable. <br> **Metric.** Local full lanes while GitHub was available. Target 0. <br> **Test.** With GitHub available, a goal reaches its PR without a local lane. <br> DEL-25.4 **Generated files are made the same way every time and checked, never rewritten at PR time,** so opening a PR never changes the version that was tested. <br> **Metric.** PR openings that changed the tested version. Target 0. <br> **Test.** Opening a PR on a tested head leaves the head unchanged. <br> ### Reference <br> adopted <br> [pre-commit](https://pre-commit.com/). <br> adapted <br> [trunk-based development](https://trunkbaseddevelopment.com/): small changes, checked fast. | the owner's 17:42 pin, scope line o797 | o797: "v110-fast-text-2 may revise DEL-17 (without its Tokens line, as o756) and DEL-19," |
-
-### DEL-26
-
-| rev | date | text | why | approved |
-|---|---|---|---|---|
-| r1 | 2026-11-22 | Fast tests: on GitHub, in parallel, only what the change reaches, results reused <br> Principle 3, Fast · Topic: Delivery <br> ### Problem <br> A PR's tests took about 21 minutes, and a test cut for time still showed green (#5757). <br> ### Requirements <br> DEL-26.1 **Tests run as parallel jobs on GitHub,** split so each job finishes within its limit. <br> **Metric.** PR test runs over their limit. Target 0. <br> **Test.** A PR's tests finish within the default limit, split across jobs. <br> DEL-26.2 **A PR runs only the tests its change reaches,** chosen by the standard affected-test method, and never fewer than that. <br> **Metric.** Reached tests skipped. Target 0. <br> **Test.** A change to one script runs that script's tests and nothing unrelated. <br> DEL-26.3 **Results for unchanged inputs are reused** from the cache, never re-run. <br> **Metric.** Tests re-run with unchanged inputs. Target 0. <br> **Test.** Rerunning a PR with no change reuses every result. <br> DEL-26.4 **A test cut for time, or not run, fails the checks** and names the test and its time. Green means every chosen test ran and passed. <br> **Metric.** Green runs with a cut or missing test. Target 0. <br> **Test.** A toy job with one test over its limit doesn't end green. <br> DEL-26.5 **Nothing private goes to GitHub:** no private-name list and no secrets; CI uses the empty list. <br> **Metric.** Private data in CI. Target 0. <br> **Test.** CI's logs and inputs contain no private-name list. <br> ### Reference <br> adopted <br> [GitHub Actions matrix jobs](https://docs.github.com/en/actions/using-jobs/using-a-matrix-for-your-jobs). <br> adopted <br> [actions/cache](https://github.com/actions/cache). <br> adapted <br> [test impact analysis](https://martinfowler.com/articles/rise-test-impact-analysis.html). | the owner's 17:42 pin, scope line o797 | o797: "v110-fast-text-2 may revise DEL-17 (without its Tokens line, as o756) and DEL-19," |
-
-### DEL-27
-
-| rev | date | text | why | approved |
-|---|---|---|---|---|
-| r2 | 2026-11-24 | Fast merge: the full tests run once, on the merged result, through the merge queue <br> Principle 3, Fast · Topic: Delivery <br> ### Problem <br> Tests ran on the PR and again in the merge queue, and PRs could open only one at a time. <br> ### Requirements <br> DEL-27.1 **A PR opens within its limit**, default 1 minute, and any number of goals can open PRs at once. <br> **Metric.** PR openings over their limit or waiting in line. Target 0. <br> **Test.** Two goals open PRs at the same moment; both open. <br> DEL-27.2 **A green PR enters the merge queue at once,** and the queue tests several PRs together on the merged result. <br> **Metric.** Green PRs waiting outside the queue past 2 minutes. Target 0. <br> **Test.** A green PR is in the queue within 2 minutes. <br> DEL-27.3 **The full test set never blocks a merge;** the PR runs the quick set and the tests its change reaches, and only those block. The full set runs on main after merges, and a red full run opens one issue. <br> **Metric.** Merges held by a full-set run. Target 0. <br> **Test.** A PR whose reached tests pass merges before the full set runs; a red full run on main opens one issue. <br> DEL-27.4 **From green to main within its limit,** default 10 minutes, and a merge never makes another ready PR re-test. <br> **Metric.** Green-to-main time over its limit. Target 0. <br> **Test.** A green PR in a quiet queue reaches main within the default limit. <br> ### Reference <br> adopted <br> [GitHub merge queue](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue), with merge groups. | DEL-27.3 revised: the full test set never blocks a merge; the PR's reached tests do (the owner's choice, TD1427) | o917: "I would change this. I would remove this requirement. This is not" |
-| r1 | 2026-11-22 | Fast merge: the full tests run once, on the merged result, through the merge queue <br> Principle 3, Fast · Topic: Delivery <br> ### Problem <br> Tests ran on the PR and again in the merge queue, and PRs could open only one at a time. <br> ### Requirements <br> DEL-27.1 **A PR opens within its limit**, default 1 minute, and any number of goals can open PRs at once. <br> **Metric.** PR openings over their limit or waiting in line. Target 0. <br> **Test.** Two goals open PRs at the same moment; both open. <br> DEL-27.2 **A green PR enters the merge queue at once,** and the queue tests several PRs together on the merged result. <br> **Metric.** Green PRs waiting outside the queue past 2 minutes. Target 0. <br> **Test.** A green PR is in the queue within 2 minutes. <br> DEL-27.3 **The full test set runs once, on the merged result;** the PR itself runs only the quick set and the reached tests. <br> **Metric.** Full test runs per merged change. Target 1. <br> **Test.** A merged PR shows one full run, in the queue. <br> DEL-27.4 **From green to main within its limit,** default 10 minutes, and a merge never makes another ready PR re-test. <br> **Metric.** Green-to-main time over its limit. Target 0. <br> **Test.** A green PR in a quiet queue reaches main within the default limit. <br> ### Reference <br> adopted <br> [GitHub merge queue](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue), with merge groups. | the owner's 17:42 pin, scope line o797 | o797: "v110-fast-text-2 may revise DEL-17 (without its Tokens line, as o756) and DEL-19," |
-
-### DEL-28
-
-| rev | date | text | why | approved |
-|---|---|---|---|---|
-| r1 | 2026-11-22 | Every step has a token budget <br> **Tokens:** each step has a budget from its measured usual; past twice that it is flagged; waiting is done in a script. [DEL-28] | Cheap's feature: the Tokens line moved word for word from DEL-17 (o750, o756). | o756: "DEL-17 without its Tokens line is reviewed; DEL-28, Cheap's feature holding that" |
-
-## Tests
-
-| Test | Kind | Guards | Checks | Last result |
-|---|---|---|---|---|
-| [no-done-line-refused](Tests#t-no-done-line-refused) | requirement | DEL-1 | Given DEL-1, when test-rows.sh runs its 4 cases, then each passes: it is refused; it never waits on a terminal prompt; it does not start; it is refused. | PASS 2026-11-27 |
-| [stop-after-3-tries](Tests#t-stop-after-3-tries) | requirement | DEL-1 | Given DEL-1, when test-goal.sh runs its 5 cases, then each passes: the goal stops and files a finding; nothing is merged; it is refused; it starts at the idea step; it is accepted only if the flow ran that step. | PASS 2026-11-25 |
-| [wiki-release](Tests#t-wiki-release) | requirement | DEL-1 | Given DEL-1, when test-wiki.sh runs its 2 cases, then each passes: its wiki pages are published, even when python lea; it lists the page as a finding and does not refuse. | PASS 2026-11-27 |
-| [auto-release](Tests#t-auto-release) | requirement | DEL-1 | Given DEL-1, when test-autorelease.sh runs its 2 cases, then each passes: it is released automatically; it prints REFUSED with its fix on stderr, exits no. | PASS 2026-11-27 |
-| [defect-flow-steps](Tests#t-defect-flow-steps) | requirement | DEL-1 | Given DEL-1, when test-defect.sh runs its 2 cases, then each passes: it has no checks step and every step can be mapped; it carries the goal, the done lines, the verify st. | PASS 2026-11-27 |
-| [depth-in-pr-body](Tests#t-depth-in-pr-body) | requirement | DEL-1 | Given a goal whose steps are recorded, when its pull request opens, then the body lists every step with its depth. | PASS 2026-11-27 |
-| [guards-extra](Tests#t-guards-extra) | requirement | DEL-1 | Given a stopped or waiting goal, when answer, record or a second reservation comes in, then answer refuses a stopped goal, a waiting goal can't advance, and two goals can't take one session. | PASS 2026-11-27 |
-| [del5-patch-default](Tests#t-del5-patch-default) | requirement | DEL-1 | Given DEL-1, when test-delivery-release.sh runs its 4 cases, then each passes: the version bump is patch; the bump is minor; the version and changelog land through a release p; it prints WIKI REFUSED with its fix, exits 1 with. | PASS 2026-11-27 |
-| [ptb-mend](Tests#t-ptb-mend) | requirement | DEL-1 | Given DEL-1, when test-pr-tries.sh runs its 3 cases, then each passes: the merge is mended and the PR goes on with no try; it reruns without spending a try, at most 3 times,; the finding, the journal and findings.md hold no a. | PASS 2026-11-25 FLAKY |
-| [del5-docs-bump-minor](Tests#t-del5-docs-bump-minor) | requirement | DEL-1 | Given the DEL-1 cases of test-docs-only-bump.py, when it runs once, then it prints every PASS line the 2 merged rows checked and no FAIL line. | PASS 2026-11-15 |
-| [resume-ask-worker-step](Tests#t-resume-ask-worker-step) | requirement | DEL-1 | Given the DEL-1 cases of test-resume-ask.py, when it runs once, then it prints every PASS line the 2 merged rows checked and no FAIL line. | not run |
-| [package-gate-controls](Tests#t-package-gate-controls) | requirement | DEL-1 | Given a package with a script over 20,480 bytes, more than 200 files or a script that needs a file outside its folder, when package.py's own checks run, then each fails the package. | PASS 2026-11-27 |
-| [pr-moved-uncounted](Tests#t-pr-moved-uncounted) | requirement | DEL-1 | Given a goal whose pr try was lost to main moving, when it happens five times, then tries and max_tries stay unchanged and each says TRY NOT COUNTED; the sixth counts as an ordinary failed try. | PASS 2026-11-15 |
-| [skill-refusals-in-references](Tests#t-skill-refusals-in-references) | requirement | DEL-1 | Given the release skill's refusals, when SKILL.md and its references folder are read, then every refusal and its fix sit in references/commands.md and SKILL.md points to it. | PASS 2026-11-26 |
-| [del5-merge-forwards-checkout](Tests#t-del5-merge-forwards-checkout) | requirement | DEL-1 | Given DEL-1, when test-merge-unblock.py runs its 2 cases, then each passes: the record is stashed and put back; any other chan; the file is restored from HEAD, never left unmerge. | PASS 2026-11-15 |
-| [start-from-head-passes-4340](Tests#t-start-from-head-passes-4340) | requirement | DEL-1 | Given the DEL-1 cases of test-audit-pr-head.py start, when it runs once, then it prints every PASS line the 2 merged rows checked and no FAIL line. | not run |
-| [merge-main-own-finding-4343](Tests#t-merge-main-own-finding-4343) | requirement | DEL-1 | Given a goal branch that merged main's stale page, when merge.py's wiki.pending audits it, then main's stale page is printed as a FINDING for health. | not run |
-| [audit-head-judges-own-docs](Tests#t-audit-head-judges-own-docs) | requirement | DEL-1 | Given a pull request whose head carries its own docs.py, when merge.py's wiki.pending audits it, then the head's own docs.py judges its pages, not the main checkout's. | not run |
-| [release-criteria-known-skip](Tests#t-release-criteria-known-skip) | requirement | DEL-1 | Given rows that are known, skipped with exit 77 or already recorded PASS, when release.py cut checks its criteria, then none counts as failing and only the rest run. | not run |
-| [cut-pass-current-commit](Tests#t-cut-pass-current-commit) | requirement | DEL-1 | Given the DEL-1 cases of test-cut-pass-left.py, when it runs once, then it prints every PASS line the 3 merged rows checked and no FAIL line. | PASS 2026-11-27 |
-| [private-checks-stop](Tests#t-private-checks-stop) | requirement | DEL-1 | Given a required check no local status can satisfy, when the pr step opens the pull request, then it names that check and stops first (#4537). | not run |
-| [lane-memory-not-counted](Tests#t-lane-memory-not-counted) | requirement | DEL-1 | Given a lane that gave up waiting for memory, when the goal records the failed try, then no counted try is used and a real failure still costs one. And, given the board and each machine's STATUS, when a red-team pass runs, then it reads and records only, routes each item, and is due hourly and before a release ETA. | PASS 2026-11-27 |
-| [rel-major-refused](Tests#t-rel-major-refused) | requirement | DEL-1 | Given a goal whose release would bump a major, when release.py bumps the version, then it refuses naming review.py promote; a minor and a patch still bump. | FAIL 2026-11-27 |
-| [rel-open-issue-refused](Tests#t-rel-open-issue-refused) | requirement | DEL-1 | Given DEL-1, when test-release-gate.py runs its 6 cases, then each passes: it refuses naming the issue; an issue with a waive; it refuses naming the row. Also, given a CI run th; it refuses naming the check, the requirement or th; merge.py refuses with frozen for vX.0.0 and merges; it tags vX.0.0, keeps release/vX, moves main, publ; a branch with the snapshot's tree on top of main i. | PASS 2026-11-27 |
-| [rel-owner-only](Tests#t-rel-owner-only) | requirement | DEL-1 | Given a worker, or an owner record that does not name the version, when promote or revert runs, then it is refused and nothing changes. | not run |
-| [gate-untouched-not-refused](Tests#t-gate-untouched-not-refused) | requirement | DEL-1 | Given DEL-1, when test-docs-gate-scope.py runs its 5 cases, then each passes: it does not refuse on them; it prints every PASS line the 9 merged rows checke; the issue sits on Backlog: X or Backlog: Documenta; nothing is filed and the merge check does not cras; only the goal's own and generated findings remain,. | PASS 2026-11-26 |
-| [pending-waits](Tests#t-pending-waits) | requirement | DEL-3 | Given a step that leaves a decision for the owner, when it ends, then the goal stops and waits. | PASS 2026-11-27 |
-| [auto-approved](Tests#t-auto-approved) | requirement | DEL-3 | Given an auto-approved step, when it ends, then it is logged and nothing waits. | PASS 2026-11-25 |
-| [depth-condensed-refused](Tests#t-depth-condensed-refused) | requirement | DEL-3 | Given the DEL-3 cases of test-review-depth.sh, when it runs once, then it prints every PASS line the 7 merged rows checked and no FAIL line. | PASS 2026-11-27 |
-| [mon11-full-auto](Tests#t-mon11-full-auto) | requirement | DEL-3 | Given full auto on and a standing owner rule, when a worker asks a recommended question, then the recommendation is sent with the rule record and logged; money, security, destructive, unknown-kind and safety-word questions wait; turning it off applies at the next decision. Given owner words relayed from top, when they are in a safety class or from a peer, then they are refused, else counted. | PASS 2026-11-27 |
-| [del6-depth-by-size](Tests#t-del6-depth-by-size) | requirement | DEL-3 | Given the DEL-3 cases of test-delivery-prd.sh depth, when it runs once, then it prints every PASS line the 4 merged rows checked and no FAIL line. | PASS 2026-11-27 |
-| [unattended-loop-recreate](Tests#t-unattended-loop-recreate) | requirement | DEL-3 | Given DEL-3, when test-unattended.py runs its 3 cases, then each passes: it says RECREATE; it is refused; it lists it as MISSING with its fix (the routine-r. | PASS 2026-11-24 |
-| [unattended-checkin-line](Tests#t-unattended-checkin-line) | requirement | DEL-3 | Given the check-in, when it prints Coming up, then an Operation line carries the sends left, the loop's expiry and the standing instructions. | PASS 2026-11-27 |
-| [auto-owner-words-wait](Tests#t-auto-owner-words-wait) | requirement | DEL-3 | Given full auto on and a standing owner rule recorded, when a question asks for the owner's words (an un-review, a suite cap raise), then it is answered with its recommendation and not held for an owner-words record (o118, which supersedes #4287). | PASS 2026-11-26 |
-| [review-hold-blocks](Tests#t-review-hold-blocks) | requirement | DEL-3 | Given DEL-3, when test-review-hold.py runs its 3 cases, then each passes: merge.py refuses REVIEW_HOLD, merges nothing and t; merge.py merges, and with the setting off merging; it is refused and nothing is recorded. | PASS 2026-11-27 |
-| [review-help-runs-alone](Tests#t-review-help-runs-alone) | requirement | DEL-3 | Given the review script, when it runs alone with --help, then it prints its usage and exits 0, so the package gate accepts it. | PASS 2026-11-24 |
-| [docs-check-speed](Tests#t-docs-check-speed) | requirement | DEL-17 | Given this repo, when the docs check runs, then it finishes in under 30 seconds. | PASS 2026-11-24 |
-| [aut-email-rounds](Tests#t-aut-email-rounds) | requirement | DEL-17 | Given a round's runs, when the digest is written, then the run summary shows the round's job time and Actions minutes and flags a round over 45 minutes. | PASS 2026-11-27 |
-| [suite-time-recorded](Tests#t-suite-time-recorded) | requirement | DEL-17 | Given a toy repo, when regression.py run nightly runs plainly and other runs name a row, land, --kind or --reuse, then only the plain run appends a full line to the git common dir's suite-times.tsv and prints SUITE_TIME, health reads it, regression.yml uploads CI's line as artifact suite-time and health.yml's fetch step adds it with the ci column or continues without one. | PASS 2026-11-27 |
-| [health-timing](Tests#t-health-timing) | requirement | DEL-17 | Given a goal lane that took long and a full suite over 30 minutes, when health checks, then only the suite warns (a goal lane has no limit but its budget), and with no suite time it says how to get one. | PASS 2026-11-11 |
-| [lane-over-minutes](Tests#t-lane-over-minutes) | requirement | DEL-17 | Given DEL-17, when test-tiers.sh runs its 2 cases, then each passes: its LANE line carries no over note: the lane budge; its own time limit is test_budget_minutes plus fiv. | PASS 2026-11-27 |
-| [reg7-floor-test](Tests#t-reg7-floor-test) | requirement | DEL-17 | Given DEL-17, when test-budget.sh runs its 6 cases, then each passes: it is refused with a fix line and runs nothing; the step budget is 30 minutes and the test budget; it reuses them and runs none; those that fit run in tier order and the rest are; it says what it left and the goal's record names t; it warns. | PASS 2026-11-27 |
-| [reg7-unmapped-tier](Tests#t-reg7-unmapped-tier) | requirement | DEL-17 | Given a new file no row reads, when a reusing run happens, then it picks the rows that name it and the runners and never forces a full run. | PASS 2026-11-24 |
-| [reg7-prep-setting](Tests#t-reg7-prep-setting) | requirement | DEL-17 | Given DEL-17, when test-prep-budget.sh runs its 4 cases, then each passes: it defaults to 15 minutes, a value under 15 is ref; its LANE line and its .last record say how long pr; it fails with LANE_PREP_BUDGET naming the part tha; planning is named with exit 125, bad records read. | PASS 2026-11-27 |
-| [hlt7-fast-check](Tests#t-hlt7-fast-check) | requirement | DEL-17 | Given this repo, when health checks it without controls, then it finishes in under 60 seconds, and a check past 60 seconds warns. | PASS 2026-11-27 |
-| [tree-once-lock](Tests#t-tree-once-lock) | requirement | DEL-17 | Given a stand-in for test-tree.sh, when tree-once.sh runs twice and once more over a lock left by a dead holder, then it runs once, replays the output and exit code, and takes the dead lock over at once. | PASS 2026-11-24 |
-| [grd7-round-cost](Tests#t-grd7-round-cost) | requirement | DEL-17 | Given a scheduled round, when its digest is posted, then the round cost shows its minutes and Actions minutes. | PASS 2026-11-25 |
-| [grd8-silent-worker](Tests#t-grd8-silent-worker) | requirement | DEL-17 | Given a worker silent past silent_minutes and 12 goals with pull requests on a slow GitHub, when the board prints, then a worker silent 31 minutes shows under Needs you, and the board is built in under 10 seconds. | PASS 2026-11-25 |
-| [budgets-agree](Tests#t-budgets-agree) | requirement | DEL-17 | Given the regression budget, when test-automation-budgets.sh runs its three cases (budgets, digest, health), then each passes: REG-7, AUT-7 and the workflow name the same 30 minute budget and the suite is sharded to fit it; the 45 minute round is named as the 30 minute regression budget; the digest says TRUNCATED, not cut counts; and health waits for the run to complete, not a fixed wait. | PASS 2026-11-27 |
-| [reg7-unrun-warn-cost](Tests#t-reg7-unrun-warn-cost) | requirement | DEL-17 | Given the REG-7 cases of test-unrun-warn.py, when it runs once, then it prints every PASS line the 2 merged rows checked and no FAIL line. | PASS 2026-11-24 |
-| [rerun-both-touched](Tests#t-rerun-both-touched) | requirement | DEL-17 | Given a goal rerun after main moved, when the lane plans, then it runs only the rows touched by both the goal's diff and main's new commits. | PASS 2026-11-24 |
-| [merge-batch-split](Tests#t-merge-batch-split) | requirement | DEL-17 | Given 3 ready pull requests with disjoint touches, when wiki.py batch run verifies them on one tree, then they merge together, and a failing batch splits to name the culprit; and the template's .loop/config.json has merge_batch true, so merge.py --batch is not refused. | PASS 2026-11-24 |
-| [lane-walk-skips-node-modules](Tests#t-lane-walk-skips-node-modules) | requirement | DEL-17 | Given a worktree whose folder holds a large node_modules and a __pycache__, when the lane plans and walks it, then neither folder is entered and the real files are unchanged. | PASS 2026-11-24 |
-| [test-caps-consolidate-allowed](Tests#t-test-caps-consolidate-allowed) | requirement | DEL-17 | Given the REG-7 cases of test-test-caps.py, when it runs once, then it prints every PASS line the 2 merged rows checked and no FAIL line. | PASS 2026-11-24 |
-| [eta-freeze](Tests#t-eta-freeze) | requirement | DEL-17 | Given DEL-17, when test-hard-eta.py runs its 6 cases, then each passes: they hold a hard ETA in whole minutes (at least 30; it is refused with one line naming goal.py set and; the goal waits with three choices (ship now, exten; it is refused and nothing changes; with a fresh co; ship now records the steps left as skipped and let; each goal's cell shows its ETA clock time, ETA pas. | PASS 2026-11-25 |
-| [eta-health-missing](Tests#t-eta-health-missing) | requirement | DEL-17 | Given DEL-17, when test-hard-eta.py runs its 4 cases, then each passes: it warns (eta-missing), and the rule's negative co; it fails (eta-extended), and the rule's negative c; it fails (eta-overrun), and the rule's negative co; it calls pool.pr_join with the goal and its state,. | PASS 2026-11-25 |
-| [lane-env-states](Tests#t-lane-env-states) | requirement | DEL-17 | Given the REG-7 cases of test-lane-env.py, when it runs once, then it prints every PASS line the 2 merged rows checked and no FAIL line. | PASS 2026-11-24 |
-| [lane-walk-skips-git](Tests#t-lane-walk-skips-git) | requirement | DEL-17 | Given a checkout whose .git holds other worktrees, when lanes plan the affected rows, then the walk and the path references never enter .git, so the plan stays small and fast. | PASS 2026-11-24 |
-| [rel-ci-release](Tests#t-rel-ci-release) | requirement | DEL-17 | Given merge_queue on, when finish() runs after a merge, then the release is made by release.yml on push to main, finish() pushes no commit and opens no pull request, and the part is a release label (patch by default). | PASS 2026-11-24 |
-| [rel-update-asset](Tests#t-rel-update-asset) | requirement | DEL-17 | Given a release with a package asset, when update downloads it, then it uses the asset, and with no asset it falls back to the source archive. | PASS 2026-11-24 |
-| [queue-use](Tests#t-queue-use) | requirement | DEL-17 | Given the last merges where one PR entered the merge queue 162 seconds after its checks passed, when health reads the queue use, then it FAILS naming that PR and prints PRs per merge and the longest wait. | PASS 2026-11-24 |
-| [release-hold-red](Tests#t-release-hold-red) | requirement | DEL-17 | Given an open issue labeled main-red, when release.yml runs on a push to main, then it ends green printing held: main red (#N) and publishes nothing; given none open, it releases as before. | PASS 2026-11-24 |
-| - | requirement | DEL-22 | no passing test | not enforced |
-| - | requirement | DEL-25 | no passing test | not enforced |
-| [cut-fails-checks](Tests#t-cut-fails-checks) | requirement | DEL-26 | Given a PR whose selected row is LEFT or CUT on a shard or ran on no shard, when the affected job reads the numbered shard files, then it fails naming the row, status and seconds with no rerun; a finished row, a stale line, a documents-only run and the tree artifact change nothing, a missing shard file is red, cutgate.py answers --help, and the times cache is saved even when red. | PASS 2026-11-25 |
-| [shard-fits-budget](Tests#t-shard-fits-budget) | requirement | DEL-26 | Given the committed row times and the PR workflow, when the eight shards split the rows by time, then the shard job restores the times cache from the path the affected job saves it to, the committed times seed a first run, a repo with neither still runs, and the most loaded shard fits the 866-second budget (o852). | PASS 2026-11-25 |
-| [cut-complete](Tests#t-cut-complete) | requirement | DEL-26 | Given a PR shard, when a known row passes its row limit, a row skips or cannot start, the diff cannot be read, the tree job runs, or the gate's inputs are bad, then the known row is LEFT, a skip passes only from main's list (a row that could not start also needs the notrun flag), the shard stops with a message, the tree job has no budget, and bad input fails with a message. | PASS 2026-11-27 |
-| [skip-list-approved](Tests#t-skip-list-approved) | requirement | DEL-26 | Given the committed list of rows that skip by design on main, when a row is on it, then it is a regression row with a reason and a skip:<id> line in approved-row-changes.tsv, so the list cannot grow without a record; an unapproved id, a non-row id and a missing reason each fail. | PASS 2026-11-25 |
-| - | requirement | DEL-27 | no passing test | not enforced |
-| - | requirement | DEL-28 | no passing test | not enforced |
-| [frozen-done-lines](Tests#t-frozen-done-lines) | requirement | DEL-19 | Given a running goal, when a frozen done line is changed, then the goal stops. | PASS 2026-11-25 |
-| [defect-closing-keywords](Tests#t-defect-closing-keywords) | requirement | DEL-19 | Given DEL-19, when test-defect.sh runs its 2 cases, then each passes: goal.py pr refuses with one line naming the fix an; it opens its pull request without any closing keyw. | PASS 2026-11-27 |
-| [goal-commands-page](Tests#t-goal-commands-page) | requirement | DEL-19 | Given goal.py's usage and flags, when the Delivery commands reference is checked, then it names every goal.py command and flag (wrapped usage lines are not read as words). | PASS 2026-11-25 |
-| [goal-pr-push-retried](Tests#t-goal-pr-push-retried) | requirement | DEL-19 | Given a remote that refuses the first push, when goal.py pr runs, then it retries and the second push opens the pull request. | PASS 2026-11-25 |
-| [goal-pr-push-error](Tests#t-goal-pr-push-error) | requirement | DEL-19 | Given a remote that always refuses, when goal.py pr runs, then it exits non-zero and prints git's own error. | PASS 2026-11-25 |
-| [follows-adoption](Tests#t-follows-adoption) | requirement | DEL-21 | Given a principle table, when render and docs check run, then Follows is a tagged bullet list, Adoption is the adopted share of its lines, Confidence is the passing share of the requirement's tests, and an untagged line is refused. | not run |
-| - | requirement | DEL-21 | no passing test | not enforced |
-| - | requirement | DEL-23 | no passing test | not enforced |
-| [aut-email-secrets](Tests#t-aut-email-secrets) | requirement | DEL-9 | Given the mail settings in the schedule's mail.env, when the tick runs, then they reach only the mail step and never a log, the summary, an issue or the digest comment, a mail.env of the wrong mode sends nothing, and without it nothing is written and the digest says why. | PASS 2026-11-27 |
-| [del9-pr-refuses](Tests#t-del9-pr-refuses) | requirement | DEL-9 | Given a branch that adds a private name from the list, when goal.py pr runs, then nothing is pushed and the refusal names the place, never the text. Also, given a goal that changes a Reviewed requirement no done line states and no owner record covers, when goal.py pr runs, then it refuses naming the requirement, and a gap is filed as a finding on the page's Backlog milestone. | PASS 2026-11-27 |
-| [del9-merge-refuses](Tests#t-del9-merge-refuses) | requirement | DEL-9 | Given a pull request whose branch holds a private name, when merge.py runs, then nothing is merged. | PASS 2026-11-27 |
-| [del9-scan-sites](Tests#t-del9-scan-sites) | requirement | DEL-9 | Given the delivery, release and monitoring scripts, when any function pushes or writes to GitHub, then it calls the private-name scan first. | FAIL 2026-11-27 |
-| [del9-lane-part-no-path](Tests#t-del9-lane-part-no-path) | requirement | DEL-9 | Given a lane record whose LANE line ends with a local log path, when the pull request body's lane part is built, then it keeps the LANE line, the before-rows parts and the rows and drops the log path, so the private-name scan does not refuse every pull request from a machine whose home folder is on the list. | PASS 2026-11-27 |
-| [set8-hooks](Tests#t-set8-hooks) | requirement | DEL-9 | Given DEL-9, when test-guard-enforce.sh runs its 6 cases, then each passes: git commit refuses naming the file and line and ne; it refuses before its own commit, naming the place; the hook refuses naming file and line, and nothing; the row appears in the Security and privacy group; it is refused naming the file and line and the com; it passes the hooks rule. | PASS 2026-11-19 |
-| [set8-local-setting-refused](Tests#t-set8-local-setting-refused) | requirement | DEL-9 | Given DEL-9, when test-setup-adopt.sh runs its 2 cases, then each passes: it refuses naming the key and the line, never the; it refuses naming file and line and never the valu. | PASS 2026-11-27 |
-| [machine-no-private](Tests#t-machine-no-private) | requirement | DEL-9 | Given DEL-9, when test-machine.sh runs its 2 cases, then each passes: it refuses naming the line and kind, writes nothin; it refuses naming the line and kind, writes nothin. | PASS 2026-11-27 |
-| [health-mail-env-named](Tests#t-health-mail-env-named) | requirement | DEL-9 | Given DEL-9, when test-health-on-windows.py runs its 2 cases, then each passes: it reads that file, else mail.env in the schedule; it is not refused as MAIL_ENV_MODE (Windows has no. | PASS 2026-11-14 |
-| [perms-private-never-written](Tests#t-perms-private-never-written) | requirement | DEL-9 | Given a routine's permission row holding a home path or a token, when the project settings are written, then it is refused and nothing private reaches the committed file. | not run |
-| [private-names-scoped](Tests#t-private-names-scoped) | requirement | DEL-9 | Given a private-name line scoped to one repo, when another repo stages that name, then it is refused only in the scoped repo. | PASS 2026-11-19 |
-| [scripts-no-hang](Tests#t-scripts-no-hang) | defect | [PR 62](https://github.com/jcl2018/agent-workflow-template/issues/35 https://github.com/jcl2018/agent-workflow-template/pull/61 https://github.com/jcl2018/agent-workflow-template/pull/62) state unknown | Given DEL-1, when test-defect.sh runs its 3 cases, then each passes: it fails with an error instead of hanging; it runs the release step itself; it says nothing about checks and lists each step's. | PASS 2026-11-27 |
-| [wiki-release-pycache](Tests#t-wiki-release-pycache) | defect | [#58](https://github.com/jcl2018/agent-workflow-template/issues/58) closed (2026-11-09) | Given python leaves cache files behind, when a goal merges, then its wiki pages are still published. | PASS 2026-11-25 |
-| [guards-rule-start](Tests#t-guards-rule-start) | defect | [#157](https://github.com/jcl2018/agent-workflow-template/issues/147 https://github.com/jcl2018/agent-workflow-template/issues/148 https://github.com/jcl2018/agent-workflow-template/issues/157) state unknown | Given DEL-1, when test-guards.sh runs its 3 cases, then each passes: the rule doesn't bind it, and a step started after; no try is used, the goal keeps running and the fix; touches widen with a logged reason and the finishe. | PASS 2026-11-27 |
-| [builtin-flow](Tests#t-builtin-flow) | defect | [#47](https://github.com/jcl2018/agent-workflow-template/issues/47) closed (2026-11-11) | Given a flow file whose steps are built-in and no probe, when a goal starts and its steps run, then delivery runs its own routine for each step, and with no flow file it still refuses. | PASS 2026-11-27 |
-| [issue-38-verdicts](Tests#t-issue-38-verdicts) | defect | [#38](https://github.com/jcl2018/agent-workflow-template/issues/38) closed (2026-11-11) | Given a step reply with VERDICT lines, when the goal opens its pull request, then each verdict is listed under its step (issue: Record the Codex judge and idea-run results). | PASS 2026-11-27 |
-| [issue-129-docs-published](Tests#t-issue-129-docs-published) | defect | [#170](https://github.com/jcl2018/agent-workflow-template/issues/129 https://github.com/jcl2018/agent-workflow-template/issues/134 https://github.com/jcl2018/agent-workflow-template/issues/154 https://github.com/jcl2018/agent-workflow-template/issues/170) state unknown | Given DEL-1, when test-delivery-release.sh runs its 5 cases, then each passes: they say merge.py publishes the release with no dr; the error names how to create the first page (issu; a release PR lands the version and exactly one Git; it records the owner's merge command (issue: merge; the bump is patch and the removal is named in the. | PASS 2026-11-27 |
-| [pr-body-by-file](Tests#t-pr-body-by-file) | defect | [#1396](https://github.com/jcl2018/agent-workflow-template/issues/1396) closed (2026-11-12) | Given a lane that lists hundreds of rows, or a long issue body from merge.py, milestones.py or prdcopy.py, when goal.py or those scripts call gh, then the body goes in a file or on stdin (--body-file), not on the command line, which Windows caps. | PASS 2026-11-25 |
-| [del1-new-here-main-refused](Tests#t-del1-new-here-main-refused) | defect | 3468 | Given the repo's main checkout, when goal.py new --here runs there, then it refuses with one line naming the worktree command. | PASS 2026-11-14 |
-| [release-head-status](Tests#t-release-head-status) | defect | [#3870](https://github.com/jcl2018/agent-workflow-template/issues/3870) closed (2026-11-14) | Given DEL-1, when test-release-head-status.py runs its 2 cases, then each passes: the goal's pass carries over without a lane, an un; it names the check and never advises gh pr merge. | not run |
-| [merge-stale-other-passes](Tests#t-merge-stale-other-passes) | defect | [#3941](https://github.com/jcl2018/agent-workflow-template/issues/3941) closed (2026-11-13) | Given the DEL-1 cases of test-merge-stale-own.py, when it runs once, then it prints every PASS line the 2 merged rows checked and no FAIL line. | not run |
-| [merge-refused-failed](Tests#t-merge-refused-failed) | defect | [#4004](https://github.com/jcl2018/agent-workflow-template/issues/4004) closed (2026-11-14) | Given the DEL-1 cases of test-merge-refused.py, when it runs once, then it prints every PASS line the 2 merged rows checked and no FAIL line. | not run |
-| [merge-refuses-worktree](Tests#t-merge-refuses-worktree) | defect | [#4004](https://github.com/jcl2018/agent-workflow-template/issues/4020 https://github.com/jcl2018/agent-workflow-template/issues/4004) state unknown | Given DEL-1, when test-merge-where.py runs its 2 cases, then each passes: it prints every PASS line the 2 merged rows checke; the goal is running at step pr, not done. | PASS 2026-11-27 |
-| [merge-main-own-printed](Tests#t-merge-main-own-printed) | defect | [#4020](https://github.com/jcl2018/agent-workflow-template/issues/4020) closed (2026-11-14) | Given merge.py run from the main checkout with a page stale on main, when it checks the wiki, then it prints the page as a FINDING for health and does not refuse. | not run |
-| [pr-head-audit-passes-4208](Tests#t-pr-head-audit-passes-4208) | defect | [#4208](https://github.com/jcl2018/agent-workflow-template/issues/4208) closed (2026-11-15) | Given DEL-1, when test-audit-pr-head.py runs its 2 cases, then each passes: it audits the PR head's render and the PR passes (; it is still refused and main's own stale page stay. | PASS 2026-11-15 |
-| [depth-marker-rows-4557](Tests#t-depth-marker-rows-4557) | defect | #4557 | Given the review-depth marker rows (depth-on-board, depth-in-pr-body, depth-reference) that printed PASS and still exited non-zero on CI, when test-review-depth.sh runs as a whole, then its last line is ALL PASS (issue 4557). | PASS 2026-11-25 |
-| [lane-affected-memory](Tests#t-lane-affected-memory) | defect | 4151 | Given a repo whose rows reach 400 large files, when affected runs for a deleted and an unmapped file, then its peak memory stays under 100 MB and it gives the same answer. | PASS 2026-11-24 |
-| [lane-order](Tests#t-lane-order) | defect | 531 | Given a goal branch after a base merge, when the lane plans its rows, then new rows run first, then reruns, then reach rows, then the picks. | PASS 2026-11-24 |
-| [issue-117-github-touches](Tests#t-issue-117-github-touches) | defect | [#117](https://github.com/jcl2018/agent-workflow-template/issues/117) closed (2026-11-11) | Given a goal touching github:wiki that deletes a file a repo script writes, when it opens its pull request, then the surface is listed and the script is warned about (issue: Goals can't name GitHub-side changes, and nothing warns when a script regenerates what a goal deletes). | PASS 2026-11-27 |
-| [pr-body-no-home-3841](Tests#t-pr-body-no-home-3841) | defect | [#3841](https://github.com/jcl2018/agent-workflow-template/issues/3841) closed (2026-11-14) | Given lane records that name a Unix or Windows home folder, when goal.py pr builds the lane part of the pull request body, then no home folder or user name is in it (issue 3841). | PASS 2026-11-14 |
-| [hook-count](Tests#t-hook-count) | defect | 4345 | Given a settings.local.json with one hook entry per script, when MIG_HOOKS runs, then it reports no duplicate; with two entries it reports installed 2 times. | PASS 2026-11-19 |
+This page moved. Its requirements now live in the spec pages linked below; the How-to-use guide still shows the old IDs, and this page lists where each one went.
+
+[spec-ASK.md](spec-ASK.md): Questions
+[spec-BDGT.md](spec-BDGT.md): Budgets
+[spec-BOARD.md](spec-BOARD.md): Board and check-in
+[spec-CLOCK.md](spec-CLOCK.md): Time limits
+[spec-COST.md](spec-COST.md): Costs
+[spec-FEAT.md](spec-FEAT.md): Features
+[spec-FIND.md](spec-FIND.md): Findings
+[spec-GOAL.md](spec-GOAL.md): Goals
+[spec-HLTH.md](spec-HLTH.md): Health
+[spec-MACH.md](spec-MACH.md): Machines
+[spec-MEANS.md](spec-MEANS.md): Cheapest means
+[spec-OPER.md](spec-OPER.md): Operation
+[spec-PACK.md](spec-PACK.md): Package
+[spec-PRTS.md](spec-PRTS.md): Pull request tests
+[spec-QUEUE.md](spec-QUEUE.md): Merge queue
+[spec-QUICK.md](spec-QUICK.md): Quick checks
+[spec-REVW.md](spec-REVW.md): Reviewer
+[spec-RLS.md](spec-RLS.md): Releases
+[spec-SCAN.md](spec-SCAN.md): Private-name scan
+[spec-SIZE.md](spec-SIZE.md): Checks by size
+[spec-TASK.md](spec-TASK.md): Tasks
+[spec-TEST.md](spec-TEST.md): Tests
+
+- DEL-1: moved to RLS-5
+- DEL-2: moved to GOAL-1
+  also: GOAL-2, GOAL-4, GOAL-5
+- DEL-3: moved to ASK-1
+  also: ASK-2, ASK-3
+- DEL-4: moved to RLS-5
+- DEL-5: moved to RLS-5
+- DEL-7: moved to GOAL-10
+  also: MACH-1, MACH-2, MACH-3, MACH-4
+- DEL-9: moved to GOAL-9
+  also: SCAN-1, SCAN-2, SCAN-3
+- DEL-10: moved to GOAL-10
+  also: MACH-1, MACH-2, MACH-3, MACH-4
+- DEL-11: moved to GOAL-10
+  also: MACH-1, MACH-2, MACH-3, MACH-4
+- DEL-12: moved to GOAL-10
+  also: MACH-1, MACH-2, MACH-3, MACH-4
+- DEL-13: moved to ASK-1
+  also: ASK-2, ASK-3
+- DEL-14: moved to FIND-1
+  also: FIND-2, FIND-3, FIND-4
+- DEL-15: moved to BOARD-5
+  also: CLOCK-1, CLOCK-2, CLOCK-3, GOAL-6, HLTH-6, RLS-7, TASK-6, TEST-7
+- DEL-16: moved to MEANS-2
+  also: PACK-1, PACK-2
+- DEL-17: moved to BOARD-5
+  also: CLOCK-1, CLOCK-2, CLOCK-3, GOAL-6, HLTH-6, RLS-7, TASK-6, TEST-7
+- DEL-18: moved to GOAL-1
+  also: GOAL-2, GOAL-4, GOAL-5
+- DEL-19: moved to GOAL-1
+  also: GOAL-2, GOAL-4, GOAL-5
+- DEL-21: moved to FEAT-5
+- DEL-22: moved to COST-3
+  also: OPER-7, REVW-4, SIZE-2
+- DEL-23: moved to TASK-1
+  also: TASK-2, TASK-3, TASK-4
+- DEL-25: moved to QUICK-1
+  also: QUICK-2, QUICK-3, QUICK-4
+- DEL-26: moved to PRTS-1
+  also: PRTS-2, PRTS-3, PRTS-4, SCAN-2
+- DEL-27: moved to QUEUE-1
+  also: QUEUE-2, QUEUE-3, QUEUE-4
+- DEL-28: moved to BDGT-1
+  also: BDGT-4, GOAL-7

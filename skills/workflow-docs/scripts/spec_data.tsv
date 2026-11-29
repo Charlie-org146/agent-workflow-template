@@ -1,0 +1,468 @@
+# spec_data.tsv: the spec pages and the old IDs. Rows: floor NAME N | rename OLD NEW | page FILE PRINCIPLE SHA256 | id NEW FILE | old OLD NEW,NEW|retired FILE [REASON] | oldpage FILE GUIDE | exempt FILE REASON | excluded SOURCE FIRST LAST SHA256 | drop in spec_drops.tsv.
+# Findings: SPEC_FLOOR (a count under its floor: change the floor row here only on the owner's word), SPEC_ID_DUPLICATE, SPEC_SECTION_ORDER, SPEC_PRINCIPLE_CAP, SPEC_POINTER_SHAPE, SPEC_ID_UNKNOWN, SPEC_LINK_MISSING, SPEC_LINK_RETIRED, SPEC_GUIDE_MISSING, SPEC_PAGE_HASH.
+floor	pages	34
+floor	ids	182
+floor	principles	9
+rename	HEALTH	HLTH
+rename	REVIEW	REVW
+rename	PRTEST	PRTS
+rename	BUDGET	BDGT
+rename	ACCESS	ACCS
+rename	SAFETY	SAFE
+rename	MACHINE	MACH
+rename	CONFIG	CNFG
+rename	DELIVER	DLVR
+rename	DECIDE	DCID
+page	spec-GOAL.md	1	23d358cdc0cca202e7a119bed81c5e95f121bc0f7ac8f0327361c66fd7f9ef9b
+page	spec-TASK.md	1	d5094967b40df0bbf07bd8733af990af321f1fa512d8812ffef17cfb39bc6eb2
+page	spec-PRIN.md	1	fc73c5e7516ee57248dd11902022b642680a69d5445d2cdd6273b1a8217863a1
+page	spec-FEAT.md	1	a3821240bb5f93275b7907416d03a477bfbccc9c731bda8ae1ac72f7e5303e3a
+page	spec-RLS.md	1	8a5c79d95e120a4029186cc8b1cc4966ec618604e53eaea24cd104839cea65cd
+page	spec-TEST.md	2	9bc35ab435cd23a5a5e1398521310835c349dd1a79d92afa883c59cb5593ed70
+page	spec-HLTH.md	2	e342b7180bf0b1f3a0917d2b470df4ac39f72a35ad58bdc1e332de1add4ebd3f
+page	spec-REVW.md	2	7832654f1185295aa1c69ac25aec14d24d75cb067bb05ca2843a4d9cce36f54b
+page	spec-CLOCK.md	3	7da1f73e694ac679c7e0f73ba21e40f1f6c63c2f2b4876ed9ca1aadf537aae9f
+page	spec-SIZE.md	3	52aedd8d050d09fef14188ab9570cf6ccad2a9c1cf3ae23e2e14336add96c43d
+page	spec-QUICK.md	3	87bef00ffcf1193a40f91f64d3a389b08370ece0bd02318a2b5447c26fc93b49
+page	spec-PRTS.md	3	64249e25e5ff6cc8ca0da2d0e9777603ba4f121bf3b1b1d12a97647dac157846
+page	spec-QUEUE.md	3	96d10f810b1df719b17ff208973879e6f19eba22488c87d9942484ccc19d2ba7
+page	spec-BDGT.md	4	edf0ccbd2dd0a00cad29c7cacf8ad6540a05982607ead315d80a27eb4d64b119
+page	spec-COST.md	4	c449d1ce071441184335e331a07e2293b44957bec9d6fd8b0945d57c9df84d55
+page	spec-MEANS.md	4	14322d6b8febc7080f98f4e32808a8c1c3436f8850221895971877413f3a52a4
+page	spec-LIMIT.md	5	69609d83708acaf044506fc0d562f08d6a182ac8180ccd794f73039da64e7ee4
+page	spec-SCAN.md	6	4a4dac6460ea5f61f5b8587c5b4090afb587457525826de101660b72fa35fda9
+page	spec-ACCS.md	6	71fcae379eb0042c88bfb8c87312b57afbdc8c8b0ea0a19e61e056faceacd034
+page	spec-GUARD.md	6	97e44d373f78f2b193be75d04e7878a8cf25c3e563805fc4cf12c4f1d63b140b
+page	spec-SAFE.md	6	3f31647b2efbf29dcc17f89f9b47d8f22c4b0a8d90a3d65f23126d87081370a3
+page	spec-PACK.md	7	245a10e176390ba0d8aeceaf81a5333862b3ca086bc22fd83ca545a8c3a25a02
+page	spec-MACH.md	7	4e4f9c7bf80a2d3d0869dc6434e47673ca0db6be01738310ac967bdb92f5312a
+page	spec-ADOPT.md	7	fe23ae67c710142287b42f49a9482a2660e01546cc72b0e693dea43893aef31a
+page	spec-CNFG.md	7	c321fe8d6345c9044e15ab13dc3b8bd0ba0099c37241a125ae2a08c59e096a12
+page	spec-ADAPT.md	7	22fe518d64e6903ac39a7dc448a742d9cd46516ded6b18082f33feda95648388
+page	spec-DLVR.md	8	41fbedd64f1c07dd6c4d59775d8a862e734af79f5050cb33512a6349cf5f0298
+page	spec-ASK.md	8	a045d1174aa91839220b65446acf0fef80c2c7654294c03597c83edbbf6e7c5e
+page	spec-FIRST.md	8	f96c2c166207e36d46b8afd0f415e1af26cadb5896e7c1663f89c5ce52dbeac6
+page	spec-BOARD.md	8	a164e1c90642d837a2a481b878d3716501ef9f7041281222440bfcb2ab7a7cc1
+page	spec-OPER.md	8	86cd98b4f80adf4e1d4d64e9c7e98ed800a8e8f76b7f1d2355a635066a962dff
+page	spec-DCID.md	9	04568d4e27f8ce0e4b099b50a4e537715e9e65dbbd41a31a4e460d3cdb1f4851
+page	spec-RED.md	9	62531304767687cac255c982bdf4c46de8a7155abfe9922333860fb35f0ace41
+page	spec-FIND.md	9	f8103b844193e3dbb65e830b49bcdd97318c1b5fee09e7fba03fe1caa1c2561a
+id	GOAL-1	spec-GOAL.md
+id	GOAL-2	spec-GOAL.md
+id	GOAL-3	spec-GOAL.md
+id	GOAL-4	spec-GOAL.md
+id	GOAL-5	spec-GOAL.md
+id	GOAL-6	spec-GOAL.md
+id	GOAL-7	spec-GOAL.md
+id	GOAL-8	spec-GOAL.md
+id	GOAL-9	spec-GOAL.md
+id	GOAL-10	spec-GOAL.md
+id	TASK-1	spec-TASK.md
+id	TASK-2	spec-TASK.md
+id	TASK-3	spec-TASK.md
+id	TASK-4	spec-TASK.md
+id	TASK-5	spec-TASK.md
+id	TASK-6	spec-TASK.md
+id	TASK-7	spec-TASK.md
+id	PRIN-1	spec-PRIN.md
+id	PRIN-2	spec-PRIN.md
+id	PRIN-3	spec-PRIN.md
+id	PRIN-4	spec-PRIN.md
+id	PRIN-5	spec-PRIN.md
+id	PRIN-6	spec-PRIN.md
+id	PRIN-7	spec-PRIN.md
+id	FEAT-1	spec-FEAT.md
+id	FEAT-2	spec-FEAT.md
+id	FEAT-3	spec-FEAT.md
+id	FEAT-4	spec-FEAT.md
+id	FEAT-5	spec-FEAT.md
+id	FEAT-6	spec-FEAT.md
+id	FEAT-7	spec-FEAT.md
+id	FEAT-8	spec-FEAT.md
+id	RLS-1	spec-RLS.md
+id	RLS-2	spec-RLS.md
+id	RLS-3	spec-RLS.md
+id	RLS-4	spec-RLS.md
+id	RLS-5	spec-RLS.md
+id	RLS-6	spec-RLS.md
+id	RLS-7	spec-RLS.md
+id	TEST-1	spec-TEST.md
+id	TEST-2	spec-TEST.md
+id	TEST-3	spec-TEST.md
+id	TEST-4	spec-TEST.md
+id	TEST-5	spec-TEST.md
+id	TEST-6	spec-TEST.md
+id	TEST-7	spec-TEST.md
+id	TEST-8	spec-TEST.md
+id	HLTH-1	spec-HLTH.md
+id	HLTH-2	spec-HLTH.md
+id	HLTH-3	spec-HLTH.md
+id	HLTH-4	spec-HLTH.md
+id	HLTH-5	spec-HLTH.md
+id	HLTH-6	spec-HLTH.md
+id	REVW-1	spec-REVW.md
+id	REVW-2	spec-REVW.md
+id	REVW-3	spec-REVW.md
+id	REVW-4	spec-REVW.md
+id	CLOCK-1	spec-CLOCK.md
+id	CLOCK-2	spec-CLOCK.md
+id	CLOCK-3	spec-CLOCK.md
+id	CLOCK-4	spec-CLOCK.md
+id	CLOCK-5	spec-CLOCK.md
+id	SIZE-1	spec-SIZE.md
+id	SIZE-2	spec-SIZE.md
+id	SIZE-3	spec-SIZE.md
+id	SIZE-4	spec-SIZE.md
+id	SIZE-5	spec-SIZE.md
+id	SIZE-6	spec-SIZE.md
+id	QUICK-1	spec-QUICK.md
+id	QUICK-2	spec-QUICK.md
+id	QUICK-3	spec-QUICK.md
+id	QUICK-4	spec-QUICK.md
+id	QUICK-5	spec-QUICK.md
+id	PRTS-1	spec-PRTS.md
+id	PRTS-2	spec-PRTS.md
+id	PRTS-3	spec-PRTS.md
+id	PRTS-4	spec-PRTS.md
+id	QUEUE-1	spec-QUEUE.md
+id	QUEUE-2	spec-QUEUE.md
+id	QUEUE-3	spec-QUEUE.md
+id	QUEUE-4	spec-QUEUE.md
+id	BDGT-1	spec-BDGT.md
+id	BDGT-2	spec-BDGT.md
+id	BDGT-3	spec-BDGT.md
+id	BDGT-4	spec-BDGT.md
+id	BDGT-5	spec-BDGT.md
+id	COST-1	spec-COST.md
+id	COST-2	spec-COST.md
+id	COST-3	spec-COST.md
+id	COST-4	spec-COST.md
+id	COST-5	spec-COST.md
+id	MEANS-1	spec-MEANS.md
+id	MEANS-2	spec-MEANS.md
+id	LIMIT-1	spec-LIMIT.md
+id	LIMIT-2	spec-LIMIT.md
+id	LIMIT-3	spec-LIMIT.md
+id	LIMIT-4	spec-LIMIT.md
+id	SCAN-1	spec-SCAN.md
+id	SCAN-2	spec-SCAN.md
+id	SCAN-3	spec-SCAN.md
+id	SCAN-4	spec-SCAN.md
+id	ACCS-1	spec-ACCS.md
+id	ACCS-2	spec-ACCS.md
+id	ACCS-3	spec-ACCS.md
+id	ACCS-4	spec-ACCS.md
+id	ACCS-5	spec-ACCS.md
+id	GUARD-1	spec-GUARD.md
+id	GUARD-2	spec-GUARD.md
+id	GUARD-3	spec-GUARD.md
+id	GUARD-4	spec-GUARD.md
+id	SAFE-1	spec-SAFE.md
+id	SAFE-2	spec-SAFE.md
+id	SAFE-3	spec-SAFE.md
+id	PACK-1	spec-PACK.md
+id	PACK-2	spec-PACK.md
+id	PACK-3	spec-PACK.md
+id	PACK-4	spec-PACK.md
+id	MACH-1	spec-MACH.md
+id	MACH-2	spec-MACH.md
+id	MACH-3	spec-MACH.md
+id	MACH-4	spec-MACH.md
+id	MACH-5	spec-MACH.md
+id	MACH-6	spec-MACH.md
+id	ADOPT-1	spec-ADOPT.md
+id	ADOPT-2	spec-ADOPT.md
+id	ADOPT-3	spec-ADOPT.md
+id	ADOPT-4	spec-ADOPT.md
+id	ADOPT-5	spec-ADOPT.md
+id	CNFG-1	spec-CNFG.md
+id	CNFG-2	spec-CNFG.md
+id	CNFG-3	spec-CNFG.md
+id	CNFG-4	spec-CNFG.md
+id	ADAPT-1	spec-ADAPT.md
+id	ADAPT-2	spec-ADAPT.md
+id	ADAPT-3	spec-ADAPT.md
+id	DLVR-1	spec-DLVR.md
+id	DLVR-2	spec-DLVR.md
+id	DLVR-3	spec-DLVR.md
+id	DLVR-4	spec-DLVR.md
+id	ASK-1	spec-ASK.md
+id	ASK-2	spec-ASK.md
+id	ASK-3	spec-ASK.md
+id	ASK-4	spec-ASK.md
+id	ASK-5	spec-ASK.md
+id	FIRST-1	spec-FIRST.md
+id	FIRST-2	spec-FIRST.md
+id	FIRST-3	spec-FIRST.md
+id	FIRST-4	spec-FIRST.md
+id	FIRST-5	spec-FIRST.md
+id	BOARD-1	spec-BOARD.md
+id	BOARD-2	spec-BOARD.md
+id	BOARD-3	spec-BOARD.md
+id	BOARD-4	spec-BOARD.md
+id	BOARD-5	spec-BOARD.md
+id	OPER-1	spec-OPER.md
+id	OPER-2	spec-OPER.md
+id	OPER-3	spec-OPER.md
+id	OPER-4	spec-OPER.md
+id	OPER-5	spec-OPER.md
+id	OPER-6	spec-OPER.md
+id	OPER-7	spec-OPER.md
+id	OPER-8	spec-OPER.md
+id	DCID-1	spec-DCID.md
+id	DCID-2	spec-DCID.md
+id	DCID-3	spec-DCID.md
+id	DCID-4	spec-DCID.md
+id	DCID-5	spec-DCID.md
+id	DCID-6	spec-DCID.md
+id	DCID-7	spec-DCID.md
+id	DCID-8	spec-DCID.md
+id	RED-1	spec-RED.md
+id	RED-2	spec-RED.md
+id	RED-3	spec-RED.md
+id	RED-4	spec-RED.md
+id	RED-6	spec-RED.md
+id	RED-5	spec-RED.md
+id	RED-7	spec-RED.md
+id	FIND-1	spec-FIND.md
+id	FIND-2	spec-FIND.md
+id	FIND-3	spec-FIND.md
+id	FIND-4	spec-FIND.md
+id	FIND-5	spec-FIND.md
+old	ASZ-1	SIZE-1	Autonomous-sizing.md
+old	AUT-1	HLTH-5,TEST-6	Automation.md
+old	AUT-2	HLTH-5,TEST-6	Automation.md
+old	AUT-3	HLTH-5,TEST-6	Automation.md
+old	AUT-4	BOARD-1,BOARD-2,BOARD-3,BOARD-4,FIND-5,RED-3	Automation.md
+old	AUT-5	OPER-5	Automation.md
+old	AUT-6	GOAL-9,SCAN-1,SCAN-2,SCAN-3	Automation.md
+old	AUT-7	BOARD-5,CLOCK-1,CLOCK-2,CLOCK-3,GOAL-6,HLTH-6,RLS-7,TASK-6,TEST-7	Automation.md
+old	AUT-8	HLTH-5,TEST-6	Automation.md
+old	AUT-9	ACCS-1,ACCS-2,ACCS-3,ACCS-4	Automation.md
+old	AUT-10	ASK-1,ASK-2,ASK-3	Automation.md
+old	CBS-1	SIZE-2,SIZE-3,SIZE-4,SIZE-6	Checks-by-size.md
+old	CHK-1	BOARD-1,BOARD-2,BOARD-3,BOARD-4,FIND-5,RED-3	Check-in-and-board.md
+old	CHK-2	BOARD-1,BOARD-2,BOARD-3,BOARD-4,FIND-5,RED-3	Check-in-and-board.md
+old	CHK-3	BOARD-1,BOARD-2,BOARD-3,BOARD-4,FIND-5,RED-3	Check-in-and-board.md
+old	CHK-4	BOARD-5,CLOCK-1,CLOCK-2,CLOCK-3,GOAL-6,HLTH-6,RLS-7,TASK-6,TEST-7	Check-in-and-board.md
+old	CHK-5	BOARD-1,BOARD-2,BOARD-3,BOARD-4,FIND-5,RED-3	Check-in-and-board.md
+old	CHK-6	BOARD-1,BOARD-2,BOARD-3,BOARD-4,FIND-5,RED-3	Check-in-and-board.md
+old	CHK-7	OPER-1,OPER-2,OPER-3,OPER-4,OPER-6,OPER-7,OPER-8,RED-1,RED-4,SAFE-2	Check-in-and-board.md
+old	CHK-8	BOARD-5,CLOCK-1,CLOCK-2,CLOCK-3,GOAL-6,HLTH-6,RLS-7,TASK-6,TEST-7	Check-in-and-board.md
+old	CHK-9	BOARD-1,BOARD-2,BOARD-3,BOARD-4,FIND-5,RED-3	Check-in-and-board.md
+old	CHP-1	COST-1,COST-2,MEANS-1,RED-5	Cheap-checks.md
+old	DEL-1	RLS-5	Delivery.md
+old	DEL-2	GOAL-1,GOAL-2,GOAL-4,GOAL-5	Delivery.md
+old	DEL-3	ASK-1,ASK-2,ASK-3	Delivery.md
+old	DEL-4	RLS-5	Delivery.md
+old	DEL-5	RLS-5	Delivery.md
+old	DEL-7	GOAL-10,MACH-1,MACH-2,MACH-3,MACH-4	Delivery.md
+old	DEL-9	GOAL-9,SCAN-1,SCAN-2,SCAN-3	Delivery.md
+old	DEL-10	GOAL-10,MACH-1,MACH-2,MACH-3,MACH-4	Delivery.md
+old	DEL-11	GOAL-10,MACH-1,MACH-2,MACH-3,MACH-4	Delivery.md
+old	DEL-12	GOAL-10,MACH-1,MACH-2,MACH-3,MACH-4	Delivery.md
+old	DEL-13	ASK-1,ASK-2,ASK-3	Delivery.md
+old	DEL-14	FIND-1,FIND-2,FIND-3,FIND-4	Delivery.md
+old	DEL-15	BOARD-5,CLOCK-1,CLOCK-2,CLOCK-3,GOAL-6,HLTH-6,RLS-7,TASK-6,TEST-7	Delivery.md
+old	DEL-16	MEANS-2,PACK-1,PACK-2	Delivery.md
+old	DEL-17	BOARD-5,CLOCK-1,CLOCK-2,CLOCK-3,GOAL-6,HLTH-6,RLS-7,TASK-6,TEST-7	Delivery.md
+old	DEL-18	GOAL-1,GOAL-2,GOAL-4,GOAL-5	Delivery.md
+old	DEL-19	GOAL-1,GOAL-2,GOAL-4,GOAL-5	Delivery.md
+old	DEL-21	FEAT-5	Delivery.md
+old	DEL-22	COST-3,OPER-7,REVW-4,SIZE-2	Delivery.md
+old	DEL-23	TASK-1,TASK-2,TASK-3,TASK-4	Delivery.md
+old	DEL-25	QUICK-1,QUICK-2,QUICK-3,QUICK-4	Delivery.md
+old	DEL-26	PRTS-1,PRTS-2,PRTS-3,PRTS-4,SCAN-2	Delivery.md
+old	DEL-27	QUEUE-1,QUEUE-2,QUEUE-3,QUEUE-4	Delivery.md
+old	DEL-28	BDGT-1,BDGT-4,GOAL-7	Delivery.md
+old	DLF-1	BDGT-5,DLVR-1,DLVR-2,DLVR-3,DLVR-4,SAFE-1,SAFE-2	Deliver-first.md
+old	DOC-1	PRIN-4,PRIN-5	Documentation.md
+old	DOC-2	FEAT-3,FEAT-4,PRIN-1	Documentation.md
+old	DOC-3	FEAT-6,TEST-1,TEST-2,TEST-3,TEST-4,TEST-5,TEST-8	Documentation.md
+old	DOC-4	PRIN-4,PRIN-5	Documentation.md
+old	DOC-5	PRIN-4,PRIN-5	Documentation.md
+old	DOC-6	PRIN-4,PRIN-5	Documentation.md
+old	DOC-7	PRIN-4,PRIN-5	Documentation.md
+old	DOC-8	PRIN-4,PRIN-5	Documentation.md
+old	DOC-9	PRIN-4,PRIN-5	Documentation.md
+old	DOC-10	FEAT-6,TEST-1,TEST-2,TEST-3,TEST-4,TEST-5,TEST-8	Documentation.md
+old	DOC-11	OPER-5	Documentation.md
+old	DOC-12	BOARD-5,CLOCK-1,CLOCK-2,CLOCK-3,GOAL-6,HLTH-6,RLS-7,TASK-6,TEST-7	Documentation.md
+old	DOC-13	HLTH-1,HLTH-2,HLTH-3,HLTH-4,REVW-1	Documentation.md
+old	DOC-14	PRIN-4,PRIN-5	Documentation.md
+old	DOC-15	PRIN-4,PRIN-5	Documentation.md
+old	DOC-16	HLTH-5,TEST-6	Documentation.md
+old	DOC-17	FEAT-3,FEAT-4,PRIN-1	Documentation.md
+old	DOC-18	PRIN-4,PRIN-5	Documentation.md
+old	DOC-19	PRIN-4,PRIN-5	Documentation.md
+old	DOC-20	FEAT-3,FEAT-4,PRIN-1	Documentation.md
+old	DOC-21	PRIN-4,PRIN-5	Documentation.md
+old	DOC-22	FEAT-3,FEAT-4,PRIN-1	Documentation.md
+old	DOC-23	PRIN-4,PRIN-5	Documentation.md
+old	DOC-24	FEAT-5	Documentation.md
+old	DOC-25	PRIN-4,PRIN-5	Documentation.md
+old	DOC-26	PRIN-2	Documentation.md
+old	DOC-27	FEAT-1,FEAT-2,FEAT-4,FEAT-5,FEAT-8	Documentation.md
+old	DOC-28	RLS-1,RLS-2,RLS-3,RLS-4	Documentation.md
+old	GRD-1	HLTH-1,HLTH-2,HLTH-3,HLTH-4,REVW-1	Guardrails.md
+old	GRD-2	retired	Guardrails.md	Retired on the old page, no new ID
+old	GRD-3	GOAL-9,SCAN-1,SCAN-2,SCAN-3	Guardrails.md
+old	GRD-4	ACCS-1,ACCS-2,ACCS-3,ACCS-4	Guardrails.md
+old	GRD-5	ACCS-5,ADAPT-2,ADAPT-3	Guardrails.md
+old	GRD-6	GUARD-1,GUARD-3	Guardrails.md
+old	GRD-7	BOARD-5,CLOCK-1,CLOCK-2,CLOCK-3,GOAL-6,HLTH-6,RLS-7,TASK-6,TEST-7	Guardrails.md
+old	GRD-8	BDGT-1,BDGT-4,GOAL-7	Guardrails.md
+old	GRD-9	HLTH-1,HLTH-2,HLTH-3,HLTH-4,REVW-1	Guardrails.md
+old	GRD-10	ADOPT-1,ADOPT-2,ADOPT-3,ADOPT-4,ADOPT-5	Guardrails.md
+old	GRD-11	FEAT-6,TEST-1,TEST-2,TEST-3,TEST-4,TEST-5,TEST-8	Guardrails.md
+old	GRD-12	MACH-5,MACH-6	Guardrails.md
+old	GRD-13	BOARD-5,CLOCK-1,CLOCK-2,CLOCK-3,GOAL-6,HLTH-6,RLS-7,TASK-6,TEST-7	Guardrails.md
+old	GRD-14	BOARD-5,CLOCK-1,CLOCK-2,CLOCK-3,GOAL-6,HLTH-6,RLS-7,TASK-6,TEST-7	Guardrails.md
+old	GRD-15	BDGT-1,BDGT-4,GOAL-7	Guardrails.md
+old	GRD-16	GUARD-1,GUARD-3	Guardrails.md
+old	GRD-17	BOARD-5,CLOCK-1,CLOCK-2,CLOCK-3,GOAL-6,HLTH-6,RLS-7,TASK-6,TEST-7	Guardrails.md
+old	GRD-18	GOAL-10,MACH-1,MACH-2,MACH-3,MACH-4	Guardrails.md
+old	GRD-19	LIMIT-1,LIMIT-2,LIMIT-3	Guardrails.md
+old	GRD-20	LIMIT-1,LIMIT-2,LIMIT-3	Guardrails.md
+old	GRD-21	LIMIT-1,LIMIT-2,LIMIT-3	Guardrails.md
+old	GRD-22	LIMIT-1,LIMIT-2,LIMIT-3	Guardrails.md
+old	HLT-1	HLTH-1,HLTH-2,HLTH-3,HLTH-4,REVW-1	Health.md
+old	HLT-2	HLTH-1,HLTH-2,HLTH-3,HLTH-4,REVW-1	Health.md
+old	HLT-3	HLTH-1,HLTH-2,HLTH-3,HLTH-4,REVW-1	Health.md
+old	HLT-4	FIND-1,FIND-2,FIND-3,FIND-4	Health.md
+old	HLT-5	FIND-1,FIND-2,FIND-3,FIND-4	Health.md
+old	HLT-6	HLTH-1,HLTH-2,HLTH-3,HLTH-4,REVW-1	Health.md
+old	HLT-7	BOARD-5,CLOCK-1,CLOCK-2,CLOCK-3,GOAL-6,HLTH-6,RLS-7,TASK-6,TEST-7	Health.md
+old	HLT-8	FIND-1,FIND-2,FIND-3,FIND-4	Health.md
+old	HLT-9	FIND-1,FIND-2,FIND-3,FIND-4	Health.md
+old	HLT-10	FIND-1,FIND-2,FIND-3,FIND-4	Health.md
+old	HLT-11	LIMIT-1,LIMIT-2,LIMIT-3	Health.md
+old	HLT-12	FIND-1,FIND-2,FIND-3,FIND-4	Health.md
+old	HLT-13	HLTH-1,HLTH-2,HLTH-3,HLTH-4,REVW-1	Health.md
+old	INT-1	ADAPT-1,ADAPT-2,ADAPT-3	Integrations.md
+old	INT-2	FEAT-3,FEAT-4,PRIN-1	Integrations.md
+old	INT-3	FEAT-3,FEAT-4,PRIN-1	Integrations.md
+old	INT-4	ACCS-5,ADAPT-2,ADAPT-3	Integrations.md
+old	INT-5	ADAPT-1,ADAPT-2,ADAPT-3	Integrations.md
+old	INT-6	ADAPT-1,ADAPT-2,ADAPT-3	Integrations.md
+old	INT-7	FEAT-3,FEAT-4,PRIN-1	Integrations.md
+old	INT-8	FEAT-3,FEAT-4,PRIN-1	Integrations.md
+old	MCH-1	GOAL-10,MACH-1,MACH-2,MACH-3,MACH-4	Machines.md
+old	MCH-2	GOAL-10,MACH-1,MACH-2,MACH-3,MACH-4	Machines.md
+old	MCH-3	GOAL-10,MACH-1,MACH-2,MACH-3,MACH-4	Machines.md
+old	MCH-4	GOAL-10,MACH-1,MACH-2,MACH-3,MACH-4	Machines.md
+old	MCH-5	BOARD-1,BOARD-2,BOARD-3,BOARD-4,FIND-5,RED-3	Machines.md
+old	MCH-6	ACCS-1,ACCS-2,ACCS-3,ACCS-4	Machines.md
+old	MCH-7	GOAL-10,MACH-1,MACH-2,MACH-3,MACH-4	Machines.md
+old	MCH-8	GOAL-10,MACH-1,MACH-2,MACH-3,MACH-4	Machines.md
+old	MCH-9	GOAL-9,SCAN-1,SCAN-2,SCAN-3	Machines.md
+old	MCH-10	GOAL-10,MACH-1,MACH-2,MACH-3,MACH-4	Machines.md
+old	MCH-11	ACCS-1,ACCS-2,ACCS-3,ACCS-4	Machines.md
+old	MON-1	OPER-1,OPER-2,OPER-3,OPER-4,OPER-6,OPER-7,OPER-8,RED-1,RED-4,SAFE-2	Monitoring.md
+old	MON-2	OPER-1,OPER-2,OPER-3,OPER-4,OPER-6,OPER-7,OPER-8,RED-1,RED-4,SAFE-2	Monitoring.md
+old	MON-3	BOARD-1,BOARD-2,BOARD-3,BOARD-4,FIND-5,RED-3	Monitoring.md
+old	MON-4	BOARD-1,BOARD-2,BOARD-3,BOARD-4,FIND-5,RED-3	Monitoring.md
+old	MON-5	BOARD-1,BOARD-2,BOARD-3,BOARD-4,FIND-5,RED-3	Monitoring.md
+old	MON-6	OPER-1,OPER-2,OPER-3,OPER-4,OPER-6,OPER-7,OPER-8,RED-1,RED-4,SAFE-2	Monitoring.md
+old	MON-7	ACCS-1,ACCS-2,ACCS-3,ACCS-4	Monitoring.md
+old	MON-8	OPER-1,OPER-2,OPER-3,OPER-4,OPER-6,OPER-7,OPER-8,RED-1,RED-4,SAFE-2	Monitoring.md
+old	MON-9	BOARD-5,CLOCK-1,CLOCK-2,CLOCK-3,GOAL-6,HLTH-6,RLS-7,TASK-6,TEST-7	Monitoring.md
+old	MON-10	OPER-1,OPER-2,OPER-3,OPER-4,OPER-6,OPER-7,OPER-8,RED-1,RED-4,SAFE-2	Monitoring.md
+old	MON-11	ASK-1,ASK-2,ASK-3	Monitoring.md
+old	MON-12	MACH-5,MACH-6	Monitoring.md
+old	MON-13	OPER-1,OPER-2,OPER-3,OPER-4,OPER-6,OPER-7,OPER-8,RED-1,RED-4,SAFE-2	Monitoring.md
+old	MON-14	BOARD-1,BOARD-2,BOARD-3,BOARD-4,FIND-5,RED-3	Monitoring.md
+old	MON-15	GOAL-10,MACH-1,MACH-2,MACH-3,MACH-4	Monitoring.md
+old	MON-16	MACH-5,MACH-6	Monitoring.md
+old	MON-17	BOARD-1,BOARD-2,BOARD-3,BOARD-4,FIND-5,RED-3	Monitoring.md
+old	MON-18	ASK-1,ASK-2,ASK-3	Monitoring.md
+old	MON-19	OPER-1,OPER-2,OPER-3,OPER-4,OPER-6,OPER-7,OPER-8,RED-1,RED-4,SAFE-2	Monitoring.md
+old	OPS-1	OPER-1,OPER-2,OPER-3,OPER-4,OPER-6,OPER-7,OPER-8,RED-1,RED-4,SAFE-2	Operation.md
+old	OPS-2	OPER-1,OPER-2,OPER-3,OPER-4,OPER-6,OPER-7,OPER-8,RED-1,RED-4,SAFE-2	Operation.md
+old	OPS-6	OPER-1,OPER-2,OPER-3,OPER-4,OPER-6,OPER-7,OPER-8,RED-1,RED-4,SAFE-2	Operation.md
+old	OPS-7	ACCS-1,ACCS-2,ACCS-3,ACCS-4	Operation.md
+old	OPS-8	OPER-1,OPER-2,OPER-3,OPER-4,OPER-6,OPER-7,OPER-8,RED-1,RED-4,SAFE-2	Operation.md
+old	OPS-10	OPER-1,OPER-2,OPER-3,OPER-4,OPER-6,OPER-7,OPER-8,RED-1,RED-4,SAFE-2	Operation.md
+old	OPS-11	ASK-1,ASK-2,ASK-3	Operation.md
+old	OPS-12	MACH-5,MACH-6	Operation.md
+old	OPS-13	OPER-1,OPER-2,OPER-3,OPER-4,OPER-6,OPER-7,OPER-8,RED-1,RED-4,SAFE-2	Operation.md
+old	OPS-15	GOAL-10,MACH-1,MACH-2,MACH-3,MACH-4	Operation.md
+old	OPS-16	MACH-5,MACH-6	Operation.md
+old	OPS-18	ASK-1,ASK-2,ASK-3	Operation.md
+old	OPS-20	MACH-5,MACH-6	Operation.md
+old	OPS-23	OPER-1,OPER-2,OPER-3,OPER-4,OPER-6,OPER-7,OPER-8,RED-1,RED-4,SAFE-2	Operation.md
+old	REG-1	FEAT-6,TEST-1,TEST-2,TEST-3,TEST-4,TEST-5,TEST-8	Regression.md
+old	REG-2	FEAT-6,TEST-1,TEST-2,TEST-3,TEST-4,TEST-5,TEST-8	Regression.md
+old	REG-3	FEAT-6,TEST-1,TEST-2,TEST-3,TEST-4,TEST-5,TEST-8	Regression.md
+old	REG-4	FEAT-6,TEST-1,TEST-2,TEST-3,TEST-4,TEST-5,TEST-8	Regression.md
+old	REG-5	FIND-1,FIND-2,FIND-3,FIND-4	Regression.md
+old	REG-6	FEAT-6,TEST-1,TEST-2,TEST-3,TEST-4,TEST-5,TEST-8	Regression.md
+old	REG-7	BOARD-5,CLOCK-1,CLOCK-2,CLOCK-3,GOAL-6,HLTH-6,RLS-7,TASK-6,TEST-7	Regression.md
+old	REG-8	FEAT-6,TEST-1,TEST-2,TEST-3,TEST-4,TEST-5,TEST-8	Regression.md
+old	REG-9	FEAT-6,TEST-1,TEST-2,TEST-3,TEST-4,TEST-5,TEST-8	Regression.md
+old	REG-10	FEAT-6,TEST-1,TEST-2,TEST-3,TEST-4,TEST-5,TEST-8	Regression.md
+old	REG-11	BOARD-5,CLOCK-1,CLOCK-2,CLOCK-3,GOAL-6,HLTH-6,RLS-7,TASK-6,TEST-7	Regression.md
+old	REG-12	FEAT-6,TEST-1,TEST-2,TEST-3,TEST-4,TEST-5,TEST-8	Regression.md
+old	REG-13	FEAT-6,TEST-1,TEST-2,TEST-3,TEST-4,TEST-5,TEST-8	Regression.md
+old	REG-14	BOARD-5,CLOCK-1,CLOCK-2,CLOCK-3,GOAL-6,HLTH-6,RLS-7,TASK-6,TEST-7	Regression.md
+old	REG-15	FEAT-6,TEST-1,TEST-2,TEST-3,TEST-4,TEST-5,TEST-8	Regression.md
+old	REG-16	FEAT-6,TEST-1,TEST-2,TEST-3,TEST-4,TEST-5,TEST-8	Regression.md
+old	REL-1	RLS-5	Release.md
+old	REL-2	RLS-5	Release.md
+old	REL-3	RLS-5	Release.md
+old	REL-4	RLS-5	Release.md
+old	REL-5	RLS-5	Release.md
+old	REL-6	RLS-5	Release.md
+old	REL-7	RLS-5	Release.md
+old	REL-8	RLS-5	Release.md
+old	REL-9	RLS-5	Release.md
+old	REL-10	RLS-5	Release.md
+old	REL-11	RLS-5	Release.md
+old	REL-12	ASK-1,ASK-2,ASK-3	Release.md
+old	REL-13	BOARD-5,CLOCK-1,CLOCK-2,CLOCK-3,GOAL-6,HLTH-6,RLS-7,TASK-6,TEST-7	Release.md
+old	REL-14	RLS-5	Release.md
+old	REL-15	BOARD-5,CLOCK-1,CLOCK-2,CLOCK-3,GOAL-6,HLTH-6,RLS-7,TASK-6,TEST-7	Release.md
+old	SET-1	ADOPT-1,ADOPT-2,ADOPT-3,ADOPT-4,ADOPT-5	Setup.md
+old	SET-2	CNFG-1,CNFG-2,CNFG-3	Setup.md
+old	SET-3	MEANS-2,PACK-1,PACK-2	Setup.md
+old	SET-4	ADOPT-1,ADOPT-2,ADOPT-3,ADOPT-4,ADOPT-5	Setup.md
+old	SET-5	CNFG-1,CNFG-2,CNFG-3	Setup.md
+old	SET-6	ADOPT-1,ADOPT-2,ADOPT-3,ADOPT-4,ADOPT-5	Setup.md
+old	SET-7	ADOPT-1,ADOPT-2,ADOPT-3,ADOPT-4,ADOPT-5	Setup.md
+old	SET-8	GOAL-9,SCAN-1,SCAN-2,SCAN-3	Setup.md
+old	SET-9	ADOPT-1,ADOPT-2,ADOPT-3,ADOPT-4,ADOPT-5	Setup.md
+old	SET-10	MEANS-2,PACK-1,PACK-2	Setup.md
+old	SET-11	ADOPT-1,ADOPT-2,ADOPT-3,ADOPT-4,ADOPT-5	Setup.md
+old	SET-12	ADOPT-1,ADOPT-2,ADOPT-3,ADOPT-4,ADOPT-5	Setup.md
+old	SET-13	MACH-5,MACH-6	Setup.md
+old	SET-14	ADOPT-1,ADOPT-2,ADOPT-3,ADOPT-4,ADOPT-5	Setup.md
+old	SET-15	GOAL-9,SCAN-1,SCAN-2,SCAN-3	Setup.md
+old	SET-16	ADOPT-1,ADOPT-2,ADOPT-3,ADOPT-4,ADOPT-5	Setup.md
+old	SET-17	FIND-1,FIND-2,FIND-3,FIND-4	Setup.md
+old	SET-18	ADOPT-1,ADOPT-2,ADOPT-3,ADOPT-4,ADOPT-5	Setup.md
+old	SET-19	ADOPT-1,ADOPT-2,ADOPT-3,ADOPT-4,ADOPT-5	Setup.md
+old	SET-20	ADOPT-1,ADOPT-2,ADOPT-3,ADOPT-4,ADOPT-5	Setup.md
+old	SET-21	ADOPT-1,ADOPT-2,ADOPT-3,ADOPT-4,ADOPT-5	Setup.md
+old	SKP-1	CLOCK-4,SIZE-5	Fast-checks.md
+old	TSK-1	FIRST-1,FIRST-2,FIRST-3,FIRST-4,FIRST-5	Task-first.md
+oldpage	Automation.md	How-to-use-Automation.md
+oldpage	Autonomous-sizing.md	How-to-use-Autonomous-sizing.md
+oldpage	Cheap-checks.md	How-to-use-Cheap-checks.md
+oldpage	Check-in-and-board.md	How-to-use-Check-in-and-board.md
+oldpage	Checks-by-size.md	How-to-use-Checks-by-size.md
+oldpage	Deliver-first.md	How-to-use-Deliver-first.md
+oldpage	Delivery.md	How-to-use-Delivery.md
+oldpage	Documentation.md	How-to-use-Documentation.md
+oldpage	Fast-checks.md	How-to-use-Fast-checks.md
+oldpage	Guardrails.md	How-to-use-Guardrails.md
+oldpage	Health.md	How-to-use-Health.md
+oldpage	Integrations.md	How-to-use-Integrations.md
+oldpage	Machines.md	How-to-use-Machines.md
+oldpage	Monitoring.md	How-to-use-Monitoring.md
+oldpage	Operation.md	How-to-use-Operation.md
+oldpage	Regression.md	How-to-use-Regression.md
+oldpage	Release.md	How-to-use-Release.md
+oldpage	Setup.md	How-to-use-Setup.md
+oldpage	Task-first.md	How-to-use-Task-first.md
+exempt	Principles.md	front door kept as it is, owner o1108
+excluded	aspect	2322	2329	763f588a3cd51d5674fa7273d9dd91a4a694394de01b2093ac50ca2b30583cb0

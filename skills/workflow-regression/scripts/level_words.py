@@ -189,7 +189,7 @@ def old_workflow(repo):
         armed = any(line.split("\t")[0] == "lvl-armed" for line in open(os.path.join(repo, ".loop", "regression.tsv"), encoding="utf-8"))
     except OSError:
         return []
-    if not (armed and text.startswith("# Written by workflow-regression")) or "regression.py run L1 " in text:
+    if not (armed and text.startswith("# Written by workflow-regression")) or "regression.py run L1 " in text or "regression.py run --ids " in text:
         return []
     out = ["WORKFLOW: .github/workflows/regression-pr.yml is the old generated text (it runs ci_levels; an armed table runs L1 and ci_levels no longer steers it). "
            "Fix: python3 skills/workflow-regression/scripts/regression.py workflow, then commit it and merge it (until then the cover is off)"]

@@ -160,7 +160,7 @@ def tables(text, tests=(), runs=None, keep=False):
 def what(page):
     """The What this is section, written from DEL-19's text on the Delivery page; None when the page has no DEL-19."""
     found = re.search(r"^- DEL-19: .*\n((?:  - .*\n?)*)", page or "", re.M)
-    return found and "## What this is\n\n" + " ".join(re.sub(r"\s*\[[A-Z]{3}-\d+\]$", "", b[4:]) for b in found[1].splitlines()) + "\n"
+    return found and found[1] and "## What this is\n\n" + " ".join(re.sub(r"\s*\[[A-Z]{3}-\d+\]$", "", b[4:]) for b in found[1].splitlines()) + "\n"
 
 
 def relink(text, slug):

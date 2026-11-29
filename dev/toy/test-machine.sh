@@ -90,16 +90,36 @@ fi
 if want machine-new-machine-docs; then
   grep -q 'New machine, in order' "$here/skills/workflow-setup/SKILL.md" || no "setup's command list has no New machine steps"
   grep -q 'New machine, in order' "$here/docs/wiki/How-to-use-Machines.md" || no "the Machines How-to-use page does not carry the New machine steps"
-  for id in MCH-1; do grep -q "^- $id: \*\*\(Unreviewed\|Reviewed [0-9-]*\)\*\*" "$here/docs/wiki/Machines.md" || no "$id is not listed"; done
-  echo "PASS: Setup has a New machine section linked from the README and the new requirements are Unreviewed"
+  # Machines.md is a pointer page now (v110-spec-in-2): MCH-1 resolves through spec_data.tsv to live spec requirement lines.
+  # The Unreviewed/Reviewed marker is not on spec pages (decision line in the goal's PR notes).
+  for id in MCH-1; do python3 "$here/dev/toy/spec-resolve.py" "$here" "$id" >/dev/null || no "$id is not listed"; done
+  # the status half (console C31): each resolved ID's spec line carries a status word; one without it fails the resolve
+  ns=$(mktemp -d); mkdir -p "$ns/docs/wiki" "$ns/skills/workflow-docs/scripts"; cp "$here"/docs/wiki/spec-*.md "$ns/docs/wiki/"; cp "$here/skills/workflow-docs/scripts/spec_data.tsv" "$ns/skills/workflow-docs/scripts/"
+  sed 's/^- \*\*MACH-3\*\* ([A-Za-z]*) /- **MACH-3** /' "$here/docs/wiki/spec-MACH.md" > "$ns/docs/wiki/spec-MACH.md"
+  python3 "$here/dev/toy/spec-resolve.py" "$ns" MCH-1 >/dev/null && no "a resolved ID whose spec line has lost its status word still resolves MCH-1"
+  rm -rf "$ns"
+  echo "PASS: Setup has a New machine section linked from the README and MCH-1 resolves to live spec requirements"
 fi
 
 # done 6: each machine row is listed in the Machines Tests table.
 if want machine-rows-listed; then
+  # each row's Tests.md line has its anchor and names the row's goal requirement, and that requirement resolves through
+  # spec_data.tsv to live spec requirement lines (the old feature pages' Tests tables are gone: v110-spec-in-2)
   for row in machine-apply-installs machine-no-private machine-task-layout machine-no-prompt-mode; do  # the other machine rows merged into these (rows-600-c)
-    grep -qF "[$row](Tests#t-$row)" "$here"/docs/wiki/*.md || no "row $row is not in a feature page Tests table"; done
+    goal=$(awk -F'\t' -v i="$row" '$1==i{print $4}' "$here/.loop/regression.tsv")
+    [ -n "$goal" ] || { no "row $row names no requirement in regression.tsv"; continue; }
+    grep -F "id=\"t-$row\"" "$here/docs/wiki/Tests.md" | grep -qF "| $goal |" || no "row $row has no Tests.md line naming $goal"
+    python3 "$here/dev/toy/spec-resolve.py" "$here" "$goal" >/dev/null || no "row $row: $goal does not resolve to live spec requirements"; done
+  # negative controls: a spec page without MACH-1, and a spec_data.tsv without the MCH-1 row, fail the resolve
+  nc=$(mktemp -d); mkdir -p "$nc/docs/wiki" "$nc/skills/workflow-docs/scripts"; cp "$here"/docs/wiki/spec-*.md "$nc/docs/wiki/"
+  cp "$here/skills/workflow-docs/scripts/spec_data.tsv" "$nc/skills/workflow-docs/scripts/"
+  grep -v '^- \*\*MACH-1\*\*' "$here/docs/wiki/spec-MACH.md" > "$nc/docs/wiki/spec-MACH.md"
+  python3 "$here/dev/toy/spec-resolve.py" "$nc" MCH-1 >/dev/null && no "a spec page with no MACH-1 line still resolves MCH-1"
+  grep -v '^old	MCH-1	' "$here/skills/workflow-docs/scripts/spec_data.tsv" > "$nc/skills/workflow-docs/scripts/spec_data.tsv"; cp "$here/docs/wiki/spec-MACH.md" "$nc/docs/wiki/"
+  python3 "$here/dev/toy/spec-resolve.py" "$nc" MCH-1 >/dev/null && no "a spec_data.tsv with no old MCH-1 row still resolves it"
+  rm -rf "$nc"
   for n in 3 4 5 6 7 8 9 10 11 12; do grep -qF "id=\"t-machine-done-$n\"" "$here/docs/wiki/Tests.md" || no "row machine-done-$n is not in Tests"; done
-  echo "PASS: every machine row is listed in the Machines Tests table"
+  echo "PASS: every machine row has its Tests.md anchor and a goal requirement that resolves to live spec lines"
 fi
 
 # done 7: a Windows-shaped home passes beside the Mac one.

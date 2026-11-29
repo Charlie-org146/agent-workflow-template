@@ -303,7 +303,13 @@ def runbook_link(root, entry, wiki):
     name = str(entry.get("runbook") or entry["name"])
     for routine, page in held:
         if wiki and (routine == name or routine.startswith(name + "-")):
-            return "[%s](%s/%s#%s)" % (entry["name"], wiki, page.strip(), routine)
+            page = page.strip()
+            try:  # a routine whose page moved (a pointer page) is linked where its block lives: the page's guide
+                with open(os.path.join(root, "docs", "wiki", "How-to-use-%s.md" % page), encoding="utf-8") as fh:
+                    page = "How-to-use-" + page if "\n### %s\n" % routine in fh.read() else page
+            except OSError:
+                pass
+            return "[%s](%s/%s#%s)" % (entry["name"], wiki, page, routine)
     return ""
 
 
