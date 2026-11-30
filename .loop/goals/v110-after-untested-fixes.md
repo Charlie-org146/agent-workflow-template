@@ -56,3 +56,8 @@ Ruled test closes (console records, tokens only):
 - finding 10 (dev/toy/test-gap-wave1.py): C701; pin: lanes_cli keeps no floor; row gap-floor-default-3 seen red.
 - finding 12 (dev/toy/test-hands-off.py): C702; pin: the stub matches replan.memory_hold(cfg, wait); row hands-off-fallback seen red.
 - finding 18 (dev/toy/test-task-first-3.py): C703; pin: LOOP_MEMLINE_GAP=0 reaches memline; row task-first-3 seen red.
+Red-team follow-ups (console ASK 216):
+- dev/toy/test-budget-enforce.py: the added os.chdir(tmp) line only moves the test into its live temp dir; approved by C706.
+- rows-pr-full: its Given states the current rule (any changed file runs with no budget; QUICK-5, o1180); approved by C707.
+- dev/toy/approved-row-changes.tsv: exactly 5 lines added (release-hold-red, release-fix-pr-releases, gap-floor-default-3, hands-off-fallback, rows-pr-full); approved by C708. tasks-rows-only-added and board-views-rows-add-only were red before and green after.
+- task-first and task-first-4: accepted for this PR only by C709, on the condition that their CI failure on the pushed head is the cover or timeout line (not an assertion) and the task-first-3 row passes. Alone they pass on main 25586bdbb and on ecc69818b.
