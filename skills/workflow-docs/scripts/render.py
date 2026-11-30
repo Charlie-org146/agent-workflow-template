@@ -323,7 +323,7 @@ def refresh(root, check=False, insert=False, keep=False):
                 stale.append((rel, name))
         fresh = with_blocks(held, blocks, insert)
         folder, slug = os.path.join(root, cr.folder_of(root)), counting.repo_slug(root)
-        done = sections.fresh(fresh, folder, read, slug, keep)
+        done = sections.fresh(fresh, folder, read, slug, keep or (check and not os.environ.get("DOCS_FIGURES")))  # check reads main's run (gh) only when DOCS_FIGURES is set
         if done != fresh:
             same = sections.fresh(fresh, folder, read, slug, True) == fresh  # only the Confidence figures differ
             old, new = fresh.split("\n"), done.split("\n")
@@ -341,7 +341,9 @@ def refresh(root, check=False, insert=False, keep=False):
 
 def stale_blocks(root):
     names = dict(settings="Settings", automation="Automation", template="README line", topics="Topics", format="Page format")
-    return [("STALE", "Confidence figure " + name[8:] if name.startswith("figures ") else names[name], "%s differs from a fresh render. Fix: /workflow-docs render" % where) for where, name in refresh(root, True)]
+    out = [("STALE", "Confidence figure " + name[8:] if name.startswith("figures ") else names[name], "%s differs from a fresh render. Fix: /workflow-docs render" % where) for where, name in refresh(root, True)]
+    read = os.environ.get("DOCS_FIGURES") and any(v is not None for v in sections.FULL.values())
+    return out + ([] if read else [("NOTE", "Confidence figures", "figures not checked: could not read main's run (DOCS_FIGURES=1 reads it with gh)" if not os.environ.get("DOCS_FIGURES") else "figures not checked: could not read main's run")])
 
 
 def perm_wiki_page(root, page):

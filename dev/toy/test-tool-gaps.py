@@ -57,6 +57,15 @@ page = open(os.path.join(repo, "docs", "wiki", "spec-ADOPT.md")).read()
 check("add puts a new row after the last functional one", r.returncode == 0 and page.index("**ADOPT-9**") > page.index("**ADOPT-3**") and page.index("**ADOPT-9**") < page.index("### Non-functional"))
 r = run("python3", "-B", crit, "add", "ADOPT-3", "--owner-record", "o1", "--page", "ADOPT", "--text", "dup")
 check("add refuses an ID that exists", r.returncode != 0)
+open(os.path.join(repo, "docs", "wiki", "Old.md"), "w").write("- DOC-77: **Unreviewed** an old-shape row\n")
+r = run("python3", "-B", crit, "add", "DOC-77", "--owner-record", "o1", "--page", "ADOPT", "--text", "dup")
+check("add refuses an ID that exists on an old-shape page", r.returncode != 0)
+r = run("python3", "-B", crit, "add", "DEL-9", "--owner-record", "o1", "--page", "ADOPT", "--text", "wrong page")
+check("add refuses an ID whose prefix does not belong on the page", r.returncode != 0 and "IDS-PAGE" in r.stdout + r.stderr)
+open(os.path.join(tmp, "t.txt"), "w").write("Text file row.\n- a sub bullet\n")
+r = run("python3", "-B", crit, "revise", "ADOPT-2", "--owner-record", "o1", "--why", "w", "--text-file", os.path.join(tmp, "t.txt"))
+page = open(os.path.join(repo, "docs", "wiki", "spec-ADOPT.md")).read()
+check("revise takes --text-file with sub-bullets", r.returncode == 0 and "- **ADOPT-2** (New) Text file row.\n  - a sub bullet\n- **ADOPT-3**" in page)
 shutil.rmtree(tmp, ignore_errors=True)
 
 # TD2939: docs.py check names a stale Confidence figure (this repo's pages, the main run stubbed so nothing is fetched)
@@ -68,8 +77,16 @@ top = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=here, capture_
 os.chdir(top)
 sections.FULL.clear()
 sections.latest_full = lambda slug, ids: {}  # a run that measured nothing: every figure reads "not measured"
+os.environ["DOCS_FIGURES"] = "1"
 named = render.stale_blocks(top)
 check("a stale figure is named with its requirement ID", any(x[1].startswith("Confidence figure ") and "DEL-19" in x[1] for x in named))
-sections.latest_full = lambda slug, ids: None  # no run to read: figures are kept, nothing is called stale
-check("with no main run to read, no figure is called stale", not any(x[1].startswith("Confidence figure") for x in render.stale_blocks(top)))
+sections.FULL.clear()
+sections.latest_full = lambda slug, ids: None  # no run to read: figures are kept, nothing is called stale, and the check says so
+got = render.stale_blocks(top)
+check("with no main run to read, no figure is called stale and a NOTE says so", not any(x[0] == "STALE" and x[1].startswith("Confidence figure") for x in got) and any(x[0] == "NOTE" and "could not read main's run" in x[2] for x in got))
+del os.environ["DOCS_FIGURES"]
+sections.FULL.clear()
+sections.latest_full = lambda slug, ids: 1 / 0  # by default the check makes no read of main's run at all
+got = render.stale_blocks(top)
+check("by default docs check reads no run and prints the NOTE line", any(x[0] == "NOTE" and "figures not checked" in x[2] for x in got) and not any(x[0] == "STALE" and x[1].startswith("Confidence") for x in got))
 sys.exit(1 if fails else 0)

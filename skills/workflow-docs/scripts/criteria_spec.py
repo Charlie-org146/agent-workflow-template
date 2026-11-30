@@ -17,8 +17,15 @@ def refuse(msg):
 
 
 def said(cr, record, args, key, rel):
+    """The owner record check of the old shape: words naming the goal and the ID or page, or a start answer. True when a start answer carries it."""
     words = record(args.owner_record, args.goal or cr.git("branch", "--show-current").replace("loop/", "", 1), key, os.path.basename(rel)[:-3])
-    words or refuse("[REV-RECORD] need an owner record naming the goal and %s or the page" % key)
+    started = not words and cr.deployments.started(cr.git("rev-parse", "--git-common-dir"), args.owner_record)
+    words or started or refuse("[REV-RECORD] need an owner record naming the goal and %s or the page" % key)
+    return started
+
+
+def slug_of(cr, args):
+    return args.goal or cr.git("branch", "--show-current").replace("loop/", "", 1)
 
 
 def revise(args, cr, record):
@@ -29,12 +36,24 @@ def revise(args, cr, record):
         for n, line in enumerate(lines):
             m = ROW.match(line)
             if m and m.group(1) == args.id:
-                said(cr, record, args, args.id, rel)
-                if args.command == "retire" or not args.text.strip() or "\n" in args.text:
-                    refuse("[REV-NOOP] a spec page row is revised with --text on one line; retire is not for spec pages")
-                new = "- **%s**%s %s" % (args.id, m.group(2) or "", args.text.strip())
-                new == line and refuse("[REV-NOOP] %s already reads so" % args.id)
-                lines[n] = new
+                started = said(cr, record, args, args.id, rel)
+                if args.command == "retire":
+                    refuse("[REV-NOOP] retire is not for spec pages")
+                body = open(args.text_file, encoding="utf-8").read().splitlines() if args.text_file else [args.text]
+                if not (body and body[0].strip()) or "\n" in args.text:
+                    refuse("[REV-NOOP] empty text or a line break (use --text-file)")
+                if cr.delegated(root, args.owner_record, " ".join(body)) is False:
+                    refuse("[REV-RECORD] a delegated record can't revise this: its text or the asking words are in a safety class. Fix: the owner's own words")
+                subs = ["  - " + re.sub(r"^\s*-\s*", "", x).strip() for x in body[1:] if x.strip()] if args.text_file else []
+                new = "- **%s**%s %s" % (args.id, m.group(2) or "", body[0].strip())
+                end = n + 1
+                while end < len(lines) and lines[end].startswith("  - "):
+                    end += 1
+                old = lines[n:end]
+                new == line and not subs and len(old) == 1 and refuse("[REV-NOOP] %s already reads so" % args.id)
+                started and cr.deployments.start_use(args.owner_record, "revise", args.id, rel, "\n".join([body[0].strip()] + subs), slug_of(cr, args))
+                lines[n:end] = [new] + (subs if args.text_file else old[1:])
+                started and cr.deployments.log_use(cr.git("rev-parse", "--git-common-dir"), "revise", args.id, args.owner_record)
                 open(os.path.join(root, rel), "w", encoding="utf-8").write("\n".join(lines))
                 print("REVISED %s on %s (spec page)" % (args.id, rel))
                 return 0
@@ -47,10 +66,14 @@ def add(args, cr, record):
     rel = os.path.join(cr.folder_of(root), "spec-%s.md" % args.page)
     path = os.path.join(root, rel)
     os.path.exists(path) or refuse("[REV-ROW] no spec page " + rel)
-    for other in pages(cr, root):
-        re.search(r"^- \*\*%s\*\*" % re.escape(args.id), open(os.path.join(root, other), encoding="utf-8").read(), re.M) and refuse("[IDS-REUSE] %s already exists" % args.id)
-    said(cr, record, args, args.id, rel)
+    folder = os.path.join(root, cr.folder_of(root))
+    for name in sorted(os.listdir(folder)):  # every page, old shape and spec shape, and a Retired ID
+        if name.endswith(".md") and re.search(r"^- (?:\*\*%s\*\*|%s:)" % ((re.escape(args.id),) * 2), open(os.path.join(folder, name), encoding="utf-8").read(), re.M):
+            refuse("[IDS-REUSE] %s already exists on %s" % (args.id, name))
     lines = open(path, encoding="utf-8").read().split("\n")
+    mine = {ROW.match(x).group(1).rsplit("-", 1)[0] for x in lines if ROW.match(x)}
+    args.id.rsplit("-", 1)[0] in mine or refuse("[IDS-PAGE] %s does not belong on %s (its IDs are %s-N)" % (args.id, rel, ", ".join(sorted(mine))))
+    said(cr, record, args, args.id, rel)
     head = HEAD[args.section]
     start = lines.index(head) if head in lines else refuse("[REV-ROW] %s has no '%s'" % (rel, head))
     end = start + 1

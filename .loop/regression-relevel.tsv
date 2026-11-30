@@ -829,3 +829,6 @@ tools-sizing-filename	land	L1	none				default
 tools-spec-revise	land	L1	none				default	
 tools-spec-add	land	L1	none				default	
 tools-stale-figure	land	L1	none				default	
+tools-spec-add-ids	land	L1	none				default	
+tools-spec-revise-file	land	L1	none				default	
+tools-figures-default	land	L1	none				default	
