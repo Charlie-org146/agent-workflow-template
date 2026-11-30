@@ -97,13 +97,6 @@ for f in ("CLAUDE.md", "AGENTS.md", ".loop/START.md"):
     open(os.path.join(tmp, f), "w").write("generated\n")
 g("add", "CLAUDE.md", "AGENTS.md", ".loop/START.md"); g("commit", "-qm", "Regenerate START.md for shared")
 check(reads.review_gap(run, sh, "origin/main", "HEAD") is None, "the tool's own VERSION bump and CLAUDE.md regen after the read do not stale it")
-# main lands its own commit on VERSION after the read, the branch merges it, then pr makes the honest bump: not stale
-g("switch", "-q", "main"); commit("VERSION", "9.9.9\n", "release stamp"); g("update-ref", "refs/remotes/origin/main", "main"); g("switch", "-q", "loop/shared")
-mv = {"slug": "m", "reads_from": 1}
-reads.record(mv, "plan", rows + "READ: %s full\n" % g("rev-parse", "HEAD"), "t8")
-g("merge", "-q", "--no-edit", "origin/main")
-commit("VERSION", "9.9.10\n", "Bump version to 9.9.10")
-check(reads.review_gap(run, mv, "origin/main", "HEAD") is None, "main's own commit on VERSION (merged in) does not make the tool's honest bump look like a hand edit")
 # the tool's own commits only: a hand edit of VERSION or CLAUDE.md, or a regen-worded commit that edits other files, stales the read
 for fname, msg, extra in (("VERSION", "hand edit of the version", None), ("CLAUDE.md", "tweak the rules", None), ("CLAUDE.md", "Regenerate START.md for shared", ".loop/kept/other.tsv")):
     hand = {"slug": "h", "reads_from": 1}
@@ -115,6 +108,16 @@ for fname, msg, extra in (("VERSION", "hand edit of the version", None), ("CLAUD
     check("(REVIEW_STALE)" in (reads.review_gap(run, hand, "origin/main", "HEAD") or ""), "%s edited in a commit worded %r%s stales a read" % (fname, msg, " that also edits another file" if extra else ""))
 commit("shared.tsv", open(os.path.join(tmp, "shared.tsv")).read() + "another branch row\n", "the branch changes it again")
 check("(REVIEW_STALE)" in (reads.review_gap(run, sh, "origin/main", "HEAD") or ""), "a later commit of the branch's own to that file does stale it")
+# main lands its own commit on VERSION after the read, the branch merges it, then pr makes the honest bump: not stale
+g("switch", "-q", "main"); commit("VERSION", "1.0.0\n", "start version"); g("update-ref", "refs/remotes/origin/main", "main")
+g("switch", "-q", "-c", "loop/ver", "main"); commit("src/ver.py", "v\n", "work")
+mv = {"slug": "m", "reads_from": 1}
+reads.record(mv, "plan", rows + "READ: %s full\n" % g("rev-parse", "HEAD"), "t8")
+g("switch", "-q", "main"); commit("VERSION", "9.9.9\n", "release stamp"); g("update-ref", "refs/remotes/origin/main", "main"); g("switch", "-q", "loop/ver")
+g("merge", "-q", "--no-edit", "origin/main")
+check(open(os.path.join(tmp, "VERSION")).read() == "9.9.9\n", "(setup) main's VERSION commit merged cleanly into the branch")
+commit("VERSION", "9.9.10\n", "Bump version to 9.9.10")
+check(reads.review_gap(run, mv, "origin/main", "HEAD") is None, "main's own commit on VERSION (merged in) does not make the tool's honest bump look like a hand edit")
 g("switch", "-q", "loop/x")
 # the goal file: only the tool's own touches commit is bookkeeping; any other change to it stales a counted read
 commit(".loop/goals/x.md", "# G\n\n- Touches: a\n\n## Verify by hand\n\n1. old\n\n## PR notes\n\n- old\n", "the goal file")
