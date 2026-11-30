@@ -79,5 +79,23 @@ check("(REVIEW_NOT_FULL)" in (reads.review_gap(run, part, "origin/main", "HEAD")
 old = {"slug": "o", "reads_from": 1}
 reads.record(old, "plan", "CHECK: plan-review full 3\nREAD: %s full for %s\n" % (head1, head1[:7]), "t2")
 check(old["reads_for"]["plan"][0]["for"] == head1[:7] and "reads" not in old, "a READ for an earlier commit is kept apart (reads_for) and is not the plan's current read")
+# the goal file: only the tool's own touches commit is bookkeeping; any other change to it stales a counted read
+commit(".loop/goals/x.md", "# G\n\n- Touches: a\n\n## Verify by hand\n\n1. old\n\n## PR notes\n\n- old\n", "the goal file")
+fresh = {"slug": "x", "reads_from": 1}
+reads.record(fresh, "plan", rows + "READ: %s full\n" % g("rev-parse", "HEAD"), "t3")
+check(reads.review_gap(run, fresh, "origin/main", "HEAD") is None, "the goal file as read: no gap")
+goal = os.path.join(tmp, ".loop/goals/x.md")
+commit(".loop/goals/x.md", open(goal).read().replace("- old\n", "- new note\n"), "edit the PR notes")
+check("(REVIEW_STALE)" in (reads.review_gap(run, fresh, "origin/main", "HEAD") or ""), "(a) an edit to the goal file's PR notes stales a counted read")
+fresh = {"slug": "x", "reads_from": 1}
+reads.record(fresh, "plan", rows + "READ: %s full\n" % g("rev-parse", "HEAD"), "t4")
+commit(".loop/goals/x.md", open(goal).read().replace("1. old", "1. changed step"), "edit verify by hand")
+check("(REVIEW_STALE)" in (reads.review_gap(run, fresh, "origin/main", "HEAD") or ""), "(b) an edit to the goal file's Verify by hand stales a counted read")
+fresh = {"slug": "x", "reads_from": 1}
+reads.record(fresh, "plan", rows + "READ: %s full\n" % g("rev-parse", "HEAD"), "t5")
+commit(".loop/goals/x.md", open(goal).read().replace("- Touches: a", "- Touches: a, b"), "Goal: x touches")
+check(reads.review_gap(run, fresh, "origin/main", "HEAD") is None, "(c) the tool's own touches commit does not stale a read")
+commit(".loop/goals/x.md", open(goal).read().replace("- Touches: a, b", "- Touches: a, b, c").replace("1. changed step", "1. sneaked"), "Goal: x touches")
+check("(REVIEW_STALE)" in (reads.review_gap(run, fresh, "origin/main", "HEAD") or ""), "a commit worded as the touches commit that changes more than the Touches line stales a read")
 print("%s: done lines 1 and 2: a CHECK row naming a review needs a current recorded read" % ("FAIL" if failed else "PASS"))
 sys.exit(1 if failed else 0)

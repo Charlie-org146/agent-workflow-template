@@ -9,7 +9,7 @@ import re
 
 READ = re.compile(r"^\W*READ:\s*([0-9a-f]{40})\s+(full|partial)(?:\s+for\s+([0-9a-f]{7,40}))?\s*$", re.M | re.I)
 CHECK = re.compile(r"^\W*CHECK:\s*([\w-]+)\s+(\S+)\s+(\d+)\s*$", re.M)
-BOOK = (".loop/kept/", ".loop/goals/", "docs/wiki/", ".loop/regression-runs.tsv")  # bookkeeping: a change there never stales a read (the tool itself commits goal-file touches)
+BOOK = (".loop/kept/", "docs/wiki/", ".loop/regression-runs.tsv")  # bookkeeping: a change there never stales a read
 KIND = {"plan": "plan-review", "review": "review"}
 
 
@@ -46,6 +46,19 @@ def own(run, base, head):
     return set() if code else {p for p in out.split() if not p.startswith(BOOK) and not p.endswith(".plan.md")}
 
 
+def touches_only(run, slug, read, head, path):
+    """True when every commit that changed this goal file since the read is the tool's own touches commit ("Goal: <slug> touches") and
+    changes only the Touches line; any other change to a goal file stales a read."""
+    code, out = run(["git", "log", "--format=%H %s", "%s..%s" % (read, head), "--", path])
+    commits = [x.split(" ", 1) for x in out.splitlines() if x.strip()]
+    for sha, subject in commits:
+        lines = run(["git", "show", "--format=", "-U0", sha, "--", path])[1].splitlines()
+        edits = [x for x in lines if x[:1] in "+-" and not x.startswith(("+++", "---"))]
+        if subject != "Goal: %s touches" % slug or not all(re.match(r"[+-]- Touches:", x) for x in edits):
+            return False
+    return bool(commits)
+
+
 def review_gap(run, state, base, head):
     """None, or the refusal text, for a goal whose recorded CHECK rows name a review (plan-review, review) with no current recorded read."""
     sha = run(["git", "rev-parse", head])[1].strip()[:7]
@@ -62,6 +75,7 @@ def review_gap(run, state, base, head):
             return "the %s read %s (not full). Fix: run it again over the full diff (REVIEW_NOT_FULL)" % (kind, last["head"][:7])
         code, out = run(["git", "diff", "--name-only", last["head"], head])
         differ = sorted(own(run, base, head) & set(out.split())) if not code else ["(the read head %s is not comparable)" % last["head"][:7]]
+        differ = [p for p in differ if not (p == ".loop/goals/%s.md" % state.get("slug") and touches_only(run, state.get("slug"), last["head"], head, p))]
         if differ:
             more = " and %d more" % (len(differ) - 3) if len(differ) > 3 else ""
             return "the %s read %s; the branch's own files differ at %s: %s%s. Fix: run the review again at the head (REVIEW_STALE)" % (
