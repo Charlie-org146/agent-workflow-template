@@ -322,6 +322,11 @@ Proof: toy tests (test-guards.sh).
 | `LATE_INPUTS` | After a late cover loss, the second bookkeeping commit changed a file a test may read | `goal.py pr SLUG` runs the whole lane on the new head |
 | `COVER_MOVED` | The open PR's head moved or could not be read after the push, so the cover is dropped | `goal.py pr SLUG` reruns the pr step on the current head, with the whole lane |
 | `COVER_NOBATCH` | merge.py was asked to batch a goal that ran with a cover | `merge.py SLUG` alone |
+| `REVIEW_UNREAD` | A CHECK line names a review (such as plan-review full 3) but the goal has no recorded read of it at this head: `REFUSED (no try used): <review> has no recorded read at this head. Fix: run the review again at the head (REVIEW_UNREAD)` | Run the review, end its reply with `READ: <40-hex head> full`, record it again |
+| `REVIEW_NOT_FULL` | A review's last recorded read says it was not full: `REFUSED (no try used): <review> read <sha7> (not full). Fix: run it again over the full diff (REVIEW_NOT_FULL)` | Run the review again over the full diff |
+| `REVIEW_STALE` | Commits the branch owns came after a review's last recorded read: `REFUSED (no try used): <review> read <sha7>; the branch's own files differ at <head7>: <up to 3 paths and N more>. Fix: run the review again at the head (REVIEW_STALE)`. A merge of main, a docs restamp or a run record does not stale a read | Run the review again at the head |
+| `READ_LINE` | A review reply has no `READ: <40-hex> full` line, or its sha is not a commit that is an ancestor of or equal to HEAD (two different Fix texts: add the line, or use `git rev-parse HEAD`) | Add `READ: <40-hex head> full` (one line per read; `READ: <40-hex> full for <short sha>` for an earlier commit) and record again |
+| `OWNER_RECORD_BAD` | `finding-close --how not-taken --owner-record ID` names an unknown record, a record that does not name the finding number and the goal, or a finding that is not a pr-diff tests finding | Pass the owner-typed record that names the finding and the goal |
 | `WAITING_OWNER` | The goal waits for the owner | The operation answers |
 | `NOT_WORKER` | A goal step outside a worker | Run it in the bound session as `LOOP_ROLE=worker ...` (the refusal prints it) |
 | `WORKER_SELF_REPAIR` | A worker ran resume or touches | Ask the operation session |
