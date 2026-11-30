@@ -282,6 +282,9 @@ def main():
     ar.check(state, top, "origin/" + base, {"release notes": ar.notes_text(state)}, True, head)
     loose = one_review_unapproved(state, top, runs, base, tested or head)
     loose and ar.fail(state, loose)
+    rd, stop = ar.sibling("reads")  # done lines 1 and 2: a CHECK line that names a review needs a current recorded read
+    gap = None if stop else rd.review_gap(lambda a: (lambda r: (r.returncode, r.stdout))(run(a, top)), state, "origin/" + base, head)
+    gap and ar.fail(state, gap)
     held, noted = missing_ids(top, cfg, head)
     if held:
       ar.fail(state, "criterion rows name %s, which no wiki page on origin/%s names; nothing was merged. Fix: "

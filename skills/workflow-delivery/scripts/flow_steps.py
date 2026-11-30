@@ -35,6 +35,8 @@ def in_session(args, runs, reply, base):
             print("TIME BUDGET: %d minutes for this step. At the limit, stop, finish what you have, and add a line "
                   "`BUDGET: left: <what you did not do>` before the DEPTH line; an overrun is recorded." % _s.lanekit.minutes(
                       _s.repo_config(), "step_budget_minutes"))
+        if args.step in ("plan", "review"):
+            print("Before the DEPTH line, one line per read: `READ: <the 40 hex of git rev-parse HEAD at the head you read> full` (`partial` when you did not read the full diff).")
         print("Write its reply, ending with the DEPTH line and then the STEP line, to %s, then run this same command again." % reply)
         _s.proctree.outcap_free(False)
         return True

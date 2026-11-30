@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Review reads (v110-gate-hygiene, done lines 1 and 2): a plan or review reply ends with `READ: <40-hex head> full` (one line per read;
+`READ: <40-hex> full for <short sha>` records an earlier commit's review; `partial` instead of `full` is recorded and refused later). The reply's CHECK rows
+and READ lines are kept in the goal's state (checks, reads, reads_for). A merge whose CHECK row names a review is refused unless that review has a
+recorded read whose head still matches: the branch's own files, bookkeeping aside, are the same at the read head and at the head being merged.
+"full" is the reviewer's own word: this proves a read was recorded at the head, not that it was thorough. The module starts no process: callers pass
+`run(argv) -> (returncode, stdout)`. Standard library only."""
+import re
+
+READ = re.compile(r"^\W*READ:\s*([0-9a-f]{40})\s+(full|partial)(?:\s+for\s+([0-9a-f]{7,40}))?\s*$", re.M | re.I)
+CHECK = re.compile(r"^\W*CHECK:\s*([\w-]+)\s+(\S+)\s+(\d+)\s*$", re.M)
+BOOK = (".loop/kept/", ".loop/goals/", "docs/wiki/", ".loop/regression-runs.tsv")  # bookkeeping: a change there never stales a read (the tool itself commits goal-file touches)
+KIND = {"plan": "plan-review", "review": "review"}
+
+
+def parse(text):
+    """([(head, full?, for-short)], ["kind form passes", ...]) of one reply."""
+    return [(h.lower(), w.lower() == "full", (s or "").lower()) for h, w, s in READ.findall(text)], [" ".join(m) for m in CHECK.findall(text)]
+
+
+def bad_read(run, text, step, new):
+    """"" or why READ_LINE refuses a reply: a READ line that is not shaped, not a commit on this branch, or missing where a new goal's review needs one."""
+    got, rows = parse(text)
+    for line in re.findall(r"^\W*READ:.*$", text, re.M):
+        if not READ.match(line):
+            return "a READ line is not `READ: <40-hex head> full` (a full sha from `git rev-parse HEAD`)"
+    for head, _, _ in got:
+        if run(["git", "merge-base", "--is-ancestor", head, "HEAD"])[0]:
+            return "the READ sha %s is not a commit that HEAD contains (use `git rev-parse HEAD`, 40 hex)" % head[:12]
+    named = [r for r in rows if r.split()[0] == KIND.get(step)]
+    return "" if got or not (new and named) else "the %s reply has no `READ: <40-hex head> full` line" % step
+
+
+def record(state, step, text, at):
+    """Keep the reply's CHECK rows and READ lines in the goal's state; a re-run appends."""
+    got, rows = parse(text)
+    rows and state.setdefault("checks", {}).__setitem__(step, rows)
+    for head, full, short in got:
+        bucket = state.setdefault("reads_for" if short else "reads", {}).setdefault(step, [])
+        bucket.append(dict({"head": head, "full": full, "step": step, "at": at}, **({"for": short} if short else {})))
+
+
+def own(run, base, head):
+    """The branch's own changed paths, bookkeeping set aside."""
+    code, out = run(["git", "diff", "--name-only", "%s...%s" % (base, head)])
+    return set() if code else {p for p in out.split() if not p.startswith(BOOK) and not p.endswith(".plan.md")}
+
+
+def review_gap(run, state, base, head):
+    """None, or the refusal text, for a goal whose recorded CHECK rows name a review (plan-review, review) with no current recorded read."""
+    sha = run(["git", "rev-parse", head])[1].strip()[:7]
+    for step, kind in KIND.items():
+        if not any(r.split()[0] == kind for r in (state.get("checks") or {}).get(step, [])):
+            continue
+        got = (state.get("reads") or {}).get(step) or []
+        if not got:
+            if state.get("reads_from"):
+                return "the %s named in the CHECK line has no recorded read at this head (%s). Fix: run the review again, end its reply with `READ: <40-hex head> full`, then record it (REVIEW_UNREAD)" % (kind, sha)
+            continue  # a goal started before this check: nothing recorded, nothing to refuse
+        last = got[-1]
+        if not last.get("full"):
+            return "the %s read %s (not full). Fix: run it again over the full diff (REVIEW_NOT_FULL)" % (kind, last["head"][:7])
+        code, out = run(["git", "diff", "--name-only", last["head"], head])
+        differ = sorted(own(run, base, head) & set(out.split())) if not code else ["(the read head %s is not comparable)" % last["head"][:7]]
+        if differ:
+            more = " and %d more" % (len(differ) - 3) if len(differ) > 3 else ""
+            return "the %s read %s; the branch's own files differ at %s: %s%s. Fix: run the review again at the head (REVIEW_STALE)" % (
+                kind, last["head"][:7], sha, ", ".join(differ[:3]), more)
+    return None

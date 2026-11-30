@@ -233,7 +233,7 @@ def cmd_new(args):
     write(path, review.marked_text(text) if one else text)
     git("add", path)
     git("commit", "-m", "Goal: %s" % slug, "--", path)
-    state = {"slug": slug, "goal": args.goal, "status": "running", "step": "idea", "tries": 0, "flow": {},
+    state = {"slug": slug, "goal": args.goal, "status": "running", "step": "idea", "tries": 0, "flow": {}, "reads_from": 1,
              "branch": branch, "worktree": root(), "touches": touches, "pid": None, "pr": "",
              "batch": bool(os.environ.get("LOOP_BATCH")), "done_sha": done_sha(lines),
              "release": args.release, "waiting": None, "finding": "", "log": []}

@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+# windows: ok
+# reads: skills/workflow-delivery/scripts/reads.py
+"""v110-gate-hygiene, done lines 1 and 2: a plan or review reply's READ line and CHECK rows are kept; a merge whose CHECK row names a review is refused
+(REVIEW_UNREAD, REVIEW_NOT_FULL, REVIEW_STALE) unless that review has a recorded read whose head still matches the branch's own files; a merge of main,
+a docs restamp or a run record does not stale a read; a goal started before the check is not refused for a missing read. A throwaway repo; no network."""
+import os
+import subprocess
+import sys
+import tempfile
+
+root = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+sys.path.insert(0, os.path.join(root, "skills", "workflow-delivery", "scripts"))
+sys.dont_write_bytecode = True
+import reads  # noqa: E402
+
+failed = []
+
+
+def check(ok, text):
+    print(("PASS: " if ok else "FAIL: ") + text)
+    if not ok:
+        failed.append(text)
+
+
+tmp = tempfile.mkdtemp(prefix="reads-")
+env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t", GIT_CONFIG_NOSYSTEM="1")
+
+
+def run(argv):
+    done = subprocess.run(argv, cwd=tmp, capture_output=True, text=True, env=env)
+    return done.returncode, done.stdout
+
+
+def g(*a):
+    return run(["git"] + list(a))[1].strip()
+
+
+def commit(rel, text, msg):
+    os.makedirs(os.path.dirname(os.path.join(tmp, rel)) or tmp, exist_ok=True)
+    open(os.path.join(tmp, rel), "w").write(text)
+    g("add", rel)
+    g("commit", "-qm", msg)
+
+
+g("init", "-q", "-b", "main")
+commit("a.txt", "a\n", "base")
+g("update-ref", "refs/remotes/origin/main", "main")
+g("switch", "-q", "-c", "loop/x")
+commit("src/work.py", "one\n", "work")
+head1 = g("rev-parse", "HEAD")
+rows = "CHECK: plan-review full 3\nCHECK: red-team full 2\n"
+reply = rows + "READ: %s full\nDEPTH: full\nSTEP: done\n" % head1
+state = {"slug": "x", "reads_from": 1}
+reads.record(state, "plan", reply, "t0")
+check(state["checks"]["plan"] == ["plan-review full 3", "red-team full 2"] and state["reads"]["plan"][0]["head"] == head1 and state["reads"]["plan"][0]["full"], "the reply's CHECK rows and READ line are recorded: %s" % state["reads"]["plan"])
+check(reads.bad_read(run, reply, "plan", 1) == "", "a READ line naming a commit HEAD contains is accepted")
+check("not a commit that HEAD contains" in reads.bad_read(run, rows + "READ: %s full\n" % ("0" * 40), "plan", 1), "a sha that is not a commit is refused (READ_LINE)")
+check("is not `READ:" in reads.bad_read(run, rows + "READ: %s full\n" % head1[:12], "plan", 1), "a short sha is refused, naming the shape")
+check("no `READ:" in reads.bad_read(run, rows, "plan", 1), "a new goal's plan reply that names plan-review with no READ line is refused")
+check(reads.bad_read(run, rows, "plan", None) == "", "a goal started before the check is not refused for a missing READ line")
+check(reads.bad_read(run, "DEPTH: full\nSTEP: done\n", "plan", 1) == "", "a reply that names no review needs no READ line")
+check(reads.review_gap(run, state, "origin/main", "HEAD") is None, "a recorded read at the head: no gap")
+# bookkeeping and a merge of main do not stale it
+commit(".loop/kept/x.tsv", "k\n", "kept")
+commit("docs/wiki/Tests.md", "t\n", "wiki")
+commit(".loop/regression-runs.tsv", "r\n", "runs")
+g("switch", "-q", "main"); commit("other.txt", "o\n", "main moves"); g("update-ref", "refs/remotes/origin/main", "main"); g("switch", "-q", "loop/x")
+g("merge", "-q", "--no-edit", "origin/main")
+check(reads.review_gap(run, state, "origin/main", "HEAD") is None, "bookkeeping commits and a merge of main do not stale a read")
+commit("src/work.py", "two\n", "the branch's own file changes")
+gap = reads.review_gap(run, state, "origin/main", "HEAD")
+check(gap and "plan-review read %s" % head1[:7] in gap and "src/work.py" in gap and "(REVIEW_STALE)" in gap, "a change to the branch's own file stales the read, naming the review, the sha it read and the file: %s" % str(gap)[:120])
+check("REVIEW_UNREAD" in (reads.review_gap(run, {"slug": "y", "reads_from": 1, "checks": {"review": ["review full 2"]}}, "origin/main", "HEAD") or ""), "a new goal whose CHECK row names a review with no recorded read is refused (REVIEW_UNREAD)")
+check(reads.review_gap(run, {"slug": "z", "checks": {"review": ["review full 2"]}}, "origin/main", "HEAD") is None, "an old goal with no recorded read is not refused")
+part = {"slug": "p", "reads_from": 1}
+reads.record(part, "review", "CHECK: review full 2\nREAD: %s partial\n" % g("rev-parse", "HEAD"), "t1")
+check("(REVIEW_NOT_FULL)" in (reads.review_gap(run, part, "origin/main", "HEAD") or ""), "a read recorded as partial is refused (REVIEW_NOT_FULL)")
+old = {"slug": "o", "reads_from": 1}
+reads.record(old, "plan", "CHECK: plan-review full 3\nREAD: %s full for %s\n" % (head1, head1[:7]), "t2")
+check(old["reads_for"]["plan"][0]["for"] == head1[:7] and "reads" not in old, "a READ for an earlier commit is kept apart (reads_for) and is not the plan's current read")
+print("%s: done lines 1 and 2: a CHECK row naming a review needs a current recorded read" % ("FAIL" if failed else "PASS"))
+sys.exit(1 if failed else 0)

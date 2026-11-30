@@ -249,7 +249,7 @@ def recover(g, args):
         touches = [x.strip() for x in touched.group(1).split(",")] if touched and touched.group(1).strip() != "not declared" else []
         goal = title.group(1).strip() if title else slug
         # a lost record's release choice is unknown, so it asks: auto_merge never applies by default here
-        state = {"slug": slug, "goal": goal, "status": "running", "step": "", "tries": 0, "flow": {}, "branch": branch,
+        state = {"slug": slug, "goal": goal, "status": "running", "step": "", "tries": 0, "flow": {}, "reads_from": 1, "branch": branch,
                  "worktree": top, "touches": touches, "pid": None, "pr": "", "batch": False, "done_sha": g.done_sha(lines),
                  "release": "ask", "waiting": None, "finding": "", "log": []}
         state.update(g.fit.frozen_fields(g, argparse.Namespace(slug=slug, goal=goal), lines, touches))
