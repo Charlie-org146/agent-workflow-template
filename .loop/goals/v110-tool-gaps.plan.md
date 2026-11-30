@@ -1,25 +1,14 @@
 # Plan: v110-tool-gaps
 
-Files: skills/workflow-delivery/scripts/goal.py
-Files: skills/workflow-delivery/scripts/sizing.py
-Files: skills/workflow-delivery/scripts/fit.py
-Files: skills/workflow-docs/scripts/criteria.py
-Files: skills/workflow-docs/scripts/criteria_spec.py
-Files: skills/workflow-docs/scripts/docs.py
-Files: skills/workflow-docs/scripts/render.py
-Files: skills/workflow-docs/scripts/sections.py
-Files: README.md
-Files: docs/wiki/Home.md
-Files: docs/wiki/Principles.md
-Files: .loop/regression.tsv
-Files: dev/toy/test-tool-gaps.py
-Lines: 260
+Files: skills/workflow-delivery/scripts/goal.py, skills/workflow-delivery/scripts/sizing.py, skills/workflow-delivery/scripts/fit.py, skills/workflow-docs/scripts/criteria_spec.py, skills/workflow-docs/scripts/milestones.py, skills/workflow-docs/scripts/render.py, skills/workflow-docs/scripts/sections.py, README.md, docs/wiki/Home.md, docs/wiki/Principles.md, .loop/regression.tsv, .loop/regression-relevel.tsv, dev/toy/test-tool-gaps.py
+Lines: 230
 Gates: none
 Classes: none
 
-Revised after the reads (CEO, design, eng, red team all asked for changes; each fix below):
-1. goal.py (task 19 already merged in #5971; merge main first, then edit :312 and :219 only): --touches action=append, default None; accept A,B and repeated flags, keep order, drop duplicates; new and queue share it. Toy: one flag, two flags, comma list, mix, none, queue.
-2. sizing.py classes_of: Files entries are excluded from the class text (text_of); risky_paths still match the paths. Check the other caller fit.py (~:122) and fix it the same way. Toy: dev/toy/test-sysmap-publish.py not destructive; a destructive Classes line and "delete the file" still are.
-3. criteria.py: reproduced by eng: revise ADOPT-1 on spec-ADOPT.md says no live requirement, because LINE (:39) matches only the old "- ID: **Unreviewed|Reviewed ..**" rows and sections() splits only on "##" (new pages use "###", "- **ID** (New)"). Cover LINE, sections and the Revisions format for both shapes. criteria.py has 644 bytes of headroom (20480 cap), so the new-shape code goes into a new module criteria_spec.py. "add" has no command in criteria.py today: the build reads done line 3's "add" as the add path inside revise/rewrite (new requirement row) and says so in the PR notes. Toy: old shape, new shape, page missing from main.
-4. Stale figures: docs.py check calls the same render code as criteria.py render and compares generated cells; names each stale figure (page, ID, old, new). Order: append regression.tsv rows first, then re-render README/Home/Principles generated cells only. docs.py (835 bytes headroom) and render.py (1548): put the new check in a new function in an existing small module or criteria_spec.py if over. Toy: stale figure named; nothing else on the three pages changed.
-5. Package line: package.py size caps checked, regression.tsv append-only, toy rows added.
+State: items 2, 3 and 4 are built and committed (d663cfbf5); item 1 (goal.py) is held until v110-task-start merges. criteria.py and docs.py are NOT edited (criteria.py is at its size cap; docs.py belongs to v110-pointer-stale).
+1. goal.py (held): --touches action=append, default None, in goal.py :312 and :219 only; accept A,B and repeated flags, keep order, drop duplicates; new and queue share it. Toy: one flag, two flags, comma list, mix, none, queue.
+2. sizing.py text_of drops file names; fit.py :122 passes the goal text only to classes_of. risky_paths still judges paths. sizing.py :246 passes empty text and paths, no change. sizing_rules.py untouched.
+3. C362: criteria_spec.py (new, criteria.py is at the cap) holds revise and add for the spec-*.md shape; milestones.py calls it when no old-shape row has the ID, and registers a new `add ID --page P --text T --owner-record R [--section --tags]`. "add" in done line 3 is read as this add path. milestones.py has 71 bytes left under the cap: nothing more goes in.
+4. TD2939: sections.py caches the main-run read; render.py refresh runs fresh in check mode and names stale Confidence figures with their IDs, so docs.py check (unedited) names them. README, Home, Principles re-rendered, generated cells only. Risk: figures follow main's latest full run and can go stale after a later run.
+5. Package line: dev/package.py --static, the package-rows-tracked toy, docs.py check, four regression rows (appended with regression.py add; regression-relevel.tsv gets its four appended lines from the tool).
+Not fixed here: sizing.py parse() reads only the first Files: line (filed by operation-mac as a deliver-first line).
