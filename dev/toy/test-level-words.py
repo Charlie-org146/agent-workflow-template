@@ -550,9 +550,11 @@ def prlevel():
         return text
     armed_land, armed_night = written(True, "land"), written(True, "nightly")
     plain_land = written(False, "land")
-    check("regression.py run L1 --reuse --tier goal" in armed_land and "ids --but-skips" not in armed_land and "run land" not in armed_land, "armed, ci_levels land: the check runs the reached rows at L1 and ci_levels does not steer it (QUICK-5)")
+    runline = lambda word: '          R="python3 skills/workflow-regression/scripts/regression.py run %s --reuse --tier goal"  # QUICK-5: the rows the change reaches at L0 and L1' % word
+    whole = lambda text: text.replace("\r\n", "\n").split("\n")
+    check(runline("L1") in whole(armed_land) and "ids --but-skips" not in armed_land and "run land" not in armed_land, "armed, ci_levels land: the check's whole runner line runs the reached rows at L1 and ci_levels does not steer it (QUICK-5)")
     check(armed_land == armed_night, "armed: ci_levels land and nightly write the same file")
-    check("run land --reuse --tier goal" in plain_land and "ids --but-skips" not in plain_land, "not armed: ci_levels land still steers the check, as before (QUICK-5)")
+    check(runline("land") in whole(plain_land) and "ids --but-skips" not in plain_land, "not armed: ci_levels land still steers the check, the whole runner line (QUICK-5)")
     check(armed_land.replace("run L1 ", "run land ") == plain_land, "the armed file differs from the unarmed one only in the run line: triggers, permissions and steps are the same (QUICK-5)")
     committed = open(os.path.join(root, ".github", "workflows", "regression-pr.yml"), encoding="utf-8").read()
     cover = open(os.path.join(root, "skills", "workflow-delivery", "scripts", "cover.py"), encoding="utf-8").read()
