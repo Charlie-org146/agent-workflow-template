@@ -310,6 +310,7 @@ made = subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, %r)
 got = record("bg")
 check(got.get("one_review") and got.get("step") == "idea" and ledger("bg") == ["mark"]
       and "- Review: one" in sh(tmp, "show", "loop/bg:.loop/goals/bg.md"), "watch's freeze marks the goal: %s" % made.stderr.strip()[-160:])
+check(got.get("reads_from") == 1, "a goal frozen through the queue route carries reads_from (so the review-read gate sees its missing reads)")
 
 os.remove(os.path.join(runs, "bg.json"))
 again = subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, %r); import watch\n"
