@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.dirname(docs))
 import spec  # noqa: E402
 
 home = tempfile.mkdtemp(prefix="pointer-stale-home-")
-os.environ.update({"HOME": home, "LOOP_ROLE": "worker"})
+os.environ.update({"HOME": home, "USERPROFILE": home, "LOOP_ROLE": "worker"})
 os.environ.pop("LOOP_FLOW", None)
 fails = 0
 
