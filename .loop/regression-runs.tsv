@@ -133,7 +133,7 @@ defect-5609-one-merge-path	PASS	2026-11-27
 defect-5619-row-run-exists	PASS	2026-11-27	
 defect-5727-smoke-private-list	PASS	2026-11-27	
 defect-categories	PASS	2026-11-27			f9d90de792b4
-defect-closing-keywords	PASS	2026-11-30			1b7209625efa
+defect-closing-keywords	PASS	2026-11-30			beaf0ea1a8ba
 defect-flow-steps	PASS	2026-11-30			1b7209625efa
 defect-health	PASS	2026-11-30			1b7209625efa
 defect-owed-branch-proved	PASS	2026-11-27	
@@ -145,14 +145,14 @@ del5-docs-bump-minor	PASS	2026-11-27
 del5-docs-patch-default	PASS	2026-11-15	
 del5-merge-forwards-checkout	PASS	2026-11-27	
 del5-patch-default	PASS	2026-11-28			79f6c702350f
-del6-depth-by-size	PASS	2026-11-30			1b7209625efa
-del7-kill-resume	PASS	2026-11-30			1b7209625efa
+del6-depth-by-size	PASS	2026-11-30			beaf0ea1a8ba
+del7-kill-resume	PASS	2026-11-30			beaf0ea1a8ba
 del8-board-over	PASS	2026-11-27	
 del8-floor-step	PASS	2026-11-27	
 del8-prep-board	PASS	2026-11-27	
 del9-lane-part-no-path	PASS	2026-11-27	
 del9-merge-refuses	PASS	2026-11-27	
-del9-pr-refuses	PASS	2026-11-30			1b7209625efa
+del9-pr-refuses	PASS	2026-11-30			beaf0ea1a8ba
 del9-scan-sites	FAIL	2026-11-27	
 delegated-record-accepted	PASS	2026-11-28	
 dependency-held	PASS	2026-11-28			fd5599b01a7c
@@ -266,7 +266,7 @@ gate-slot-sweep	PASS	2026-11-30			f1e924dce43c
 gate-untouched-not-refused	PASS	2026-11-27	
 go-app-holds-goal	PASS	2026-11-27	
 goal-commands-page	PASS	2026-11-25	
-goal-levels-nightly	PASS	2026-11-30			1b7209625efa
+goal-levels-nightly	PASS	2026-11-30			beaf0ea1a8ba
 goal-pr-push-error	PASS	2026-11-25	
 goal-pr-push-retried	PASS	2026-11-25	
 goal-pr-regenerates-start	PASS	2026-11-25	
@@ -276,7 +276,7 @@ grd2-limits-in-settings	PASS	2026-11-27
 grd2-pr-lane-holds-merge-slot	PASS	2026-11-27	
 grd2-step-budget	PASS	2026-11-27	
 grd2-time-stop	PASS	2026-11-27	
-grd4-budget	PASS	2026-11-30			1b7209625efa
+grd4-budget	PASS	2026-11-30			beaf0ea1a8ba
 grd4-govern	PASS	2026-11-27	
 grd4-touches	PASS	2026-11-30			f1e924dce43c
 grd4-worker-commit-main-refused	PASS	2026-11-27	
@@ -342,7 +342,7 @@ hlt9-located-evidence	PASS	2026-11-27
 home-guard-catches-leak	PASS	2026-11-28	
 home-header-both	PASS	2026-11-14	
 home-milestone-optional	PASS	2026-11-27	
-home-sandbox-4859	PASS	2026-11-30			1b7209625efa
+home-sandbox-4859	PASS	2026-11-30			beaf0ea1a8ba
 home-stale-clears	FAIL	2026-11-27	
 home-topic-live	PASS	2026-11-28	
 home-topics-regroup	PASS	2026-11-28	
@@ -350,9 +350,9 @@ hook-count	PASS	2026-11-27
 hook-stub-mark-foreign	PASS	2026-11-27	
 hook-stub-mark-own	PASS	2026-11-27	
 issue-117-bind-self	PASS	2026-11-27	
-issue-117-github-touches	PASS	2026-11-30			1b7209625efa
+issue-117-github-touches	PASS	2026-11-30			beaf0ea1a8ba
 issue-129-docs-published	PASS	2026-11-28			79f6c702350f
-issue-38-verdicts	PASS	2026-11-30			1b7209625efa
+issue-38-verdicts	PASS	2026-11-30			beaf0ea1a8ba
 issue-closed-ignored	PASS	2026-11-10	60def83dfbc8727d0307a13b77f5aad43479da6a
 issue-gh-fail-unread	PASS	2026-11-10	60def83dfbc8727d0307a13b77f5aad43479da6a
 issue-keeps-state	PASS	2026-11-10	60def83dfbc8727d0307a13b77f5aad43479da6a
@@ -379,7 +379,7 @@ lane-affected-memory	PASS	2026-11-27
 lane-closure-posix-same	PASS	2026-11-27	
 lane-closure-slashes	PASS	2026-11-27	
 lane-control-all	PASS	2026-11-30			f1e924dce43c
-lane-died-signal	PASS	2026-11-27			f9d90de792b4
+lane-died-signal	PASS	2026-11-30			beaf0ea1a8ba
 lane-dll-init-real-fail	PASS	2026-11-27	
 lane-dll-init-rerun	PASS	2026-11-27	
 lane-env-states	PASS	2026-11-27	
@@ -390,12 +390,12 @@ lane-memory-not-counted	PASS	2026-11-27
 lane-messages-table	FAIL	2026-11-27	
 lane-once-5734	PASS	2026-11-27	
 lane-order	PASS	2026-11-27	
-lane-over-minutes	PASS	2026-11-30			1b7209625efa
-lane-ports-tmpdir	PASS	2026-11-30			1b7209625efa
+lane-over-minutes	PASS	2026-11-30			beaf0ea1a8ba
+lane-ports-tmpdir	PASS	2026-11-30			beaf0ea1a8ba
 lane-rows-judge-own-diff	PASS	2026-11-27	
-lane-stale-pid-safe	PASS	2026-11-30			1b7209625efa
-lane-start-mark-once	PASS	2026-11-30			1b7209625efa
-lane-tmpdir-outside-repo	PASS	2026-11-30			1b7209625efa
+lane-stale-pid-safe	PASS	2026-11-30			beaf0ea1a8ba
+lane-start-mark-once	PASS	2026-11-30			beaf0ea1a8ba
+lane-tmpdir-outside-repo	PASS	2026-11-30			beaf0ea1a8ba
 lane-walk-skips-git	PASS	2026-11-27	
 lane-walk-skips-node-modules	PASS	2026-11-27	
 lanes-abs-not-walked	PASS	2026-11-27	
@@ -596,10 +596,10 @@ pkg-secret-print-4-sizes	PASS	2026-11-27
 plan-by-size-rounds	PASS	2026-11-27	
 plan-by-size-start	PASS	2026-11-27	
 plan-cache-key	FAIL	2026-11-27	
-plan-calls-flat	PASS	2026-11-30			c7673c5b55a1
-plan-identity	PASS	2026-11-30			c7673c5b55a1
-plan-seconds-nightly	PASS	2026-11-30			c7673c5b55a1
-plan-sizes	PASS	2026-11-30			c7673c5b55a1
+plan-calls-flat	PASS	2026-11-30			beaf0ea1a8ba
+plan-identity	PASS	2026-11-30			beaf0ea1a8ba
+plan-seconds-nightly	PASS	2026-11-30			beaf0ea1a8ba
+plan-sizes	PASS	2026-11-30			beaf0ea1a8ba
 platform-sends-counted	PASS	2026-11-27	
 pods-blocks	PASS	2026-11-28			fd5599b01a7c
 pods-caps-3919	PASS	2026-11-26	
@@ -616,7 +616,7 @@ pr-body-by-file	PASS	2026-11-27
 pr-body-cap-large	PASS	2026-11-27	
 pr-body-cap-small	PASS	2026-11-27	
 pr-body-no-home-3841	PASS	2026-11-27	
-pr-commit-scope	PASS	2026-11-30			1b7209625efa
+pr-commit-scope	PASS	2026-11-30			beaf0ea1a8ba
 pr-head-audit-passes-4208	PASS	2026-11-27	
 pr-in-milestone	PASS	2026-11-12	
 pr-moved-uncounted	PASS	2026-11-27	
@@ -718,9 +718,9 @@ roadmap-page-passes-check	PASS	2026-11-27
 root-ff-guard	PASS	2026-11-27	
 routing-timeout-tree	PASS	2026-11-27	
 row-env-drops-host-session	PASS	2026-11-30			1b7209625efa
-row-timeout-holds	PASS	2026-11-30			1b7209625efa
+row-timeout-holds	PASS	2026-11-30			beaf0ea1a8ba
 rows-pr-full	PASS	2026-11-30			1b7209625efa
-rowtail-block-in-workflow	PASS	2026-11-30			1b7209625efa
+rowtail-block-in-workflow	PASS	2026-11-30			beaf0ea1a8ba
 runbook-good	FAIL	2026-11-28	
 runbook-output-names-row	PASS	2026-11-27	
 runbook-registry	FAIL	2026-11-27			e4b7d577814a
@@ -868,7 +868,7 @@ tests-links-workflow-3839	PASS	2026-11-27
 tests-own-folder	PASS	2026-11-27	
 tests-page-stale	PASS	2026-11-27	
 tests-py-missing	PASS	2026-11-10	60def83dfbc8727d0307a13b77f5aad43479da6a
-tiers-unmapped-qa-pr	PASS	2026-11-30			1b7209625efa
+tiers-unmapped-qa-pr	PASS	2026-11-30			beaf0ea1a8ba
 token-diet-budget	PASS	2026-11-27	
 token-diet-layout	PASS	2026-11-27	
 token-diet-op-rows	PASS	2026-11-27	
