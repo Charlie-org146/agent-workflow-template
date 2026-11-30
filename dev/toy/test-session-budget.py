@@ -137,6 +137,14 @@ half = [dict(estimate("est-rrrrrr", "worker", 10), turns=1, weekly_pct=3.0), dic
 shown = [int(m.group(1)) for l in sb.weekly_pace(70.0, reset, half, NOW) for m in [re.search(r"~(\d+)% of weekly", l)] if m]
 check(len(shown) == 2 and sum(shown) <= 3 and sorted(shown) == [1, 2], "shares never add to more than the delta (largest remainder): %s" % shown)
 
+only = dict(estimate("sub-only-p", "worker", 10), sub=True)
+try:
+    sb.weekly_pace(99.0, reset, [only], NOW)
+    ok = True
+except Exception as error:  # noqa: BLE001
+    ok = False
+check(ok, "a session with only subagent rows doesn't stop weekly_pace")
+
 # (d) the spec pages carry the page's text, plain
 page = open(os.path.join(ROOT, ".loop", "task-pages", "task-24.md")).read()
 want = {k: re.search(r'^- %s \(.*?\): "(.*)"$' % k, page, re.M).group(1).replace("**", "") for k in ("BDGT-1", "BDGT-3", "BDGT-6", "BDGT-7", "COST-4")}

@@ -176,9 +176,12 @@ def weekly_pace(pct, reset, rows, at):
         return []
     spend, share = {}, estimate_shares(rows)
     for session, mine in by_session(rows).items():
+        own = [r for r in mine if not r.get("sub")]
+        if not own:  # only subagent rows: no session of its own, no line (as in _board_view)
+            continue
         got = [r["tokens"] for r in later(mine) if r.get("tokens_source") == "report" and isinstance(r.get("tokens"), int)
                and (at - stamp(r["at"])).total_seconds() < WEEK]
-        spend[session] = (sum(got), "report") if got or [r for r in mine if not r.get("sub")][-1].get("tokens_source") == "report" else (0, "estimate")
+        spend[session] = (sum(got), "report") if got or own[-1].get("tokens_source") == "report" else (0, "estimate")
     top = sorted(spend.items(), key=lambda kv: (-kv[1][0], kv[0]))[:3]
     return ["weekly use %d%% is ahead of the %d%% pace for reset %s; top 3 by spend:" % (round(pct), round(pace), reset.strftime("%m-%d %H:%M"))] + [
         "  %s %s" % (short(s), figure(share.get(s)) if src == "estimate" else "%s (report)" % k(n)) for s, (n, src) in top]
