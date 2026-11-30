@@ -213,6 +213,9 @@ def case_openissue():
     check(rc == 0 and "PROMOTE_OK" in out, "a green full run of the exact sha promotes while an open main-red issue exists (openissue): %s" % out.strip()[:80])
     log = os.path.join(folder, "calls.log")
     check(not os.path.exists(log) or "issue" not in open(log).read(), "the promotion makes no gh issue call at all: it reads run status only (openissue)")
+    # negative control (finding 14, C692): the same fake gh does log an issue call when one is made, so the check above can fail
+    subprocess.run(["gh", "issue", "list", "--label", "main-red"], cwd=here, env=env, capture_output=True)
+    check(os.path.exists(log) and "issue list" in open(log).read(), "negative control: an issue call through the same fake gh is logged (openissue)")
 
 
 CASES = {"ok": case_ok, "red": case_red, "skips": case_skips, "notmain": case_notmain, "mismatch": case_mismatch, "health": case_health, "cover": case_cover, "start": case_start, "openissue": case_openissue}
