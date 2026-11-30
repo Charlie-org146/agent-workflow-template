@@ -652,12 +652,10 @@ pool-reconcile-ghosts	land	L1	none				default
 pool-ghost-health	land	L1	none				default	
 tree-rules-first	land	L1	none				default	
 guide-page-stamp	land	L1	none				default	
-release-hold-red	land	L1	none				default	
 rows-pr-full	land	L1	none				default	
 root-ff-guard	land	L1	none				default	
 codex-fallback-start	land	L1	security				risk:security	
 operation-id-not-worker	land	L1	none				default	
-release-fix-pr-releases	land	L1	none				default	
 reap-sandbox-skip	land	L1	none				default	
 codex-run-ends-done	land	L1	private				risk:private	
 health-live-requirements	land	L1	none				default	
@@ -825,3 +823,4 @@ promote-sha-mismatch	land	L1	none				default
 move-only-trim	land	L1	none				default	
 move-only-limit	land	L1	none				default	
 flow-home-5955	land	L1	none				src:5706dbfdcc	
+promote-openissue	land	L1	none				default	
