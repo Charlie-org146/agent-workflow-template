@@ -179,7 +179,7 @@ def ready(goals, records, limit, taken=None, why="", pair=False):
         elif waits:
             held.append((goal, "waits on " + ", ".join(why for _, why in waits)))
         elif limit and used >= limit:
-            held.append((goal, "slots full (%d of %d); the tool allows lane_limit lanes at once; the operation runs one heavy job at a time" % (used, limit)))
+            held.append((goal, "slots full (%d of %d); lane_limit sets how many lanes run at once (0 is unlimited)" % (used, limit)))
         elif room is not None and len(start) >= room:
             held.append((goal, WHY))
         else:

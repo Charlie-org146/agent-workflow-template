@@ -84,7 +84,7 @@ start, held = graph.ready(goals, {}, 0, {}, "")
 check(len(start) == 2, "at 26% free every ready goal gets a worker in the same pass")
 fake(26, 50)
 start, held = graph.ready(goals, {}, 1, {}, "")
-check(len(start) == 1 and "one heavy job at a time" in held[0][1] and "lane_limit" in held[0][1], "a goal held by full slots names the capacity and one heavy job at a time: %s" % held[:1])
+check(len(start) == 1 and "lane_limit sets how many lanes run at once" in held[0][1] and "0 is unlimited" in held[0][1] and "one heavy job" not in held[0][1], "a goal held by full slots names the lane_limit capacity and that 0 is unlimited: %s" % held[:1])
 
 # graph.ready pairs too (TD2744): a start decides on the lower of two readings, a first start waits one interval
 def pair_start(first, second):
