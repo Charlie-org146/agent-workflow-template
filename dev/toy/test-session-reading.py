@@ -67,8 +67,11 @@ check(SECRET not in saved and SECRET not in done.stdout + done.stderr, "no trans
 check(not os.path.exists(os.path.join(tmp, "CALLED")), "no model command was started")
 source = open(script).read()
 import ast
-imports = {n.names[0].name for n in ast.walk(ast.parse(source)) if isinstance(n, ast.Import)} | {n.module for n in ast.walk(ast.parse(source)) if isinstance(n, ast.ImportFrom)}
-check(imports <= {"argparse", "datetime", "fcntl", "json", "os", "sys", "time"} and "os.system" not in source and "__import__" not in source, "the script imports only an allow list: no process, network or model code")
+tree = ast.parse(source)
+imports = {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names} | {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
+calls = {n.func.attr if isinstance(n.func, ast.Attribute) else getattr(n.func, "id", "") for n in ast.walk(tree) if isinstance(n, ast.Call)}
+check(imports <= {"argparse", "datetime", "fcntl", "json", "os", "re", "sys", "time"} and not calls & {"system", "popen", "execv", "execvp", "spawnv", "posix_spawn", "eval", "exec", "compile", "__import__", "import_module"},
+      "the script imports only an allow list and calls no process, eval or import function")
 check(by["s1"]["first"] is True and [r["first"] for r in rows if r["session"] == "s1"] == [False], "the first reading of a session says first, a later one does not")
 with open(os.path.join(proj, "s3.jsonl"), "w") as handle:
     handle.write(turn("e", 7).replace('"cwd"', '"isSidechain": true, "cwd"') + turn("f", 3))
@@ -80,9 +83,40 @@ with open(os.path.join(proj, "s1.jsonl"), "w") as handle:
 done, rows = run()
 check([r["tokens"] for r in rows if r["session"] == "s1"] == [101], "a rewritten transcript starts again, never a negative figure")
 check("/x/.git" not in saved and "proj" not in saved and "worktrees" not in saved, "no path from the transcript is saved")
-lock_proc = subprocess.Popen([sys.executable, "-c", "import fcntl,time;f=open(%r,'w');fcntl.flock(f,fcntl.LOCK_EX);time.sleep(3)" % os.path.join(home, "session-readings.lock")])
-time.sleep(1)
+lock_proc = subprocess.Popen([sys.executable, "-c", "import fcntl,sys;f=open(%r,'w');fcntl.flock(f,fcntl.LOCK_EX);print('ready',flush=True);sys.stdin.read()" % os.path.join(home, "session-readings.lock")], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+lock_proc.stdout.readline()
+before = open(os.path.join(home, "session-readings.jsonl")).read()
 done, rows = run()
-check("skipped" in done.stdout and not rows, "a second reading while one runs is skipped")
+check("skipped" in done.stdout and not rows and open(os.path.join(home, "session-readings.jsonl")).read() == before, "a second reading while one runs is skipped and appends nothing")
+lock_proc.stdin.close()
 lock_proc.wait()
+# round two: window, corrupt middle line, error path, weekly_reset, dry run, sidechain-only, governor
+old = os.path.join(proj, "old.jsonl")
+with open(old, "w") as handle:
+    handle.write(turn("o", 1))
+os.utime(old, (time.time() - 3 * 86400, time.time() - 3 * 86400))
+done, rows = run()
+check("old" not in [r["session"] for r in rows], "a transcript older than the 24-hour window gets no reading")
+with open(os.path.join(proj, "s4.jsonl"), "w") as handle:
+    handle.write(turn("g1", 5) + "{not json " + SECRET + "\n" + turn("g2", 6))
+done, rows = run()
+four = [r for r in rows if r["session"] == "s4"][0]
+check(four["tokens"] == (100 + 5) + (100 + 6) and done.returncode == 0, "a corrupt middle line is skipped, the others still count")
+check(SECRET not in done.stdout + done.stderr + open(os.path.join(home, "session-readings.jsonl")).read() + open(os.path.join(home, "session-readings.state.json")).read(), "after every run no output, error or saved file holds the private string")
+with open(os.path.join(proj, "s5.jsonl"), "w") as handle:
+    handle.write(turn("h", 4).replace('"cwd"', '"isSidechain": true, "cwd"'))
+done, rows = run()
+five = [r for r in rows if r["session"] == "s5"][0]
+check(five["model"] is None and five["model_source"] == "none" and five["context"] is None and five["context_source"] == "none" and five["tokens"] == 104,
+      "only subagent lines: model and context are null with source none, never report")
+saved_before = open(os.path.join(home, "session-readings.jsonl")).read()
+with open(os.path.join(proj, "s6.jsonl"), "w") as handle:
+    handle.write(turn("i", 0, usage=False).replace("/x/.git/loop/worktrees/g", "/somewhere/else"))
+done = subprocess.run([sys.executable, script, "--projects", os.path.join(tmp, "proj"), "--home", home, "--weekly-pct", "3.5", "--weekly-reset", "2026-12-02T01:00:00Z", "--dry-run"], capture_output=True, text=True, env=env)
+six = [json.loads(x) for x in done.stdout.splitlines() if x.startswith("{")]
+six = [r for r in six if r["session"] == "s6"][0]
+check(six["weekly_reset"] == "2026-12-02T01:00:00Z" and six["weekly_pct"] == 3.5 and six["role"] == "governor", "an estimate row carries weekly_pct, weekly_reset as ISO UTC, and a governor role")
+check(saved_before == open(os.path.join(home, "session-readings.jsonl")).read() and "s6" not in saved_before, "a dry run saves nothing")
+done = subprocess.run([sys.executable, script, "--projects", os.path.join(tmp, "proj"), "--home", home, "--weekly-reset", "soon", "--dry-run"], capture_output=True, text=True, env=env)
+check(all(json.loads(x).get("weekly_reset") is None for x in done.stdout.splitlines() if x.startswith("{")), "a weekly_reset that is not a time is saved as null")
 sys.exit(1 if fails else 0)
