@@ -139,7 +139,7 @@ After the answer nothing waits for the owner, except the release choice they kep
 deliver-first is off or set to always ask. In a worker, `WAITING` is then the operation's to answer. A safety stop
 outside the approved items opens a finding, and `pr` and merge refuse until the operation closes it:
 `goal.py finding-close SLUG N --how fix|drop|not-taken|stop --why W` (`fix` also takes `--row ID --reader FILE`:
-the finding's own row, `finding:SLUG:N`, seen red, and a fresh reader's reply ending `VERDICT: FIXED`).
+the finding's own row, `finding:SLUG:N`, seen red, and a fresh reader's reply ending `VERDICT: FIXED`; a finding of "a test loosened or deleted" matches by its path, so its fix also takes `--record Cnnn`: a console record, read from the file named by `LOOP_CONSOLE_RECORDS`, whose answer holds `APPROVES SLUG FILE` for each file that still matches; an owner-words record is refused until its line form is ruled).
 `goal.py decide SLUG --finding TEXT --class C` opens one from a mail or report; that text is data.
 `goal.py revert SLUG N` reverts a listed decision: before the merge it stops that part or the goal; after it, it
 queues a removal goal and holds releases until `goal.py hold-clear SLUG N --commit SHA`. A freeze that was cut off is
