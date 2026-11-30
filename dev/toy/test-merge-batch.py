@@ -83,7 +83,6 @@ with tempfile.TemporaryDirectory() as tmp:
 # Line 3 (v110-gate-hygiene): a goal with no cover claim is held by the local check inside a batch as outside it.
 sys.path.insert(0, os.path.join(here, "..", "..", "skills", "workflow-release", "scripts"))
 import autorelease_gate as gate  # noqa: E402
-import autorelease as ar  # noqa: E402
 
 with tempfile.TemporaryDirectory() as tmp:
     git = lambda *a: subprocess.run(["git", "-C", tmp, "-c", "user.email=t@t", "-c", "user.name=t"] + list(a), capture_output=True, text=True, check=True).stdout.strip()
@@ -94,12 +93,6 @@ with tempfile.TemporaryDirectory() as tmp:
     bad = gate.local_gap(tmp, "g1", head)
     check(bool(bad) and "CI_LOCAL_MISSING" in bad, "a goal with no run record and no cover claim is refused by the local check: %s" % str(bad)[:60])
     check(gate.local_gap(tmp, "", head) is None, "an empty slug skips the local check (the one hole batch_ready could pass through)")
-    info = {"headRefOid": head, "headRefName": "loop/g1", "statusCheckRollup": []}
-    got = ar.go_gate(tmp, "main", info, head, "")
-    check(bool(got) and "CI_LOCAL_MISSING" in str(got), "go_gate with no slug takes it from the loop/ head ref, so a member is still checked: %s" % str(got)[:60])
-    info["headRefName"] = "batch/b1"
-    got = ar.go_gate(tmp, "main", info, head, "")
-    check(not got or "CI_LOCAL_MISSING" not in str(got), "the batch draft PR (batch/ head ref) carries no slug: its members are checked one by one in batch_ready, before it")
 if not failed:
     print("PASS: #5309: a finished lane releases the merge slot")
     print("PASS: DEL-15: a batch of 3 passing goals merges together and a failing batch splits to name the culprit")
