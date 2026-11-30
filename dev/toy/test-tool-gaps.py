@@ -32,7 +32,7 @@ import subprocess  # noqa: E402
 import tempfile  # noqa: E402
 
 tmp = tempfile.mkdtemp()
-env = dict(os.environ, HOME=tmp, GIT_CONFIG_GLOBAL=os.path.join(tmp, "gc"), GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@e.test", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@e.test")
+env = dict(os.environ, HOME=tmp, USERPROFILE=tmp, GIT_CONFIG_GLOBAL=os.path.join(tmp, "gc"), GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@e.test", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@e.test")
 repo = os.path.join(tmp, "repo")
 os.makedirs(os.path.join(repo, "docs", "wiki"))
 os.makedirs(os.path.join(repo, ".loop"))
