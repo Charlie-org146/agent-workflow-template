@@ -49,3 +49,10 @@ Red-team record: B1 of red-team B was recorded as an R line because it names no 
 - publish-tables-regen: waits for 2b-2 (the docs.py:203, render.py:98 and toy edits were reverted by new revert commits, top's TD3124). Tests.md is left unrendered.
 - Found defect: main's Tests page is stale since task 2; the gate that hides it is docs.py:203. Fixed in 2b-2 with the tests.py features() spec-page fix and the Tests.md re-render.
 - STALE How-to-use-Documentation: a pointer page, named against v110-console-package-other-5.
+Ruled test closes (console records, tokens only):
+- finding 8 (dev/toy/test-automation-email.sh): C698; pin + negative control, row aut-email-push-main seen red.
+- finding 14 (dev/toy/test-promote.py): C699; openissue negative control, case and row in one commit (af8f57490), row promote-openissue seen red.
+- finding 16 (dev/toy/test-release-hold.py, retired): C700; no other row names it; pinned by promote-openissue.
+- finding 10 (dev/toy/test-gap-wave1.py): C701; pin: lanes_cli keeps no floor; row gap-floor-default-3 seen red.
+- finding 12 (dev/toy/test-hands-off.py): C702; pin: the stub matches replan.memory_hold(cfg, wait); row hands-off-fallback seen red.
+- finding 18 (dev/toy/test-task-first-3.py): C703; pin: LOOP_MEMLINE_GAP=0 reaches memline; row task-first-3 seen red.
