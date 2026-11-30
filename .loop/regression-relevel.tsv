@@ -830,4 +830,5 @@ session-budget-hourly	land	L1	none				default
 session-budget-weekly	land	L1	none				default	
 session-budget-spec-text	land	L1	none				default	
 session-budget-no-model	land	L1	none				default	
+ruled-test-close	land	L1	none				default	
 pointer-stale	land	L1	none				default	
