@@ -106,8 +106,8 @@ def batch_ready(M, top, base, state):
     """(PR info, "") or (None, why it merges alone)."""
     if not M.ar.mergeable(state) or state.get("status") != "done":
         return None, "not finished"
-    if state.get("release") == "ask" or state.get("safety") or graph.foreign(state):
-        return None, "safety class"
+    if state.get("release") == "ask" or state.get("safety") or state.get("read_checks") or graph.foreign(state):
+        return None, "safety class or review reads: merge.py SLUG alone"
     if state.get("one_review") or state.get("start_required"):  # its approved text is checked on its own head only
         return None, "a one-review goal merges on its own"
     M.ar.stage_part(top, state)

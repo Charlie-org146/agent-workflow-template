@@ -71,3 +71,22 @@ def check(top, slug, orig, matching, record):
     short and refuse("record %s has no APPROVES token for this goal and %s" % (record, ", ".join(short)))
     any(p in given for p in orig) or refuse("record %s has no APPROVES token for this goal and any of the finding's own files" % record)
     return record
+
+
+def not_taken(top, slug, item, record, files=()):
+    """True when a pr-diff finding of the class "a test loosened or deleted" is released as not taken by an approving console record
+    (v110-gate-hygiene, line 6); refuses, naming the part, when the record does not approve it. Any other finding gets False."""
+    if set(item["classes"]) != {safety_scan.TESTS}:
+        return False
+    own = list(item.get("orig") or item["files"])
+    extra = [f for f in files if f not in item["files"]]
+    extra and refuse("--files %s is not one of the finding's own files; a record-backed close takes none" % ", ".join(extra))
+    check(top, slug, own, own, record)  # a token for every file of the finding, as the ruled fix needs
+    return True
+
+
+def hand_note(cfg, state):
+    """What pr says where the merge won't go through merge.py: its holds can't be enforced on a merge by hand."""
+    if not state.get("one_review") or cfg.get("auto_merge") is True and state.get("release") != "ask":
+        return ""
+    return "NOTE: a merge done by hand doesn't run merge.py's one-review checks, so they are not enforced on it"
