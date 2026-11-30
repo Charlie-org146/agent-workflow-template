@@ -126,6 +126,17 @@ rate = sb.hourly(sb.readings(home), NOW)
 check(list(rate) == ["gov-aaaaaaaa"] and rate["gov-aaaaaaaa"][1] == 800000, "a subagent's tokens add to its parent once and its first reading is left out: %s" % rate)
 check(not any("sub-zzzz" in l for l in sb.board_view(NOW, home) + sb.weekly_pace(99.0, NOW + datetime.timedelta(days=1), sb.readings(home), NOW)), "a subagent is never listed as a session of its own")
 
+# (c2) the reader's three findings (TD3270): a subagent row last, a report session with no tokens this week, rounding
+par = dict(estimate("est-pppppp", "governor", 10), turns=2)
+sub = dict(report("sub-xxxxxx", "worker", 5, None, 500), kind="subagent", parent="est-pppppp", first=False)
+write([par, sub])
+check(has(sb.board_view(NOW, home), "est-ppp", "~40% of weekly (estimate, by turns)"), "a session whose last row is a subagent's keeps its figure on the board")
+quiet = sb.weekly_pace(70.0, reset, [report("rep-qqqqqq", "worker", 30, 1000, 0)], NOW)
+check(has(quiet, "rep-qqq", "(report)") and not any("rep-qqq" in l and "estimate" in l for l in quiet), "a session whose newest row is a report is never labelled an estimate")
+half = [dict(estimate("est-rrrrrr", "worker", 10), turns=1, weekly_pct=3.0), dict(estimate("est-ssssss", "worker", 10), turns=1, weekly_pct=3.0)]
+shown = [int(m.group(1)) for l in sb.weekly_pace(70.0, reset, half, NOW) for m in [re.search(r"~(\d+)% of weekly", l)] if m]
+check(len(shown) == 2 and sum(shown) <= 3 and sorted(shown) == [1, 2], "shares never add to more than the delta (largest remainder): %s" % shown)
+
 # (d) the spec pages carry the page's text, plain
 page = open(os.path.join(ROOT, ".loop", "task-pages", "task-24.md")).read()
 want = {k: re.search(r'^- %s \(.*?\): "(.*)"$' % k, page, re.M).group(1).replace("**", "") for k in ("BDGT-1", "BDGT-3", "BDGT-6", "BDGT-7", "COST-4")}

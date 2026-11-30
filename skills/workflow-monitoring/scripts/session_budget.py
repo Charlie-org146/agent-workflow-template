@@ -141,20 +141,25 @@ def estimate_shares(rows):
     delta, split by each session's turn count times its context size and marked as an estimate"). The delta is the newest non-report
     row's weekly_pct (the account's rise since the last reading, one value, never summed). Context comes from the session's last report
     row. Weight is turns x context when every session with turns has a context, else turns alone for all of them. No turns: None."""
-    mine = {s: m for s, m in by_session(rows).items() if not m[-1].get("sub") and m[-1].get("tokens_source") != "report"}
+    own = {s: [r for r in m if not r.get("sub")] for s, m in by_session(rows).items()}
+    mine = {s: m for s, m in own.items() if m and m[-1].get("tokens_source") != "report"}
     ctx = {s: next((r["context"] for r in reversed(m) if r.get("context_source") == "report" and isinstance(r.get("context"), int) and r["context"] > 0), None) for s, m in mine.items()}
     turns = {s: m[-1].get("turns") for s, m in mine.items() if isinstance(m[-1].get("turns"), int) and m[-1]["turns"] > 0}
     both = bool(turns) and all(ctx[s] for s in turns)
     weight = {s: n * ctx[s] if both else n for s, n in turns.items()}
     pct = next((r["weekly_pct"] for r in reversed(rows) if isinstance(r.get("weekly_pct"), (int, float)) and r.get("tokens_source") != "report"), None)
     out = {s: None for s in mine}
-    if pct is not None:
-        out.update({s: (pct * w / sum(weight.values()), "by turns \u00d7 context" if both else "by turns") for s, w in weight.items()})
+    if pct is not None and weight:
+        raw = {s: pct * w / sum(weight.values()) for s, w in weight.items()}
+        part = {s: int(v) for s, v in raw.items()}  # whole percents that never add to more than the delta: largest remainder
+        for s in sorted(raw, key=lambda s: (part[s] - raw[s], s))[:max(0, int(pct) - sum(part.values()))]:
+            part[s] += 1
+        out.update({s: (part[s], "by turns \u00d7 context" if both else "by turns") for s in raw})
     return out
 
 
 def figure(found):
-    return "estimate, no figure" if found is None else "~%d%% of weekly (estimate, %s)" % (round(found[0]), found[1])
+    return "estimate, no figure" if found is None else "~%d%% of weekly (estimate, %s)" % (found[0], found[1])
 
 
 def weekly_pace(pct, reset, rows, at):
@@ -173,7 +178,7 @@ def weekly_pace(pct, reset, rows, at):
     for session, mine in by_session(rows).items():
         got = [r["tokens"] for r in later(mine) if r.get("tokens_source") == "report" and isinstance(r.get("tokens"), int)
                and (at - stamp(r["at"])).total_seconds() < WEEK]
-        spend[session] = (sum(got), "report") if got else (0, "estimate")
+        spend[session] = (sum(got), "report") if got or [r for r in mine if not r.get("sub")][-1].get("tokens_source") == "report" else (0, "estimate")
     top = sorted(spend.items(), key=lambda kv: (-kv[1][0], kv[0]))[:3]
     return ["weekly use %d%% is ahead of the %d%% pace for reset %s; top 3 by spend:" % (round(pct), round(pace), reset.strftime("%m-%d %H:%M"))] + [
         "  %s %s" % (short(s), figure(share.get(s)) if src == "estimate" else "%s (report)" % k(n)) for s, (n, src) in top]
