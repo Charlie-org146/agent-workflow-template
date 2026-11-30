@@ -782,6 +782,10 @@ SH
   sed 's/^  workflow_dispatch:/  push:\n    tags: ["v*"]\n  workflow_dispatch:/' "$W" > "$G/w-tag.yml"; sed 's/^permissions:/# milestone\npermissions:/' "$W" > "$G/w-milestone.yml"; sed 's/branches: \[main\]/branches: [dev]/' "$W" > "$G/w-pushdev.yml"
   ! sched_ok "$G/w-nocron.yml" && ! sched_ok "$G/w-noissues.yml" && ! sched_ok "$G/w-tag.yml" && ! sched_ok "$G/w-milestone.yml" && ! sched_ok "$G/w-pushdev.yml" \
     && ok "negative control: a workflow without the cron line, without issue write access, with a tag trigger, with a push to another branch or with milestone code each fails the schedule check" || bad "schedule control"
+  # positive pin (finding 8, C692): the loosened check still passes a push trigger on main only, and a workflow with no push trigger at all
+  sed '/^  push:/,/^    branches: \[main\]/d' "$W" > "$G/w-nopush.yml"
+  grep -q "^    branches: \[main\]" "$W" && sched_ok "$W" && ! grep -q "^  push:" "$G/w-nopush.yml" && sched_ok "$G/w-nopush.yml" \
+    && ok "positive pin: a push trigger on main only, or no push trigger at all, passes the schedule check" || bad "schedule pin"
   mv "$G/gh.real" "$G/gh"; rm -f .loop/docs.tsv map.tsv
   printf 'flag\tland\tfalse\tAAA-1\t2026-01-01\tGiven a, when b, then d.\tcriterion\t\n' >> .loop/regression.tsv
   git add -A >/dev/null; git -c user.email=t@example.test -c user.name=Toy commit -qm rows >/dev/null
