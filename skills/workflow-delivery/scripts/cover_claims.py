@@ -70,8 +70,10 @@ def select(root, cfg, names, sh, ids_of, reg, claims):
     if mode == "every":
         return sorted(everything - skips), local, ""
     rc, out = sh([sys.executable, "-B", "-c", PLAN, reg], root)
+    if rc or not out:
+        return [], [], "REACH"  # the plan could not be worked out: never read as an unarmed table
     try:
-        pr = json.loads(out.splitlines()[-1])["pr"] if not rc and out else None
+        pr = json.loads(out.splitlines()[-1])["pr"]
     except (ValueError, KeyError, IndexError):
         return [], [], "REACH"
     if pr is None:

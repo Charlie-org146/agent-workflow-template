@@ -12,6 +12,7 @@ Cases (usage: test-pr-reached.py [reach|yml|missed|cover|main]):
           or unreviewed text, nothing when the table is not armed here, never a skips row or the L2 row;
   main    line 5: regression.yml and the push-exclusion patch in lanes_cli.py are as main has them."""
 import contextlib
+import hashlib
 import io
 import os
 import shutil
@@ -186,12 +187,23 @@ def cover_claims():
     covered, local, code = claim(repo, names)
     check(code == "" and {"r0", "r1", "r2"} <= set(covered), "on the every-row text the cover keeps its claim of every row but the skips rows (%s %s %s)" % (covered, local, code))
     repo.close()
-    old_l1 = new.replace("B=-1  # no budget, nothing LEFT", "B=866")
-    for what, text in (("an old L1 text", old_l1), ("an unreviewed text", new + "# edited\n")):
-        repo = cover_repo(True, text)
-        covered, local, code = claim(repo, names)
-        check(covered == [] and code in ("OLD", "WF"), "a base on %s claims nothing (%s %s)" % (what, covered, code))
-        repo.close()
+    old_l1 = new.replace("B=-1  # no budget, nothing LEFT", "B=866")  # stands in for an old L1 text: its sha is registered below as a "none" text
+    cover.CLAIMS[hashlib.sha1(old_l1.strip().replace("\r\n", "\n").encode()).hexdigest()] = "none"
+    repo = cover_repo(True, old_l1)
+    covered, local, code = claim(repo, names)
+    check(covered == [] and code == "OLD", "a base on an old L1 text (a none text) claims nothing and says OLD (%s %s)" % (covered, code))
+    repo.close()
+    repo = cover_repo(True, new + "# edited\n")
+    covered, local, code = claim(repo, names)
+    check(covered == [] and code == "WF", "a base on an unreviewed text claims nothing and says WF (%s %s)" % (covered, code))
+    repo.close()
+    real = cover.sh
+    cover.sh = lambda argv, cwd=None, env=None: (1, "") if "-c" in argv and cover.PLAN in argv else real(argv, cwd, env)
+    repo = cover_repo(True, new)
+    covered, local, code = claim(repo, names)
+    check(covered == [] and code == "REACH", "a plan that cannot be worked out says REACH, never UNARMED (%s %s)" % (covered, code))
+    repo.close()
+    cover.sh = real
     repo = cover_repo(False, new)
     covered, local, code = claim(repo, names)
     check(covered == [] and code == "UNARMED", "a pull request that unarms the table, on a base that says run L1: the claim is empty (%s %s)" % (covered, code))
