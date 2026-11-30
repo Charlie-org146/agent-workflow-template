@@ -17,9 +17,9 @@ In harness-engineering terms, the loop is the **harness** around the agents: eve
 
 How the loop sits between its owner, its parts and the outside systems it uses; every principle below is judged against it.
 
-![System design, by principle: how many of each principle's requirements are on each feature](https://github.com/Charlie-org146/agent-workflow-template/blob/main/docs/wiki/system-design-by-principle.svg?raw=true)
+![System design, by principle: each spec page in a lane for its principle, with the hand-offs between them](https://github.com/Charlie-org146/agent-workflow-template/blob/main/docs/wiki/system-design-by-principle.svg?raw=true)
 
-![System design, by feature: how many of each principle's requirements are on each feature](https://github.com/Charlie-org146/agent-workflow-template/blob/main/docs/wiki/system-design-by-feature.svg?raw=true)
+![System design, by feature: each spec page in a lane for its part of the loop, with the hand-offs between them](https://github.com/Charlie-org146/agent-workflow-template/blob/main/docs/wiki/system-design-by-feature.svg?raw=true)
 
 ## 1. Guided: documentation-driven and standard
 

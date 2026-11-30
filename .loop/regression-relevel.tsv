@@ -825,3 +825,9 @@ promote-sha-mismatch	land	L1	none				default
 move-only-trim	land	L1	none				default	
 move-only-limit	land	L1	none				default	
 flow-home-5955	land	L1	none				src:5706dbfdcc	
+sysmap-render	land	L2	none				default	
+sysmap-check	land	L2	none				default	
+sysmap-marks	land	L2	none				default	
+sysmap-publish	land	L2	none				default	
+sysmap-noai	land	L2	none				default	
+sysmap-logs	land	L2	none				default	

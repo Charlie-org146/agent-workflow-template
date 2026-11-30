@@ -11,6 +11,7 @@ The workflow skills share this contract. The design guide at the end explains ho
 | `.loop/goals/<slug>.md` | One goal: done lines, plan, log |
 | `.loop/findings.md` | Open findings, one line each |
 | `.loop/docs.tsv` | Each wiki page and the paths it describes |
+| `.loop/system-map.tsv` | The system maps on Home, tab separated rows: `system` (name, output .svg, title, lane source), `box` (system, spec page, lane), `flow` (system, from page, to page, label), `path` (page, code path) and `setting` (`gh_timeout`, `scan_timeout`); `sysmap.py write` draws the pictures from it |
 | `.loop/prd/PAGE.md` | The repo's copy of a feature's external PRD, one `- ID: text` line per requirement; an agent's goal may edit a line, and `docs.py sync` writes it (first line `<!-- prd-sync: owned -->`) when it adopts the source or accepts a side |
 | `.loop/prd/PAGE.base` | What the copy and the external PRD last agreed on, `ID<TAB>sha8` per requirement; written by `docs.py sync` |
 | `.loop/config.json` key `session_command` | The session tool, as a list: called `start NAME` (prints the new session's id), `rename ID NAME` and `send ID TEXT`; a non-zero exit or 30 seconds means no session, so the goal falls back to a background process. `$LOOP_SESSION_TOOL` replaces it. The pool is `loop/session-pool.json` under the git common dir |
