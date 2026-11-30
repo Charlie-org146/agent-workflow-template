@@ -61,3 +61,4 @@ Red-team follow-ups (console ASK 216):
 - rows-pr-full: its Given states the current rule (any changed file runs with no budget; QUICK-5, o1180); approved by C707.
 - dev/toy/approved-row-changes.tsv: exactly 5 lines added (release-hold-red, release-fix-pr-releases, gap-floor-default-3, hands-off-fallback, rows-pr-full); approved by C708. tasks-rows-only-added and board-views-rows-add-only were red before and green after.
 - task-first and task-first-4: accepted for this PR only by C709, on the condition that their CI failure on the pushed head is the cover or timeout line (not an assertion) and the task-first-3 row passes. Alone they pass on main 25586bdbb and on ecc69818b.
+- task-first and task-first-4: C712 replaces C709's condition: each counts only if it fails by timeout or LEFT, or fails the same way (same row and line) on main's last run; task-first-3 must pass.
