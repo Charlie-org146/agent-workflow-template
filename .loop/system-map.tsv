@@ -1,0 +1,89 @@
+# system-map: system, box, flow, path and setting rows, tab separated (task 18). One box per spec page in each system.
+setting	gh_timeout	120
+setting	scan_timeout	300
+system	by-principle	system-design-by-principle.svg	System design, by principle	principle
+system	by-feature	system-design-by-feature.svg	System design, by feature	map
+box	by-principle	spec-GOAL	
+box	by-principle	spec-TASK	
+box	by-principle	spec-DLVR	
+box	by-principle	spec-ASK	
+box	by-principle	spec-SIZE	
+box	by-principle	spec-REVW	
+box	by-principle	spec-BDGT	
+box	by-principle	spec-CLOCK	
+box	by-principle	spec-OPER	
+box	by-principle	spec-FIRST	
+box	by-principle	spec-MACH	
+box	by-principle	spec-BOARD	
+box	by-principle	spec-ACCS	
+box	by-principle	spec-ADAPT	
+box	by-principle	spec-RED	
+box	by-principle	spec-GUARD	
+box	by-principle	spec-QUICK	
+box	by-principle	spec-PRTS	
+box	by-principle	spec-QUEUE	
+box	by-principle	spec-HLTH	
+box	by-principle	spec-SCAN	
+box	by-principle	spec-MEANS	
+box	by-principle	spec-FIND	
+box	by-principle	spec-COST	
+box	by-principle	spec-PRIN	
+box	by-principle	spec-FEAT	
+box	by-principle	spec-TEST	
+box	by-principle	spec-DCID	
+box	by-principle	spec-LIMIT	
+box	by-principle	spec-CNFG	
+box	by-principle	spec-SAFE	
+box	by-principle	spec-RLS	
+box	by-principle	spec-PACK	
+box	by-principle	spec-ADOPT	
+box	by-feature	spec-GOAL	The goal's steps
+box	by-feature	spec-TASK	The goal's steps
+box	by-feature	spec-DLVR	The goal's steps
+box	by-feature	spec-ASK	The goal's steps
+box	by-feature	spec-SIZE	The goal's steps
+box	by-feature	spec-REVW	The goal's steps
+box	by-feature	spec-BDGT	The goal's steps
+box	by-feature	spec-CLOCK	The goal's steps
+box	by-feature	spec-OPER	The operation
+box	by-feature	spec-FIRST	The operation
+box	by-feature	spec-MACH	The operation
+box	by-feature	spec-BOARD	The operation
+box	by-feature	spec-ACCS	The operation
+box	by-feature	spec-ADAPT	The operation
+box	by-feature	spec-RED	The operation
+box	by-feature	spec-GUARD	The operation
+box	by-feature	spec-QUICK	The checks
+box	by-feature	spec-PRTS	The checks
+box	by-feature	spec-QUEUE	The checks
+box	by-feature	spec-HLTH	The checks
+box	by-feature	spec-SCAN	The checks
+box	by-feature	spec-MEANS	The checks
+box	by-feature	spec-FIND	The checks
+box	by-feature	spec-COST	The checks
+box	by-feature	spec-PRIN	The spec
+box	by-feature	spec-FEAT	The spec
+box	by-feature	spec-TEST	The spec
+box	by-feature	spec-DCID	The spec
+box	by-feature	spec-LIMIT	The spec
+box	by-feature	spec-CNFG	The spec
+box	by-feature	spec-SAFE	The spec
+box	by-feature	spec-RLS	Releases
+box	by-feature	spec-PACK	Releases
+box	by-feature	spec-ADOPT	Releases
+flow	by-principle	spec-GOAL	spec-TASK	a goal is cut into a task
+flow	by-principle	spec-TASK	spec-DLVR	the task is delivered
+flow	by-principle	spec-DLVR	spec-REVW	a change is reviewed
+flow	by-principle	spec-REVW	spec-RLS	a reviewed change is released
+flow	by-principle	spec-OPER	spec-DLVR	the operation starts a goal
+flow	by-principle	spec-BOARD	spec-OPER	the board shows the operation
+flow	by-principle	spec-QUICK	spec-QUEUE	checks wait their turn
+flow	by-principle	spec-HLTH	spec-FIND	health files findings
+flow	by-feature	spec-GOAL	spec-TASK	a goal is cut into a task
+flow	by-feature	spec-TASK	spec-DLVR	the task is delivered
+flow	by-feature	spec-DLVR	spec-REVW	a change is reviewed
+flow	by-feature	spec-REVW	spec-RLS	a reviewed change is released
+flow	by-feature	spec-OPER	spec-DLVR	the operation starts a goal
+flow	by-feature	spec-BOARD	spec-OPER	the board shows the operation
+flow	by-feature	spec-QUICK	spec-QUEUE	checks wait their turn
+flow	by-feature	spec-HLTH	spec-FIND	health files findings

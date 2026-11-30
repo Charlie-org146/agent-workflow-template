@@ -14,9 +14,43 @@ In harness-engineering terms, the loop is the **harness** around the agents: eve
 
 How the loop sits between its owner, its parts and the outside systems it uses; every principle below is judged against it.
 
-![System design, by principle: how many of each principle's requirements are on each feature](system-design-by-principle.svg)
+<!-- sysmap:begin -->
+![System design, by principle](system-design-by-principle.svg)
 
-![System design, by feature: how many of each principle's requirements are on each feature](system-design-by-feature.svg)
+![System design, by feature](system-design-by-feature.svg)
+
+**Features by system**
+
+**by-principle, 1 Guided:** [GOAL](spec-GOAL), [TASK](spec-TASK), [PRIN](spec-PRIN), [FEAT](spec-FEAT), [RLS](spec-RLS)
+
+**by-principle, 2 Sensed:** [REVW](spec-REVW), [HLTH](spec-HLTH), [TEST](spec-TEST)
+
+**by-principle, 3 Fast:** [SIZE](spec-SIZE), [CLOCK](spec-CLOCK), [QUICK](spec-QUICK), [PRTS](spec-PRTS), [QUEUE](spec-QUEUE)
+
+**by-principle, 4 Cheap:** [BDGT](spec-BDGT), [MEANS](spec-MEANS), [COST](spec-COST)
+
+**by-principle, 5 Small:** [LIMIT](spec-LIMIT)
+
+**by-principle, 6 Private and guarded:** [ACCS](spec-ACCS), [GUARD](spec-GUARD), [SCAN](spec-SCAN), [SAFE](spec-SAFE)
+
+**by-principle, 7 Reproducible, portable and adoptable:** [MACH](spec-MACH), [ADAPT](spec-ADAPT), [CNFG](spec-CNFG), [PACK](spec-PACK), [ADOPT](spec-ADOPT)
+
+**by-principle, 8 Autonomous and human-friendly:** [DLVR](spec-DLVR), [ASK](spec-ASK), [OPER](spec-OPER), [FIRST](spec-FIRST), [BOARD](spec-BOARD)
+
+**by-principle, 9 Self-improving:** [RED](spec-RED), [FIND](spec-FIND), [DCID](spec-DCID)
+
+**by-feature, The goal's steps:** [GOAL](spec-GOAL), [TASK](spec-TASK), [DLVR](spec-DLVR), [ASK](spec-ASK), [SIZE](spec-SIZE), [REVW](spec-REVW), [BDGT](spec-BDGT), [CLOCK](spec-CLOCK)
+
+**by-feature, The operation:** [OPER](spec-OPER), [FIRST](spec-FIRST), [MACH](spec-MACH), [BOARD](spec-BOARD), [ACCS](spec-ACCS), [ADAPT](spec-ADAPT), [RED](spec-RED), [GUARD](spec-GUARD)
+
+**by-feature, The checks:** [QUICK](spec-QUICK), [PRTS](spec-PRTS), [QUEUE](spec-QUEUE), [HLTH](spec-HLTH), [SCAN](spec-SCAN), [MEANS](spec-MEANS), [FIND](spec-FIND), [COST](spec-COST)
+
+**by-feature, The spec:** [PRIN](spec-PRIN), [FEAT](spec-FEAT), [TEST](spec-TEST), [DCID](spec-DCID), [LIMIT](spec-LIMIT), [CNFG](spec-CNFG), [SAFE](spec-SAFE)
+
+**by-feature, Releases:** [RLS](spec-RLS), [PACK](spec-PACK), [ADOPT](spec-ADOPT)
+
+Marks show the open pull requests that change a feature and update at the next docs publish after a merge (a merge made by hand on GitHub publishes later). Goals without a pull request yet are not shown. They depend on the publishing machine's gh login, private-name list and clock, so two machines can differ with no repository change. A later goal that adds a feature page or spec page must also edit `.loop/system-map.tsv`. A spec page's box may rest on its own page file alone.
+<!-- sysmap:end -->
 
 ## 1. Guided: documentation-driven and standard
 

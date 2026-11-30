@@ -283,6 +283,7 @@ def cmd_check(args):
     point = entry.problems(root)
     notes = [item for item in point if item[0] in ("LAG", "SKIPPED")]
     found = problems(root, args.base) + contract(root) + counts(root) + [i for i in point if i not in notes]
+    found += render.sysmap.problems(root)
     bad, memo = spec.check(root), spec.notes(root)
     found = spec.quiet(root, found)
     notes += [i for i in found if i[0] == "NOTE"]
@@ -335,6 +336,7 @@ def cmd_publish(args):
         render.refresh(root)
     found = problems(root, None) + [c for c in contract(root) if c[0] not in ("CHANGED", "NOTE")]
     found += [c for c in counts(root) if c[1].startswith(wiki_dir(root) + "/")]
+    found += [c for c in render.sysmap.problems(root) if c[0] != "NOTE"]
     if found:
         for kind, page, detail in found:
             print("%s %s: %s" % (kind, page, detail))
