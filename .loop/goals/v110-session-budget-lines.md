@@ -18,3 +18,18 @@ Frozen. A wrong done line needs a new goal.
 ## Verify by hand
 
 <!-- Numbered steps for a person, each with an Expect: line. A release needs this. -->
+
+## PR notes
+
+Task 24 goal 2: every session has a token budget, governors included. Adds `session_budget.py` (context line, hourly flag, weekly pace, board view), one call in the check-in and one in the board views, spec text for BDGT-1, -3, -6, -7 and COST-4, a toy and five regression rows.
+
+- `.loop/tasks/task-24.md` is a byte-for-byte copy of the approved page (sha256 e6ccff207ad21fd54ef474d1c1beae0a5c8d3b6653032fbd75cd1006c599c025); no other edit to it.
+- The spec texts are plain, without the page's `**` markers: the bold marked what changed, the words are identical (TD3078). Notes "Adds sessions (task 24, page sha e6ccff20)" on BDGT-1, BDGT-3 and COST-4, which is tagged (Changed) (TD3079).
+- The board's Sessions view is written by `board_views.py`, not `board_lines.py` or `board_cards.py`: their card kinds are fixed.
+- Weekly pace reads `weekly_pct` and `weekly_reset` from goal 1's readings; with no reset it says "pace unknown: no reset given". A subagent reading counts once under its parent: goal 1's parent rows read only the parent's own transcript (assumption).
+- Red-team: the second pass (the rerun) was recorded through plan-record after the fact, on the same plan sha d7962c639e0b6de7729adf7d0481e7f40d5444ef607b7c75b17ce4e208b714cd; the first pass ran at plan time on the same sha.
+- Review bugs found and fixed: a reset time with no timezone crashed the check-in; ended sessions were flagged and re-snapshotted forever; a session name could write a snapshot outside its folder; a NaN weekly percent raised; the check-in and board calls were unguarded. A re-read of the fixes passed.
+- Leak readers: two ran; one reported two hits by place kind only, a docstring (the home-relative default `~/.workflow-loop`, already public on main) and a commit message (a TD id and a task page path, no absolute path); both judged not leaks by operation-mac. Safety-classes read: none.
+- STALE with no true edit: Autonomous-sizing, Cheap-checks, Checks-by-size, Deliver-first, Documentation, Task-first, Monitoring, Operation, Check-in-and-board (pointer pages, named against v110-console-package-other-5), How-to-use-Autonomous-sizing, -Cheap-checks, -Check-in-and-board (task 19's), -Checks-by-size, -Deliver-first, -Documentation, -Operation, -Task-first, and Principles (front door untouched). How-to-use-Monitoring has a true edit.
+- `.loop/regression-relevel.tsv` got five appended lines from `regression.py levels --fill`.
+- The merge waits for v110-pointer-stale.
