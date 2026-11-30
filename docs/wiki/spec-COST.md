@@ -27,6 +27,7 @@ Principle 4, Cheap · approved by you on 11-24 · 0 of 2 tools adopted, 0 in use
 - **COST-3** (Changed) Each plan records the minutes and tokens of every review it ran. The board shows them, and a review past `2` times its usual is flagged.
   - *What changed:* Your DEL-22.5. "Twice its usual" is now the limit factor, a setting.
 - **COST-4** (Changed) The board shows what each goal, task, release and session has cost so far, against its budget.
+  - *What changed:* Adds sessions (task 24, page sha e6ccff20).
 
 ### Non-functional requirements
 

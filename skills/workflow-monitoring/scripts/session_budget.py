@@ -49,6 +49,11 @@ def by_session(rows):
     return found
 
 
+def later(mine):
+    """A session's readings after its first: the first counts the whole history (the `first` field, else its position)."""
+    return [r for i, r in enumerate(mine) if i and not r.get("first")]
+
+
 def k(n):
     return "%dk" % round(n / 1000)
 
@@ -79,7 +84,7 @@ def hourly(rows, at):
     """Tokens per hour for each session over its last hour of report rows, its first reading left out."""
     out = {}
     for session, mine in by_session(rows).items():
-        got = [r for r in mine[1:] if r.get("tokens_source") == "report" and isinstance(r.get("tokens"), int)
+        got = [r for r in later(mine) if r.get("tokens_source") == "report" and isinstance(r.get("tokens"), int)
                and 0 <= (at - stamp(r["at"])).total_seconds() < 3600]
         if got:
             out[session] = (mine[0].get("role"), sum(r["tokens"] for r in got))
@@ -93,7 +98,7 @@ def usual(rows, role, ceiling=None):
         if mine[0].get("role") != role:
             continue
         buckets = {}
-        for r in mine[1:]:
+        for r in later(mine):
             if r.get("tokens_source") == "report" and isinstance(r.get("tokens"), int):
                 buckets[r["at"][:13]] = buckets.get(r["at"][:13], 0) + r["tokens"]
         figures += list(buckets.values())
@@ -111,7 +116,11 @@ def hourly_flags(rows, at, ceilings=None):
 
 def weekly_pace(pct, reset, rows, at):
     """Lines when the weekly % is ahead of the pace that reaches 100% at the reset, else []. pct and reset come from the caller (stub until wired)."""
-    if pct is None or reset is None:
+    if pct is None:
+        return []
+    if reset is False:
+        return ["weekly use %d%%: pace unknown: no reset given" % round(pct)]
+    if reset is None:
         return []
     left = (reset - at).total_seconds()
     pace = 100.0 * (1 - left / WEEK)
@@ -119,12 +128,23 @@ def weekly_pace(pct, reset, rows, at):
         return []
     spend = {}
     for session, mine in by_session(rows).items():
-        got = [r["tokens"] for r in mine[1:] if r.get("tokens_source") == "report" and isinstance(r.get("tokens"), int)
+        got = [r["tokens"] for r in later(mine) if r.get("tokens_source") == "report" and isinstance(r.get("tokens"), int)
                and (at - stamp(r["at"])).total_seconds() < WEEK]
         spend[session] = (sum(got), "report") if got else (0, "estimate")
     top = sorted(spend.items(), key=lambda kv: (-kv[1][0], kv[0]))[:3]
     return ["weekly use %d%% is ahead of the %d%% pace for reset %s; top 3 by spend:" % (round(pct), round(pace), reset.strftime("%m-%d %H:%M"))] + [
         "  %s %s" % (short(s), "estimate, no figure" if src == "estimate" else "%s (report)" % k(n)) for s, (n, src) in top]
+
+
+def latest_weekly(rows):
+    """(pct, reset) from the newest reading that carries weekly_pct and weekly_reset (an ISO time), else (None, None); a pct with no reset is (pct, False)."""
+    for row in reversed(rows):
+        if isinstance(row.get("weekly_pct"), (int, float)):
+            try:
+                return row["weekly_pct"], datetime.datetime.fromisoformat(str(row["weekly_reset"]).replace("Z", "+00:00"))
+            except (KeyError, ValueError):
+                return row["weekly_pct"], False
+    return None, None
 
 
 def lines(root=None, at=None, home=None, weekly=None, ceilings=None, snapshot=True):
@@ -140,7 +160,7 @@ def lines(root=None, at=None, home=None, weekly=None, ceilings=None, snapshot=Tr
             out.append(line)
             snapshot and write_snapshot(home, row)
     out += hourly_flags(rows, at, ceilings)
-    out += weekly_pace(*(weekly or (None, None)), rows, at)
+    out += weekly_pace(*(weekly or latest_weekly(rows)), rows, at)
     return ["", "Sessions"] + out if out else []
 
 

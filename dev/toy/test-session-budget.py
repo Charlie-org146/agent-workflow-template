@@ -80,6 +80,15 @@ check(any("estimate, no figure" in l for l in est) and not any(re.search(r"\d+k"
 write([estimate("est-yyyyyy", "governor", 10)])
 check(any("estimate, no figure" in l for l in sb.board_view(NOW, home)), "the board marks an estimate row")
 
+# weekly source: weekly_pct and weekly_reset on an estimate row; no reset says so
+row = estimate("est-yyyyyy", "governor", 10)
+write([dict(row, weekly_pct=80.0, weekly_reset=(NOW + datetime.timedelta(days=3)).strftime("%Y-%m-%dT%H:%M:%SZ"))])
+check(any("ahead of the" in l for l in sb.lines(at=NOW, home=home, snapshot=False)), "the weekly pace is read from the reading's weekly_pct and weekly_reset")
+write([dict(row, weekly_pct=80.0, weekly_reset=None)])
+check(any("pace unknown: no reset given" in l for l in sb.lines(at=NOW, home=home, snapshot=False)), "no reset given: pace unknown, no reset given")
+write([report("gov-aaaaaaaa", "governor", 20, 1000, 9000000), dict(report("gov-aaaaaaaa", "governor", 5, 1000, 9000000), first=True)])
+check(sb.hourly_flags(sb.readings(home), NOW, {"governor": 400000}) == [], "a reading marked first is never flagged")
+
 # (d) the spec pages carry the page's text, plain
 page = open(os.path.join(ROOT, ".loop", "tasks", "task-24.md")).read()
 want = {k: re.search(r'^- %s \(.*?\): "(.*)"$' % k, page, re.M).group(1).replace("**", "") for k in ("BDGT-1", "BDGT-3", "BDGT-6", "BDGT-7", "COST-4")}
