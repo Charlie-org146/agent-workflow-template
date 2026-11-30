@@ -509,4 +509,27 @@ check(why(top, "zz-first", ["1. Given a, then b.", "2. Given c, then d."])[0] ==
 g8 = G(top, "zz-first", {"slug": "zz-first"})
 ts.cmd_task_start(g8, argparse.Namespace(slug="zz-first"))
 check("start_answer" not in g8.state, "a task whose page repeats a heading never opens (and a reason containing 'differ' does not crash task-start)")
+# 22. finding 20 (TD3056): the real ledger reader on a file of the real file's shape, not the toy's own plain rows. The real file has five
+# tab-separated fields per row, a JSON-quoted words field with commas, escaped quotes, escapes and non-ASCII text, two writers, a
+# start-answer row the reader leaves out, and a trailing newline. The ids field is the only thing read, split on commas.
+top = make("ag")
+task(top)
+fixture = {r.split("\t")[0]: r.split("\t")[4] for r in open(mk(top), encoding="utf-8").read().splitlines() if r}
+words = ['"yes, start these, then merge; \\"quoted\\" and tab\\there \u2014 caf\u00e9"', '"approve, with a comma, the page"', '"ok"']
+real = [("o1", "operation", words[0], fixture["o1"]), ("o2", "operation-top", words[1], fixture["o2"]),
+        ("o3", "operation", '"approve start zz-first x1"', "zz-first,task-7"), ("o4", "operation", words[2], "a,b,,c")]
+with open(mk(top), "w", encoding="utf-8") as out:
+    for rid, who, text, ids in real:
+        out.write("\t".join([rid, "2026-11-27T01:02:03Z", who, text, ids]) + "\n")
+got = tr.ledger(top)
+check(isinstance(got, dict) and set(got) == {"o1", "o2", "o4"}, "the real reader reads a file of the real shape as a dict and leaves the start-answer row out (never None, never {})")
+check(got["o1"] == fixture["o1"].split(",") and got["o2"] == fixture["o2"].split(","), "commas, quotes and non-ASCII text in the words field never leak into the ids field")
+check(got["o4"] == ["a", "b", "", "c"], "the ids field is split on commas as it is, empty tokens included")
+got = why(top, "zz-first", ["1. Given a, then b.", "2. Given c, then d."])
+check(got[0] == "covered" and got[1] == "o1", "a goal is covered through a ledger file of the real shape, record and all")
+open(mk(top), "w", encoding="utf-8").write("")
+check(tr.ledger(top) == {}, "an empty ledger file reads as {} (can't cover anything), not None (no ledger)")
+os.remove(mk(top))
+check(tr.ledger(top) is None, "no ledger file reads as None, not {}")
+
 sys.exit(1 if failed else 0)
