@@ -365,19 +365,21 @@ if sys.argv[3] == "child":
     fd, idx = slots._slot(pool, 1, "stress")
     while fd is None:
         time.sleep(0.005); fd, idx = slots._slot(pool, 1, "stress")
-    time.sleep(0.03); os.close(fd); os.close(tfd)
+    t0 = time.time(); time.sleep(0.03); t1 = time.time(); os.close(fd); os.close(tfd)
     try: os.unlink(name)
     except OSError: pass
-    print("OK")
+    print("OK %r %r" % (t0, t1))
 else:
     for n in range(3):
         pool = os.path.join(tempfile.mkdtemp(prefix="stress-"), "pool")
         kids = [subprocess.Popen([sys.executable, __file__, sys.argv[1], pool, "child"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) for _ in range(20)]
         outs = [k.communicate() for k in kids]
-        print("OKS", sum(1 for o, e in outs if o.strip() == "OK"), "CRASHES", sum(1 for o, e in outs if "Traceback" in e))
+        spans = sorted(tuple(float(x) for x in o.split()[1:3]) for o, e in outs if o.startswith("OK"))
+        over = sum(1 for x, y in zip(spans, spans[1:]) if y[0] < x[1])  # two holders of the one slot at once
+        print("OKS", len(spans), "CRASHES", sum(1 for o, e in outs if "Traceback" in e), "OVERLAPS", over)
 PY
 out=$(python3 "$T/stress.py" "$R" x main 2>&1)
 # Value: protects=a lane that waits behind a slot never loses its place to a sweep race (issue 5957); fails_when=slots._first raises FileNotFoundError when its sweep and a holder's own release remove the same dead ticket, so the waiter proceeds without a slot; why_new=the race was unreproduced; seam=none; no_claim=a real second lane process on a loaded machine
-check "20 first-use waiters on an empty pool, three rounds: no crash in the queue sweep, every one finishes" '[ "$(grep -c "^OKS 20 CRASHES 0" <<<"$out")" = 3 ]'
+check "20 first-use waiters on an empty pool, three rounds: no crash in the queue sweep, every one finishes, and no two hold the one slot at once" '[ "$(grep -c "^OKS 20 CRASHES 0 OVERLAPS 0" <<<"$out")" = 3 ]'
 
 [ "$fails" = 0 ] && echo "ALL PASS" || { echo "$fails FAILED"; exit 1; }

@@ -80,19 +80,36 @@ with tempfile.TemporaryDirectory() as tmp:
     except SystemExit as error:
         check("REFUSED" in str(error) and "c's pr lane" in str(error), "a wait behind a running lane refuses past LOOP_MERGE_LOCK_SECONDS, naming it: %s" % error)
     live[0] = False
-# Line 3 (v110-gate-hygiene): a goal with no cover claim is held by the local check inside a batch as outside it.
-sys.path.insert(0, os.path.join(here, "..", "..", "skills", "workflow-release", "scripts"))
-import autorelease_gate as gate  # noqa: E402
+# Line 3 (v110-gate-hygiene): batch_ready itself holds a goal with no cover claim by the local check, as outside a batch.
+import importlib.util  # noqa: E402
+import types  # noqa: E402
 
+sys.path.insert(0, os.path.join(here, "..", "..", "skills", "workflow-release", "scripts"))
+import autorelease as ar  # noqa: E402
+
+spec = importlib.util.spec_from_file_location("machines", os.path.join(here, "..", "..", "skills", "workflow-monitoring", "scripts", "machines.py"))
+machines = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(machines)
 with tempfile.TemporaryDirectory() as tmp:
     git = lambda *a: subprocess.run(["git", "-C", tmp, "-c", "user.email=t@t", "-c", "user.name=t"] + list(a), capture_output=True, text=True, check=True).stdout.strip()
     git("init", "-q")
     git("commit", "-q", "--allow-empty", "-m", "c")
     head = git("rev-parse", "HEAD")
-    os.makedirs(os.path.join(tmp, ".git", "loop", "runs"))
-    bad = gate.local_gap(tmp, "g1", head)
-    check(bool(bad) and "CI_LOCAL_MISSING" in bad, "a goal with no run record and no cover claim is refused by the local check: %s" % str(bad)[:60])
-    check(gate.local_gap(tmp, "", head) is None, "an empty slug skips the local check (the one hole batch_ready could pass through)")
+    runs = os.path.join(tmp, ".git", "loop", "runs")
+    os.makedirs(runs)
+    view = json.dumps({"state": "OPEN", "headRefOid": head, "headRefName": "loop/g1", "statusCheckRollup": [{"name": "x", "conclusion": "SUCCESS", "status": "COMPLETED"}]})
+    fake = types.SimpleNamespace(run=lambda argv, *a, **k: types.SimpleNamespace(returncode=0, stdout=view, stderr=""),
+                                 ar=types.SimpleNamespace(mergeable=ar.mergeable, stage_part=lambda *a: None, go_gate=ar.go_gate))
+    ar.sibling = lambda name: (types.SimpleNamespace(required_checks=lambda top, base: ([], [])), None)  # the rules call needs GitHub
+    state = {"slug": "g1", "status": "done", "pr": "https://example.test/pull/1", "release_part": "patch"}
+    info, why = machines.batch_ready(fake, tmp, "main", state)
+    check(info is None and "CI_LOCAL_MISSING" in why, "a batch member with no run record and no cover claim merges alone, held by the local check: %s" % why[:70])
+    json.dump({"claim": {"head": head, "result": "9 passed, 0 failed, 0 unproven"}}, open(os.path.join(runs, "g1.cover.json"), "w"))
+    info, why = machines.batch_ready(fake, tmp, "main", state)
+    check(info is not None and not why, "the same member with a passing local run on this head joins the batch: %s" % why[:70])
+    state["slug"] = ""
+    info, why = machines.batch_ready(fake, tmp, "main", state)
+    check(info is not None, "a state with no slug takes it from the loop/ head ref, so it is still held by the local check: %s" % why[:70])
 if not failed:
     print("PASS: #5309: a finished lane releases the merge slot")
     print("PASS: DEL-15: a batch of 3 passing goals merges together and a failing batch splits to name the culprit")
