@@ -34,6 +34,7 @@ import criteria
 import entry
 import render
 import spec
+import sysmarks
 import pageformat
 import deployments
 from deployments import slurp
@@ -286,6 +287,7 @@ def cmd_check(args):
     point = entry.problems(root)
     notes = [item for item in point if item[0] in ("LAG", "SKIPPED")]
     found = problems(root, args.base) + contract(root) + counts(root) + [i for i in point if i not in notes]
+    found += [c for c in render.sysmap.problems(root) if c[0] != "NOTE"]
     bad, memo = spec.check(root), spec.notes(root)
     found = spec.quiet(root, found)
     notes += [i for i in found if i[0] == "NOTE"]
@@ -338,6 +340,7 @@ def cmd_publish(args):
         render.refresh(root)
     found = problems(root, None) + [c for c in contract(root) if c[0] not in ("CHANGED", "NOTE")]
     found += [c for c in counts(root) if c[1].startswith(wiki_dir(root) + "/")]
+    found += [c for c in render.sysmap.problems(root) if c[0] != "NOTE"]
     if found:
         for kind, page, detail in found:
             print("%s %s: %s" % (kind, page, detail))
@@ -348,7 +351,7 @@ def cmd_publish(args):
         wiki = os.path.join(temp, "wiki")
         clone(url, wiki)
         before = git("rev-parse", "HEAD", cwd=wiki)
-        changed = []
+        changed, over = [], sysmarks.marked(root)
         made = [name for name in pageformat.GENERATED if os.path.exists(os.path.join(root, wiki_dir(root), name + ".md"))]
         for page in sorted(set(rows) | set(made)):
             text = slurp(page_file(root, page))
@@ -361,12 +364,13 @@ def cmd_publish(args):
                 if not old.startswith(MARKER) and page not in args.adopt:
                     sys.exit("REFUSED: the wiki already has %s, and this tool didn't write it. Nothing was published. "
                              "Fix: rename your page, or pass --adopt %s to replace it." % (page, page))
+            text = over[page](old) if page in over else text
             if old != text:
                 changed.append(page)
                 if not args.dry_run:
                     with open(target, "w") as handle:
                         handle.write(text)
-        changed += counting.copy_images(root, wiki_dir(root), set(rows) | set(made), wiki, args.dry_run)
+        changed += counting.copy_images(root, wiki_dir(root), set(rows) | set(made), wiki, args.dry_run, over)
         for page in changed:
             print("%s %s" % ("WOULD WRITE" if args.dry_run else "WROTE", page))
         if args.dry_run or not changed:
