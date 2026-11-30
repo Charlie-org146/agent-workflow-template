@@ -46,3 +46,6 @@ Waiting rows, each against its owner (done line 5 PARTIAL):
 Not changed on purpose: .loop/routines.tsv and .loop/docs.tsv (the two FORMAT Runbook lines are pre-existing); the TD2922 REWRITE lines and the UNTESTED lines are not fixed here and are named as later work; DEL-10 is a requirement id, not a row id; size-140 stays on the known list.
 Docs: true edits only where behaviour changed; the guard lines and toy edits change no documented behaviour; STALE lines naming these scripts are pointer pages against v110-console-package-other-5.
 Red-team record: B1 of red-team B was recorded as an R line because it names no principle number. The plan step's CHECK lines were first recorded over older plan versions; five fresh reads on the final plan (sha 02b3292916b1, head 740540b07) followed.
+- publish-tables-regen: fixed red then green (docs.py:203, render.py:98 one line, cleared after the fact by operation-mac; 2d's render.py hunks sit at :322 and :335; test-publish-tables.py skips pointer pages). Tests.md is left unrendered.
+- STALE Tests: docs.py:203 no longer hides it; tests.py features() still reads ## Requirements from docs/wiki, which moved to the spec pages; fixed by a later goal (2b-2).
+- STALE How-to-use-Documentation: a pointer page, named against v110-console-package-other-5.
