@@ -70,7 +70,7 @@ import ast
 tree = ast.parse(source)
 imports = {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names} | {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
 calls = {n.func.attr if isinstance(n.func, ast.Attribute) else getattr(n.func, "id", "") for n in ast.walk(tree) if isinstance(n, ast.Call)}
-check(imports <= {"argparse", "datetime", "fcntl", "hashlib", "json", "os", "re", "stat", "sys", "time"} and not calls & {"system", "popen", "execv", "execvp", "spawnv", "posix_spawn", "eval", "exec", "compile", "__import__", "import_module"},
+check(imports <= {"argparse", "datetime", "fcntl", "hashlib", "json", "os", "re", "stat", "sys", "time"} and not calls & {"system", "popen", "fork", "forkpty", "startfile", "eval", "exec", "compile", "__import__", "import_module"} and not {c for c in calls if c.startswith(("exec", "spawn", "posix_spawn"))},
       "the script imports only an allow list and calls no process, eval or import function")
 check(by["s1"]["first"] is True and [r["first"] for r in rows if r["session"] == "s1"] == [False], "the first reading of a session says first, a later one does not")
 with open(os.path.join(proj, "s3.jsonl"), "w") as handle:
@@ -154,4 +154,11 @@ check(len(twice) == 2 and sorted(r["tokens"] for r in twice) == [0, 102], "the s
 check(all(r["kind"] in ("session", "subagent") for r in rows) and oct(os.stat(os.path.join(home, "session-readings.jsonl")).st_mode & 0o777) == "0o600", "every row has a kind and the saved files are private (0600)")
 done = subprocess.run([sys.executable, script, "--projects", os.path.join(tmp, "proj"), "--home", home, "--hours", "nan", "--weekly-pct", "250", "--dry-run"], capture_output=True, text=True, env=env)
 check(done.returncode == 0 and all(r.get("weekly_pct") is None for r in (json.loads(x) for x in done.stdout.splitlines() if x.startswith("{"))), "a bad --hours or an out-of-range --weekly-pct is ignored, never fatal")
+# review round 3: no raw file name in the state file; the process-start ban catches a variant
+state_text = open(os.path.join(home, "session-readings.state.json")).read()
+check('evil name' not in state_text and "evil" not in state_text and "name-" in state_text, "the state file holds no raw file name, only a hash of an odd one")
+variant = ast.parse("import os\nos.execl('x')\nos.spawnvp(0, 'x', [])\nos.posix_spawnp('x', [], {})\nos.fork()")
+variant_calls = {n.func.attr for n in ast.walk(variant) if isinstance(n, ast.Call)}
+check(all(c in {"fork"} or c.startswith(("exec", "spawn", "posix_spawn")) for c in variant_calls), "the ban list matches execl, spawnvp, posix_spawnp and fork")
+check("hasattr(os, \"fchmod\")" in source, "fchmod is only called where it exists")
 sys.exit(1 if fails else 0)

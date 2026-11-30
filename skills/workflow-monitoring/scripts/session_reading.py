@@ -34,7 +34,8 @@ def name_of(value, old):
 def private(path, flags):
     """Open a file for writing with mode 0600, also when it already existed with a looser one."""
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | flags, 0o600)
-    os.fchmod(fd, 0o600)
+    if hasattr(os, "fchmod"):  # not on Windows before Python 3.13
+        os.fchmod(fd, 0o600)
     return fd
 
 
@@ -136,7 +137,8 @@ def main(argv=None):
     out_path = os.path.join(args.home, "session-readings.jsonl")
     if not args.dry_run:
         os.makedirs(args.home, mode=0o700, exist_ok=True)
-        os.chmod(args.home, 0o700)
+        if os.name == "posix":
+            os.chmod(args.home, 0o700)
     lock = None
     if fcntl and not args.dry_run:
         lock = open(private(os.path.join(args.home, "session-readings.lock"), 0), "w")
@@ -161,8 +163,8 @@ def main(argv=None):
             session = name[:-6]
             rel = os.path.relpath(folder, args.projects).split(os.sep)
             kind, parent = ("subagent", rel[-2]) if len(rel) >= 3 and rel[-1] == "subagents" else ("session", None)
+            session = safe_name(session)  # before the state key: no raw file name reaches the state file
             slot = hashlib.sha1(folder.encode("utf-8", "replace")).hexdigest()[:8] + ":" + session  # one state entry per file
-            session = safe_name(session)
             try:
                 info = os.lstat(path)  # a regular file only: no FIFO, device or symlink, and nothing huge
                 if not stat.S_ISREG(info.st_mode) or info.st_size > MAX_BYTES or info.st_mtime < cutoff:
