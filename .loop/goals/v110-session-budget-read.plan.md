@@ -25,3 +25,8 @@ One stdlib script, `skills/workflow-monitoring/scripts/session_reading.py`, run 
 - `v110-gate-hygiene`: `skills/workflow-regression/scripts/slots.py`, `dev/toy/test-lane-control.sh`, `dev/toy/test-merge-batch.py`. No overlap.
 - `v110-board-note`: `skills/workflow-monitoring/scripts/graph.py`, `dev/toy/test-mem-start-line.py`, `.loop/regression.tsv` (also appends, so merge conflict is trivial). No other overlap.
 - I touch no board file, so the build need not wait except for the regression.tsv append order.
+
+Files: skills/workflow-monitoring/scripts/session_reading.py, dev/toy/test-session-reading.py, .loop/regression.tsv
+Lines: 170
+Gates: none
+Classes: none
