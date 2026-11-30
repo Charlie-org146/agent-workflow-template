@@ -23,3 +23,4 @@ Frozen. A wrong done line needs a new goal.
 - The held-all toy's isolated HOME had no private-name list, so setup.py --bare refused and made no workflow-setup branch; the fixture now creates an empty list (9 FAILED on bd34f676d, none after). The one stale grep at :380 takes graph.ready's current text and still checks 'slots full (1 of 1)'. No check is removed or weakened.
 - The held-all row's seen_red is recorded by a break that restores the old :380 grep; a break that only deletes the fixture line stays green in the row's own run, because regression.py red sets LOOP_PRIVATE_NAMES=/dev/null.
 - Toy runs were in isolated clones with their own .git and HOME.
+- Findings 4 (.loop/regression.tsv, the held-all seen_red date) and 6 (dev/toy/test-board-held.sh, the C761 edits) closed not-taken with console C763. held-all's CI red was the stale :380 grep; the private-names fixture line matters for plain toy runs (row runs get LOOP_PRIVATE_NAMES).
