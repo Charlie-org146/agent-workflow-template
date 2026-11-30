@@ -4,12 +4,15 @@
 and uses no network. It reads only numbers and names from each session's own transcript (usage fields, model, effort); no
 transcript text is kept or printed. Per session it appends one JSON line: model, effort, context size, tokens since the last
 reading, role, and a source for each figure ("report" from the transcript's usage lines, "estimate" otherwise).
-  session_reading.py [--projects DIR] [--home DIR] [--hours N] [--weekly-pct X] [--dry-run]"""
+  session_reading.py [--projects DIR] [--home DIR] [--hours N] [--weekly-pct X] [--weekly-reset ISO] [--dry-run]"""
 import argparse
 import datetime
+import hashlib
 import json
+import math
 import os
 import re
+import stat
 import sys
 import time
 
@@ -18,6 +21,7 @@ try:
 except ImportError:  # windows: no lock, one reader at a time
     fcntl = None
 
+MAX_BYTES = 256 * 1024 * 1024
 ESTIMATE = "estimate"
 REPORT = "report"
 
@@ -33,16 +37,29 @@ def reset_of(text):
         when = datetime.datetime.fromisoformat((text or "").replace("Z", "+00:00"))
     except ValueError:
         return None
-    return (when if when.tzinfo else when.replace(tzinfo=datetime.timezone.utc)).astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    try:
+        return (when if when.tzinfo else when.replace(tzinfo=datetime.timezone.utc)).astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    except (OverflowError, ValueError):
+        return None
+
+
+def complete_lines(path):
+    """The complete lines of a file, one at a time; a half-written last line is left for the next reading."""
+    with open(path, "rb") as handle:
+        for raw in handle:
+            if raw.endswith(b"\n"):
+                yield raw
+
+
+def count(value):
+    """A usage figure: a whole number of zero or more, else zero (never a boolean or a negative)."""
+    return value if type(value) is int and value >= 0 else 0
 
 
 def scan(path):
     """(cumulative usage tokens, last model, last effort, last context size, turns, saw_usage) over complete lines only."""
-    with open(path, "rb") as handle:
-        data = handle.read()
-    data = data[:data.rfind(b"\n") + 1]  # a half-written last line is left for the next reading
     seen, total, model, effort, context, turns, usage_lines, have_context = set(), 0, "", "", 0, 0, 0, False
-    for raw in data.splitlines():
+    for raw in complete_lines(path):
         try:
             line = json.loads(raw)
         except (ValueError, RecursionError):  # a corrupt line is skipped, never fatal and never printed
@@ -55,15 +72,16 @@ def scan(path):
         if not isinstance(usage, dict):
             continue
         key = line.get("requestId") or message.get("id") or line.get("uuid")
+        key = key if isinstance(key, str) else None
         if key and key in seen:  # one response written as several lines counts once; a line with no key is always counted
             continue
         seen.add(key)
         side = line.get("isSidechain") is True
         figures = [usage.get(name) for name in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")]
-        figures = [value if isinstance(value, int) else 0 for value in figures]
+        figures = [count(value) for value in figures]
         usage_lines += 1
         total += sum(figures)
-        if side:  # a subagent's spend counts, but it is not this session's context, model or effort
+        if side or message.get("model") == "<synthetic>":  # a synthetic error line has no real context or model; # a subagent's spend counts, but it is not this session's context, model or effort
             continue
         context = sum(figures[:3])
         have_context = True
@@ -76,12 +94,12 @@ def role_of(path):
     """worker when the session ran inside a loop worktree, else governor. Reads only the cwd field, and keeps none of it."""
     with open(path, "rb") as handle:
         for _ in range(200):
-            raw = handle.readline()
+            raw = handle.readline(1 << 20)
             if not raw:
                 break
             try:
                 cwd = json.loads(raw).get("cwd")
-            except (ValueError, AttributeError):
+            except (ValueError, AttributeError, RecursionError, MemoryError):
                 continue
             if isinstance(cwd, str):
                 return "worker" if "/.git/loop/worktrees/" in cwd.replace("\\", "/") else "governor"
@@ -97,6 +115,8 @@ def main(argv=None):
     parser.add_argument("--weekly-reset", default=None, help="when the account's week resets (ISO time), for estimates")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
+    if args.weekly_pct is not None and not math.isfinite(args.weekly_pct):
+        args.weekly_pct = None
     state_path = os.path.join(args.home, "session-readings.state.json")
     out_path = os.path.join(args.home, "session-readings.jsonl")
     os.makedirs(args.home, exist_ok=True) if not args.dry_run else None
@@ -122,8 +142,11 @@ def main(argv=None):
             if not name.endswith(".jsonl"):
                 continue
             session = name[:-6]
+            if not re.fullmatch(r"[A-Za-z0-9_.-]{1,80}", session):  # a stray file name is never saved as it is
+                session = "name-" + hashlib.sha1(session.encode("utf-8", "replace")).hexdigest()[:12]
             try:
-                if os.path.getmtime(path) < cutoff:
+                info = os.lstat(path)  # a regular file only: no FIFO, device or symlink, and nothing huge
+                if not stat.S_ISREG(info.st_mode) or info.st_size > MAX_BYTES or info.st_mtime < cutoff:
                     continue
                 total, model, effort, context, turns, has_usage = scan(path)
                 role = role_of(path)
@@ -147,11 +170,11 @@ def main(argv=None):
         print(json.dumps(row, sort_keys=True))
     if not args.dry_run and rows:
         os.makedirs(args.home, exist_ok=True)
-        with open(out_path, "a") as handle:
-            handle.writelines(json.dumps(row, sort_keys=True) + "\n" for row in rows)
-        with open(state_path + ".tmp", "w") as handle:
+        with open(state_path + ".tmp", "w") as handle:  # state first: a crash loses one reading, and never counts tokens twice
             json.dump(state, handle)
         os.replace(state_path + ".tmp", state_path)
+        with open(out_path, "a") as handle:
+            handle.writelines(json.dumps(row, sort_keys=True) + "\n" for row in rows)
     return 0
 
 

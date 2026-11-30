@@ -70,7 +70,7 @@ import ast
 tree = ast.parse(source)
 imports = {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names} | {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
 calls = {n.func.attr if isinstance(n.func, ast.Attribute) else getattr(n.func, "id", "") for n in ast.walk(tree) if isinstance(n, ast.Call)}
-check(imports <= {"argparse", "datetime", "fcntl", "json", "os", "re", "sys", "time"} and not calls & {"system", "popen", "execv", "execvp", "spawnv", "posix_spawn", "eval", "exec", "compile", "__import__", "import_module"},
+check(imports <= {"argparse", "datetime", "fcntl", "hashlib", "json", "math", "os", "re", "stat", "sys", "time"} and not calls & {"system", "popen", "execv", "execvp", "spawnv", "posix_spawn", "eval", "exec", "compile", "__import__", "import_module"},
       "the script imports only an allow list and calls no process, eval or import function")
 check(by["s1"]["first"] is True and [r["first"] for r in rows if r["session"] == "s1"] == [False], "the first reading of a session says first, a later one does not")
 with open(os.path.join(proj, "s3.jsonl"), "w") as handle:
@@ -119,4 +119,22 @@ check(six["weekly_reset"] == "2026-12-02T01:00:00Z" and six["weekly_pct"] == 3.5
 check(saved_before == open(os.path.join(home, "session-readings.jsonl")).read() and "s6" not in saved_before, "a dry run saves nothing")
 done = subprocess.run([sys.executable, script, "--projects", os.path.join(tmp, "proj"), "--home", home, "--weekly-reset", "soon", "--dry-run"], capture_output=True, text=True, env=env)
 check(all(json.loads(x).get("weekly_reset") is None for x in done.stdout.splitlines() if x.startswith("{")), "a weekly_reset that is not a time is saved as null")
+# review round: hostile input must not stop the other sessions
+hostile = os.path.join(proj, "hostile.jsonl")
+with open(hostile, "w") as handle:
+    handle.write('{"type":"assistant","requestId":[1],"message":{"usage":{"input_tokens":5}}}\n{"type":"assistant","requestId":{"a":1},"message":{"usage":{"input_tokens":-9,"output_tokens":true}}}\n')
+    handle.write('{"type":"assistant","message":{"model":"<synthetic>","usage":{"input_tokens":0}}}\n')
+with open(os.path.join(proj, "deep.jsonl"), "w") as handle:
+    handle.write("[" * 200000 + "\n")
+with open(os.path.join(proj, "evil name\"x.jsonl"), "w") as handle:
+    handle.write(turn("k", 1))
+os.mkfifo(os.path.join(proj, "pipe.jsonl"))
+done = subprocess.run([sys.executable, script, "--projects", os.path.join(tmp, "proj"), "--home", home, "--weekly-pct", "nan", "--dry-run"], capture_output=True, text=True, env=env, timeout=30)
+rows = [json.loads(x) for x in done.stdout.splitlines() if x.startswith("{")]
+names = [r["session"] for r in rows]
+check(done.returncode == 0 and "Traceback" not in done.stderr and "hostile" in names and "deep" in names, "a hostile line, a deeply nested line and a named pipe do not stop the reading")
+hostile_row = [r for r in rows if r["session"] == "hostile"][0]
+check(hostile_row["tokens"] == 5 and hostile_row["model"] is None and hostile_row["context"] == 0, "a list key, a negative figure, a boolean and a synthetic line are never misread")
+check("pipe" not in names and not any(" " in n or '"' in n for n in names) and any(n.startswith("name-") for n in names), "a named pipe is skipped and a stray file name is saved only as a hash")
+check(all(r.get("weekly_pct") is None for r in rows), "a weekly-pct that is not a number is saved as null")
 sys.exit(1 if fails else 0)
