@@ -45,7 +45,9 @@ def record(state, step, text, at):
 def own(run, base, head, read):
     """The paths the branch's own commits changed since `read`, bookkeeping set aside: merge commits and the commits main brought in are not the branch's."""
     code, out = run(["git", "-c", "core.quotepath=false", "log", "--no-merges", "--no-renames", "--name-only", "--format=", "%s..%s" % (read, head), "^" + base])
-    names = set() if code else {p for p in out.splitlines() if p}
+    if code:
+        return {"(git could not list the branch's own changes)"}  # fail closed: a base that does not resolve stales the read
+    names = {p for p in out.splitlines() if p}
     return {p for p in names if not p.startswith(BOOK) and not (p.startswith(".loop/goals/") and p.endswith(".plan.md"))
             and not (p in TOOL and tool_only(run, base, read, head, p))}
 

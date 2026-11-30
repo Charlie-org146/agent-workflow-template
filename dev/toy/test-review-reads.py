@@ -137,5 +137,9 @@ commit(".loop/goals/x.md", open(goal).read().replace("- Touches: a", "- Touches:
 check(reads.review_gap(run, fresh, "origin/main", "HEAD") is None, "(c) the tool's own touches commit does not stale a read")
 commit(".loop/goals/x.md", open(goal).read().replace("- Touches: a, b", "- Touches: a, b, c").replace("1. changed step", "1. sneaked"), "Goal: x touches")
 check("(REVIEW_STALE)" in (reads.review_gap(run, fresh, "origin/main", "HEAD") or ""), "a commit worded as the touches commit that changes more than the Touches line stales a read")
+g("switch", "-q", "loop/x")
+gone = {"slug": "gone", "reads_from": 1}
+reads.record(gone, "plan", rows + "READ: %s full\n" % g("rev-parse", "HEAD"), "t9")
+check("(REVIEW_STALE)" in (reads.review_gap(run, gone, "origin/does-not-exist", "HEAD") or ""), "a base that does not resolve stales the read (fail closed)")
 print("%s: done lines 1 and 2: a CHECK row naming a review needs a current recorded read" % ("FAIL" if failed else "PASS"))
 sys.exit(1 if failed else 0)
