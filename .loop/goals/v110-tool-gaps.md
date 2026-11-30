@@ -2,7 +2,7 @@
 
 - Slug: v110-tool-gaps
 - Review: one
-- Touches: .loop/regression.tsv
+- Touches: .loop/regression.tsv, skills/workflow-delivery, skills/workflow-docs, README.md, docs/wiki, dev/toy, .loop/regression-relevel.tsv
 - ETA: 390 active minutes (estimate 312m plus a 25% margin)
 
 ## Done lines
@@ -18,3 +18,12 @@ Frozen. A wrong done line needs a new goal.
 ## Verify by hand
 
 <!-- Numbered steps for a person, each with an Expect: line. A release needs this. -->
+
+## PR notes
+
+- Done line 4 is PARTIAL: "docs.py check names a stale figure only with DOCS_FIGURES=1; without it, it prints a NOTE that figures were not checked". Later goal: set DOCS_FIGURES=1 in CI's docs-check job (a workflow change, the owner's).
+- Done line 3 "add": criteria.py had no add command; it is read as the add path inside revise/rewrite, shipped as `criteria.py add ID --page P --text T --owner-record R [--section --tags]` (ruled by operation-mac). A spec page has no Revisions table, so spec revise and add write no Revisions row (git history is the record).
+- Build commits for items 2-4 came before the plan approval at size large; the plan was reread afterwards (3 plan reviews, 2 red-team passes on plan sha 3d49d5bf7161). The first four reads, on the unrevised plan, do not count.
+- Stale pages with no true edit: pointer pages Autonomous-sizing, Cheap-checks, Checks-by-size, Deliver-first, Delivery, Documentation, Fast-checks, Integrations (for v110-console-package-other-5); How-to-use guides Cheap-checks, Deliver-first, Delivery, Fast-checks, Integrations (this change does not alter what they describe).
+- sizing.py parse() reads only the first `Files:` line (filed as a deliver-first line, not fixed here).
+- dev/toy/test-batch.sh: red on main 8cf65b35b with the same 7 FAIL lines as this branch ("add: a named batch heading holds goal lines", "add: a repeated slug is refused", "start: every goal ran ( )", "start: each goal runs in its own worktree", "status: one line a goal", "batch.py alone says how to start goal lines", "no-line-in-governor is a test named in the Tests"); not from this goal, carried (TD3238).
