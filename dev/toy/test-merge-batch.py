@@ -117,6 +117,9 @@ with tempfile.TemporaryDirectory() as tmp:
     readmod = importlib.import_module("reads")
     readmod.record(plain, "build", "STEP: done\n", "t")
     readmod.record(plain, "qa", "CHECK: red-team full 2\nSTEP: done\n", "t")
+    oldg = dict(state)
+    readmod.record(oldg, "review", "CHECK: review full 2\nREAD: all of it\n", "t")
+    check("read_checks" not in oldg and machines.batch_ready(fake, tmp, "main", oldg)[0] is not None, "an old goal (no reads_from) with a review CHECK row is recorded as nothing and is batched, as on main")
     ok = machines.batch_ready(fake, tmp, "main", plain)
     check("read_checks" not in plain and ok[0] is not None, "a goal whose steps carried no CHECK rows is batched (the guard is not tripped by an empty record): %s" % ok[1])
     state["slug"] = ""

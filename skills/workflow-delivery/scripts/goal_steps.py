@@ -134,7 +134,7 @@ def cmd_pr(args):
     owed = _s.fit.owed(_s.root(), _s.read(_s.goal_file(slug)))
     if owed:
         _s.no("no passing defect test, seen failing, for %s. Fix: regression.py add --category defect --link ..., then red." % ", ".join(owed))
-    gap = reads.review_gap(git_rc, state, "origin/" + base, "HEAD")  # before the bump and regen commits
+    gap = reads.review_gap(git_rc, state, "origin/" + base, "HEAD", cfg)  # before the bump and regen commits
     gap and _s.no(gap)
     _s.role.requirement_gate(_s.ME, slug)
     if _s.git("status", "--porcelain", "--", "."):

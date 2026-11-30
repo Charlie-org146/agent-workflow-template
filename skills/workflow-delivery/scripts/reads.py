@@ -9,11 +9,8 @@ import re
 
 READ = re.compile(r"^\W*READ:\s*([0-9a-f]{40})\s+(full|partial)(?:\s+for\s+([0-9a-f]{7,40}))?\s*$", re.M | re.I)
 CHECK = re.compile(r"^\W*CHECK:\s*([\w-]+)\s+(\S+)\s+(\d+)\s*$", re.M)
-BOOK = (".loop/kept/", "docs/wiki/", ".loop/regression-runs.tsv")  # bookkeeping: a change there never stales a read
 REGEN = (r"Regenerate START\.md for [\w.-]+", {"CLAUDE.md", "AGENTS.md", ".loop/START.md"})
-PRREC = (r"pr: record issue states and the lane's results", lambda f: f in {".loop/regression-issues.tsv", ".loop/regression-runs.tsv"} or f.startswith("docs/wiki/"))
-TOOL = {"VERSION": (r"Bump version to [\d.]+", {"VERSION"}), "CLAUDE.md": REGEN, "AGENTS.md": REGEN, ".loop/START.md": REGEN,
-        ".loop/regression-issues.tsv": PRREC}  # the tool's own commits at pr
+PRREC = r"pr: record issue states and the lane's results"  # the tool's own commits at pr: bump, regen, the pr record
 KIND = {"plan": "plan-review", "review": "review"}
 
 
@@ -24,6 +21,8 @@ def parse(text):
 
 def bad_read(run, text, step, new):
     """"" or why READ_LINE refuses a reply: a READ line that is not shaped, not a commit on this branch, or missing where a new goal's review needs one."""
+    if not new:
+        return ""  # a goal started before this check: main's behaviour
     got, rows = parse(text)
     named = [r for r in rows if r.split()[0] == KIND.get(step)]
     if not named:
@@ -39,6 +38,8 @@ def bad_read(run, text, step, new):
 
 def record(state, step, text, at):
     """Keep the reply's CHECK rows and READ lines in the goal's state; a re-run appends."""
+    if not state.get("reads_from"):
+        return  # nothing is recorded for a goal started before this check
     got, rows = parse(text)
     rows = [r for r in rows if r.split()[0] in KIND.values()]  # only the review checks: other CHECK rows (red-team, build-gate) are not this gate's
     have = state.setdefault("read_checks", {}).setdefault(step, []) if rows else []
@@ -48,19 +49,27 @@ def record(state, step, text, at):
         bucket.append(dict({"head": head, "full": full, "step": step, "at": at}, **({"for": short} if short else {})))
 
 
-def own(run, base, head, read):
+def tool_map(cfg):
+    """(the tool's own commits by file, the wiki prefix), keyed to the config's version_file and wiki_dir (VERSION, docs/wiki)."""
+    vf, wiki = (cfg or {}).get("version_file") or "VERSION", ((cfg or {}).get("wiki_dir") or "docs/wiki").rstrip("/") + "/"
+    return {vf: (r"Bump version to [\d.]+", {vf}), "CLAUDE.md": REGEN, "AGENTS.md": REGEN, ".loop/START.md": REGEN,
+            ".loop/regression-issues.tsv": (PRREC, lambda f: f in {".loop/regression-issues.tsv", ".loop/regression-runs.tsv"} or f.startswith(wiki))}, wiki
+
+
+def own(run, base, head, read, cfg=None):
     """The paths the branch's own commits changed since `read`, bookkeeping set aside: merge commits and the commits main brought in are not the branch's."""
     code, out = run(["git", "-c", "core.quotepath=false", "log", "--no-merges", "--no-renames", "--name-only", "--format=", "%s..%s" % (read, head), "^" + base])
     if code:
         return {"(git could not list the branch's own changes)"}  # fail closed: a base that does not resolve stales the read
     names = {p for p in out.splitlines() if p}
-    return {p for p in names if not p.startswith(BOOK) and not (p.startswith(".loop/goals/") and p.endswith(".plan.md"))
-            and not (p in TOOL and tool_only(run, base, read, head, p))}
+    tool, wiki = tool_map(cfg)
+    return {p for p in names if not p.startswith((".loop/kept/", wiki, ".loop/regression-runs.tsv")) and not (p.startswith(".loop/goals/") and p.endswith(".plan.md"))
+            and not (p in tool and tool_only(run, base, read, head, p, tool))}
 
 
-def tool_only(run, base, read, head, path):
+def tool_only(run, base, read, head, path, tool):
     """True when every branch commit that changed this file since the read is the tool's own bump or regen commit: its exact message and a diff limited to the tool's files (the message and the file set are checked, not the content)."""
-    rule, allowed = TOOL[path]
+    rule, allowed = tool[path]
     commits = [x.split(" ", 1) for x in run(["git", "log", "--no-merges", "--format=%H %s", "%s..%s" % (read, head), "^" + base, "--", path])[1].splitlines() if x.strip()]
     for sha, subject in commits:
         files = {f for f in run(["git", "show", "--no-renames", "--name-only", "--format=", sha])[1].splitlines() if f}
@@ -88,8 +97,10 @@ def touches_only(run, slug, read, head, path):
     return bool(commits)
 
 
-def review_gap(run, state, base, head):
+def review_gap(run, state, base, head, cfg=None):
     """None, or the refusal text, for a goal whose recorded CHECK rows name a review (plan-review, review) with no current recorded read."""
+    if not state.get("reads_from"):
+        return None  # a goal started before this check sees exactly main's behaviour
     sha = run(["git", "rev-parse", head])[1].strip()[:7]
     for step, kind in KIND.items():
         if not any(r.split()[0] == kind for r in (state.get("read_checks") or {}).get(step, [])):
@@ -103,7 +114,7 @@ def review_gap(run, state, base, head):
         if not last.get("full"):
             return "the %s read %s (not full). Fix: run it again over the full diff (REVIEW_NOT_FULL)" % (kind, last["head"][:7])
         code = run(["git", "merge-base", "--is-ancestor", last["head"], head])[0]
-        differ = sorted(own(run, base, head, last["head"])) if not code else ["(the read head %s is not an ancestor of the head)" % last["head"][:7]]
+        differ = sorted(own(run, base, head, last["head"], cfg)) if not code else ["(the read head %s is not an ancestor of the head)" % last["head"][:7]]
         if step == "plan" and not code:  # a plan read goes stale only when the plan file itself changed since it
             plan = ".loop/goals/%s.plan.md" % state.get("slug")
             differ = [plan] if run(["git", "cat-file", "-e", "%s:%s" % (last["head"], plan)])[0] == 0 and run(["git", "diff", "--quiet", last["head"], head, "--", plan])[0] else []

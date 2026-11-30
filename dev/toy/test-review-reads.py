@@ -183,5 +183,26 @@ check(reads.bad_read(run, "CHECK: build-gate full 1\nREAD: skills/x.py, skills/y
 only = {"slug": "rt", "reads_from": 1}
 reads.record(only, "qa", "CHECK: red-team full 2\nCHECK: build-gate full 1\nSTEP: done\n", "t14")
 check("read_checks" not in only, "a reply with only red-team and build-gate CHECK rows leaves no read_checks")
+# a goal started before this check (no reads_from) behaves exactly as on main: nothing is refused, recorded or staled
+g("switch", "-q", "loop/x")
+oldg = {"slug": "oldg"}
+stray = "CHECK: review full 2\nREAD: all of it\nSTEP: done\n"
+check(reads.bad_read(run, stray, "review", None) == "", "an old goal's reply with a review CHECK row and a stray READ line is accepted (as on main)")
+reads.record(oldg, "review", stray + "READ: %s full\n" % g("rev-parse", "HEAD"), "t15")
+check("read_checks" not in oldg and "reads" not in oldg, "nothing is recorded for an old goal")
+commit("src/old_goal_change.py", "x\n", "code after")
+check(reads.review_gap(run, dict(oldg, read_checks={"review": ["review full 2"]}, reads={"review": [{"head": head1, "full": True}]}), "origin/main", "HEAD") is None, "an old goal is never staled, even with recorded reads (main has no such gate)")
+# the tool's own commits follow the config's version_file and wiki_dir
+g("switch", "-q", "-c", "loop/cfg", "main")
+cg = {"slug": "cg", "reads_from": 1}
+reads.record(cg, "review", "CHECK: review full 2\nREAD: %s full\n" % g("rev-parse", "HEAD"), "t16")
+os.makedirs(os.path.join(tmp, "wikidocs"), exist_ok=True)
+os.makedirs(os.path.join(tmp, ".loop"), exist_ok=True)
+commit("ver.txt", "2.0\n", "Bump version to 2.0")
+open(os.path.join(tmp, "wikidocs/Page.md"), "w").write("p\n"); open(os.path.join(tmp, ".loop/regression-issues.tsv"), "w").write("i2\n"); g("add", "wikidocs/Page.md", ".loop/regression-issues.tsv")
+g("commit", "-qm", "pr: record issue states and the lane's results")
+cfg2 = {"version_file": "ver.txt", "wiki_dir": "wikidocs"}
+check(reads.review_gap(run, cg, "origin/main", "HEAD", cfg2) is None, "with version_file and wiki_dir configured, the tool's own bump and pr-record commits do not stale a read")
+check("(REVIEW_STALE)" in (reads.review_gap(run, cg, "origin/main", "HEAD") or ""), "without that config the same commits are the branch's own change (the defaults are VERSION and docs/wiki)")
 print("%s: done lines 1 and 2: a CHECK row naming a review needs a current recorded read" % ("FAIL" if failed else "PASS"))
 sys.exit(1 if failed else 0)

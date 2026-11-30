@@ -284,7 +284,7 @@ def main():
     loose and ar.fail(state, loose)
     rd, stop = ar.sibling("reads")  # done lines 1 and 2: a CHECK line that names a review needs a current recorded read
     stop and ar.fail(state, stop[0])  # a gate that cannot load refuses, as the private scan does
-    gap = rd.review_gap(lambda a: (lambda r: (r.returncode, r.stdout))(run(a, top)), state, "origin/" + base, head)
+    gap = rd.review_gap(lambda a: (lambda r: (r.returncode, r.stdout))(run(a, top)), state, "origin/" + base, head, cfg)
     gap and ar.fail(state, gap)
     held, noted = missing_ids(top, cfg, head)
     if held:
