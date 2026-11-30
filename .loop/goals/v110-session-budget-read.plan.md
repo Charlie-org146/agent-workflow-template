@@ -27,6 +27,6 @@ One stdlib script, `skills/workflow-monitoring/scripts/session_reading.py`, run 
 - I touch no board file, so the build need not wait except for the regression.tsv append order.
 
 Files: skills/workflow-monitoring/scripts/session_reading.py, dev/toy/test-session-reading.py, .loop/regression.tsv
-Lines: 170
+Lines: 192
 Gates: none
 Classes: none
