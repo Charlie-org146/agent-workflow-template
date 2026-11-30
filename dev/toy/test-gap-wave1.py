@@ -65,7 +65,7 @@ def exits(call, *args):
 # 1. the memory floor
 literals = []
 for where in (("workflow-monitoring", "scripts", "replan.py"), ("workflow-monitoring", "scripts", "board_status.py"),
-              ("workflow-regression", "scripts", "lanes_cli.py"), ("workflow-health", "scripts", "file.py"), ("workflow-setup", "scripts", "settings.py")):
+              ("workflow-regression", "scripts", "memline.py"), ("workflow-health", "scripts", "file.py"), ("workflow-setup", "scripts", "settings.py")):
     body = text_of(*where)
     literals += re.findall(r"min_free_memory_gb\"?,\s*(?:REPO,\s*)?([0-9.]+)[,)]", body)
     literals += re.findall(r"^\s+need = ([0-9.]+)$", body, re.M)
