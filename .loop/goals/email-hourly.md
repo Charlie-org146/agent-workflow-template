@@ -17,3 +17,14 @@ Frozen. A wrong done line needs a new goal.
 ## Verify by hand
 
 <!-- Numbered steps for a person, each with an Expect: line. A release needs this. -->
+
+## Notes for review
+
+BOARD-4 (on spec-BOARD), verbatim from the owner-approved page (C846, r2):
+
+- OLD: "Text is plain and reads on a phone. One email stream carries the check-ins, and I answer by reply."
+- NEW: "Text is plain and reads on a phone. One email stream carries the check-ins: a page within 5 minutes for anything waiting on me, naming the goal, task, background, question and what to type where; and every hour the whole picture of releases, tasks and goals with progress and ETAs. I answer by reply."
+
+Choices: 1a dedicated sender account, 2a no quiet hours, 4a after task 25 and the two newsletter tasks, before the cleanup.
+
+The owner's setup (sender account, app password, notify_email) is theirs; the goal never reads or writes the secrets or flow file.
