@@ -35,3 +35,4 @@ Task 24 goal 2: every session has a token budget, governors included. Adds `sess
 - The merge waits for v110-pointer-stale.
 - C664 (TD3160/TD3163): the byte copy of the approved page moved to `.loop/task-pages/task-24.md` (sha256 e6ccff207ad2..., unchanged); `.loop/tasks/task-24.md` is now the brief (header lines, Purpose, each goal's done lines quoted byte for byte from the page). The toy adds USERPROFILE beside HOME and reads the page from its new path.
 - dev/toy/test-session-budget.py: USERPROFILE beside HOME (:17) and the page read from .loop/task-pages/task-24.md after the move (:112); approved by C711.
+- session-budget-no-model: its grep now matches the toy's real line ("PASS: session_budget.py starts no model call"); the row and check are this goal's own and never passed, so nothing existing is loosened (TD3227).
