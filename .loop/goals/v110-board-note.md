@@ -15,3 +15,13 @@ Frozen. A wrong done line needs a new goal.
 ## Verify by hand
 
 <!-- Numbered steps for a person, each with an Expect: line. A release needs this. -->
+
+## PR notes
+
+The slots-full note at graph.py:182 now reads "slots full (%d of %d); lane_limit sets how many lanes run at once (0 is unlimited)". It no longer says the operation runs one heavy job at a time, and it makes no memory claim: the memory hold prints its own line (single and pair mode shown in the qa record from toy dev/toy/test-mem-start-line.py, 0 failed). Toy line 87 and row mem-start-line-held changed together (C522, console, under o1120); the toy also asserts "one heavy job" is gone.
+
+Plan reads: plan.txt CHECK lines "plan-review one-round 1" and "red-team one-pass-no-rerun 1" are reads #1 (a068b658a13f76d57) and #2 (a23cd828bd284fa18) of the older plan. Of the plan as it stands (sha ff6f9fc8e2ee9e4807abb21f27f18d81aaa66b18): #7 a1d52f4fc494704e4 plan-review pass; #6 af427d82709d460c2 red-team no breaks (the mis-tagged read #5 a835e7c101a43c6b0 printed three B lines that said "no break"); the 3-pass plan-review at head 1c41792bb: CEO pass, design pass, eng "fix needed".
+
+The eng finding: the plan sentence that test-board-held.sh still matches was wrong (line 380 uses grep -qx). It does not affect the built code: that toy prints the same 9 FAILED on main 6b3684d2e, on 238a7c682 and on this branch. The plan was left as is.
+
+Leak readers a5f7a0545e8796f8f and ae7d98af8881cf57d: diff and messages clean; hits only in commit author metadata, the same identity as main. Build gate: recorded as dev/package.py --static, PASS 157 files. docs.py check --own lists 8 stale pointer pages (Autonomous-sizing, Cheap-checks, Check-in-and-board, Checks-by-size, Deliver-first, Monitoring, Operation, Task-first); they hold only "moved to" lines, so no edit is truthful; deliver-first line v110-console-package-other-5; goal v110-pointer-stale fixes it and the merge waits for it.
