@@ -833,6 +833,11 @@ tools-stale-figure	land	L1	none				default
 tools-spec-add-ids	land	L1	none				default	
 tools-spec-revise-file	land	L1	none				default	
 tools-figures-default	land	L1	none				default	
+session-budget-context	land	L1	none				default	
+session-budget-hourly	land	L1	none				default	
+session-budget-weekly	land	L1	none				default	
+session-budget-spec-text	land	L1	none				default	
+session-budget-no-model	land	L1	none				default	
 sysmap-render	land	L2	none				default	
 sysmap-check	land	L2	none				default	
 sysmap-marks	land	L2	none				default	
