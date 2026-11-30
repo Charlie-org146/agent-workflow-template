@@ -25,19 +25,22 @@ def parse(text):
 def bad_read(run, text, step, new):
     """"" or why READ_LINE refuses a reply: a READ line that is not shaped, not a commit on this branch, or missing where a new goal's review needs one."""
     got, rows = parse(text)
+    named = [r for r in rows if r.split()[0] == KIND.get(step)]
+    if not named:
+        return ""  # a reply that names no review for this step is none of this gate's business (main accepts any such line)
     for line in re.findall(r"^\W*READ:.*$", text, re.M):
         if not READ.match(line):
             return "a READ line is not `READ: <40-hex head> full` (a full sha from `git rev-parse HEAD`)"
     for head, _, _ in got:
         if run(["git", "merge-base", "--is-ancestor", head, "HEAD"])[0]:
             return "the READ sha %s is not a commit that HEAD contains (use `git rev-parse HEAD`, 40 hex)" % head[:12]
-    named = [r for r in rows if r.split()[0] == KIND.get(step)]
-    return "" if any(not s for _, _, s in got) or not (new and named) else "the %s reply has no `READ: <40-hex head> full` line" % step
+    return "" if any(not s for _, _, s in got) or not new else "the %s reply has no `READ: <40-hex head> full` line" % step
 
 
 def record(state, step, text, at):
     """Keep the reply's CHECK rows and READ lines in the goal's state; a re-run appends."""
     got, rows = parse(text)
+    rows = [r for r in rows if r.split()[0] in KIND.values()]  # only the review checks: other CHECK rows (red-team, build-gate) are not this gate's
     have = state.setdefault("read_checks", {}).setdefault(step, []) if rows else []
     have.extend(r for r in rows if r not in have)  # a later reply never drops a recorded check; a step with no CHECK rows leaves no key
     for head, full, short in got:

@@ -116,6 +116,7 @@ with tempfile.TemporaryDirectory() as tmp:
     sys.modules.pop("reads", None)
     readmod = importlib.import_module("reads")
     readmod.record(plain, "build", "STEP: done\n", "t")
+    readmod.record(plain, "qa", "CHECK: red-team full 2\nSTEP: done\n", "t")
     ok = machines.batch_ready(fake, tmp, "main", plain)
     check("read_checks" not in plain and ok[0] is not None, "a goal whose steps carried no CHECK rows is batched (the guard is not tripped by an empty record): %s" % ok[1])
     state["slug"] = ""

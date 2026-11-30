@@ -56,7 +56,7 @@ rreply = rrows + "READ: %s full\n" % head1
 state = {"slug": "x", "reads_from": 1}
 reads.record(state, "plan", reply, "t0")
 reads.record(state, "review", rreply, "t0")
-check(state["read_checks"]["plan"] == ["plan-review full 3", "red-team full 2"] and state["reads"]["plan"][0]["head"] == head1 and state["reads"]["plan"][0]["full"], "the reply's CHECK rows and READ line are recorded: %s" % state["reads"]["plan"])
+check(state["read_checks"]["plan"] == ["plan-review full 3"] and state["reads"]["plan"][0]["head"] == head1 and state["reads"]["plan"][0]["full"], "the reply's CHECK rows and READ line are recorded: %s" % state["reads"]["plan"])
 check(reads.bad_read(run, reply, "plan", 1) == "", "a READ line naming a commit HEAD contains is accepted")
 check("not a commit that HEAD contains" in reads.bad_read(run, rows + "READ: %s full\n" % ("0" * 40), "plan", 1), "a sha that is not a commit is refused (READ_LINE)")
 check("is not `READ:" in reads.bad_read(run, rows + "READ: %s full\n" % head1[:12], "plan", 1), "a short sha is refused, naming the shape")
@@ -179,5 +179,9 @@ dropped = {"slug": "dr", "reads_from": 1}
 reads.record(dropped, "review", "CHECK: review full 2\nREAD: %s partial\n" % g("rev-parse", "HEAD"), "t12")
 reads.record(dropped, "review", "CHECK: red-team full 2\nDEPTH: full\n", "t13")
 check("review full 2" in dropped["read_checks"]["review"] and "(REVIEW_NOT_FULL)" in (reads.review_gap(run, dropped, "origin/main", "HEAD") or ""), "a later reply with other CHECK rows does not drop a recorded review check")
+check(reads.bad_read(run, "CHECK: build-gate full 1\nREAD: skills/x.py, skills/y.py\nSTEP: done\n", "qa", None) == "" and reads.bad_read(run, "READ: skills/x.py\n", "build", 1) == "", "a qa or build reply with a stray READ line and no review CHECK row is accepted, as on main")
+only = {"slug": "rt", "reads_from": 1}
+reads.record(only, "qa", "CHECK: red-team full 2\nCHECK: build-gate full 1\nSTEP: done\n", "t14")
+check("read_checks" not in only, "a reply with only red-team and build-gate CHECK rows leaves no read_checks")
 print("%s: done lines 1 and 2: a CHECK row naming a review needs a current recorded read" % ("FAIL" if failed else "PASS"))
 sys.exit(1 if failed else 0)
