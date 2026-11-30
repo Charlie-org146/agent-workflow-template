@@ -2,7 +2,7 @@
 
 - Slug: picture-spec-3
 - Review: one
-- Touches: skills/workflow-docs/scripts/spec.py, dev/toy/test-spec.py, .loop/regression.tsv, README.md, .loop/system-map.tsv, docs/wiki/system-design-by-principle.svg, docs/wiki/system-design-by-feature.svg, docs/wiki/How-to-use-Pictures.md
+- Touches: docs/wiki/spec-PIC.md, skills/workflow-docs/scripts/spec_data.tsv, docs/wiki/Home.md, README.md, .loop/system-map.tsv, docs/wiki/system-design-by-principle.svg, docs/wiki/system-design-by-feature.svg, skills/workflow-docs/scripts/spec.py, dev/toy/test-spec.py, .loop/regression.tsv
 - ETA: 410 active minutes (estimate 325m plus a 25% margin, rough)
 
 ## Done lines
@@ -47,3 +47,5 @@ Plan reads: the counted plan reads were on plan sha e8b78f087aac8706734cc7289916
 Done line 2's scan, run on the page after the last build commit (the page has not changed since): `grep -nEi "https?://|www\.|[A-Za-z0-9_-]+\.(md|py|sh|tsv|json|yml|yaml|svg|txt)\b|/[A-Za-z0-9_.-]+/|~|\bC[0-9]{3}\b|\bTD[0-9]+\b|agent-workflow|github" docs/wiki/spec-PIC.md` printed nothing (exit 1, no match); `python3 skills/workflow-delivery/scripts/private.py scan --base c4458594982d` printed "Private-name scan: 8 patterns from ~/.workflow-loop/private-names, clean."
 
 Package line: `python3 dev/package.py --static` printed "PASS: 167 files, the static rules hold" (static part only); the 11 local-only rows run in the qa lane (cover.py lane); the rest of the suite (808 rows) is covered by L1 and runs on GitHub for this PR, so no PASS is claimed here for the full suite. Leak readers (a79f912335028f885 and a1a560e54f4722f33): the diff and messages are clean; hits only in commit author metadata and in the README rows' links to the project's own public wiki (the same link form README already holds 257 times). The toy's stale comment "34 pages, 181 IDs" and the 34 in two docstrings are cosmetic and stay.
+
+Run state Touches also lists docs/wiki/How-to-use-Pictures.md (added, then dropped by the plan; goal.py touches cannot remove); .loop/kept/picture-spec-3.tsv and the goal file are loop bookkeeping.
