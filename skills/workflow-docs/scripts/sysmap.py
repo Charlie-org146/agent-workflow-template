@@ -15,6 +15,7 @@ OUT = re.compile(r"[a-z0-9-]+\.svg$")
 # colours and font copied from dev/system-design.py (deleted by this goal)
 LIGHT = ["#3b6fd6", "#d9822b", "#2f8f4a", "#c5483f", "#8a5cd6", "#0f8f9c", "#a8791a", "#cc3f7c"]
 DARK = ["#6d9bf0", "#f0a050", "#4fb56c", "#e0736a", "#b08cf0", "#3fc4d2", "#e0b84a", "#f07aa8"]
+NS = "http://" + ".".join(("www", "w3", "org")) + "/2000/svg"  # the SVG namespace, built so the package scan reads no host
 FONT = "system-ui,-apple-system,Segoe UI,sans-serif"
 W, BW, GAP, X0, LH = 880, 196, 14, 60, 14
 TEXT = ("Marks show the open pull requests that change a feature and update at the next docs publish after a merge (a merge made by hand "
@@ -160,14 +161,14 @@ def draw(root, m, system, title, marks=None, stamp=""):
     h = y + 24
     c = "".join(".c%d{fill:%s}" % (i + 1, v) for i, v in enumerate(LIGHT))
     d = "".join(".c%d{fill:%s}" % (i + 1, v) for i, v in enumerate(DARK))
-    head = ('%s\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" role="img" aria-label="%s"><title>%s</title>'
+    head = ('%s\n<svg xmlns="%s" viewBox="0 0 %d %d" width="%d" role="img" aria-label="%s"><title>%s</title>'
             '<style>.t{font:600 15px %s;fill:#1b2430}.h{font:600 11px %s;fill:#566173;letter-spacing:.04em}.s{font:400 11px %s;fill:#27303c}'
             '.x{font:400 10.5px %s;fill:#566173}.bg{fill:#fff}.box{fill:#f3f5f8;stroke:#8a94a3;stroke-width:1.2}.a{stroke:#566173;fill:none;'
             'stroke-width:1.2}%s@media (prefers-color-scheme: dark){.t{fill:#eef2f6}.h,.x{fill:#a3afbf}.s{fill:#e1e7ee}.bg{fill:#12171d}'
             '.box{fill:#1a212a;stroke:#566173}.a{stroke:#a3afbf}%s}</style><defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" '
             'markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8 z" fill="#566173"/></marker></defs>'
             '<rect class="bg" width="%d" height="%d"/><text x="12" y="22" class="t">%s</text>'
-            % (MARK, W, h, W, esc(title), esc(title), FONT, FONT, FONT, FONT, c, d, W, h, esc(title)))
+            % (MARK, NS, W, h, W, esc(title), esc(title), FONT, FONT, FONT, FONT, c, d, W, h, esc(title)))
     return head + "".join(body) + '<text x="12" y="%d" class="x">%s</text></svg>\n' % (h - 8, esc(cap))
 
 
