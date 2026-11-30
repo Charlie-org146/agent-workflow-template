@@ -38,10 +38,10 @@ Waiting rows, each against its owner (done line 5 PARTIAL):
 - publish-tables-regen: #5999 (docs.py:203, generated pages are never checked once feature_pages is empty).
 - held-all: goal 2f (v110-board-note removes the graph.py text).
 - settings-default-row, settings-overridden, settings-reference-fresh: goal 2e (C333, settings.py base default).
-- release-hold-red, release-fix-pr-releases: per-row ASKs (the hold step was removed on purpose by 14437c760; the red protection is PROMOTE_RED).
+- release-hold-red, release-fix-pr-releases: RETIRED (console C607; the hold step was removed on purpose by 14437c760; red protection is PROMOTE_RED), pinned by the new test-promote.py openissue case and row promote-openissue (seen red on a planted break). dev/toy/test-release-hold.py is deleted. docs/wiki/Tests.md (generated) still lists the two retired ids and lacks promote-openissue: it waits with publish-tables-regen for #5999, then a docs-tool re-render.
 - lvl-l1-cover, lvl-l1-pin, lvl-table-refused, lvl-l1-select, cover-claim, cover-lane, cut-fails-checks: "2b-2", after goal 2a.
 - defect-4115-lane-control: a confirmed flake (alone: pass 259 s, pass 257 s, fail 335 s).
-- reg2-wording (done line 2 UNMET): the row reads docs/wiki/Regression.md, the requirement text goes on docs/wiki/spec-FEAT.md; the row's command change (OLD to NEW) is a test-change ASK to top and the console. Until it is ruled the row stays red with its known-list line.
+- reg2-wording (done line 2 UNMET): the row stays EXACTLY as on main (reading docs/wiki/Regression.md) and stays on the known list (top's C609 ruling). Putting REG-2's text on docs/wiki/spec-FEAT.md breaks SPEC_PAGE_HASH and SPEC_SECTION_ORDER, and no row checks FEAT-6's current text. Later goal (carried): a FEAT-6 test row on spec-FEAT.md, then retire reg2-wording with its reason.
 
 Not changed on purpose: .loop/routines.tsv and .loop/docs.tsv (the two FORMAT Runbook lines are pre-existing); the TD2922 REWRITE lines and the UNTESTED lines are not fixed here and are named as later work; DEL-10 is a requirement id, not a row id; size-140 stays on the known list.
 Docs: true edits only where behaviour changed; the guard lines and toy edits change no documented behaviour; STALE lines naming these scripts are pointer pages against v110-console-package-other-5.
