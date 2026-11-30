@@ -27,8 +27,8 @@ Matching, pinned:
 - File match is against item["files"] only (never the --files additions), lookaround (?<![\w./-])path(?![\w.-]) so dev/tests/a.py or a.py.bak never names tests/a.py. At least one of the finding's files must appear.
 - Ids are compared by exact equality: o-row r[0] == id, exactly ONE such row (zero or many -> refused, each its own text); C-line: ^C<n> \| on exactly one line.
 - C-line: split on " | " must give exactly 6 fields, else refused. Slug, file and the ANSWERED prefix are all checked in the ANSWER field (field 4) plus "rests on" (field 5), not the question or spec-change fields.
-- o-row approval: the ids column of the ledger holds rule ids, not slugs, so it is NOT used. The row text (json.loads) must name slug and file AND must be an approval: it must start (after trim, case-insensitive) with "approve" or "approved". A row that says no or only mentions the goal is refused ("record does not approve"). Open for operation-mac to confirm the rule.
-- o-row who: not starting "operation-top" (relays and delegated). Blocklist stays since the ledger has no owner-only value; flagged for operation-mac.
+- o-row approval: the ids column of the ledger holds rule ids, not slugs, so it is NOT used. The row text (json.loads) must name slug and file AND must be an approval: it must start (after trim, case-insensitive) with "approve" or "approved". A row that says no or only mentions the goal is refused ("record does not approve"). Ruled by operation-mac: starts with approve or approved (case-insensitive), names the slug (lookaround) and a file from item["files"]; a "do NOT approve ..." row is refused.
+- o-row who (ruled by operation-mac): an ALLOWLIST. The who column (r[2]) must be exactly "operation" (words the owner typed in an operation session). "operation-top", "operation-top:delegated:..." and anything else are refused, each with the same "not the owner's own words" text.
 - Shape check on --record runs first, before any echo; only the id and fixed strings reach a refusal, log or decision row.
 - LOOP_CONSOLE_RECORDS file: open with errors="replace" inside try; unreadable -> fixed text with no path or error text; refused unless the file is owned by the current user and not group or world writable.
 Toy, pinned:
@@ -36,3 +36,4 @@ Toy, pinned:
 - The toy drives the CLI (goal.py finding-close --record ...) in a subprocess and prints one distinct PASS or FAIL line per case, so old code gives a real FAIL per case (argparse error asserted as the reason), not a TypeError crash. The red run is read for those FAIL lines.
 - --break restores outcomes.py and goal.py from a fixed sha: git show 6b3684d2e:<path> > <path> (the merge base), not from HEAD.
 - Added cases: o-row that says no; o-row naming only the old slug; o-row id prefix (o12 vs o123); file naming only dev/tests/a.py; a --files addition named in the record but not in the finding; C line with " | " inside a field; C file world-writable; non-UTF-8 byte in the C file.
+- Added toy cases (ruled): "do NOT approve ..." row refused; who "operation-top" refused; who "operation-top:delegated:..." refused; who "operation" accepted.
