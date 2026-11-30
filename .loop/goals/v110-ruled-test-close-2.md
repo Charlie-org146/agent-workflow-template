@@ -19,7 +19,7 @@ Frozen. A wrong done line needs a new goal.
 
 <!-- Numbered steps for a person, each with an Expect: line. A release needs this. -->
 
-1. Run `python3 dev/toy/test-ruled-test-close.py`. Expect: ALL PASS, 64 PASS lines and no FAIL line.
+1. Run `python3 dev/toy/test-ruled-test-close.py`. Expect: ALL PASS, 65 PASS lines and no FAIL line.
 2. In a throwaway repo, open a finding of a loosened test, then run `goal.py finding-close N --how fix ... --record Cnnn` with `LOOP_CONSOLE_RECORDS` naming a private file whose answer holds `APPROVES SLUG FILE`. Expect: CLOSED as fix, and the decision row carries the id and no record text.
 3. Run the same with an owner-words id (`o123`) and with a bare `ANSWERED` answer. Expect: both refused, naming the reason.
 
@@ -33,7 +33,7 @@ Goal `v110-ruled-test-close-2` (deliver-first `v110-board-note-other-1`, owner i
 
 **Done line 1 is PARTIAL: o-records refused pending the owner's line form (owner item 194).** The owner-words half is not built: an `oNNNN` record is refused with "pending owner item 194". Done lines 2 to 5 are met as written.
 
-**Evidence.** The toy passes (64 PASS lines) and fails on the base `outcomes.py` and `goal.py`; `regression.py red ruled-test-close` printed SEEN RED with this goal's diff reverse-applied. The one-review findings toy passes. The qa lane ran the 11 local rows (11/11) and `dev/package.py --static` passes. The 779 other rows and the GitHub run wait for the PR recheck.
+**Evidence.** The toy passes (65 PASS lines) and fails on the base `outcomes.py` and `goal.py`; `regression.py red ruled-test-close` printed SEEN RED with this goal's diff reverse-applied. The one-review findings toy passes. The qa lane ran the 11 local rows (11/11) and `dev/package.py --static` passes. The 779 other rows and the GitHub run wait for the PR recheck.
 
 **Reads, truthfully.** Plan sha 42636dbad: plan-review CEO, engineering and test design, all OK; red-team A and B found 7 breaks (principle 2 six, principle 8 one), recorded with `notify.py plan-record`. Owner record o1231 accepted principle 8 as it stands; principle 2 was REFUSED by the tool ("names a safety class... fix it in the build"), so its fix went into the build. The breaks, all fixed with a toy case: a `--files` addition carrying a second loosened test; the console "rests on" field supplying the names; a keyword negation list that missed refusals (retired: console records now approve only by the exact token, owner C622); `findings()` losing the original files after a reopen; `--break` restoring whole files (the red run reverse-applies only this diff); a trailing full stop (now the file is a whole token, owner C623). The red-team on the built head f50a87805 found a directory pathspec in `--files` passing the token check; fixed by requiring each `--files` entry to be one existing file (a blob at HEAD, or at the merge base for a deleted test). The red-team on ff490d16e printed NO BREAKS and stated by name that no test was loosened or deleted. Review: two passes on 402a14f8b, both OK. Leak readers: two, both NONE.
 

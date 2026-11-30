@@ -151,7 +151,8 @@ console(["C1 | 10:00 | q | %s | rests on o1 | none" % TOK,
          "C60 | 10:60 | q | NOT %s | r | n" % TOK, "C61 | 10:61 | q | do not %s | r | n" % TOK, "C62 | 10:62 | q | x%s | r | n" % TOK,
          "C63 | 10:63 | q | %s because it was reviewed | r | n" % TOK, "C64 | 10:64 | q | %s; and more | r | n" % TOK,
          "C65 | 10:65 | q | reviewed: %s | r | n" % TOK, "C66 | 10:66 | q | %s; | r | n" % TOK,
-         "C67 | 10:67 | q | %s and also %s | r | n" % (TOK, TOK)])
+         "C67 | 10:67 | q | %s and also %s | r | n" % (TOK, TOK),
+         "C68 | 10:68 | q | %s only if CI passes | r | n" % TOK])
 refuses(go(S, n, "C2"), "not only APPROVES tokens", "a bare ANSWERED that names the goal and file")
 refuses(go(S, n, "C3"), "not only APPROVES tokens", "ANSWERED keep the test as is, goal and file named")
 refuses(go(S, n, "C4"), "not in the console records exactly once", "a console id twice")
@@ -166,7 +167,8 @@ for ident, why, part in (("C7", "another slug rt-3", "token for another goal"), 
                          ("C62", "xAPPROVES (no boundary before the token)", "not only APPROVES tokens"),
                          ("C63", "text after the token", "not only APPROVES tokens"), ("C64", "text after the last token", "not only APPROVES tokens"),
                          ("C65", "text before the token", "not only APPROVES tokens"), ("C66", "a trailing separator", "not only APPROVES tokens"),
-                         ("C67", "text between the tokens", "not only APPROVES tokens")):
+                         ("C67", "text between the tokens", "not only APPROVES tokens"),
+                         ("C68", "trailing words: only if CI passes", "not only APPROVES tokens")):
     refuses(go(S, n, ident), part, "a console answer with %s" % why)
 refuses(go(S, n, "C16"), "not in the console records exactly once", "a console id that is not there")
 refuses(go(S, n, "C50", reader=bad_verdict), "not VERDICT: FIXED", "an exact token with a reader that is not FIXED")
