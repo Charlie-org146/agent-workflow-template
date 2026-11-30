@@ -26,7 +26,7 @@ Principle 4, Cheap · approved by you on 11-24 · 0 of 2 tools adopted, 0 in use
   - *What changed:* Your CHP-1.3, with the number moved to a setting.
 - **COST-3** (Changed) Each plan records the minutes and tokens of every review it ran. The board shows them, and a review past `2` times its usual is flagged.
   - *What changed:* Your DEL-22.5. "Twice its usual" is now the limit factor, a setting.
-- **COST-4** (New) The board shows what each goal, task and release has cost so far, against its budget.
+- **COST-4** (Changed) The board shows what each goal, task, release and session has cost so far, against its budget.
 
 ### Non-functional requirements
 
@@ -45,7 +45,7 @@ Principle 4, Cheap · approved by you on 11-24 · 0 of 2 tools adopted, 0 in use
 | COST-1 | Check runs with no recorded cost or findings. | 0 | The pull request lists tokens per step. Checks inside a step aren't costed. |
 | COST-2 | Checks past the flag line with no flag. | 0 | Not measured yet. |
 | COST-3 | Plans with no time and tokens recorded for each review. | 0 | The pull request shows tokens per step, not per review. |
-| COST-4 | Goals, tasks or releases with no cost shown. | 0 | Not shown today. |
+| COST-4 | Goals, tasks, releases or sessions with no cost shown. | 0 | Not shown today. |
 | COST-5 | Costs shown with no date or run count. | 0 | Not measured yet. |
 
 ### Tests
@@ -56,6 +56,7 @@ Principle 4, Cheap · approved by you on 11-24 · 0 of 2 tools adopted, 0 in use
 | COST-2 | After that many empty red-team passes on small goals, the board flags them with their minutes and the line that removes them. |
 | COST-3 | After a plan finishes, the board shows each review's minutes and tokens. A review recorded at three times its usual shows a flag. |
 | COST-4 | The board shows a task's spend against its limit. |
+| COST-4 | The board shows each session's context and tokens per hour against its budget. |
 | COST-5 | A usual drawn from fewer runs than the window shows as early. |
 | COST-5 | A cost older than `1 day` shows as stale. |
 

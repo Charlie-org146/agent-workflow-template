@@ -20,10 +20,12 @@ Principle 4, Cheap · approved by you on 11-24 · 1 of 2 tools adopted, 1 in use
 
 ### Functional requirements
 
-- **BDGT-1** (Changed) Every step and goal has a token budget: `2` times its measured usual, never above its ceiling in the settings. Spend past a budget is flagged with both figures.
+- **BDGT-1** (Changed) Every step, goal and session has a token budget: `2` times its measured usual, never above its ceiling in the settings. Spend past a budget is flagged with both figures.
   - *What changed:* Your DEL-28, with the rule for limits written out: the usual times one factor, under a ceiling.
 - **BDGT-2** (New) A task's limit is set in its brief, and a release's budget is the sum of its tasks' limits.
-- **BDGT-3** (New) Tokens are read from the agent's own usage report, for every session a step starts.
+- **BDGT-3** (New) Tokens are read from the agent's own usage report, for every session a step starts and every governing session. Where no per-session report exists, the figure is an estimate and is marked as one.
+- **BDGT-6** (New) A session past its context line (`500k` for a governor, `600k` for a worker) writes its snapshot and is compacted, with nothing lost (MACH-3).
+- **BDGT-7** (New, Sensed) When the account's weekly use is on pace to run out before its reset, the board says so and names the three sessions that spent most, with how each figure was measured.
 - **BDGT-4** (Changed) Waiting is done in a script, never by a model, so a wait spends no tokens.
   - *What changed:* The last part of your DEL-28, as its own statement.
 
@@ -42,11 +44,13 @@ Principle 4, Cheap · approved by you on 11-24 · 1 of 2 tools adopted, 1 in use
 
 | ID | Metric | Target | Today |
 |---|---|---|---|
-| BDGT-1 | Steps and goals with no budget, plus overruns not flagged. | 0 | One budget covers every goal on main: 3,000,000 tokens. The plan step of #5880 alone used 639,212. |
+| BDGT-1 | Steps, goals and sessions with no budget, plus overruns not flagged. | 0 | One budget covers every goal on main: 3,000,000 tokens. The plan step of #5880 alone used 639,212. |
 | BDGT-2 | Tasks or releases with no budget. | 0 | No task has a limit. |
-| BDGT-3 | Steps whose tokens were estimated, not read. | 0 | The loop already reads each session's usage. |
+| BDGT-3 | Steps and sessions whose tokens were estimated and not marked as an estimate. | 0 | The loop already reads each session's usage. |
 | BDGT-4 | Tokens spent while waiting. | 0 | Not measured yet. |
 | BDGT-5 | Goals that stopped to ask me about a budget. | 0 | On 11-23 budget raises needed my typed words twice. |
+| BDGT-6 | Sessions past their context line with no snapshot written. | 0 | Not measured yet. |
+| BDGT-7 | Weekly runs past the pace with no board line naming the top three sessions. | 0 | Not measured yet. |
 
 ### Tests
 
@@ -54,11 +58,15 @@ Principle 4, Cheap · approved by you on 11-24 · 1 of 2 tools adopted, 1 in use
 |---|---|
 | BDGT-1 | A toy step that spends past its budget is flagged with both figures. |
 | BDGT-1 | A step with too few runs to have a usual uses its ceiling. |
+| BDGT-1 | A session past `2` times its role's usual tokens per hour is flagged with both figures and goes on. |
 | BDGT-2 | A release's budget on the board equals the sum of its tasks' limits. |
 | BDGT-3 | A step's tokens on the pull request match its sessions' usage reports. |
+| BDGT-3 | A session with an estimate and no report shows no figure and is marked as an estimate. |
 | BDGT-4 | A wait for a pull request's checks spends no model tokens. |
 | BDGT-5 | A toy goal at its budget keeps working, and its log shows the overrun. |
 | BDGT-5 | A toy task at its limit starts no new goal and asks me one question. |
+| BDGT-6 | A toy governor at `510k` of context shows `snapshot and compact` on the check-in and the board, and its snapshot file is written. |
+| BDGT-7 | A toy weekly use ahead of its pace names the top three sessions with how each figure was measured, and none when it is not ahead. |
 
 ### Settings
 

@@ -1,0 +1,176 @@
+#!/usr/bin/env python3
+"""Session token budgets (task 24, BDGT-1, -3, -6, -7, COST-4): context lines, hourly flags and the weekly pace, read from goal 1's
+readings. A script only; it starts no model call (BDGT-4).
+
+usage: session_budget.py [--home DIR]     print the check-in lines
+
+Input: <home>/session-readings.jsonl (default ~/.workflow-loop), one JSON line per session per reading. A report row has numbers
+(context, tokens); an estimate row has none, so it shows no figure. A session's first reading counts its whole history: never flagged."""
+import argparse
+import datetime
+import json
+import os
+import statistics
+import sys
+
+CONTEXT = {"governor": 500000, "worker": 600000}  # BDGT-6: past it, snapshot and compact
+FACTOR = 2  # BDGT-1: twice the role's usual
+MIN_RUNS = 5  # fewer hourly figures than this and the usual is the ceiling
+WEEK = 7 * 86400
+
+
+def home_of(home=None):
+    return home or os.environ.get("LOOP_HOME") or os.path.expanduser("~/.workflow-loop")
+
+
+def stamp(text):
+    return datetime.datetime.strptime(text, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
+
+
+def readings(home=None):
+    rows = []
+    try:
+        for line in open(os.path.join(home_of(home), "session-readings.jsonl"), encoding="utf-8"):
+            try:
+                row = json.loads(line)
+                stamp(row["at"])
+                rows.append(row)
+            except (ValueError, KeyError, TypeError):
+                continue
+    except OSError:
+        pass
+    return sorted(rows, key=lambda r: r["at"])
+
+
+def by_session(rows):
+    found = {}
+    for row in rows:
+        found.setdefault(row["session"], []).append(row)
+    return found
+
+
+def k(n):
+    return "%dk" % round(n / 1000)
+
+
+def short(session):
+    return str(session)[:8]
+
+
+def context_line(row):
+    """The line for a session past its context line, else None."""
+    cap = CONTEXT.get(row.get("role"), CONTEXT["worker"])
+    if row.get("context_source") != "report" or not isinstance(row.get("context"), int) or row["context"] <= cap:
+        return None
+    return "%s (%s) at %s context, past %s: snapshot and compact" % (short(row["session"]), row.get("role"), k(row["context"]), k(cap))
+
+
+def write_snapshot(home, row):
+    """The tool writes the session's snapshot: its last reading, in <home>/session-snapshots/."""
+    folder = os.path.join(home_of(home), "session-snapshots")
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, "%s.json" % row["session"])
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(row, handle, sort_keys=True, indent=1)
+    return path
+
+
+def hourly(rows, at):
+    """Tokens per hour for each session over its last hour of report rows, its first reading left out."""
+    out = {}
+    for session, mine in by_session(rows).items():
+        got = [r for r in mine[1:] if r.get("tokens_source") == "report" and isinstance(r.get("tokens"), int)
+               and 0 <= (at - stamp(r["at"])).total_seconds() < 3600]
+        if got:
+            out[session] = (mine[0].get("role"), sum(r["tokens"] for r in got))
+    return out
+
+
+def usual(rows, role, ceiling=None):
+    """The role's measured usual tokens per hour: the median of whole-hour totals; too few runs and it is the ceiling (or None)."""
+    figures = []
+    for session, mine in by_session(rows).items():
+        if mine[0].get("role") != role:
+            continue
+        buckets = {}
+        for r in mine[1:]:
+            if r.get("tokens_source") == "report" and isinstance(r.get("tokens"), int):
+                buckets[r["at"][:13]] = buckets.get(r["at"][:13], 0) + r["tokens"]
+        figures += list(buckets.values())
+    return statistics.median(figures) if len(figures) >= MIN_RUNS else ceiling
+
+
+def hourly_flags(rows, at, ceilings=None):
+    out = []
+    for session, (role, rate) in sorted(hourly(rows, at).items()):
+        base = usual(rows, role, (ceilings or {}).get(role))
+        if base and rate > FACTOR * base:
+            out.append("%s (%s) %s/h, limit %s/h (2x usual %s/h): flagged, goes on" % (short(session), role, k(rate), k(FACTOR * base), k(base)))
+    return out
+
+
+def weekly_pace(pct, reset, rows, at):
+    """Lines when the weekly % is ahead of the pace that reaches 100% at the reset, else []. pct and reset come from the caller (stub until wired)."""
+    if pct is None or reset is None:
+        return []
+    left = (reset - at).total_seconds()
+    pace = 100.0 * (1 - left / WEEK)
+    if left <= 0 or pct <= pace:
+        return []
+    spend = {}
+    for session, mine in by_session(rows).items():
+        got = [r["tokens"] for r in mine[1:] if r.get("tokens_source") == "report" and isinstance(r.get("tokens"), int)
+               and (at - stamp(r["at"])).total_seconds() < WEEK]
+        spend[session] = (sum(got), "report") if got else (0, "estimate")
+    top = sorted(spend.items(), key=lambda kv: (-kv[1][0], kv[0]))[:3]
+    return ["weekly use %d%% is ahead of the %d%% pace for reset %s; top 3 by spend:" % (round(pct), round(pace), reset.strftime("%m-%d %H:%M"))] + [
+        "  %s %s" % (short(s), "estimate, no figure" if src == "estimate" else "%s (report)" % k(n)) for s, (n, src) in top]
+
+
+def lines(root=None, at=None, home=None, weekly=None, ceilings=None, snapshot=True):
+    """The Sessions block of the check-in (and the board): [] when there are no readings."""
+    at = at or datetime.datetime.now(datetime.timezone.utc)
+    rows = readings(home)
+    if not rows:
+        return []
+    out, last = [], {s: m[-1] for s, m in by_session(rows).items()}
+    for session, row in sorted(last.items()):
+        line = context_line(row)
+        if line:
+            out.append(line)
+            snapshot and write_snapshot(home, row)
+    out += hourly_flags(rows, at, ceilings)
+    out += weekly_pace(*(weekly or (None, None)), rows, at)
+    return ["", "Sessions"] + out if out else []
+
+
+def board_view(at=None, home=None, ceilings=None):
+    """The board's Sessions view (COST-4): each session's context and tokens per hour against its budget; estimate rows show no figure."""
+    at = at or datetime.datetime.now(datetime.timezone.utc)
+    rows = readings(home)
+    if not rows:
+        return []
+    rate, out = hourly(rows, at), ["Sessions"]
+    for session, mine in sorted(by_session(rows).items()):
+        row, role = mine[-1], mine[0].get("role")
+        if row.get("tokens_source") != "report" and row.get("context_source") != "report":
+            out.append("  %s (%s): estimate, no figure" % (short(session), role))
+            continue
+        base = usual(rows, role, (ceilings or {}).get(role))
+        spent = "%s/h" % k(rate[session][1]) if session in rate else "no hourly figure yet"
+        budget = " of %s/h" % k(FACTOR * base) if base and session in rate else ""
+        flag = context_line(row) or ""
+        out.append("  %s (%s): context %s, %s%s%s" % (short(session), role, k(row["context"]) if isinstance(row.get("context"), int) else "none", spent, budget, "; " + flag.split(": ", 1)[1] if flag else ""))
+    out += ["  " + line for line in hourly_flags(rows, at, ceilings)]
+    return out + [""]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--home", default=None)
+    print("\n".join(lines(home=parser.parse_args().home)))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

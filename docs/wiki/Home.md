@@ -321,11 +321,13 @@ Every requirement with its complete text, grouped by the spec page that holds it
 
 | Requirement | Complete text |
 |---|---|
-| [BDGT-1 Every step and goal has a token budget: `2` times its measured usual, never above its ceil](spec-BDGT) | Every step and goal has a token budget: `2` times its measured usual, never above its ceiling in the settings. Spend past a budget is flagged with both figures. |
+| [BDGT-1 Every step, goal and session has a token budget: `2` times its measured usual, never above](spec-BDGT) | Every step, goal and session has a token budget: `2` times its measured usual, never above its ceiling in the settings. Spend past a budget is flagged with both figures. |
 | [BDGT-2 A task's limit is set in its brief, and a release's budget is the sum of its tasks' limits](spec-BDGT) | A task's limit is set in its brief, and a release's budget is the sum of its tasks' limits. |
-| [BDGT-3 Tokens are read from the agent's own usage report, for every session a step starts](spec-BDGT) | Tokens are read from the agent's own usage report, for every session a step starts. |
+| [BDGT-3 Tokens are read from the agent's own usage report, for every session a step starts and eve](spec-BDGT) | Tokens are read from the agent's own usage report, for every session a step starts and every governing session. Where no per-session report exists, the figure is an estimate and is marked as one. |
 | [BDGT-4 Waiting is done in a script, never by a model, so a wait spends no tokens](spec-BDGT) | Waiting is done in a script, never by a model, so a wait spends no tokens. |
 | [BDGT-5 No goal stops to ask me for more budget](spec-BDGT) | No goal stops to ask me for more budget. Past its budget a goal is flagged and goes on, and only its task's spending limit stops new work. |
+| [BDGT-6 A session past its context line (`500k` for a governor, `600k` for a worker) writes its sn](spec-BDGT) | A session past its context line (`500k` for a governor, `600k` for a worker) writes its snapshot and is compacted, with nothing lost (MACH-3). |
+| [BDGT-7 When the account's weekly use is on pace to run out before its reset, the board says so an](spec-BDGT) | When the account's weekly use is on pace to run out before its reset, the board says so and names the three sessions that spent most, with how each figure was measured. |
 
 #### Costs
 
@@ -336,7 +338,7 @@ Every requirement with its complete text, grouped by the spec page that holds it
 | [COST-1 Every check records its time, tokens and findings on each run](spec-COST) | Every check records its time, tokens and findings on each run. The board shows each check's cost per finding. |
 | [COST-2 A check whose last `10` runs, for a kind of change, found nothing but process choices is f](spec-COST) | A check whose last `10` runs, for a kind of change, found nothing but process choices is flagged with its total cost. One line from me removes it or keeps it. |
 | [COST-3 Each plan records the minutes and tokens of every review it ran](spec-COST) | Each plan records the minutes and tokens of every review it ran. The board shows them, and a review past `2` times its usual is flagged. |
-| [COST-4 The board shows what each goal, task and release has cost so far, against its budget](spec-COST) | The board shows what each goal, task and release has cost so far, against its budget. |
+| [COST-4 The board shows what each goal, task, release and session has cost so far, against its bud](spec-COST) | The board shows what each goal, task, release and session has cost so far, against its budget. |
 | [COST-5 Every cost on the board says when it was measured and from how many runs, and a usual draw](spec-COST) | Every cost on the board says when it was measured and from how many runs, and a usual drawn from fewer than `20` runs is marked as early. |
 
 #### Cheapest means

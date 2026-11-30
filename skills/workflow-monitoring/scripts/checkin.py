@@ -101,6 +101,11 @@ def expected(root=None, at=None):
     return [(g["name"], item["slug"]) for g in [gather(root, at, stamp)] + others(followed, root, at, stamp) for item in g["live"] + g["queue"]]
 
 
+def import_sessions(at):
+    import session_budget  # task 24: the Sessions lines (BDGT-6, BDGT-7), from goal 1's readings
+    return session_budget.lines(at=at)
+
+
 def render(root=None, at=None, stamp=None):
     root = root or bs.git("rev-parse", "--show-toplevel")
     at = at or datetime.datetime.now(datetime.timezone.utc)
@@ -239,7 +244,7 @@ def render(root=None, at=None, stamp=None):
     out += ["%d. %s" % (i, text) for i, text in enumerate(needs, 1)] or ["Nothing needs you"]
     out += readonly
     out += review_view.held_section(pod, lb.plain, lambda g, r: bs.stalled_line(r, g["states"].get(r["slug"]), at, g["cfg"], lb.worker_of(r, g["taken"])))
-    out += ["", "Coming up"] + ([operation] if operation else [])
+    out += import_sessions(at) + ["", "Coming up"] + ([operation] if operation else [])
     for run in live:
         if states[run["slug"]] == "done":
             out.append("- %s: its pull request waits for merge (you: review %s)" % (run["slug"], run.get("pr") or "it"))
