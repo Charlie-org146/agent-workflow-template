@@ -66,6 +66,23 @@ open(os.path.join(tmp, "t.txt"), "w").write("Text file row.\n- a sub bullet\n")
 r = run("python3", "-B", crit, "revise", "ADOPT-2", "--owner-record", "o1", "--why", "w", "--text-file", os.path.join(tmp, "t.txt"))
 page = open(os.path.join(repo, "docs", "wiki", "spec-ADOPT.md")).read()
 check("revise takes --text-file with sub-bullets", r.returncode == 0 and "- **ADOPT-2** (New) Text file row.\n  - a sub bullet\n- **ADOPT-3**" in page)
+wp = os.path.join(repo, "docs", "wiki", "spec-ADOPT.md")
+t = open(wp).read().split("\n")
+k = max(i for i, x in enumerate(t) if x.startswith("- **ADOPT-9**"))
+t.insert(k + 1, "  - a sub bullet of nine")
+open(wp, "w").write("\n".join(t))
+r = run("python3", "-B", crit, "add", "ADOPT-8", "--owner-record", "o1", "--page", "ADOPT", "--text", "After a sub bullet.")
+t = open(wp).read()
+L = t.split("\n")
+n9 = [i for i, x in enumerate(L) if x.startswith("- **ADOPT-9**")][0]
+check("add keeps a row's sub-bullets with it", r.returncode == 0 and L[n9 + 1] == "  - a sub bullet of nine" and L[n9 + 2].startswith("- **ADOPT-8**"))
+r = run("python3", "-B", crit, "add", "ADOPT-7", "--owner-record", "o1", "--page", "ADOPT", "--text", "")
+check("add refuses empty text", r.returncode != 0)
+r = run("python3", "-B", crit, "add", "ADOPT-x", "--owner-record", "o1", "--page", "ADOPT", "--text", "bad id")
+check("add refuses a badly shaped ID", r.returncode != 0 and "IDS-SHAPE" in r.stdout + r.stderr)
+r = run("python3", "-B", crit, "add", "ADOPT-6", "--owner-record", "o1", "--page", "ADOPT", "--section", "non-functional", "--tags", "New, Fast", "--text", "A fast row.")
+t = open(wp).read()
+check("add puts a non-functional row in its section", r.returncode == 0 and t.index("### Non-functional") < t.index("**ADOPT-6**") < t.index("### Non-goals"))
 shutil.rmtree(tmp, ignore_errors=True)
 
 # TD2939: docs.py check names a stale Confidence figure (this repo's pages, the main run stubbed so nothing is fetched)
@@ -82,11 +99,31 @@ named = render.stale_blocks(top)
 check("a stale figure is named with its requirement ID", any(x[1].startswith("Confidence figure ") and "DEL-19" in x[1] for x in named))
 sections.FULL.clear()
 sections.latest_full = lambda slug, ids: None  # no run to read: figures are kept, nothing is called stale, and the check says so
-got = render.stale_blocks(top)
-check("with no main run to read, no figure is called stale and a NOTE says so", not any(x[0] == "STALE" and x[1].startswith("Confidence figure") for x in got) and any(x[0] == "NOTE" and "could not read main's run" in x[2] for x in got))
+import contextlib  # noqa: E402
+import io  # noqa: E402
+
+err = io.StringIO()
+render.NOTED.clear()
+with contextlib.redirect_stderr(err):
+    got = render.stale_blocks(top)
+check("with no main run to read, no figure is called stale and a NOTE says so", not any(x[0] == "STALE" and x[1].startswith("Confidence figure") for x in got) and "figures not checked: could not read main's run\n" in err.getvalue())
+check("the NOTE is not a finding, so docs.py publish is not refused by it", not any(x[0] == "NOTE" for x in got))
 del os.environ["DOCS_FIGURES"]
 sections.FULL.clear()
 sections.latest_full = lambda slug, ids: 1 / 0  # by default the check makes no read of main's run at all
-got = render.stale_blocks(top)
-check("by default docs check reads no run and prints the NOTE line", any(x[0] == "NOTE" and "figures not checked" in x[2] for x in got) and not any(x[0] == "STALE" and x[1].startswith("Confidence") for x in got))
+err = io.StringIO()
+render.NOTED.clear()
+with contextlib.redirect_stderr(err):
+    got = render.stale_blocks(top)
+check("by default docs check reads no run and prints the NOTE line", "figures not checked" in err.getvalue() and not any(x[0] == "STALE" and x[1].startswith("Confidence") for x in got))
+sections.FULL.clear()
+sections.FULL[("a", ())] = {"x": "PASS"}
+sections.FULL[("b", ())] = None  # one page's run unreadable: the NOTE still prints
+os.environ["DOCS_FIGURES"] = "1"
+err = io.StringIO()
+render.NOTED.clear()
+sections.latest_full = lambda slug, ids: {}
+with contextlib.redirect_stderr(err):
+    render.stale_blocks(top)
+check("one unreadable run still prints the NOTE", "could not read main's run" in err.getvalue())
 sys.exit(1 if fails else 0)

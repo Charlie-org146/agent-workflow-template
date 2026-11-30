@@ -40,7 +40,7 @@ def revise(args, cr, record):
                 if args.command == "retire":
                     refuse("[REV-NOOP] retire is not for spec pages")
                 body = open(args.text_file, encoding="utf-8").read().splitlines() if args.text_file else [args.text]
-                if not (body and body[0].strip()) or "\n" in args.text:
+                if not (body and body[0].strip()) or "\n" in (args.text or ""):
                     refuse("[REV-NOOP] empty text or a line break (use --text-file)")
                 if cr.delegated(root, args.owner_record, " ".join(body)) is False:
                     refuse("[REV-RECORD] a delegated record can't revise this: its text or the asking words are in a safety class. Fix: the owner's own words")
@@ -66,6 +66,9 @@ def add(args, cr, record):
     rel = os.path.join(cr.folder_of(root), "spec-%s.md" % args.page)
     path = os.path.join(root, rel)
     os.path.exists(path) or refuse("[REV-ROW] no spec page " + rel)
+    re.fullmatch(r"[A-Z]{2,5}-\d+", args.id) or refuse("[IDS-SHAPE] %s is not an ID such as ADOPT-9" % args.id)
+    if not args.text.strip() or "\n" in args.text:
+        refuse("[REV-NOOP] empty text or a line break")
     folder = os.path.join(root, cr.folder_of(root))
     for name in sorted(os.listdir(folder)):  # every page, old shape and spec shape, and a Retired ID
         if name.endswith(".md") and re.search(r"^- (?:\*\*%s\*\*|%s:)" % ((re.escape(args.id),) * 2), open(os.path.join(folder, name), encoding="utf-8").read(), re.M):
@@ -73,16 +76,20 @@ def add(args, cr, record):
     lines = open(path, encoding="utf-8").read().split("\n")
     mine = {ROW.match(x).group(1).rsplit("-", 1)[0] for x in lines if ROW.match(x)}
     args.id.rsplit("-", 1)[0] in mine or refuse("[IDS-PAGE] %s does not belong on %s (its IDs are %s-N)" % (args.id, rel, ", ".join(sorted(mine))))
-    said(cr, record, args, args.id, rel)
+    started = said(cr, record, args, args.id, rel)
+    if cr.delegated(root, args.owner_record, args.text) is False:
+        refuse("[REV-RECORD] a delegated record can't add this: its text or the asking words are in a safety class. Fix: the owner's own words")
     head = HEAD[args.section]
     start = lines.index(head) if head in lines else refuse("[REV-ROW] %s has no '%s'" % (rel, head))
     end = start + 1
     for k in range(start + 1, len(lines)):
         if lines[k].startswith("#"):
             break
-        end = k + 1 if ROW.match(lines[k]) else end
+        end = k + 1 if ROW.match(lines[k]) or (lines[k].startswith("  - ") and end == k) else end  # a row and its sub-bullets
+    started and cr.deployments.start_use(args.owner_record, "add", args.id, rel, args.text.strip(), slug_of(cr, args))
     lines.insert(end, "- **%s** (%s) %s" % (args.id, args.tags, args.text.strip()))
     open(path, "w", encoding="utf-8").write("\n".join(lines))
+    started and cr.deployments.log_use(cr.git("rev-parse", "--git-common-dir"), "add", args.id, args.owner_record)
     print("ADDED %s to %s (%s)" % (args.id, rel, args.section))
     return 0
 

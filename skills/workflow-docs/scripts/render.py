@@ -339,11 +339,17 @@ def refresh(root, check=False, insert=False, keep=False):
     return stale
 
 
+NOTED = []  # the figures NOTE prints once per process, to stderr: docs.py publish refuses any finding, and a NOTE is not one
+
+
 def stale_blocks(root):
     names = dict(settings="Settings", automation="Automation", template="README line", topics="Topics", format="Page format")
     out = [("STALE", "Confidence figure " + name[8:] if name.startswith("figures ") else names[name], "%s differs from a fresh render. Fix: /workflow-docs render" % where) for where, name in refresh(root, True)]
-    read = os.environ.get("DOCS_FIGURES") and any(v is not None for v in sections.FULL.values())
-    return out + ([] if read else [("NOTE", "Confidence figures", "figures not checked: could not read main's run (DOCS_FIGURES=1 reads it with gh)" if not os.environ.get("DOCS_FIGURES") else "figures not checked: could not read main's run")])
+    on = os.environ.get("DOCS_FIGURES")
+    if not (on and sections.FULL and all(v is not None for v in sections.FULL.values())) and not NOTED:
+        NOTED.append(1)
+        sys.stderr.write("NOTE Confidence figures: figures not checked: could not read main's run%s\n" % ("" if on else " (DOCS_FIGURES=1 reads it with gh)"))
+    return out
 
 
 def perm_wiki_page(root, page):
