@@ -108,3 +108,4 @@ rows-pr-full	o1120, TD2463, C22	tightened only: the row also needs the toy to ex
 toy-leak-config-keep	o1120, TD2466, C2	the hooksPath is written through cygpath -m with a fall-back to the plain folder, and no check is removed
 limit:lanes-trace	o1197, C346	provisional 1800 s own limit (the row ran into its 200 s limit on the PR run; a local timing run was cut at 900 s), to be measured on the first full run after the merge; command and assertions unchanged
 held-all	C763	seen_red date only (held-all fixture fix)
+mem-start-line-held	C805, C599	criterion and third grep reworded to the new held message (lane_limit, 0 is unlimited); same four greps, none dropped
