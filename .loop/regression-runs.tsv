@@ -547,6 +547,7 @@ one-link	PASS	2026-11-28			8d40fa0bbeba
 one-way-to-run	PASS	2026-11-28			8d40fa0bbeba
 operate-10-under-load	PASS	2026-11-11	
 operate-all	PASS	2026-11-25	
+operate-loop-under-load	PASS	2026-11-28			eafc9fd59a02
 operate-toy-no-check	PASS	2026-11-27	
 operate-wait-99	PASS	2026-11-28	
 operation-checkout-ff	PASS	2026-11-27	

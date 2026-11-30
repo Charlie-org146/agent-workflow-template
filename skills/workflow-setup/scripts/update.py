@@ -47,6 +47,12 @@ os.environ.update(GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1", GIT_EDITOR="t
 STAMP, KEPT = "workflow-package.json", ".workflow-kept"
 SHARED = ("loop-files.md",)
 CAP = 20 * 1024 * 1024
+DEPTHS = ("full", "condensed")
+
+
+def check_depth(held, path):
+    if "review_depth" in held and held["review_depth"] not in DEPTHS:
+        sys.exit("REFUSED: review_depth is %r in %s. Fix: full or condensed." % (held["review_depth"], path))
 
 
 def version_key(text):

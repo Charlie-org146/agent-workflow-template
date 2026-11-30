@@ -12,6 +12,7 @@ import time
 import issues as IS
 import report as _report
 from defects import behind, pages, row, table, wiki
+from console_rule import console_timer, f_console_timer
 
 
 os.environ.update(GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1", GIT_EDITOR="true", GIT_ASKPASS="true", SSH_ASKPASS="true")
@@ -374,5 +375,6 @@ def f_principle_map(root):
         open(os.path.join(root, "docs", "wiki", name + ".md"), "w").write(body)
 
 
-CONTROLS = {"principle-map": ("requirements", "principle-map", f_principle_map)}
+CONTROLS = {"principle-map": ("requirements", "principle-map", f_principle_map), "console-timer": ("hygiene", "console-timer", f_console_timer)}
 FUNCTIONS["principle-map"] = principle_map
+FUNCTIONS["console-timer"] = console_timer

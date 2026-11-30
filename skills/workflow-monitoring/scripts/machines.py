@@ -246,7 +246,9 @@ def snapshot(root=None, cfg=None):
         run = read_json(os.path.join(folder, name)) if name.endswith(".json") else {}
         if run.get("slug") and not graph.foreign(run):
             goals.append({"slug": run["slug"], "status": run.get("status"), "step": run.get("step"), "moved_to": run.get("moved_to", "")})
-    return {"machine": me(), "at": time.time(), "line": board_status.machine_line(cfg), "goals": goals}
+    import console_rules
+    on = console_rules.active(root, cfg or {})
+    return {"machine": me(), "at": time.time(), "line": board_status.machine_line(cfg), "goals": goals, "rules": console_rules.lines(root) if on else []}
 
 
 def read_json(path):
@@ -274,6 +276,8 @@ def lines(root, cfg, own):
             when = time.strftime("%H:%M", time.localtime(float(peer.get("at") or 0)))
             out.append("Machine %s (%s): %s; %d goal%s%s" % (name, when, str(peer.get("line", "")).replace("Machine: ", "", 1),
                                                            len(live), "" if len(live) == 1 else "s", ": " + ", ".join(live) if live else ""))
+            rules = peer.get("rules")
+            out += ["Machine: %s rules %s" % (name, "".join(c if c.isprintable() else " " for c in str(rule))[:200]) for rule in (rules[:6] if isinstance(rules, list) else [])]
     return out
 
 

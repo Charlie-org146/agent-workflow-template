@@ -1,0 +1,7 @@
+{
+  "s1_paused": {},
+  "task_goals": [],
+  "timer_log": ".loop/console/timer-log.txt",
+  "records": ".loop/console/records.md",
+  "rules": ".loop/console/rules.md"
+}
