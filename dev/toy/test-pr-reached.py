@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # reads: skills/workflow-regression/scripts/lanes_cli.py skills/workflow-regression/scripts/regression.py skills/workflow-regression/scripts/cutgate.py
 # reads: skills/workflow-regression/scripts/tiers.py dev/toy/lvl_fixture.py .github/workflows/regression-pr.yml
+# reads: skills/workflow-delivery/scripts/cover.py skills/workflow-delivery/scripts/cover_claims.py
 """v110-pr-reached-rows-3: a pull request runs only the rows its change reaches (L0 and L1, not L2), and main's full run is unchanged.
 Cases (usage: test-pr-reached.py [reach|yml|missed|cover|main]):
   reach   line 1: the generated shard step, run on a scratch branch whose change reaches one L0, one L1 and one L2 row, runs the L0 and L1 rows and not the L2 row;
