@@ -9,7 +9,9 @@ Input: <home>/session-readings.jsonl (default ~/.workflow-loop), one JSON line p
 import argparse
 import datetime
 import json
+import math
 import os
+import re
 import statistics
 import sys
 
@@ -17,6 +19,8 @@ CONTEXT = {"governor": 500000, "worker": 600000}  # BDGT-6: past it, snapshot an
 FACTOR = 2  # BDGT-1: twice the role's usual
 MIN_RUNS = 5  # fewer hourly figures than this and the usual is the ceiling
 WEEK = 7 * 86400
+FRESH = 2 * 3600  # a session whose last reading is older is gone: never flagged
+NAME = re.compile(r"[\w.-]{1,80}")
 
 
 def home_of(home=None):
@@ -34,8 +38,13 @@ def readings(home=None):
             try:
                 row = json.loads(line)
                 stamp(row["at"])
+                if not isinstance(row["session"], str) or not NAME.fullmatch(row["session"]) or row["session"].startswith("."):
+                    continue
+                pct = row.get("weekly_pct")
+                if pct is not None and not (isinstance(pct, (int, float)) and math.isfinite(pct)):
+                    row.pop("weekly_pct")
                 rows.append(row)
-            except (ValueError, KeyError, TypeError):
+            except (ValueError, KeyError, TypeError, AttributeError):
                 continue
     except OSError:
         pass
@@ -141,13 +150,22 @@ def latest_weekly(rows):
     for row in reversed(rows):
         if isinstance(row.get("weekly_pct"), (int, float)):
             try:
-                return row["weekly_pct"], datetime.datetime.fromisoformat(str(row["weekly_reset"]).replace("Z", "+00:00"))
+                reset = datetime.datetime.fromisoformat(str(row["weekly_reset"]).replace("Z", "+00:00"))
+                return row["weekly_pct"], reset if reset.tzinfo else reset.replace(tzinfo=datetime.timezone.utc)
             except (KeyError, ValueError):
                 return row["weekly_pct"], False
     return None, None
 
 
-def lines(root=None, at=None, home=None, weekly=None, ceilings=None, snapshot=True):
+def lines(*args, **kwargs):
+    """The Sessions block of the check-in; a bad reading or an unwritable folder gives [] and never fails a check-in."""
+    try:
+        return _lines(*args, **kwargs)
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def _lines(root=None, at=None, home=None, weekly=None, ceilings=None, snapshot=True):
     """The Sessions block of the check-in (and the board): [] when there are no readings."""
     at = at or datetime.datetime.now(datetime.timezone.utc)
     rows = readings(home)
@@ -155,16 +173,29 @@ def lines(root=None, at=None, home=None, weekly=None, ceilings=None, snapshot=Tr
         return []
     out, last = [], {s: m[-1] for s, m in by_session(rows).items()}
     for session, row in sorted(last.items()):
+        if (at - stamp(row["at"])).total_seconds() > FRESH:
+            continue
         line = context_line(row)
         if line:
             out.append(line)
-            snapshot and write_snapshot(home, row)
+            if snapshot:
+                try:
+                    write_snapshot(home, row)
+                except OSError:
+                    pass
     out += hourly_flags(rows, at, ceilings)
     out += weekly_pace(*(weekly or latest_weekly(rows)), rows, at)
     return ["", "Sessions"] + out if out else []
 
 
 def board_view(at=None, home=None, ceilings=None):
+    try:
+        return _board_view(at, home, ceilings)
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def _board_view(at=None, home=None, ceilings=None):
     """The board's Sessions view (COST-4): each session's context and tokens per hour against its budget; estimate rows show no figure."""
     at = at or datetime.datetime.now(datetime.timezone.utc)
     rows = readings(home)

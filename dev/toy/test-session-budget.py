@@ -89,6 +89,15 @@ check(any("pace unknown: no reset given" in l for l in sb.lines(at=NOW, home=hom
 write([report("gov-aaaaaaaa", "governor", 20, 1000, 9000000), dict(report("gov-aaaaaaaa", "governor", 5, 1000, 9000000), first=True)])
 check(sb.hourly_flags(sb.readings(home), NOW, {"governor": 400000}) == [], "a reading marked first is never flagged")
 
+# hostile readings: never fail, never write outside the snapshot folder, never flag a gone session
+write([report("../../evil", "governor", 5, 900000, 1), dict(report("x", "governor", 5, 1, 1), session=["l"]), report("ok-session", "governor", 5, 900000, 1),
+       dict(estimate("e-1", "governor", 5), weekly_pct=float("nan")), dict(estimate("e-2", "governor", 5), weekly_pct=90.0, weekly_reset="2026-12-01T00:00:00"),
+       report("old-session", "governor", 600, 900000, 1)])
+out = sb.lines(at=NOW, home=home)
+check(any("ok-sess" in l for l in out) and not any("evil" in l or "old-ses" in l for l in out), "a bad session name and a gone session are never flagged")
+check(not os.path.exists(os.path.join(os.path.dirname(home), "evil.json")), "a session name cannot write outside the snapshot folder")
+check(any("ahead of the" in l or "pace unknown" in l for l in out), "a naive reset time is read as UTC and nothing raises")
+
 # (d) the spec pages carry the page's text, plain
 page = open(os.path.join(ROOT, ".loop", "tasks", "task-24.md")).read()
 want = {k: re.search(r'^- %s \(.*?\): "(.*)"$' % k, page, re.M).group(1).replace("**", "") for k in ("BDGT-1", "BDGT-3", "BDGT-6", "BDGT-7", "COST-4")}
