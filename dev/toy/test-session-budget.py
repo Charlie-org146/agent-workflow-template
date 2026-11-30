@@ -72,16 +72,34 @@ write([report("gov-aaaaaaaa", "governor", 20, 1000, 1), report("gov-aaaaaaaa", "
 check(sb.hourly_flags(sb.readings(home), NOW, {"governor": 400000}) == [], "under 2x usual is not flagged")
 check(sb.hourly_flags(sb.readings(home), NOW, {}) == [] and sb.usual(sb.readings(home), "governor") is None, "too few readings and no ceiling: no usual, no flag")
 
-# (c) the weekly pace: ahead names the top 3 with the source, not ahead says nothing; an estimate shows no figure
+# (c) the weekly pace: ahead names the top 3 with the source, not ahead says nothing; an estimate shows ~x% of weekly, its share of the account's weekly % delta, and names its weight (turns x context from a report row, else turns); no figure only with no turns
 rows = [report("s%d-xxxxxx" % i, "worker", 90 - i, 1000, 0) for i in range(4)] + [report("s%d-xxxxxx" % i, "worker", 30, 1000, (i + 1) * 100000) for i in range(4)] + [estimate("est-yyyyyy", "governor", 10)]
 reset = NOW + datetime.timedelta(days=3)
 ahead = sb.weekly_pace(70.0, reset, rows, NOW)
 check(len(ahead) == 4 and "top 3" in ahead[0] and "(report)" in ahead[1] and "s3-xxxxx" in ahead[1], "ahead of pace: the top 3 by spend with their source: %s" % ahead)
 check(sb.weekly_pace(30.0, reset, rows, NOW) == [], "not ahead of pace: no line")
+def has(lines, who, text):
+    return any(who in l and text in l for l in lines)
+
+
+X, T = "(estimate, by turns \u00d7 context)", "(estimate, by turns)"
 est = sb.weekly_pace(70.0, reset, [estimate("est-yyyyyy", "governor", 10)], NOW)
-check(any("estimate, no figure" in l for l in est) and not any(re.search(r"\d+k", l) for l in est[1:]), "an estimate shows no figure and is marked")
-write([estimate("est-yyyyyy", "governor", 10)])
-check(any("estimate, no figure" in l for l in sb.board_view(NOW, home)), "the board marks an estimate row")
+check(has(est, "est-yyy", "~40%% of weekly %s" % T), "a lone estimate with turns shows the whole delta, named by turns: %s" % est)
+ea = [report("est-aaaaaa", "governor", 30, 100000, 0), dict(estimate("est-aaaaaa", "governor", 10), turns=2)]
+eb = [report("est-bbbbbb", "governor", 30, 300000, 0), dict(estimate("est-bbbbbb", "governor", 10), turns=2)]
+est = sb.weekly_pace(70.0, reset, ea + eb, NOW)
+check(has(est, "est-aaa", "~10%% of weekly %s" % X) and has(est, "est-bbb", "~30%% of weekly %s" % X), "context from a report row: the 40%% delta splits 1:3 by turns x context: %s" % est)
+ec, ed = dict(estimate("est-cccccc", "worker", 10), turns=1), dict(estimate("est-dddddd", "worker", 10), turns=3)
+est = sb.weekly_pace(70.0, reset, [ec, ed], NOW)
+check(has(est, "est-ccc", "~10%% of weekly %s" % T) and has(est, "est-ddd", "~30%% of weekly %s" % T), "no report context: the delta splits 1:3 by turns: %s" % est)
+est = sb.weekly_pace(70.0, reset, ea + [ec], NOW)
+check(has(est, "est-aaa", "~27%% of weekly %s" % T) and has(est, "est-ccc", "~13%% of weekly %s" % T), "mixed: any session without context puts all by turns (2 and 1 turns split the 40%% delta 27 and 13): %s" % est)
+est = sb.weekly_pace(70.0, reset, [dict(estimate("est-nnnnnn", "worker", 10), turns=None)], NOW)
+check(has(est, "est-nnn", "estimate, no figure") and not any("%" in l and "of weekly" in l for l in est[1:]), "no turns: estimate, no figure")
+write(ea + eb)
+check(has(sb.board_view(NOW, home), "est-aaa", "~10%% of weekly %s" % X), "the board shows the estimate with its weight named")
+write([dict(estimate("est-nnnnnn", "worker", 10), turns=None)])
+check(has(sb.board_view(NOW, home), "est-nnn", "estimate, no figure"), "the board marks a session with no turns: no figure")
 
 # weekly source: weekly_pct and weekly_reset on an estimate row; no reset says so
 row = estimate("est-yyyyyy", "governor", 10)

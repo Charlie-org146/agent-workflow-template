@@ -5,7 +5,7 @@ readings. A script only; it starts no model call (BDGT-4).
 usage: session_budget.py [--home DIR]     print the check-in lines
 
 Input: <home>/session-readings.jsonl (default ~/.workflow-loop), one JSON line per session per reading. A report row has numbers
-(context, tokens); an estimate row has none, so it shows no figure. A session's first reading counts its whole history: never flagged."""
+(context, tokens); an estimate row has none: it shows its ~share of the weekly %, or no figure with no turns. A session's first reading counts its whole history: never flagged."""
 import argparse
 import datetime
 import json
@@ -136,6 +136,27 @@ def hourly_flags(rows, at, ceilings=None):
     return out
 
 
+def estimate_shares(rows):
+    """{session: (percent, weight name) or None} for sessions whose newest reading is an estimate (task 24 page: "the account's weekly %
+    delta, split by each session's turn count times its context size and marked as an estimate"). The delta is the newest non-report
+    row's weekly_pct (the account's rise since the last reading, one value, never summed). Context comes from the session's last report
+    row. Weight is turns x context when every session with turns has a context, else turns alone for all of them. No turns: None."""
+    mine = {s: m for s, m in by_session(rows).items() if not m[-1].get("sub") and m[-1].get("tokens_source") != "report"}
+    ctx = {s: next((r["context"] for r in reversed(m) if r.get("context_source") == "report" and isinstance(r.get("context"), int) and r["context"] > 0), None) for s, m in mine.items()}
+    turns = {s: m[-1].get("turns") for s, m in mine.items() if isinstance(m[-1].get("turns"), int) and m[-1]["turns"] > 0}
+    both = bool(turns) and all(ctx[s] for s in turns)
+    weight = {s: n * ctx[s] if both else n for s, n in turns.items()}
+    pct = next((r["weekly_pct"] for r in reversed(rows) if isinstance(r.get("weekly_pct"), (int, float)) and r.get("tokens_source") != "report"), None)
+    out = {s: None for s in mine}
+    if pct is not None:
+        out.update({s: (pct * w / sum(weight.values()), "by turns \u00d7 context" if both else "by turns") for s, w in weight.items()})
+    return out
+
+
+def figure(found):
+    return "estimate, no figure" if found is None else "~%d%% of weekly (estimate, %s)" % (round(found[0]), found[1])
+
+
 def weekly_pace(pct, reset, rows, at):
     """Lines when the weekly % is ahead of the pace that reaches 100% at the reset, else []. pct and reset come from the caller (stub until wired)."""
     if pct is None:
@@ -148,14 +169,14 @@ def weekly_pace(pct, reset, rows, at):
     pace = 100.0 * (1 - left / WEEK)
     if left <= 0 or pct <= pace:
         return []
-    spend = {}
+    spend, share = {}, estimate_shares(rows)
     for session, mine in by_session(rows).items():
         got = [r["tokens"] for r in later(mine) if r.get("tokens_source") == "report" and isinstance(r.get("tokens"), int)
                and (at - stamp(r["at"])).total_seconds() < WEEK]
         spend[session] = (sum(got), "report") if got else (0, "estimate")
     top = sorted(spend.items(), key=lambda kv: (-kv[1][0], kv[0]))[:3]
     return ["weekly use %d%% is ahead of the %d%% pace for reset %s; top 3 by spend:" % (round(pct), round(pace), reset.strftime("%m-%d %H:%M"))] + [
-        "  %s %s" % (short(s), "estimate, no figure" if src == "estimate" else "%s (report)" % k(n)) for s, (n, src) in top]
+        "  %s %s" % (short(s), figure(share.get(s)) if src == "estimate" else "%s (report)" % k(n)) for s, (n, src) in top]
 
 
 def latest_weekly(rows):
@@ -209,18 +230,18 @@ def board_view(at=None, home=None, ceilings=None):
 
 
 def _board_view(at=None, home=None, ceilings=None):
-    """The board's Sessions view (COST-4): each session's context and tokens per hour against its budget; estimate rows show no figure."""
+    """The board's Sessions view (COST-4): each session's context and tokens per hour against its budget; estimate rows show ~x% of weekly, or no figure."""
     at = at or datetime.datetime.now(datetime.timezone.utc)
     rows = readings(home)
     if not rows:
         return []
-    rate, out = hourly(rows, at), ["Sessions"]
+    rate, out, share = hourly(rows, at), ["Sessions"], estimate_shares(rows)
     for session, mine in sorted(by_session(rows).items()):
         if all(r.get("sub") for r in mine):
             continue
         row, role = [r for r in mine if not r.get("sub")][-1], mine[0].get("role")
         if row.get("tokens_source") != "report" and row.get("context_source") != "report":
-            out.append("  %s (%s): estimate, no figure" % (short(session), role))
+            out.append("  %s (%s): %s" % (short(session), role, figure(share.get(session))))
             continue
         base = usual(rows, role, (ceilings or {}).get(role))
         spent = "%s/h" % k(rate[session][1]) if session in rate else "no hourly figure yet"
