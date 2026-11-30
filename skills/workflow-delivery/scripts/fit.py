@@ -310,6 +310,11 @@ def start_review():
     return found
 
 
+def task_start():
+    import task_start as found
+    return found
+
+
 def start_answer():
     import start_answer as found
     return found
