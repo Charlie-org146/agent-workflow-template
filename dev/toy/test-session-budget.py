@@ -15,6 +15,7 @@ outer = tempfile.mkdtemp()
 home = os.path.join(outer, "home")
 os.makedirs(home)
 os.environ["HOME"] = home
+os.environ["USERPROFILE"] = home
 os.environ["LOOP_HOME"] = home
 import session_budget as sb  # noqa: E402
 
@@ -108,7 +109,7 @@ check(list(rate) == ["gov-aaaaaaaa"] and rate["gov-aaaaaaaa"][1] == 800000, "a s
 check(not any("sub-zzzz" in l for l in sb.board_view(NOW, home) + sb.weekly_pace(99.0, NOW + datetime.timedelta(days=1), sb.readings(home), NOW)), "a subagent is never listed as a session of its own")
 
 # (d) the spec pages carry the page's text, plain
-page = open(os.path.join(ROOT, ".loop", "tasks", "task-24.md")).read()
+page = open(os.path.join(ROOT, ".loop", "task-pages", "task-24.md")).read()
 want = {k: re.search(r'^- %s \(.*?\): "(.*)"$' % k, page, re.M).group(1).replace("**", "") for k in ("BDGT-1", "BDGT-3", "BDGT-6", "BDGT-7", "COST-4")}
 for k, text in want.items():
     spec = open(os.path.join(ROOT, "docs", "wiki", "spec-%s.md" % k.split("-")[0])).read()
