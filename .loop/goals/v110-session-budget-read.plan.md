@@ -15,6 +15,12 @@ One stdlib script, `skills/workflow-monitoring/scripts/session_reading.py`. It s
 - No usage lines: tokens and context are null, source `estimate`, with the turn count and the caller's `--weekly-pct` (null if not given). Never shown as measured.
 - Append only to `<home>/session-readings.jsonl`; totals in `<home>/session-readings.state.json` (temp file then rename, written after the append). A lock file skips a second reading that overlaps. `--dry-run` saves nothing.
 
+## Added in the second round (build steps, after the plan records)
+- `weekly_reset`: an optional field on estimate rows, ISO UTC or null, from `--weekly-reset`, saved as given. Additive: no existing field changes.
+- Toy case, 24-hour window: a transcript older than `--hours` gets no reading.
+- Toy case, corrupt middle line: it is skipped and never fatal; the other lines still count.
+- Toy case, error path: a malformed line holding the fake private string makes no output or error that carries its text.
+
 ## Privacy
 Only numbers, the model and effort names, the role and the session id are read or saved. No message text, tool input, cwd or project path is saved or printed. The files sit under the loop home, outside git and published pages.
 
@@ -27,9 +33,9 @@ Only numbers, the model and effort names, the role and the session id are read o
 Model, effort, context, tokens with source report; a duplicate requestId counted once; role worker; no-usage session is estimate; second reading holds only new tokens; a half-written last line; a sidechain line counted; a rewritten shorter transcript never negative; a fake private string and cwd path saved nowhere; a second reading during a lock is skipped; no fake command called; imports only an allow list (argparse, datetime, fcntl, json, os, sys, time), no `os.system`.
 
 ## Package line (done line 4)
-`python3 dev/package.py --static` passes; `dev/toy/test-package-tracked.py` keeps its one failure that exists before this goal (worktree-only, 4 files counted) and gains no other.
+`python3 dev/package.py --static` is the 20 KB-per-script and file-count check (GRD-20) and passes; the `session-reading` row in `.loop/regression.tsv` runs the toy; `dev/toy/test-package-tracked.py` keeps its one failure that exists before this goal (worktree-only, 4 files counted) and gains no other.
 
 Files: skills/workflow-monitoring/scripts/session_reading.py, dev/toy/test-session-reading.py, .loop/regression.tsv
-Lines: 229
+Lines: 260
 Gates: none
 Classes: none
