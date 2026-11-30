@@ -93,7 +93,7 @@ for nl in ("\n", "\r\n"):
 
 # a repo with no map file is untouched
 root = fixture(with_map=False)
-check(sysmap.write_home(root) == [] and get(root, "docs/wiki/Home.md") == HOME and sysmap.problems(root) == [], "no map file: not untouched or not quiet")
+check(sysmap.write_home(root) == [] and get(root, "docs/wiki/Home.md") == HOME and sysmap.problems(root)[0][0] == "NOTE", "no map file: not untouched")
 
 # bad names: nothing is written, not even for the good rows
 BAD = {"folder": "system\ttwo\tsub/two.svg\tSystem two\tmap", "dotdot": "system\ttwo\t../two.svg\tSystem two\tmap", "not svg": "system\ttwo\tHome.md\tSystem two\tmap",

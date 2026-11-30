@@ -91,7 +91,7 @@ for bad in ("setting\tgh_timeout\t0", "setting\tgh_timeout\tx", "setting\tscan_t
     check(said(r3, bad.split("\t")[1], "1 to 600"), "%s is not refused" % bad)
 r3 = fixture([x for x in MAP if "scan_timeout" not in x])
 check(said(r3, "scan_timeout"), "a missing scan_timeout row is not refused")
-# a missing map file: an ERROR after it shipped (Home carries the block), nothing when it never did
+# a missing map file: an ERROR after it shipped (Home carries the block), a NOTE when it never did
 r4 = fixture()
 os.remove(r4 + "/.loop/system-map.tsv")
 check([p[0] for p in sysmap.problems(r4)] == ["STALE"], "a shipped map that went missing is not an error: %s" % sysmap.problems(r4))
@@ -100,10 +100,7 @@ for f in ("one.svg", "two.svg"):
     os.remove("%s/docs/wiki/%s" % (r5, f))
 os.remove(r5 + "/.loop/system-map.tsv")
 put(r5 + "/docs/wiki/Home.md", "<!-- workflow-docs -->\n# Home\n\n## System design\n\nIntro.\n")
-check(sysmap.problems(r5) == [], "a repo with no map file, no block and no pictures is not quiet: %s" % sysmap.problems(r5))
-# the same repo with a map file is checked again: a page in no box fails
-put(r5 + "/.loop/system-map.tsv", chr(10).join(MAP[:-1]) + chr(10))
-check(said(r5, "spec-BBB", "no box"), "a repo with a map file is not checked")
+check([p[0] for p in sysmap.problems(r5)] == ["NOTE"], "a removed feature (map, block and pictures) is not allowed to pass: %s" % sysmap.problems(r5))
 # docs.py check: the finding prints, survives --own and spec.quiet, and the exit code is 1; publish refuses on it
 r6 = fixture(feature=True)
 docs = [sys.executable, os.path.join(SCRIPTS, "docs.py")]

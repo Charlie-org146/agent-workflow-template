@@ -298,7 +298,7 @@ def problems(root):
     if m is None:
         if shipped(root):
             return [("STALE", MAP, "no map file, but Home or a picture carries one. Fix: restore %s" % MAP)]
-        return []
+        return [("NOTE", MAP, "no map file")] if pages(root) else []
     rows = problems_rows(root, m)
     if rows:
         return [("STALE", MAP, r) for r in rows]
