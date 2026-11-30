@@ -11,7 +11,9 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(ROOT, "skills", "workflow-monitoring", "scripts"))
-home = tempfile.mkdtemp()
+outer = tempfile.mkdtemp()
+home = os.path.join(outer, "home")
+os.makedirs(home)
 os.environ["HOME"] = home
 os.environ["LOOP_HOME"] = home
 import session_budget as sb  # noqa: E402
@@ -95,7 +97,7 @@ write([report("../../evil", "governor", 5, 900000, 1), dict(report("x", "governo
        report("old-session", "governor", 600, 900000, 1)])
 out = sb.lines(at=NOW, home=home)
 check(any("ok-sess" in l for l in out) and not any("evil" in l or "old-ses" in l for l in out), "a bad session name and a gone session are never flagged")
-check(not os.path.exists(os.path.join(os.path.dirname(home), "evil.json")), "a session name cannot write outside the snapshot folder")
+check(not os.path.exists(os.path.join(outer, "evil.json")), "a session name cannot write outside the snapshot folder")
 check(any("ahead of the" in l or "pace unknown" in l for l in out), "a naive reset time is read as UTC and nothing raises")
 
 # (d) the spec pages carry the page's text, plain
