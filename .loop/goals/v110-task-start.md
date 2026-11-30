@@ -51,3 +51,4 @@ Frozen. A wrong done line needs a new goal.
 - Finding 5 reader's caveat: v110-task-start itself can't start through task 19's file under CNSL-7 (the amendment row o1142 cites a console C-number and opens no start); it needs a typed `approve start`.
 - Finding 35 (94c0cf02e): task_start.py CLEAN is ("clean", "off"), so a scan that says "none" (no name list) or "broken" stores no difference question, mails nothing and prints why; toy cases red first, then green.
 - Finding 26's reader (VERDICT: FIXED, no web, no network): `ask_once` has no production caller in `skills`, so the mailing of stored later questions happens in the operation's sender, which that reader did not review.
+- Finding 17 is closed as not-taken, beside finding 10: the same gap (task 2's done lines are bound by no hash), owner item 164 via C553, console C564.
