@@ -53,7 +53,13 @@ if not sys.stdin or not sys.stdin.isatty():
 
 LEVELS = ("land", "nightly", "draft", "covered")
 ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,60}$")
-from regression_rows import FIELDS, active, cells_of, cmd_criteria, cmd_ids, gaps, git, path_of, read_rows, run, top  # noqa: E402,F401
+from regression_rows import FIELDS, active, cells_of, cmd_criteria, cmd_ids, gaps, git, read_rows, run, top  # noqa: E402,F401
+
+
+def path_of(root, name):
+    return os.path.join(root, ".loop", name)
+
+
 SEEN = re.compile(r"\d{4}-\d{2}-\d{2}$")
 HEADER = "# " + "\t".join(FIELDS) + "\n"
 CRON = "17 */4 * * *"
