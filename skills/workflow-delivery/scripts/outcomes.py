@@ -264,6 +264,7 @@ def proven_fix(top, item, number, slug, names, base, row, reader, record=""):
     proof = {}
     if left and ruled:  # after the row and red-run checks, before the reader's verdict is read
         import ruled as rl
+        rl.one_files(top, names, now, point)
         again = [f for f in names if rescan(top, point, now, [f], item["classes"])]
         proof = {"record": rl.check(top, slug, list(item.get("orig") or item["files"]), again, record)}
     lines = said.decode("utf-8", "replace").strip().split("\n")

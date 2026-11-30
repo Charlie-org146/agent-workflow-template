@@ -11,6 +11,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import safety_scan  # noqa: E402
 
 SHAPE = re.compile(r"(o|C)(\d+)")
 
@@ -20,8 +21,15 @@ def refuse(text):
 
 
 def token(answer, slug, path):
-    """The answer holds `APPROVES <slug> <path>` exactly: single spaces, no name character around it, a full stop may end it."""
-    return bool(re.search(r"(?<![\w-])APPROVES %s %s(?![\w-]|\.\w)" % (re.escape(slug), re.escape(path)), answer))
+    """The answer holds `APPROVES <slug> <path>` exactly: single spaces, and the path is a whole token: only whitespace, ; , or the end follow it."""
+    return bool(re.search(r"(?<![\w-])APPROVES %s %s(?=[\s;,]|$)" % (re.escape(slug), re.escape(path)), answer))
+
+
+def one_files(top, names, head, point):
+    """Refuse a name that is not ONE file: a directory, a glob or a pathspec. A file that is gone at the head (a deleted test) is still a file at the base."""
+    for name in names:
+        kinds = [safety_scan.git(top, "cat-file", "-t", "%s:%s" % (ref, name)) for ref in (head, point)]
+        any(code == 0 and out.strip() == "blob" for code, out in kinds) or refuse("%s is not one existing file (a directory, glob or pathspec is refused on a ruled close)" % name)
 
 
 def console_answer(ident):

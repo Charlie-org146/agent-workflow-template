@@ -167,13 +167,15 @@ refuses(go(S, n, "C1"), "the file can't be read", "a console file that is missin
 os.environ.pop("LOOP_CONSOLE_RECORDS", None)
 check("goes only with --how fix" in go(S, n, "C50", how="drop"), "--record goes only with --how fix")
 import ruled  # noqa: E402
-check(ruled.token("APPROVES rt-2 dev/toy/test-n.sh.", S, F) and not ruled.token("APPROVES rt-2.1 dev/toy/test-n.sh", S, F),
-      "a token that ends with a full stop still counts; rt-2.1 is not rt-2")
+check(ruled.token("APPROVES rt-2 dev/toy/test-n.sh;", S, F) and ruled.token("APPROVES rt-2 dev/toy/test-n.sh, ok", S, F) and ruled.token("x APPROVES rt-2 dev/toy/test-n.sh", S, F)
+      and not ruled.token("APPROVES rt-2.1 dev/toy/test-n.sh", S, F) and not ruled.token("APPROVES rt-2 dev/toy/test-n.sh.", S, F)
+      and not ruled.token("APPROVES rt-2 dev/toy/test-n.sh/x", S, F) and not ruled.token("APPROVES rt-2 dev/toy/test-n.sh", S, "dev/toy")
+      and not ruled.token("APPROVES rt-2 dev/toy/test-n.sh", S, "dev"), "a token is a whole token: ; , and the end may follow, never / or a full stop; a directory prefix is no token")
 
 # --- the positive: the exact token closes a fix and the id alone is recorded
 P = "rt-p"
 found = scenario(P, ["p"])
-console(["C7 | 11:00 | q | APPROVES %s dev/toy/test-p.sh. | rests on o1 | none" % P])
+console(["C7 | 11:00 | q | APPROVES %s dev/toy/test-p.sh; | rests on o1 | none" % P])
 got = go(P, found["p"], "C7")
 check(got == "", "the exact APPROVES token for the goal and the file closes the fix: %s" % got[:90])
 closes = [e for e in decisions.entries(runs, P) if e["kind"] == "close"]
@@ -194,6 +196,18 @@ check(item.get("orig") == ["dev/toy/test-a.sh"] and "dev/toy/test-b.sh" in item.
 commit("dev/toy/test-a.sh", "check one\ncheck zero\n", "the file changes again")
 check(any("open again" in x for x in outcomes.blockers(tmp, runs, rec(A), "origin/main", "HEAD")), "a later change of the file opens the ruled fix again")
 refuses(go(A, found["a"], "C2"), "no APPROVES token for this goal and dev/toy/test-a.sh", "after the reopen a record naming only the addition")
+os.environ.pop("LOOP_CONSOLE_RECORDS", None)
+
+# --- a ruled close takes only single files, never a directory, glob or pathspec
+D = "rt-d"
+found = scenario(D, ["a", "b"])
+console(["C1 | 14:00 | q | APPROVES %s dev/toy/test-a.sh | r | n" % D, "C2 | 14:01 | q | APPROVES %s dev/toy/test-a.sh; APPROVES %s dev/toy | r | n" % (D, D),
+         "C3 | 14:02 | q | APPROVES %s dev/toy/test-a.sh; APPROVES %s dev | r | n" % (D, D)])
+for entry in ("dev/toy", "dev", "dev/toy/test-*.sh", "dev/toy/"):
+    refuses(go(D, found["a"], "C1", files=[entry]), "is not one existing file", "--files %s is refused on a ruled close" % entry)
+refuses(go(D, found["a"], "C2", files=["dev/toy"]), "is not one existing file", "a directory with a token of its own is refused too")
+refuses(go(D, found["a"], "C3", files=["dev"]), "is not one existing file", "--files dev with a token for dev is refused")
+refuses(go(D, found["a"], "C1", files=["dev/toy/test-b.sh"]), "no APPROVES token for this goal and dev/toy/test-b.sh", "a real second file still needs its own token")
 os.environ.pop("LOOP_CONSOLE_RECORDS", None)
 
 # --- the exact token: one per file
