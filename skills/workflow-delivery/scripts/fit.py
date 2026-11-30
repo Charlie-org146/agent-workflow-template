@@ -119,7 +119,7 @@ def start_row(state, step, runs, cfg, table):
         if any(p.startswith(("..", "github:")) for p in paths):
             raise TypeError("a path outside the repo or a GitHub surface")
         tested = raw + paths + [p + "/" for p in paths]
-        small = size.get("small") is True and not sizing.classes_of(cfg, " ".join([seen.get("goal") or ""] + paths), tested + [p.lower() for p in tested])
+        small = size.get("small") is True and not sizing.classes_of(cfg, seen.get("goal") or "", tested + [p.lower() for p in tested])
     except (TypeError, AttributeError):
         small = False
     row = "small" if small else "large"
