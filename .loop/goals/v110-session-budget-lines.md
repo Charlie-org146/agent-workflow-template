@@ -41,3 +41,4 @@ Task 24 goal 2: every session has a token budget, governors included. Adds `sess
 - Reader findings (TD3270): the estimate share uses a session's last non-subagent row; a session whose newest row is a report is labelled report ("0k (report)"), never estimate (the page marks only sessions with no report as estimates); shown shares are whole percents split by largest remainder, so they never add to more than the delta. Three toy checks added, none changed.
 - A session with only subagent rows gets no line in weekly_pace (it raised IndexError once); one toy check added (TD3270 delta read).
 - dev/toy/test-session-budget.py: four checks added for the reader's findings (TD3270), none changed; approved by C748.
+- session-budget-weekly: its third grep follows the C739 rename to the toy's full line 'PASS: no turns: estimate, no figure'; approved by C757.
