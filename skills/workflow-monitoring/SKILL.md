@@ -144,6 +144,8 @@ Asking the agent for one of these runs exactly the routine beside it, from the s
 | `/workflow-monitoring selfcheck` | `python3 scripts/unattended.py selfcheck` (also `sends [add TO\|reset]`, `loop [created]`, `standing add\|check\|revoke`: MON-18) |
 | `/workflow-monitoring reply-check FILE` | `python3 scripts/reply_hook.py check FILE` |
 | `/workflow-monitoring reply-status` | `python3 scripts/reply_hook.py status` |
+| `/workflow-monitoring console start` | `python3 scripts/console.py start` (CNSL-9: the console's brief: its rules page, its four routines with their schedules, and the places of its records, rules and timer log, all this repo's own files; read-only) |
+| `/workflow-monitoring console rules` | `python3 scripts/console.py rules` (CNSL-10: one line each for S1, S2, P1, P2, P3 and T2, a tick, a cross or ?, with the number from the `console` setting; reads this repo's records and GitHub, no model call, writes nothing) |
 | `/workflow-monitoring fill-pool ID...` | `python3 scripts/pool.py add ID...` |
 | `/workflow-monitoring start` | `python3 scripts/operate.py start` (readiness table, MON-1); `timer [created]` shows and records the check-in timer (MON-5); `pool.py archive` archives released workers' sessions (MON-6) |
 | `/workflow-monitoring finding TITLE --feature PAGE --found REF` | `python3 scripts/mailbox.py finding TITLE --feature PAGE --found REF [--text WORDS] [--owner-words oN] [--dry-run]` (OPS-1: files the operation layer's own finding on the feature's Backlog milestone) |

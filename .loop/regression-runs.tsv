@@ -243,8 +243,9 @@ failed-waits-mender	PASS	2026-11-28			8d40fa0bbeba
 file-close-no-crash	PASS	2026-11-27	
 findings-one-per-lesson	PASS	2026-11-27	
 flaky-marked	PASS	2026-11-27			77ebd4fead5e
-follows-adoption	PASS	2026-11-27	
+flow-home-5955	PASS	2026-11-28			fc047b54a617
 format-frontdoor	FAIL	2026-11-27	
+follows-adoption	PASS	2026-11-27	
 format-home	PASS	2026-11-27			e4b7d577814a
 format-key	PASS	2026-11-27	
 format-usage-api	PASS	2026-11-10	60def83dfbc8727d0307a13b77f5aad43479da6a
@@ -546,6 +547,7 @@ one-link	PASS	2026-11-28			8d40fa0bbeba
 one-way-to-run	PASS	2026-11-28			8d40fa0bbeba
 operate-10-under-load	PASS	2026-11-11	
 operate-all	PASS	2026-11-25	
+operate-loop-under-load	PASS	2026-11-28			eafc9fd59a02
 operate-toy-no-check	PASS	2026-11-27	
 operate-wait-99	PASS	2026-11-28	
 operation-checkout-ff	PASS	2026-11-27	

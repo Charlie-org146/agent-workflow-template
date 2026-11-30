@@ -1985,6 +1985,7 @@ In `.loop/config.json`, committed and shared. 0 for `parallel` means unlimited.
 | `full_auto` | `false` | Off keeps every gate; true lets the operation session take a worker's recommended option, safety ones wait. |
 | `pool_size` | `20` | Idle worker sessions the pool keeps; low, the operation session asks you for more. |
 | `silent_minutes` | `30` | Minutes a worker may send nothing before it shows under Needs you; LOOP_SESSION_QUIET (seconds) overrides. |
+| `console` | `{"file": "", "ready_wait": 10, "late_factor": 2, "merge_within": 15, "gate_stale": 30}` | Console: its lists file (empty = no console) and rule numbers. |
 | `feature_labels` | `false` | true tags each health and regression issue feature:<Page>, creating the label. |
 | `workers` | `(empty)` | app: no background process; a goal no session took waits for sessions.py bind. auto: a background agent when no session can start. |
 

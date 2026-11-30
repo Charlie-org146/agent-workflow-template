@@ -219,6 +219,7 @@ Every repo setting from the template's settings reference, with this repo's valu
 | `full_auto` | Off keeps every gate; true lets the operation session take a worker's recommended option, safety ones wait. | set "full_auto" in .loop/config.json | `false` | **overridden:** `true` |
 | `pool_size` | Idle worker sessions the pool keeps; low, the operation session asks you for more. | set "pool_size" in .loop/config.json | `20` | default |
 | `silent_minutes` | Minutes of silence before a worker shows under Needs you; LOOP_SESSION_QUIET (s) overrides. | set "silent_minutes" in .loop/config.json | `30` | default |
+| `console` | Console: its lists file (empty = no console) and rule numbers. | set "console" in .loop/config.json | `{"file": "", "ready_wait": 10, "late_factor": 2, "merge_within": 15, "gate_stale": 30}` | default |
 | `feature_labels` | true tags each health and regression issue feature:<Page>, creating the label. | set "feature_labels" in .loop/config.json | `false` | default |
 | `workers` | app: no background process; an untaken goal waits for sessions.py bind. auto: a background agent if no session can start. | set "workers" in .loop/config.json | `(empty)` | **overridden:** `app` |
 <!-- settings:end -->

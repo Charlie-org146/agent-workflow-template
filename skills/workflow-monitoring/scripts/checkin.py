@@ -16,6 +16,7 @@ import auto
 import board as bd
 import board_status as bs
 import board_lines
+import console_rules
 from board_lines import gather, shown
 import govern_hook
 import graph
@@ -166,6 +167,7 @@ def render(root=None, at=None, stamp=None):
                       row="%s | %s | %s %d/8" % ("PR " + r["pr"].rsplit("/", 1)[-1] if r.get("pr") else "no PR yet", cell(lb.worker_of(r, g["taken"]), 30), lb.FLOW[lb.current(r)], lb.current(r) + 1),
                       bars=board_lines.progress(g["root"], r["slug"], r, lb.current(r), [])) for r in g["live"]]
         blocks.append((g["name"], items + [item(q, mark="queued", depends=q["depends"], left=bs.left_time(dict(q, status="queued"), g["runs"], at), why=held.get(q["slug"]), cell=q.get("cell", ""), bars=board_lines.progress(g["root"], q["slug"], None, 0, q["done"])) for q in g["queue"]]))
+    out += (["", "Rules"] + console_rules.lines(root)) if console_rules.active(root, cfg) else []
     out += ["", "Dependencies"]
     spot = len(out)
     out += ["", "Needs you"]

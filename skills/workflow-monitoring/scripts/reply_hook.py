@@ -321,8 +321,13 @@ def left_out(text, cwd):
         import checkin
         gone, wrong = checkin.missing(text, cwd), checkin.unranked(text)
     except Exception:
-        return []
-    return ["Dependencies leaves out %s (MON-14)" % ", ".join(gone)] * bool(gone) + wrong
+        gone, wrong = [], []
+    try:
+        import console_rules
+        rules = console_rules.hook_problems(text, cwd)
+    except Exception as error:  # never silent: a failing Rules check is itself a problem to fix
+        rules = ["the console's Rules check could not run (%s)" % type(error).__name__]
+    return ["Dependencies leaves out %s (MON-14)" % ", ".join(gone)] * bool(gone) + wrong + rules
 
 
 def hook(payload):
