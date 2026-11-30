@@ -347,7 +347,8 @@ def stale_blocks(root):
     names = dict(settings="Settings", automation="Automation", template="README line", topics="Topics", format="Page format", sysmap="System map")
     out = [("STALE", "Confidence figure " + name[8:] if name.startswith("figures ") else names[name], "%s differs from a fresh render. Fix: /workflow-docs render" % where) for where, name in refresh(root, True)]
     on = os.environ.get("DOCS_FIGURES")
-    if not (on and sections.FULL and all(v is not None for v in sections.FULL.values())) and not NOTED:
+    shown = any(os.path.exists(f) and "| Confidence |" in open(f, encoding="utf-8").read() for f in (os.path.join(root, r) for r in ("README.md", "docs/wiki/Home.md", "docs/wiki/Principles.md")))  # no Confidence table, nothing to say
+    if shown and not (on and sections.FULL and all(v is not None for v in sections.FULL.values())) and not NOTED:
         NOTED.append(1)
         sys.stderr.write("NOTE Confidence figures: figures not checked: could not read main's run%s\n" % ("" if on else " (DOCS_FIGURES=1 reads it with gh)"))
     return out
