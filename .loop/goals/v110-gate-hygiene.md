@@ -2,7 +2,7 @@
 
 - Slug: v110-gate-hygiene
 - Review: one
-- Touches: .loop/regression.tsv
+- Touches: .loop/regression.tsv, skills/workflow-release, skills/workflow-delivery, skills/workflow-monitoring/scripts/machines.py, dev/toy
 - ETA: 545 active minutes (estimate 436m plus a 25% margin, rough)
 
 ## Done lines
@@ -21,3 +21,9 @@ Frozen. A wrong done line needs a new goal.
 ## Verify by hand
 
 <!-- Numbered steps for a person, each with an Expect: line. A release needs this. -->
+1. Run `python3 dev/toy/test-merge-batch.py` in an isolated clone. Expect: PASS lines "a batch member with no run record and no cover claim merges alone, held by the local check" (line 3, met by reproduction; no code changed) and no FAIL.
+2. Run `bash dev/toy/test-lane-control.sh` in an isolated clone. Expect: ALL PASS and the line "20 first-use waiters on an empty pool, three rounds: no crash in the queue sweep, every one finishes, and no two hold the one slot at once" (line 7; the race is a sweep crash that lets a lane run without a slot, a different race from the toy timing in issue 5957's "collide" text).
+3. Run `python3 dev/toy/test-who-merges.py` in an isolated clone. Expect: the PASS line "a held goal reads PAUSED since <time>; one that is not held reads nothing" (line 4 is UNMET as written: the status field is unchanged; a later goal owns "a paused status value every reader handles"). One FAIL in that file, "only worker.py ... starts merge.py", is on main as well (mailbox.py) and is not from this goal.
+4. Line 5 is UNMET (dev/toy/test-goal.sh:166 holds deliver-first behaviour); a later goal is named in the PR notes.
+5. Lines 1, 2 and 6 are built in Phase B (after task 19 merges): Expect REVIEW_UNREAD, REVIEW_NOT_FULL, REVIEW_STALE, READ_LINE and OWNER_RECORD_BAD refusals with the texts in references/commands.md.
+
