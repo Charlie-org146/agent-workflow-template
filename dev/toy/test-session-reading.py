@@ -161,4 +161,13 @@ variant = ast.parse("import os\nos.execl('x')\nos.spawnvp(0, 'x', [])\nos.posix_
 variant_calls = {n.func.attr for n in ast.walk(variant) if isinstance(n, ast.Call)}
 check(all(c in {"fork"} or c.startswith(("exec", "spawn", "posix_spawn")) for c in variant_calls), "the ban list matches execl, spawnvp, posix_spawnp and fork")
 check("hasattr(os, \"fchmod\")" in source, "fchmod is only called where it exists")
+# round 4: the weekly figures name their source and scope; absurd counts are dropped
+done = subprocess.run([sys.executable, script, "--projects", os.path.join(tmp, "proj"), "--home", home, "--weekly-pct", "3.5", "--dry-run"], capture_output=True, text=True, env=env)
+estimates = [json.loads(x) for x in done.stdout.splitlines() if x.startswith("{") and '"tokens_source": "estimate"' in x]
+check(estimates and all(r["weekly_source"] == "caller" and r["weekly_scope"] == "account" for r in estimates), "an estimate row says its weekly figures are the caller's and the account's")
+with open(os.path.join(proj, "s7.jsonl"), "w") as handle:
+    handle.write('{"type":"assistant","requestId":"big","message":{"usage":{"input_tokens":' + "9" * 20 + ',"output_tokens":7}}}\n')
+done = subprocess.run([sys.executable, script, "--projects", os.path.join(tmp, "proj"), "--home", home, "--dry-run"], capture_output=True, text=True, env=env)
+seven = [json.loads(x) for x in done.stdout.splitlines() if x.startswith("{") and '"session": "s7"' in x]
+check(done.returncode == 0 and seven and seven[0]["tokens"] == 7, "a huge number in a usage line is dropped and does not stop the reading")
 sys.exit(1 if fails else 0)

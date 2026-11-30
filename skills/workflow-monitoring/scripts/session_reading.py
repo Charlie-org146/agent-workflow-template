@@ -65,8 +65,8 @@ def complete_lines(path):
 
 
 def count(value):
-    """A usage figure: a whole number of zero or more, else zero (never a boolean or a negative)."""
-    return value if type(value) is int and value >= 0 else 0
+    """A usage figure: a whole number from zero to 10^15, else zero (never a boolean, a negative or an absurd number)."""
+    return value if type(value) is int and 0 <= value <= 10 ** 15 else 0
 
 
 def scan(path):
@@ -183,7 +183,8 @@ def main(argv=None):
             else:
                 row = {"tokens": None, "tokens_source": ESTIMATE, "context": None, "context_source": ESTIMATE,
                        "model": None, "model_source": "none", "effort": None, "effort_source": "none",
-                       "turns": turns, "weekly_pct": args.weekly_pct, "weekly_reset": reset_of(args.weekly_reset)}
+                       "turns": turns, "weekly_pct": args.weekly_pct, "weekly_reset": reset_of(args.weekly_reset),
+                       "weekly_source": "caller", "weekly_scope": "account"}  # the account's figure, typed in by the caller: never sum it across rows
             row.update(first=not before, kind=kind, parent=parent and safe_name(parent), session=session, role=role, at=now.strftime("%Y-%m-%dT%H:%M:%SZ"))
             rows.append(row)
             state[slot] = {"total": total}
