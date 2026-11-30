@@ -24,6 +24,8 @@ tmp = tempfile.mkdtemp()
 os.environ.update(LOOP_MEMLINE_GAP="0", HOME=tmp, USERPROFILE=tmp, LOOP_PRIVATE_NAMES=os.path.join(tmp, "names"), FILER_LOG=os.path.join(tmp, "filer.log"),
                   SCHEDULE_FILER=sys.executable + " " + os.path.join(tmp, "filer.py"))
 os.environ.pop("LOOP_ROLE", None)
+sys.path.insert(0, os.path.join(here, "..", "..", "skills", "workflow-regression", "scripts"))
+import memline  # noqa: E402
 open(os.path.join(tmp, "names"), "w").write("plantedname\n")
 open(os.path.join(tmp, "filer.py"), "w").write("print('FILED backlog #7 ok')\n")
 Q = ("- slug: v110-fix | goal: fix | done: d\n- slug: v110-a | release: v1.1.0 | depends-on: v110-fix | goal: a | done: d\n"
@@ -33,6 +35,9 @@ Q = ("- slug: v110-fix | goal: fix | done: d\n- slug: v110-a | release: v1.1.0 |
 def check(ok, text):
     print(("PASS: " if ok else "FAIL: ") + text)
     ok or failed.append(text)
+
+
+check(memline.gap() == 0, "pin (finding 18, C703): LOOP_MEMLINE_GAP=0 reaches memline, so the steady reading waits 0 s and still pairs two readings")
 
 
 def repo(queue=Q, config=None, owner_rows=""):

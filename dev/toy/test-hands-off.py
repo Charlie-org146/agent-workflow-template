@@ -90,6 +90,10 @@ if want("fallback"):
     check(round_with({"workers": "auto", "agent_command": ["x"]}) == ["g"], "workers auto: no app session could start, so a background worker is launched")
     check(round_with({"workers": "app", "agent_command": ["x"]}, background=True) == ["g"], "--background under workers app: that one start launches a background worker")
     check(round_with({"workers": "app", "agent_command": ["x"]}) == [], "negative control: workers app and no flag launches nothing")
+    import inspect
+    import replan as real_lim
+    check(list(inspect.signature(real_lim.memory_hold).parameters) == ["cfg", "wait"],
+          "pin (finding 12, C702): the memory_hold stub takes what the real replan.memory_hold(cfg, wait) takes")
 
     class Child:
         pid = 4242
