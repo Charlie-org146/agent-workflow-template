@@ -187,7 +187,7 @@ def problems(root, base):
             continue  # a pointer page holds only moved lines: no edit clears a STALE (v110-pointer-stale)
         if page == "Home" and render.home_fresh(root, feature_pages(root)):
             continue  # DOC-4 Home: generated only (#4608)
-        seen = git("rev-list", "--no-merges", "HEAD", "--", rel, cwd=root, check=False).split()
+        seen = git("rev-list", "--no-merges", "--full-history", "HEAD", "--", rel, cwd=root, check=False).split()
         seen += git("log", "--no-merges", "--format=%H", "-G^%s\t" % page, "HEAD", "--", ".loop/kept/", cwd=root, check=False).split()
         if not seen:
             continue
