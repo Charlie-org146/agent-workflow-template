@@ -62,3 +62,4 @@ Red-team follow-ups (console ASK 216):
 - dev/toy/approved-row-changes.tsv: exactly 5 lines added (release-hold-red, release-fix-pr-releases, gap-floor-default-3, hands-off-fallback, rows-pr-full); approved by C708. tasks-rows-only-added and board-views-rows-add-only were red before and green after.
 - task-first and task-first-4: accepted for this PR only by C709, on the condition that their CI failure on the pushed head is the cover or timeout line (not an assertion) and the task-first-3 row passes. Alone they pass on main 25586bdbb and on ecc69818b.
 - task-first and task-first-4: C712 replaces C709's condition: each counts only if it fails by timeout or LEFT, or fails the same way (same row and line) on main's last run; task-first-3 must pass.
+- sysmarks.py: DEL-10 guard added (one line after import sys, from main's system map), cleared by operation-mac; scripts-no-hang failed on it in try 2.
