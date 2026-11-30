@@ -826,6 +826,17 @@ promote-sha-mismatch	land	L1	none				default
 move-only-trim	land	L1	none				default	
 move-only-limit	land	L1	none				default	
 flow-home-5955	land	L1	none				src:5706dbfdcc	
+session-budget-context	land	L1	none				default	
+session-budget-hourly	land	L1	none				default	
+session-budget-weekly	land	L1	none				default	
+session-budget-spec-text	land	L1	none				default	
+session-budget-no-model	land	L1	none				default	
+sysmap-render	land	L2	none				default	
+sysmap-check	land	L2	none				default	
+sysmap-marks	land	L2	none				default	
+sysmap-publish	land	L2	none				default	
+sysmap-noai	land	L2	none				default	
+sysmap-logs	land	L2	none				default	
 session-reading	land	L1	none				default	
 ruled-test-close	land	L1	none				default	
 pointer-stale	land	L1	none				default	

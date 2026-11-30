@@ -14,9 +14,43 @@ In harness-engineering terms, the loop is the **harness** around the agents: eve
 
 How the loop sits between its owner, its parts and the outside systems it uses; every principle below is judged against it.
 
-![System design, by principle: how many of each principle's requirements are on each feature](system-design-by-principle.svg)
+<!-- sysmap:begin -->
+![System design, by principle](system-design-by-principle.svg)
 
-![System design, by feature: how many of each principle's requirements are on each feature](system-design-by-feature.svg)
+![System design, by feature](system-design-by-feature.svg)
+
+**Features by system**
+
+**by-principle, 1 Guided:** [GOAL](spec-GOAL), [TASK](spec-TASK), [PRIN](spec-PRIN), [FEAT](spec-FEAT), [RLS](spec-RLS)
+
+**by-principle, 2 Sensed:** [REVW](spec-REVW), [HLTH](spec-HLTH), [TEST](spec-TEST)
+
+**by-principle, 3 Fast:** [SIZE](spec-SIZE), [CLOCK](spec-CLOCK), [QUICK](spec-QUICK), [PRTS](spec-PRTS), [QUEUE](spec-QUEUE)
+
+**by-principle, 4 Cheap:** [BDGT](spec-BDGT), [MEANS](spec-MEANS), [COST](spec-COST)
+
+**by-principle, 5 Small:** [LIMIT](spec-LIMIT)
+
+**by-principle, 6 Private and guarded:** [ACCS](spec-ACCS), [GUARD](spec-GUARD), [SCAN](spec-SCAN), [SAFE](spec-SAFE)
+
+**by-principle, 7 Reproducible, portable and adoptable:** [MACH](spec-MACH), [ADAPT](spec-ADAPT), [CNFG](spec-CNFG), [PACK](spec-PACK), [ADOPT](spec-ADOPT)
+
+**by-principle, 8 Autonomous and human-friendly:** [DLVR](spec-DLVR), [ASK](spec-ASK), [OPER](spec-OPER), [FIRST](spec-FIRST), [BOARD](spec-BOARD)
+
+**by-principle, 9 Self-improving:** [RED](spec-RED), [FIND](spec-FIND), [DCID](spec-DCID)
+
+**by-feature, The goal's steps:** [GOAL](spec-GOAL), [TASK](spec-TASK), [DLVR](spec-DLVR), [ASK](spec-ASK), [SIZE](spec-SIZE), [REVW](spec-REVW), [BDGT](spec-BDGT), [CLOCK](spec-CLOCK)
+
+**by-feature, The operation:** [OPER](spec-OPER), [FIRST](spec-FIRST), [MACH](spec-MACH), [BOARD](spec-BOARD), [ACCS](spec-ACCS), [ADAPT](spec-ADAPT), [RED](spec-RED), [GUARD](spec-GUARD)
+
+**by-feature, The checks:** [QUICK](spec-QUICK), [PRTS](spec-PRTS), [QUEUE](spec-QUEUE), [HLTH](spec-HLTH), [SCAN](spec-SCAN), [MEANS](spec-MEANS), [FIND](spec-FIND), [COST](spec-COST)
+
+**by-feature, The spec:** [PRIN](spec-PRIN), [FEAT](spec-FEAT), [TEST](spec-TEST), [DCID](spec-DCID), [LIMIT](spec-LIMIT), [CNFG](spec-CNFG), [SAFE](spec-SAFE)
+
+**by-feature, Releases:** [RLS](spec-RLS), [PACK](spec-PACK), [ADOPT](spec-ADOPT)
+
+Marks show the open pull requests that change a feature and update at the next docs publish after a merge (a merge made by hand on GitHub publishes later). Goals without a pull request yet are not shown. They depend on the publishing machine's gh login, private-name list and clock, so two machines can differ with no repository change. A later goal that adds a feature page or spec page must also edit `.loop/system-map.tsv`. A spec page's box may rest on its own page file alone.
+<!-- sysmap:end -->
 
 ## 1. Guided: documentation-driven and standard
 
@@ -321,11 +355,13 @@ Every requirement with its complete text, grouped by the spec page that holds it
 
 | Requirement | Complete text |
 |---|---|
-| [BDGT-1 Every step and goal has a token budget: `2` times its measured usual, never above its ceil](spec-BDGT) | Every step and goal has a token budget: `2` times its measured usual, never above its ceiling in the settings. Spend past a budget is flagged with both figures. |
+| [BDGT-1 Every step, goal and session has a token budget: `2` times its measured usual, never above](spec-BDGT) | Every step, goal and session has a token budget: `2` times its measured usual, never above its ceiling in the settings. Spend past a budget is flagged with both figures. |
 | [BDGT-2 A task's limit is set in its brief, and a release's budget is the sum of its tasks' limits](spec-BDGT) | A task's limit is set in its brief, and a release's budget is the sum of its tasks' limits. |
-| [BDGT-3 Tokens are read from the agent's own usage report, for every session a step starts](spec-BDGT) | Tokens are read from the agent's own usage report, for every session a step starts. |
+| [BDGT-3 Tokens are read from the agent's own usage report, for every session a step starts and eve](spec-BDGT) | Tokens are read from the agent's own usage report, for every session a step starts and every governing session. Where no per-session report exists, the figure is an estimate and is marked as one. |
 | [BDGT-4 Waiting is done in a script, never by a model, so a wait spends no tokens](spec-BDGT) | Waiting is done in a script, never by a model, so a wait spends no tokens. |
 | [BDGT-5 No goal stops to ask me for more budget](spec-BDGT) | No goal stops to ask me for more budget. Past its budget a goal is flagged and goes on, and only its task's spending limit stops new work. |
+| [BDGT-6 A session past its context line (`500k` for a governor, `600k` for a worker) writes its sn](spec-BDGT) | A session past its context line (`500k` for a governor, `600k` for a worker) writes its snapshot and is compacted, with nothing lost (MACH-3). |
+| [BDGT-7 When the account's weekly use is on pace to run out before its reset, the board says so an](spec-BDGT) | When the account's weekly use is on pace to run out before its reset, the board says so and names the three sessions that spent most, with how each figure was measured. |
 
 #### Costs
 
@@ -336,7 +372,7 @@ Every requirement with its complete text, grouped by the spec page that holds it
 | [COST-1 Every check records its time, tokens and findings on each run](spec-COST) | Every check records its time, tokens and findings on each run. The board shows each check's cost per finding. |
 | [COST-2 A check whose last `10` runs, for a kind of change, found nothing but process choices is f](spec-COST) | A check whose last `10` runs, for a kind of change, found nothing but process choices is flagged with its total cost. One line from me removes it or keeps it. |
 | [COST-3 Each plan records the minutes and tokens of every review it ran](spec-COST) | Each plan records the minutes and tokens of every review it ran. The board shows them, and a review past `2` times its usual is flagged. |
-| [COST-4 The board shows what each goal, task and release has cost so far, against its budget](spec-COST) | The board shows what each goal, task and release has cost so far, against its budget. |
+| [COST-4 The board shows what each goal, task, release and session has cost so far, against its bud](spec-COST) | The board shows what each goal, task, release and session has cost so far, against its budget. |
 | [COST-5 Every cost on the board says when it was measured and from how many runs, and a usual draw](spec-COST) | Every cost on the board says when it was measured and from how many runs, and a usual drawn from fewer than `20` runs is marked as early. |
 
 #### Cheapest means
