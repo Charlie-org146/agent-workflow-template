@@ -90,9 +90,10 @@ if want("fallback"):
     check(round_with({"workers": "auto", "agent_command": ["x"]}) == ["g"], "workers auto: no app session could start, so a background worker is launched")
     check(round_with({"workers": "app", "agent_command": ["x"]}, background=True) == ["g"], "--background under workers app: that one start launches a background worker")
     check(round_with({"workers": "app", "agent_command": ["x"]}) == [], "negative control: workers app and no flag launches nothing")
-    import inspect
-    import replan as real_lim
-    check(list(inspect.signature(real_lim.memory_hold).parameters) == ["cfg", "wait"],
+    import ast  # the real function from its source: watch.lim is replan itself, so its memory_hold is the stub by now
+    src = ast.parse(open(os.path.join(here, "..", "..", "skills", "workflow-monitoring", "scripts", "replan.py")).read())
+    real = next(f for f in src.body if isinstance(f, ast.FunctionDef) and f.name == "memory_hold")
+    check([a.arg for a in real.args.args] == ["cfg", "wait"],
           "pin (finding 12, C702): the memory_hold stub takes what the real replan.memory_hold(cfg, wait) takes")
 
     class Child:
