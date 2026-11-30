@@ -83,6 +83,9 @@ check("add refuses a badly shaped ID", r.returncode != 0 and "IDS-SHAPE" in r.st
 r = run("python3", "-B", crit, "add", "ADOPT-6", "--owner-record", "o1", "--page", "ADOPT", "--section", "non-functional", "--tags", "New, Fast", "--text", "A fast row.")
 t = open(wp).read()
 check("add puts a non-functional row in its section", r.returncode == 0 and t.index("### Non-functional") < t.index("**ADOPT-6**") < t.index("### Non-goals"))
+r = run("python3", "-B", crit, "append", "ADOPT-10", "--owner-record", "o1", "--page", "ADOPT", "--text", "Appended row.")
+page = open(os.path.join(repo, "docs", "wiki", "spec-ADOPT.md")).read()
+check("append adds a requirement to a new-shape spec page", r.returncode == 0 and "- **ADOPT-10** (New) Appended row." in page)
 shutil.rmtree(tmp, ignore_errors=True)
 
 # TD2939: docs.py check names a stale Confidence figure (this repo's pages, the main run stubbed so nothing is fetched)

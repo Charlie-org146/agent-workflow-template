@@ -95,7 +95,7 @@ def add(args, cr, record):
 
 
 def parser(sub, func):
-    item = sub.add_parser("add")
+    item = sub.add_parser("add", aliases=["append"])
     item.set_defaults(func=func)
     for flag in ("--owner-record", "--page", "--text"):
         item.add_argument(flag, required=True)

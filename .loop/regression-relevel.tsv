@@ -837,3 +837,4 @@ session-reading	land	L1	none				default
 ruled-test-close	land	L1	none				default	
 pointer-stale	land	L1	none				default	
 tools-touches-repeat	land	L1	none				default	
+tools-spec-append	land	L1	none				default	
