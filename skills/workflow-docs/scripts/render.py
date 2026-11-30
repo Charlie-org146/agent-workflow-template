@@ -11,6 +11,7 @@ import counting
 import criteria as cr
 import pageformat as pf
 import sections
+import sysmap
 from deployments import link_of, regroup, topics_of
 
 os.environ["GIT_TERMINAL_PROMPT"] = "0"
@@ -314,7 +315,7 @@ def front_files(root, insert=False):
 
 def refresh(root, check=False, insert=False, keep=False):
     """Write the blocks (check: only list): [(rel, name)] stale."""
-    stale = []
+    stale = [(rel, "sysmap") for rel in sysmap.write_home(root, check)]
     for rel, blocks in front_files(root, insert):
         held = read(os.path.join(root, rel)) or ""
         for name, block in blocks:
@@ -343,7 +344,7 @@ NOTED = []  # the figures NOTE prints once per process, to stderr: docs.py publi
 
 
 def stale_blocks(root):
-    names = dict(settings="Settings", automation="Automation", template="README line", topics="Topics", format="Page format")
+    names = dict(settings="Settings", automation="Automation", template="README line", topics="Topics", format="Page format", sysmap="System map")
     out = [("STALE", "Confidence figure " + name[8:] if name.startswith("figures ") else names[name], "%s differs from a fresh render. Fix: /workflow-docs render" % where) for where, name in refresh(root, True)]
     on = os.environ.get("DOCS_FIGURES")
     if not (on and sections.FULL and all(v is not None for v in sections.FULL.values())) and not NOTED:

@@ -833,6 +833,12 @@ tools-stale-figure	land	L1	none				default
 tools-spec-add-ids	land	L1	none				default	
 tools-spec-revise-file	land	L1	none				default	
 tools-figures-default	land	L1	none				default	
+sysmap-render	land	L2	none				default	
+sysmap-check	land	L2	none				default	
+sysmap-marks	land	L2	none				default	
+sysmap-publish	land	L2	none				default	
+sysmap-noai	land	L2	none				default	
+sysmap-logs	land	L2	none				default	
 session-reading	land	L1	none				default	
 ruled-test-close	land	L1	none				default	
 pointer-stale	land	L1	none				default	
