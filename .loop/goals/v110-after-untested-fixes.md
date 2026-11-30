@@ -2,7 +2,7 @@
 
 - Slug: v110-after-untested-fixes
 - Review: one
-- Touches: .loop/regression.tsv
+- Touches: .loop/regression.tsv, skills, dev, docs, .loop/regression-known.tsv
 - ETA: 540 active minutes (estimate 429m plus a 25% margin, rough)
 
 ## Done lines
@@ -19,3 +19,30 @@ Frozen. A wrong done line needs a new goal.
 ## Verify by hand
 
 <!-- Numbered steps for a person, each with an Expect: line. A release needs this. -->
+
+## PR notes
+
+Goal 2b of task 21: the red rows of main's full run. Done line 5 is PARTIAL; done line 2 is UNMET (named below).
+
+Fixed here (red alone before, green after; rows run through the runner's row environment):
+- gap-floor-default-3 (fc5b4657b): the toy's reader list names memline.py, where the 3 GB floor moved; the >=7 literals and ==3 assertion are unchanged.
+- hands-off-fallback, grd2-limits-in-settings, grd2-time-stop (a1a9ed565): the hands-off stub gains wait=False and budget-enforce enters its second temp dir. Both toy edits match the code, not loosening.
+- no-done-line-refused, scripts-no-hang, home-guard-catches-leak (afd3c8caf, DEL-10): the one-line no-prompt guard in console_rules.py, memline.py, regression_rows.py, autorelease_gate.py and promote_settings.py.
+- skill-size-116 (fe41991cd): regression.py holds path_of as an identical copy of runs.py's; size-139 and size-141 pass.
+- rows-pr-full (34c7ff14e): the row greps the toy's current QUICK-5 line (a PR that changes any file runs its shard with no budget), the stronger behaviour, not a loosening. Its docs case reads green once the docs are fresh.
+- aut-email-file (ad6d9cef0, console C602): the schedule check pins push to branches: [main] in place of the old no-push clause; a new control (a push to branches: [dev]) fails as intended.
+- task-first-3 (0ad1abb50): the toy sets LOOP_MEMLINE_GAP=0.
+- package-rows-tracked: comes off the known list; it PASSES on main's full CI run 46319356113 (shard 4). A worktree run of the toy's head line fails locally: pre-existing, carried as a later item (TD3075).
+
+Waiting rows, each against its owner (done line 5 PARTIAL):
+- publish-tables-regen: #5999 (docs.py:203, generated pages are never checked once feature_pages is empty).
+- held-all: goal 2f (v110-board-note removes the graph.py text).
+- settings-default-row, settings-overridden, settings-reference-fresh: goal 2e (C333, settings.py base default).
+- release-hold-red, release-fix-pr-releases: per-row ASKs (the hold step was removed on purpose by 14437c760; the red protection is PROMOTE_RED).
+- lvl-l1-cover, lvl-l1-pin, lvl-table-refused, lvl-l1-select, cover-claim, cover-lane, cut-fails-checks: "2b-2", after goal 2a.
+- defect-4115-lane-control: a confirmed flake (alone: pass 259 s, pass 257 s, fail 335 s).
+- reg2-wording (done line 2 UNMET): the row reads docs/wiki/Regression.md, the requirement text goes on docs/wiki/spec-FEAT.md; the row's command change (OLD to NEW) is a test-change ASK to top and the console. Until it is ruled the row stays red with its known-list line.
+
+Not changed on purpose: .loop/routines.tsv and .loop/docs.tsv (the two FORMAT Runbook lines are pre-existing); the TD2922 REWRITE lines and the UNTESTED lines are not fixed here and are named as later work; DEL-10 is a requirement id, not a row id; size-140 stays on the known list.
+Docs: true edits only where behaviour changed; the guard lines and toy edits change no documented behaviour; STALE lines naming these scripts are pointer pages against v110-console-package-other-5.
+Red-team record: B1 of red-team B was recorded as an R line because it names no principle number. The plan step's CHECK lines were first recorded over older plan versions; five fresh reads on the final plan (sha 02b3292916b1, head 740540b07) followed.
