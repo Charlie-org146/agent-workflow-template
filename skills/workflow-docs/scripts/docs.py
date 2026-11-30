@@ -203,7 +203,7 @@ def problems(root, base):
             if name.endswith(".md") and name[:-3] not in rows and name[:-3] not in pageformat.GENERATED and name[:-3] not in spec.names(root):
                 found.append(("UNMAPPED", name[:-3], "not in .loop/docs.tsv" + (" (a How-to-use page whose feature has no page: an orphan)" if name.startswith(deployments.HOWTO) else "")))
     if config(root).get("criteria"):
-        found += render.stale_blocks(root) + render.generated(root)
+        found += render.stale_blocks(root) + (render.generated(root) if feature_pages(root) else [])
     return found
 
 
