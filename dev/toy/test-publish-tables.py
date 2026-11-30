@@ -13,8 +13,10 @@ root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 scripts = os.path.join(root, "skills", "workflow-release", "scripts")
 docs = os.path.join(root, "skills", "workflow-docs", "scripts", "docs.py")
 sys.path.insert(0, scripts)
+sys.path.insert(0, os.path.dirname(docs))
 os.environ["LOOP_ROLE"] = "worker"
 import wiki  # noqa: E402
+import spec  # noqa: E402
 
 fails = 0
 
@@ -53,7 +55,7 @@ try:
     # a hand-written page: change a path it maps, in a later commit than the page
     rows = [l.split("\t") for l in open(os.path.join(tree, ".loop", "docs.tsv"), encoding="utf-8").read().splitlines() if l.strip()]
     page, path = None, None
-    held = [l.split()[1] for l in stale(tree)]
+    held = [l.split()[1] for l in stale(tree)] + sorted(spec.pointers(tree))  # a pointer page is never STALE (v110-pointer-stale)
     for row in rows:
         if len(row) > 1 and row[0] not in ("Home", "Tests") and row[0] not in held and os.path.isfile(os.path.join(tree, row[1].split(",")[0].strip())):
             page, path = row[0], row[1].split(",")[0].strip()
