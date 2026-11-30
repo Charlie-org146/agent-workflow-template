@@ -13,6 +13,8 @@ Keeps the wiki and README in one enforced format (feature pages are PRDs with no
 | `docs.py` | Command | Checks, audits and publishes the wiki pages. | `python3 skills/workflow-docs/scripts/docs.py check`. |
 | `audit.py restamp` | Command | Re-stamps a page that is stale only by code its text still describes. | `python3 skills/workflow-docs/scripts/audit.py restamp SLUG PAGE...`. |
 | `.loop/docs.tsv` | API/file contract | The map of wiki pages to the paths each describes. | Add a row with `docs.py add PAGE --paths A,B`, or edit the file. |
+| `sysmap.py` | Command | Draws one picture per system from `.loop/system-map.tsv` and the Home block; the docs check names a spec page in no box or two. | `python3 skills/workflow-docs/scripts/sysmap.py write`, or `check`. |
+| `.loop/system-map.tsv` | API/file contract | The systems, their boxes (a spec page each), flows and the two time limits. | Edit the file, then run `sysmap.py write`. |
 
 ### System diagram
 
@@ -21,6 +23,8 @@ Keeps the wiki and README in one enforced format (feature pages are PRDs with no
 [API/file contract: .loop/docs.tsv | the repo] --maps pages to the paths they describe--> [Command: docs.py | the repo checkout]
 [Command: docs.py | the repo checkout] --a page stale only by code its text still describes--> [Command: audit.py restamp | the repo checkout]
 [Command: docs.py | the repo checkout] --publish writes only the pages it wrote--> (GitHub wiki)
+[API/file contract: .loop/system-map.tsv | the repo] --names the systems, boxes and flows--> [Command: sysmap.py | the repo checkout]
+[Command: sysmap.py | the repo checkout] --draws the two pictures and the Home block--> [Command: docs.py | the repo checkout]
 
 Legend: a box is Kind, Component and where it runs; --text--> a flow of data or control; (text) a part outside the table.
 ```
@@ -101,6 +105,19 @@ Each requirement and how it is delivered:
 - **Reads:** the named pages and the git state of their files.
 - **Writes:** one line per named page in `.loop/kept/<slug>.tsv`, committed as `Kept: <slug>`; no page is edited.
 - **Exit codes:** 0, whether or not a page qualified.
+
+### Command: sysmap.py
+- **Command:** `python3 skills/workflow-docs/scripts/sysmap.py write` (or `check`).
+- **Dry run:** `check` prints what differs and writes nothing.
+- **Reads:** `.loop/system-map.tsv`, the spec pages (their title and `Principle:` line) and Home.
+- **Writes:** one picture per system under the wiki folder and the Home block between `<!-- sysmap:begin -->` and `<!-- sysmap:end -->`; the published wiki copy also shows the open pull requests that change a feature (one read-only `gh` call, a private-name scan, no model call).
+- **Exit codes:** 0 when it wrote or found nothing wrong, 1 when a page is in no box or two, or a row is bad.
+
+### API/file contract: .loop/system-map.tsv
+- **Path:** `.loop/system-map.tsv`
+- **Fields:** `system`, `box`, `flow`, `path` and `setting` rows, tab separated; the rows are listed in `skills/loop-files.md`.
+- **Writer:** the owner or an agent, by hand; the pictures are generated from it.
+- **Reader:** `sysmap.py`, `docs.py check` and `publish`.
 
 ### API/file contract: .loop/docs.tsv
 - **Path:** `.loop/docs.tsv`
