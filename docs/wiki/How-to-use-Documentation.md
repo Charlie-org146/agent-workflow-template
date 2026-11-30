@@ -57,7 +57,8 @@ Upgrading a repo whose pages still have Summary and Criteria:
    lines on how you know it works.
 4. Rewrite each regression row's description (column 6 of `.loop/regression.tsv`) as `Given ..., when ..., then ...`.
 5. Render: `python3 criteria.py render`.
-6. Check: `python3 docs.py check` prints `DOCS OK`.
+6. Check: `python3 docs.py check` prints `DOCS OK`. It names a stale Confidence figure only with `DOCS_FIGURES=1` (it then reads main's latest full run with `gh`, and prints which requirement figures differ). Without it, it prints the NOTE `figures not checked: could not read main's run` and reads no run.
+7. A spec page (`docs/wiki/spec-*.md`) is changed with `criteria.py revise ID --owner-record R --why W --text T` (or `--text-file`), and a new row is added with `criteria.py add ID --page P --text T --owner-record R [--section functional|non-functional --tags TAGS]`. Both need the owner record, and a spec page keeps no Revisions table, so git history is its record.
 
 `criteria.py` joins page paths with `/` on every OS, so a page is named `docs/wiki/Setup.md` on Windows too.
 

@@ -5,6 +5,8 @@
 
 Autonomous sizing: the loop sizes each goal and picks its checks itself. It is written, not built: goal v110-cbs-asz builds it. Reviewed approves the wording; availability is shown separately. This page says what is true today and goes when the feature is built.
 
+In the built sizing code (`sizing.py`), a file name in a goal's Files list is not read as a word of a safety class (a file named `test-sysmap-publish.py` is not destructive for its name); a repo's `risky_paths` still judge the paths.
+
 ### What's delivered
 
 | Component | Kind | What it is | How a user uses it |
