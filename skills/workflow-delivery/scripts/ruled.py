@@ -48,7 +48,8 @@ def console_answer(ident):
             os.close(fd)
     except OSError:
         refuse("console records are not available here: the file can't be read")
-    info.st_uid == os.getuid() and not info.st_mode & 0o022 or refuse("console records are not available here: the file is not private to this user")
+    who = getattr(os, "getuid", None)  # no getuid on Windows: the owner can't be shown, so the check fails closed
+    who and info.st_uid == who() and not info.st_mode & 0o022 or refuse("console records are not available here: the file is not private to this user")
     lines = [x for x in raw.decode("utf-8", "replace").split("\n") if re.match(r"%s \| " % re.escape(ident), x)]
     len(lines) == 1 or refuse("record %s is not in the console records exactly once" % ident)
     fields = lines[0].split(" | ")

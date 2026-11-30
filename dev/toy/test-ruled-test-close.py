@@ -174,6 +174,17 @@ refuses(go(S, n, "C16"), "not in the console records exactly once", "a console i
 refuses(go(S, n, "C50", reader=bad_verdict), "not VERDICT: FIXED", "an exact token with a reader that is not FIXED")
 console(["C1 | 10:00 | q | %s | r | n" % TOK], mode=0o666)
 refuses(go(S, n, "C1"), "not private to this user", "a world-writable console file")
+console(["C1 | 10:00 | q | %s | r | n" % TOK], mode=0o600)
+saved_getuid = os.getuid
+del os.getuid  # a platform with no os.getuid (Windows): the owner check must fail closed, not pass open and not crash
+try:
+    try:
+        got = go(S, n, "C1")
+    except Exception as error:  # the old code: AttributeError
+        got = "%s: %s" % (type(error).__name__, error)
+finally:
+    os.getuid = saved_getuid
+refuses(got, "not private to this user", "no os.getuid on this platform: the owner check fails closed with the same line")
 console([], raw=b"\xff\xfe junk\nC1 | 10:00 | q | ANSWERED no %s \xff | r | n\n" % MARK.encode(), mode=0o600)
 refuses(go(S, n, "C1"), "not only APPROVES tokens", "a console file with a non-UTF-8 byte neither crashes nor leaks its text")
 os.environ["LOOP_CONSOLE_RECORDS"] = os.path.join(home, "no-such-file")
