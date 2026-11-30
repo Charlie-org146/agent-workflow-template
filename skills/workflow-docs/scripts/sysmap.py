@@ -118,6 +118,10 @@ def label(root, page, marks):
     return body
 
 
+def md(s):
+    return "".join(chr(92) + c if c in "[]()<>&*_`" else c for c in s)
+
+
 def esc(s):
     return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
 
@@ -179,7 +183,7 @@ def home_block(root, m, marks=None, stamp=""):
     out.append("**Features by system**\n")
     for s, f, t, _ in m["systems"]:
         for lane, ps in lanes(root, m, s):
-            out.append("**%s, %s:** %s\n" % (s, lane, ", ".join("[%s](%s)%s" % (p[5:] if p.startswith("spec-") else p, p, "".join(" (%s)" % x for x in (marks or {}).get(p, []))) for p in ps)))
+            out.append("**%s, %s:** %s\n" % (s, lane, ", ".join("[%s](%s)%s" % (p[5:] if p.startswith("spec-") else p, p, "".join(" (%s)" % md(x) for x in (marks or {}).get(p, []))) for p in ps)))
     out.append(TEXT + "\n" + (stamp + "\n" if stamp else "") + "<!-- sysmap:end -->\n")
     return "\n".join(out)
 
@@ -270,6 +274,8 @@ def problems_rows(root, m):
                 bad.append("system %s has a box for %s, which is not a page" % (s, page))
             elif not page.startswith("spec-") and not code_paths(root, m, page):
                 bad.append("%s in system %s has no code path" % (page, s))
+            elif any(x.startswith(":") and not x.startswith(":(exclude)") for x in code_paths(root, m, page)):
+                bad.append("%s has a path with pathspec magic other than :(exclude)" % page)
             elif next(x for x in m["systems"] if x[0] == s)[3] == "principle" and not info(root, page)["principle"]:
                 bad.append("%s has no Principle line" % page)
         bad += ["%s is listed %d times in system %s" % (p, c, s) for p, c in seen.items() if c > 1]
@@ -291,6 +297,9 @@ def problems(root):
     rows = problems_rows(root, m)
     if rows:
         return [("STALE", MAP, r) for r in rows]
+    home = read(os.path.join(root, folder(root), "Home.md"))
+    if home is not None and not BLOCK.search(home_text(root, m, home)):
+        return [("STALE", "Home.md", "has no System design section to hold the map block")]
     return [("STALE", f, "differs from a fresh render. " + fix) for f in write_home(root, True)]
 
 

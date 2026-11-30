@@ -124,5 +124,13 @@ for f in ("one.svg", "two.svg"):
 out = subprocess.run(docs + ["publish", "--dry-run"], cwd=r7, capture_output=True, text=True)
 check("sysmap" not in out.stdout.lower() and "system-map" not in out.stdout, "a repo with no map file is refused for the map: %s" % out.stdout[-300:])
 
+# a Home with no System design section cannot hold the block: the check fails
+r8 = fixture()
+put(r8 + "/docs/wiki/Home.md", "# Home\n")
+check(any(p[1] == "Home.md" for p in sysmap.problems(r8)), "a Home with no place for the block passes")
+# pathspec magic other than :(exclude) is refused, naming the page
+r9 = fixture(MAP + ["path\tspec-AAA\t:!src/skip.py"])
+check(said(r9, "spec-AAA", "pathspec magic"), "a :! path row is ignored")
+
 print("FAIL" if fails else "PASS", "test-sysmap-check: %d failures" % len(fails))
 sys.exit(1 if fails else 0)

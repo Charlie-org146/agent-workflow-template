@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 import sys
+import urllib.parse
 
 import sections
 import sysmap
@@ -106,7 +107,7 @@ def task_of(root, slug, branch, repo, m):
         if re.search(r"^- Goals:.*(?<![a-z0-9-])%s(?![a-z0-9-])" % re.escape(slug), text, re.M):
             return clean((re.match(r"#\s*(.+)", text) or [0, name])[1])
     try:
-        done = run(tool() + ["api", "-H", "Accept: application/vnd.github.raw", "repos/%s/contents/.loop/goals/%s.md?ref=%s" % (repo, slug, branch)],
+        done = run(tool() + ["api", "-H", "Accept: application/vnd.github.raw", "repos/%s/contents/.loop/goals/%s.md?ref=%s" % (repo, slug, urllib.parse.quote(branch, safe="/"))],
                    seconds(sysmap.parse(root), "gh_timeout"), root, dict(os.environ, GH_REPO=repo))
         got = re.search(r"\(v1\.1\.0 Task (\d+)", (done.stdout or "").split("\n")[0], re.I) if not done.returncode else None
     except Down:
@@ -206,6 +207,6 @@ if __name__ == "__main__":
         print(__doc__)
         sys.exit(0 if len(sys.argv) > 1 and sys.argv[1] in ("-h", "--help") else 2)
     try:
-        print(" ".join(sorted({p for p in marks(root, sysmap.parse(root))[0]})))
+        print(" ".join(sorted(marks(root, sysmap.parse(root))[0])) if sysmap.parse(root) else "no map file")
     except Down as error:
         print("Marks unavailable: %s" % clean(error))
