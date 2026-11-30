@@ -349,6 +349,9 @@ def cmd_report(args):
     if said in ("merged", "failed", "waiting"):
         state["report"] = {"status": said, "pr": pr, "text": text, "at": now()}
     save(state, "session report: " + text)
+    if args.hold:
+        import pause_view
+        print(pause_view.line(state))
     if ended:
         try:
             print("\n".join(pool_module().return_session(args.slug, merged=said == "merged")))
