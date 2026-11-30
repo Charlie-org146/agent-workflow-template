@@ -9,7 +9,9 @@ import re
 
 READ = re.compile(r"^\W*READ:\s*([0-9a-f]{40})\s+(full|partial)(?:\s+for\s+([0-9a-f]{7,40}))?\s*$", re.M | re.I)
 CHECK = re.compile(r"^\W*CHECK:\s*([\w-]+)\s+(\S+)\s+(\d+)\s*$", re.M)
-BOOK = (".loop/kept/", "docs/wiki/", ".loop/regression-runs.tsv", ".loop/START.md", "VERSION", "CHANGELOG.md", "CLAUDE.md", "AGENTS.md")  # tool-written at pr (bump, regen): never stales a read
+BOOK = (".loop/kept/", "docs/wiki/", ".loop/regression-runs.tsv")  # bookkeeping: a change there never stales a read
+REGEN = (r"Regenerate START\.md for [\w.-]+", {"CLAUDE.md", "AGENTS.md", ".loop/START.md"})
+TOOL = {"VERSION": (r"Bump version to [\d.]+", {"VERSION"}), "CLAUDE.md": REGEN, "AGENTS.md": REGEN, ".loop/START.md": REGEN}  # the tool's own commits at pr
 KIND = {"plan": "plan-review", "review": "review"}
 
 
@@ -44,7 +46,19 @@ def own(run, base, head, read):
     """The paths the branch's own commits changed since `read`, bookkeeping set aside: merge commits and the commits main brought in are not the branch's."""
     code, out = run(["git", "-c", "core.quotepath=false", "log", "--no-merges", "--no-renames", "--name-only", "--format=", "%s..%s" % (read, head), "^" + base])
     names = set() if code else {p for p in out.splitlines() if p}
-    return {p for p in names if not p.startswith(BOOK) and not (p.startswith(".loop/goals/") and p.endswith(".plan.md"))}
+    return {p for p in names if not p.startswith(BOOK) and not (p.startswith(".loop/goals/") and p.endswith(".plan.md"))
+            and not (p in TOOL and tool_only(run, read, head, p))}
+
+
+def tool_only(run, read, head, path):
+    """True when every commit that changed this file since the read is the tool's own bump or regen commit: its exact message, and a diff limited to the tool's files."""
+    rule, allowed = TOOL[path]
+    commits = [x.split(" ", 1) for x in run(["git", "log", "--no-merges", "--format=%H %s", "%s..%s" % (read, head), "--", path])[1].splitlines() if x.strip()]
+    for sha, subject in commits:
+        files = {f for f in run(["git", "show", "--no-renames", "--name-only", "--format=", sha])[1].splitlines() if f}
+        if not re.fullmatch(rule, subject) or not files <= allowed:
+            return False
+    return bool(commits)
 
 
 def touches_only(run, slug, read, head, path):

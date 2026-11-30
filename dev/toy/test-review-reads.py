@@ -91,8 +91,21 @@ g("switch", "-q", "main"); commit("shared.tsv", "main top\ntop\nmiddle\nbottom\n
 g("merge", "-q", "--no-edit", "origin/main")
 check("main top" in open(os.path.join(tmp, "shared.tsv")).read() and "<<<<" not in open(os.path.join(tmp, "shared.tsv")).read(), "(setup) main's edit of the shared file merges cleanly")
 check(reads.review_gap(run, sh, "origin/main", "HEAD") is None, "a clean merge of main into a file the branch also changed does not stale a read")
-commit("VERSION", "1.2.3\n", "bump"); commit("CLAUDE.md", "generated\n", "regen")
+commit("VERSION", "1.2.3\n", "Bump version to 1.2.3")
+os.makedirs(os.path.join(tmp, ".loop"), exist_ok=True)
+for f in ("CLAUDE.md", "AGENTS.md", ".loop/START.md"):
+    open(os.path.join(tmp, f), "w").write("generated\n")
+g("add", "CLAUDE.md", "AGENTS.md", ".loop/START.md"); g("commit", "-qm", "Regenerate START.md for shared")
 check(reads.review_gap(run, sh, "origin/main", "HEAD") is None, "the tool's own VERSION bump and CLAUDE.md regen after the read do not stale it")
+# the tool's own commits only: a hand edit of VERSION or CLAUDE.md, or a regen-worded commit that edits other files, stales the read
+for fname, msg, extra in (("VERSION", "hand edit of the version", None), ("CLAUDE.md", "tweak the rules", None), ("CLAUDE.md", "Regenerate START.md for shared", "src/extra.py")):
+    hand = {"slug": "h", "reads_from": 1}
+    reads.record(hand, "plan", rows + "READ: %s full\n" % g("rev-parse", "HEAD"), "t7")
+    if extra:
+        os.makedirs(os.path.join(tmp, "src"), exist_ok=True)
+        open(os.path.join(tmp, extra), "w").write("x\n"); g("add", extra)
+    commit(fname, open(os.path.join(tmp, fname)).read() + "edited by hand\n", msg)
+    check("(REVIEW_STALE)" in (reads.review_gap(run, hand, "origin/main", "HEAD") or ""), "%s edited in a commit worded %r%s stales a read" % (fname, msg, " that also edits another file" if extra else ""))
 commit("shared.tsv", open(os.path.join(tmp, "shared.tsv")).read() + "another branch row\n", "the branch changes it again")
 check("(REVIEW_STALE)" in (reads.review_gap(run, sh, "origin/main", "HEAD") or ""), "a later commit of the branch's own to that file does stale it")
 g("switch", "-q", "loop/x")

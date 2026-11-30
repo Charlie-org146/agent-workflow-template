@@ -148,6 +148,8 @@ check(MARK not in json.dumps(decisions.entries(runs, S)), "no record text reache
 check([e.get("record") for e in decisions.entries(runs, S) if e.get("how") == "not-taken"] == ["C1"], "the close entry carries the record id")
 left = [b for b in outcomes.blockers(tmp, runs, rec(S), "origin/main", "HEAD") if "open again" in str(b)]
 check(not left, "after the approved close the finding is not open again, so the goal can reach its pull request: %s" % str(left)[:100])
+commit("dev/toy/test-n.sh", "check one\ncheck two\n", "a later edit of the not-taken file")
+check(not [b for b in outcomes.blockers(tmp, runs, rec(S), "origin/main", "HEAD") if "open again" in str(b)], "a not-taken close with a record stays closed after a later edit (nothing was changed, so nothing is re-checked)")
 # a pr-diff finding of another class is not released by a record
 other = "nt-2"
 sh("switch", "-q", "-c", "loop/" + other, "main")
