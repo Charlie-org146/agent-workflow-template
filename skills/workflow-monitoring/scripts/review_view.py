@@ -5,6 +5,7 @@ import argparse
 import datetime
 import glob
 import importlib.util
+import json
 import os
 import subprocess
 import sys
@@ -39,6 +40,25 @@ def start_events(runs):
         review = run.get("start_review") or {}
         if review.get("mail") and not run.get("start_answer") and run.get("status") != "stopped":
             out.append(("start:%s:%s" % (run["slug"], review["code"]), "start review", run["slug"], review["mail"]))
+    return out
+
+
+def later_events(folder, runs):
+    """DLF-1.3 at a task's start: each stored later-class question of a goal is ONE mail event, keyed by the goal and its item (its
+    own key), so a new item mails only itself and an earlier one is never sent again (TD2975). Until its goal is answered or
+    stopped. The texts were scanned for private names before they were stored."""
+    out = []
+    for run in runs:
+        if not (run.get("start_answer") or {}).get("task_record") or run.get("status") == "stopped":
+            continue
+        try:
+            with open(os.path.join(folder, run["slug"] + ".decisions.jsonl"), encoding="utf-8") as handle:
+                entries = [json.loads(line) for line in handle if line.strip()]
+        except (OSError, ValueError):
+            continue
+        for e in entries:
+            if e.get("kind") == "later-question":
+                out.append(("later:%s:%s" % (run["slug"], e["key"]), "later class", run["slug"], e["text"]))
     return out
 
 
@@ -88,6 +108,8 @@ def decided(roots, owner=False):
             out.append("- %s: its decisions can't be read" % root)
             continue
         for state in (bs.read_json(n) for n in names if os.path.basename(n).count(".") == 1):
+            if isinstance(state, dict) and (state.get("start_answer") or {}).get("task_record") and state.get("release") != "cut" and state.get("status") != "retired":
+                out.append("- %s: its start opened on task record %s; no line from you was needed" % (state.get("slug"), state["start_answer"]["task_record"]))  # DEL-3: what was decided for you
             if not isinstance(state, dict) or not state.get("one_review"):
                 continue
             try:
@@ -150,3 +172,16 @@ def held_section(pod, plain, stalled):
             elif state in ("waiting", "silent", "held", "stopped", "failed"):
                 out.append("- " + held_line(run, state, plain((run.get("waiting") or {}).get("ask"), 160)))
     return ["", "Held by the operation"] + out if out else []
+
+
+def tell(runs, seen, told):
+    for state in runs():
+        now_is = (state.get("status"), state.get("step"), state.get("pr"))
+        if seen.get(state["slug"]) != now_is:
+            seen[state["slug"]] = now_is
+            print("%s %s step=%s pr=%s" % (state["slug"], now_is[0], now_is[1] or "-", now_is[2] or "-"), flush=True)
+        ask = state.get("waiting")
+        if state.get("status") == "waiting" and ask and state["slug"] not in told:
+            told.add(state["slug"])
+            print("WAITS ON YOU %s: %s Type: %s" % (state["slug"], ask.get("ask"), " or ".join(ask.get("words", []))),
+                  flush=True)
