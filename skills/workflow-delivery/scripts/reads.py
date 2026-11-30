@@ -47,13 +47,13 @@ def own(run, base, head, read):
     code, out = run(["git", "-c", "core.quotepath=false", "log", "--no-merges", "--no-renames", "--name-only", "--format=", "%s..%s" % (read, head), "^" + base])
     names = set() if code else {p for p in out.splitlines() if p}
     return {p for p in names if not p.startswith(BOOK) and not (p.startswith(".loop/goals/") and p.endswith(".plan.md"))
-            and not (p in TOOL and tool_only(run, read, head, p))}
+            and not (p in TOOL and tool_only(run, base, read, head, p))}
 
 
-def tool_only(run, read, head, path):
-    """True when every commit that changed this file since the read is the tool's own bump or regen commit: its exact message, and a diff limited to the tool's files."""
+def tool_only(run, base, read, head, path):
+    """True when every branch commit that changed this file since the read is the tool's own bump or regen commit: its exact message and a diff limited to the tool's files (the message and the file set are checked, not the content)."""
     rule, allowed = TOOL[path]
-    commits = [x.split(" ", 1) for x in run(["git", "log", "--no-merges", "--format=%H %s", "%s..%s" % (read, head), "--", path])[1].splitlines() if x.strip()]
+    commits = [x.split(" ", 1) for x in run(["git", "log", "--no-merges", "--format=%H %s", "%s..%s" % (read, head), "^" + base, "--", path])[1].splitlines() if x.strip()]
     for sha, subject in commits:
         files = {f for f in run(["git", "show", "--no-renames", "--name-only", "--format=", sha])[1].splitlines() if f}
         if not re.fullmatch(rule, subject) or not files <= allowed:

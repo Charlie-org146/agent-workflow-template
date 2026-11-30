@@ -97,12 +97,19 @@ for f in ("CLAUDE.md", "AGENTS.md", ".loop/START.md"):
     open(os.path.join(tmp, f), "w").write("generated\n")
 g("add", "CLAUDE.md", "AGENTS.md", ".loop/START.md"); g("commit", "-qm", "Regenerate START.md for shared")
 check(reads.review_gap(run, sh, "origin/main", "HEAD") is None, "the tool's own VERSION bump and CLAUDE.md regen after the read do not stale it")
+# main lands its own commit on VERSION after the read, the branch merges it, then pr makes the honest bump: not stale
+g("switch", "-q", "main"); commit("VERSION", "9.9.9\n", "release stamp"); g("update-ref", "refs/remotes/origin/main", "main"); g("switch", "-q", "loop/shared")
+mv = {"slug": "m", "reads_from": 1}
+reads.record(mv, "plan", rows + "READ: %s full\n" % g("rev-parse", "HEAD"), "t8")
+g("merge", "-q", "--no-edit", "origin/main")
+commit("VERSION", "9.9.10\n", "Bump version to 9.9.10")
+check(reads.review_gap(run, mv, "origin/main", "HEAD") is None, "main's own commit on VERSION (merged in) does not make the tool's honest bump look like a hand edit")
 # the tool's own commits only: a hand edit of VERSION or CLAUDE.md, or a regen-worded commit that edits other files, stales the read
-for fname, msg, extra in (("VERSION", "hand edit of the version", None), ("CLAUDE.md", "tweak the rules", None), ("CLAUDE.md", "Regenerate START.md for shared", "src/extra.py")):
+for fname, msg, extra in (("VERSION", "hand edit of the version", None), ("CLAUDE.md", "tweak the rules", None), ("CLAUDE.md", "Regenerate START.md for shared", ".loop/kept/other.tsv")):
     hand = {"slug": "h", "reads_from": 1}
     reads.record(hand, "plan", rows + "READ: %s full\n" % g("rev-parse", "HEAD"), "t7")
     if extra:
-        os.makedirs(os.path.join(tmp, "src"), exist_ok=True)
+        os.makedirs(os.path.dirname(os.path.join(tmp, extra)), exist_ok=True)
         open(os.path.join(tmp, extra), "w").write("x\n"); g("add", extra)
     commit(fname, open(os.path.join(tmp, fname)).read() + "edited by hand\n", msg)
     check("(REVIEW_STALE)" in (reads.review_gap(run, hand, "origin/main", "HEAD") or ""), "%s edited in a commit worded %r%s stales a read" % (fname, msg, " that also edits another file" if extra else ""))
