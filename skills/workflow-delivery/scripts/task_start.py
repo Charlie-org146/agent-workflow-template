@@ -13,7 +13,7 @@ import time
 import task_record
 
 MAIL_WAIT_SECONDS = 30  # the longest the question's send may take; past it the send counts as failed and nothing is marked
-CLEAN = ("clean", "off", "none")
+CLEAN = ("clean", "off")  # "none" (no name list) and "broken" are never clean: the question fails closed (o675, finding 35)
 
 
 def key_of(task, slug, kind, files=()):
@@ -128,9 +128,12 @@ def cmd_task_start(g, args):
         if res[0] == "differs":  # one question names the difference; the typed start holds the goal until it is answered
             record, page = res[1], res[2]
             text = difference_question(args.slug, record, page, frozen)
-            if g.private.scan(g.root(), None, texts={"difference": text})["state"] in CLEAN:  # scanned before it is stored
+            scanned = g.private.scan(g.root(), None, texts={"difference": text})["state"]
+            if scanned in CLEAN:  # scanned before it is stored
                 state["start_difference"] = text
                 g.save(state, "start differs from task record %s" % record)
+            else:
+                print("The difference question was not stored: the private-name scan said %s (no name list, or a broken scan, never reads clean)." % scanned)
         print("NOT OPENED %s: %s. The typed start stays: goal.py start-review %s" % (args.slug, got, args.slug))
         return 0
     runs = g.state_dir()

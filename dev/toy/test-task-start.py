@@ -298,6 +298,24 @@ g6 = G(top, "zz-second", {"slug": "zz-second"})
 g6.scan_state = "match"
 ts.cmd_task_start(g6, argparse.Namespace(slug="zz-second"))
 check("start_difference" not in g6.state and not g6.saved, "a difference question the private-name scan refuses is not stored")
+# finding 35 (C551): with no private-name list on the machine (scan state "none") or a broken scan, the question fails closed
+import contextlib  # noqa: E402
+import io  # noqa: E402
+for bad in ("none", "broken"):
+    g7 = G(top, "zz-second", {"slug": "zz-second"})
+    g7.scan_state = bad
+    said = io.StringIO()
+    with contextlib.redirect_stdout(said):
+        ts.cmd_task_start(g7, argparse.Namespace(slug="zz-second"))
+    check("start_difference" not in g7.state and not g7.saved, "scan state %s: the difference question is not stored" % bad)
+    check("not stored" in said.getvalue() and "private-name scan" in said.getvalue(), "scan state %s: it prints why the question was not stored" % bad)
+    sent = []
+    got = ts.ask_once({}, "k35", "text", lambda t, s=bad: s, lambda t: sent.append(t) or True)
+    check(got.startswith("refused") and not sent, "scan state %s: ask_once refuses and mails nothing" % bad)
+g8 = G(top, "zz-second", {"slug": "zz-second"})
+g8.scan_state = "off"
+ts.cmd_task_start(g8, argparse.Namespace(slug="zz-second"))
+check("start_difference" in g8.state, "control: scan switched off by config still stores the question")
 items = [{"class": "money", "files": ["src/pay/a.py"], "n": 1}, {"class": "money", "files": ["src/other/x.py"], "n": 2},
          {"class": "private data", "files": ["docs/y.md"], "n": 3}, {"class": "money", "files": [], "n": 4}]
 left = ts.unlisted(top, "zz-first", items)
