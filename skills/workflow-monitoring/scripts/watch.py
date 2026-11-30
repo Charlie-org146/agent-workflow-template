@@ -28,7 +28,7 @@ import graph  # noqa: E402
 import schedule_load as sl  # noqa: E402
 import replan as lim  # noqa: E402
 import proctree  # noqa: E402
-import watch_tell  # noqa: E402
+import review_view  # noqa: E402
 from batch import agent_command  # noqa: E402
 from worker import now  # noqa: E402
 try:
@@ -428,7 +428,7 @@ def cmd_watch(args):
         found, why = pool()
         refresh()
         if found is None:  # unknown ownership: no mend, start, assign
-            watch_tell.tell(runs, seen, told)
+            review_view.tell(runs, seen, told)
             print(graph.pool_fix(why), flush=True)
             if args.once:
                 break
@@ -436,7 +436,7 @@ def cmd_watch(args):
             continue
         pending = keep_moving(cfg, args.skill_dir)
         begun, _ = start_round(args, cfg)
-        watch_tell.tell(runs, seen, told)
+        review_view.tell(runs, seen, told)
         if args.once or not (begun or pending or any(state.get("status") == "running" and graph.holds_slot(state, taken()) for state in runs())):
             break
         time.sleep(interval)
