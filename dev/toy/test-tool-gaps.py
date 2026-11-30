@@ -126,4 +126,21 @@ sections.latest_full = lambda slug, ids: {}
 with contextlib.redirect_stderr(err):
     render.stale_blocks(top)
 check("one unreadable run still prints the NOTE", "could not read main's run" in err.getvalue())
+
+# done line 1: goal.py new keeps every --touches
+sys.argv[0] = "goal.py"
+import goal  # noqa: E402
+
+check("touches_of keeps repeated flags, comma lists and order, once each", goal.touches_of(["a.py", "b.py,c.py", "a.py", " d.py "]) == ["a.py", "b.py", "c.py", "d.py"])
+check("touches_of of no flag is empty", goal.touches_of([]) == [])
+got = []
+goal.cmd_new = lambda a: got.append(a.touches) or 0
+goal.fit.cmd_queue = lambda g, a: got.append(a.touches) or 0  # queue hands batch.py one string
+for verb in ("new", "queue"):
+    sys.argv = ["goal.py", verb, "slug", "--goal", "g", "--done", "d", "--touches", "x.py", "--touches", "y.py,z.py"] + ["--here"] * (verb == "new")
+    goal.main()
+check("new and queue see every --touches flag (queue as one comma string)", got == [["x.py", "y.py,z.py"], "x.py,y.py,z.py"])
+sys.argv = ["goal.py", "new", "slug", "--goal", "g", "--done", "d", "--here"]
+goal.main()
+check("new with no --touches parses an empty list", got[-1] == [])
 sys.exit(1 if fails else 0)
