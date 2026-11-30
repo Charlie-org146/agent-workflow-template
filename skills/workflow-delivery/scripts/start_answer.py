@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""DLF-1.3's one question, at a goal's start. The message holds the frozen done lines, the numbered safety items, one code
-and the only answer forms. goal.py start-items records operation's items, start-review shows the message, and start
-accepts one owner record whose words are exactly one of those forms. What was approved is copied into the run record, so
-later checks compare against that copy and never a record number alone. Standard library only."""
+"""DLF-1.3's one question, at a goal's start: the frozen done lines, the numbered safety items, one code and the only answer
+forms. start-items records the items, start-review shows the message, start accepts one owner record whose words are exactly
+one form; what was approved is copied into the run record. Standard library only."""
 import hashlib
 import json
 import os
@@ -82,6 +81,7 @@ def forms(slug, code, items):
 def message(g, state):
     review = state["start_review"]
     out = ["START REVIEW %s: %s" % (state["slug"], state.get("goal", "")), "Done lines (frozen):"] + g.done_lines(state["slug"])
+    state.get("start_difference") and out.append(state["start_difference"])  # a task page's done lines differ from these
     out.append("Safety items:" if review["items"] else "Safety items: none found, none added.")
     for item in review["items"]:
         where = ", ".join(item["files"]) or "no repository files"
@@ -112,7 +112,7 @@ def cmd_items(g, args):
             rows = json.load(handle)
     except (OSError, ValueError) as error:
         refuse("the items file can't be read: %s" % error, "ONE_REVIEW_ITEMS")
-    items = numbered(g, state, checked(g.root(), rows))
+    items = g.fit.task_start().unlisted(g.root(), args.slug, numbered(g, state, checked(g.root(), rows)))  # a task's page lists some
     for item in [i for i in items if i.get("id")]:  # what the owner is shown the new text against
         item["was"] = safety_scan.units(start_review.git(g.root(), "cat-file", "blob", "HEAD:" + item["page"]).stdout).get(item["id"], "")
     code = code_of(state, items)
