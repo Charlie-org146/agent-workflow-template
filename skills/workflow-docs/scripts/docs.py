@@ -170,6 +170,7 @@ def problems(root, base):
     folder = wiki_dir(root)
     rows = deployments.mapped(root, read_map(root), folder)
     merged = from_base(root, base)
+    pointers = spec.pointers(root)
     for page, paths in sorted(rows.items()):
         if page in pageformat.GENERATED:
             continue
@@ -181,6 +182,8 @@ def problems(root, base):
         text = slurp(full)
         if PLACEHOLDER in text or (len(text.replace(MARKER, "").split()) < 10 and not deployments.linked(root, page, text)):
             found.append(("UNWRITTEN", page, rel))
+        if page in pointers:
+            continue  # a pointer page holds only moved lines: no edit clears a STALE (v110-pointer-stale)
         if page == "Home" and render.home_fresh(root, feature_pages(root)):
             continue  # DOC-4 Home: generated only (#4608)
         seen = git("rev-list", "--no-merges", "HEAD", "--", rel, cwd=root, check=False).split()
