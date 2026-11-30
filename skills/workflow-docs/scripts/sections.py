@@ -107,7 +107,16 @@ def adoption(cell):
     return round(100 * tags.count("adopted") / len(tags)) if tags else None
 
 
+FULL = {}  # slug -> the latest full run's results, read once per process (docs.py check reads three pages)
+
+
 def latest_full(slug, ids):
+    if (slug, tuple(ids)) not in FULL:
+        FULL[(slug, tuple(ids))] = _latest_full(slug, ids)
+    return FULL[(slug, tuple(ids))]
+
+
+def _latest_full(slug, ids):
     """DEL-21: {test id: state} of the latest finished regression run on main whose results cover most tests (a full run, not a row or lane run), read from its results-* artifacts with gh; None when none can be read."""
     import json, subprocess, tempfile
     got = subprocess.run(["gh", "run", "list", "-R", slug, "--workflow", "regression", "--branch", "main", "--limit", "12", "--json", "databaseId,conclusion"], capture_output=True, text=True)

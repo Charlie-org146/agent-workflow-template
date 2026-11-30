@@ -322,9 +322,13 @@ def refresh(root, check=False, insert=False, keep=False):
             if (found and found.group(0) != block) or (insert and not found):
                 stale.append((rel, name))
         fresh = with_blocks(held, blocks, insert)
-        done = sections.fresh(fresh, os.path.join(root, cr.folder_of(root)), read, counting.repo_slug(root), check or keep)
+        folder, slug = os.path.join(root, cr.folder_of(root)), counting.repo_slug(root)
+        done = sections.fresh(fresh, folder, read, slug, keep)
         if done != fresh:
-            stale.append((rel, "format"))
+            same = sections.fresh(fresh, folder, read, slug, True) == fresh  # only the Confidence figures differ
+            old, new = fresh.split("\n"), done.split("\n")
+            ids = sorted({re.match(r"\| \[([A-Z]+-\d+)", x).group(1) for x, y in zip(old, new) if x != y and re.match(r"\| \[[A-Z]+-\d+", x)}) if same and len(old) == len(new) else []
+            stale.append((rel, "figures " + ",".join(ids) if ids else "format"))
             fresh = done
         grouped = regroup(fresh, topics_of(root)) if os.path.basename(rel) == "Home.md" else fresh
         if grouped != fresh:
@@ -337,7 +341,7 @@ def refresh(root, check=False, insert=False, keep=False):
 
 def stale_blocks(root):
     names = dict(settings="Settings", automation="Automation", template="README line", topics="Topics", format="Page format")
-    return [("STALE", names[name], "%s differs from a fresh render. Fix: /workflow-docs render" % where) for where, name in refresh(root, True)]
+    return [("STALE", "Confidence figure " + name[8:] if name.startswith("figures ") else names[name], "%s differs from a fresh render. Fix: /workflow-docs render" % where) for where, name in refresh(root, True)]
 
 
 def perm_wiki_page(root, page):
