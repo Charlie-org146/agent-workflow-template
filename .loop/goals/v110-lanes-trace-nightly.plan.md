@@ -1,5 +1,10 @@
 # Plan: v110-lanes-trace-nightly
 Checked: completion.py has limits/limit/off_pr (L13-38); regression.py:241 filters shards and tree by off_pr; limits file line 4 is `lanes-trace 1800`; move-only and skip-list assertions need that numeric line (unchanged).
+Files: skills/workflow-regression/scripts/completion.py, .loop/regression-limits.tsv, dev/toy/test-lanes-trace-nightly.py, .loop/regression.tsv
+Lines: 40
+Gates: none
+Classes: none
+
 ## Build steps
 1. dev/toy/test-lanes-trace-nightly.py (new): builds a toy repo root with the real regression-limits.tsv; asserts lanes-trace in completion.off_pr(root) (RED on main 8cf65b35b: run it first on a clean main checkout and record the FAIL), limit(root,"lanes-trace",200)==1800, the known line equals the main one, and off_pr minus lanes-trace equals the limits-file nightly set.
 2. Run the toy on main 8cf65b35b and see it red; keep the output for the PR notes.
