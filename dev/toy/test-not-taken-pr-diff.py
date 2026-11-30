@@ -139,12 +139,15 @@ console(["C1 | 10:00 | q | %s | rests on o1 | none" % TOK, "C2 | 10:01 | q | APP
 refuses(notaken(S, n, "x1"), "--record is a console id", "a bad id shape")
 refuses(notaken(S, n, "o5"), "pending owner item 194", "an owner-words record")
 refuses(notaken(S, n, "C2"), "a token for another goal", "a record for another goal")
-refuses(notaken(S, n, "C3"), "no APPROVES token for this goal and any of the finding's own files", "a record for another file")
+refuses(notaken(S, n, "C3"), "no APPROVES token for this goal and dev/toy/test-n.sh", "a record for another file")
 refuses(notaken(S, n, "C4"), "the answer is not only APPROVES tokens", "a record with words around the token")
 check(notaken(S, n, "C1", how="fix").startswith("REFUSED"), "--record with --how fix is the ruled-fix path, which still needs its row and reader")
 check(notaken(S, n, "C1") == "", "an approving console record closes the pr-diff tests finding as not taken")
 check(any(e.get("how") == "not-taken" and e.get("finding") == n for e in decisions.entries(runs, S)), "the close is in the ledger as not-taken")
 check(MARK not in json.dumps(decisions.entries(runs, S)), "no record text reaches the ledger")
+check([e.get("record") for e in decisions.entries(runs, S) if e.get("how") == "not-taken"] == ["C1"], "the close entry carries the record id")
+left = [b for b in outcomes.blockers(tmp, runs, rec(S), "origin/main", "HEAD") if "open again" in str(b)]
+check(not left, "after the approved close the finding is not open again, so the goal can reach its pull request: %s" % str(left)[:100])
 # a pr-diff finding of another class is not released by a record
 other = "nt-2"
 sh("switch", "-q", "-c", "loop/" + other, "main")

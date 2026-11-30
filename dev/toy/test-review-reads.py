@@ -79,6 +79,23 @@ check("(REVIEW_NOT_FULL)" in (reads.review_gap(run, part, "origin/main", "HEAD")
 old = {"slug": "o", "reads_from": 1}
 reads.record(old, "plan", "CHECK: plan-review full 3\nREAD: %s full for %s\n" % (head1, head1[:7]), "t2")
 check(old["reads_for"]["plan"][0]["for"] == head1[:7] and "reads" not in old, "a READ for an earlier commit is kept apart (reads_for) and is not the plan's current read")
+# a file both sides changed: a clean merge of main does not stale a read; the tool's own bump and regen commits at pr do not either
+g("switch", "-q", "main")
+commit("shared.tsv", "top\nmiddle\nbottom\n", "shared on main")
+g("update-ref", "refs/remotes/origin/main", "main")
+g("switch", "-q", "-c", "loop/shared", "main")
+commit("shared.tsv", "top\nmiddle\nbottom\nbranch row\n", "the branch appends")
+sh = {"slug": "s", "reads_from": 1}
+reads.record(sh, "plan", rows + "READ: %s full\n" % g("rev-parse", "HEAD"), "t6")
+g("switch", "-q", "main"); commit("shared.tsv", "main top\ntop\nmiddle\nbottom\n", "main edits the same file"); g("update-ref", "refs/remotes/origin/main", "main"); g("switch", "-q", "loop/shared")
+g("merge", "-q", "--no-edit", "origin/main")
+check("main top" in open(os.path.join(tmp, "shared.tsv")).read() and "<<<<" not in open(os.path.join(tmp, "shared.tsv")).read(), "(setup) main's edit of the shared file merges cleanly")
+check(reads.review_gap(run, sh, "origin/main", "HEAD") is None, "a clean merge of main into a file the branch also changed does not stale a read")
+commit("VERSION", "1.2.3\n", "bump"); commit("CLAUDE.md", "generated\n", "regen")
+check(reads.review_gap(run, sh, "origin/main", "HEAD") is None, "the tool's own VERSION bump and CLAUDE.md regen after the read do not stale it")
+commit("shared.tsv", open(os.path.join(tmp, "shared.tsv")).read() + "another branch row\n", "the branch changes it again")
+check("(REVIEW_STALE)" in (reads.review_gap(run, sh, "origin/main", "HEAD") or ""), "a later commit of the branch's own to that file does stale it")
+g("switch", "-q", "loop/x")
 # the goal file: only the tool's own touches commit is bookkeeping; any other change to it stales a counted read
 commit(".loop/goals/x.md", "# G\n\n- Touches: a\n\n## Verify by hand\n\n1. old\n\n## PR notes\n\n- old\n", "the goal file")
 fresh = {"slug": "x", "reads_from": 1}

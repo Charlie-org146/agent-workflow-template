@@ -9,7 +9,7 @@ import re
 
 READ = re.compile(r"^\W*READ:\s*([0-9a-f]{40})\s+(full|partial)(?:\s+for\s+([0-9a-f]{7,40}))?\s*$", re.M | re.I)
 CHECK = re.compile(r"^\W*CHECK:\s*([\w-]+)\s+(\S+)\s+(\d+)\s*$", re.M)
-BOOK = (".loop/kept/", "docs/wiki/", ".loop/regression-runs.tsv")  # bookkeeping: a change there never stales a read
+BOOK = (".loop/kept/", "docs/wiki/", ".loop/regression-runs.tsv", ".loop/START.md", "VERSION", "CHANGELOG.md", "CLAUDE.md", "AGENTS.md")  # tool-written at pr (bump, regen): never stales a read
 KIND = {"plan": "plan-review", "review": "review"}
 
 
@@ -28,7 +28,7 @@ def bad_read(run, text, step, new):
         if run(["git", "merge-base", "--is-ancestor", head, "HEAD"])[0]:
             return "the READ sha %s is not a commit that HEAD contains (use `git rev-parse HEAD`, 40 hex)" % head[:12]
     named = [r for r in rows if r.split()[0] == KIND.get(step)]
-    return "" if got or not (new and named) else "the %s reply has no `READ: <40-hex head> full` line" % step
+    return "" if any(not s for _, _, s in got) or not (new and named) else "the %s reply has no `READ: <40-hex head> full` line" % step
 
 
 def record(state, step, text, at):
@@ -40,10 +40,11 @@ def record(state, step, text, at):
         bucket.append(dict({"head": head, "full": full, "step": step, "at": at}, **({"for": short} if short else {})))
 
 
-def own(run, base, head):
-    """The branch's own changed paths, bookkeeping set aside."""
-    code, out = run(["git", "diff", "--name-only", "%s...%s" % (base, head)])
-    return set() if code else {p for p in out.split() if not p.startswith(BOOK) and not p.endswith(".plan.md")}
+def own(run, base, head, read):
+    """The paths the branch's own commits changed since `read`, bookkeeping set aside: merge commits and the commits main brought in are not the branch's."""
+    code, out = run(["git", "-c", "core.quotepath=false", "log", "--no-merges", "--no-renames", "--name-only", "--format=", "%s..%s" % (read, head), "^" + base])
+    names = set() if code else {p for p in out.splitlines() if p}
+    return {p for p in names if not p.startswith(BOOK) and not (p.startswith(".loop/goals/") and p.endswith(".plan.md"))}
 
 
 def touches_only(run, slug, read, head, path):
@@ -73,8 +74,8 @@ def review_gap(run, state, base, head):
         last = got[-1]
         if not last.get("full"):
             return "the %s read %s (not full). Fix: run it again over the full diff (REVIEW_NOT_FULL)" % (kind, last["head"][:7])
-        code, out = run(["git", "diff", "--name-only", last["head"], head])
-        differ = sorted(own(run, base, head) & set(out.split())) if not code else ["(the read head %s is not comparable)" % last["head"][:7]]
+        code = run(["git", "merge-base", "--is-ancestor", last["head"], head])[0]
+        differ = sorted(own(run, base, head, last["head"])) if not code else ["(the read head %s is not an ancestor of the head)" % last["head"][:7]]
         differ = [p for p in differ if not (p == ".loop/goals/%s.md" % state.get("slug") and touches_only(run, state.get("slug"), last["head"], head, p))]
         if differ:
             more = " and %d more" % (len(differ) - 3) if len(differ) > 3 else ""

@@ -147,7 +147,7 @@ def answered(top, runs, slug, asked):
 def findings(entries):
     """(open, closed) findings by number; a close entry carries how."""
     every = {e["n"]: e for e in entries if e["kind"] == "finding"}
-    closed = {e["finding"]: dict(every[e["finding"]], how=e["how"], files=e["files"], at_fix=e.get("head"), orig=every[e["finding"]]["files"]) for e in entries
+    closed = {e["finding"]: dict(every[e["finding"]], how=e["how"], files=e["files"], at_fix=e.get("head"), record=e.get("record"), orig=every[e["finding"]]["files"]) for e in entries
               if e["kind"] == "close" and e["finding"] in every}
     return {n: e for n, e in every.items() if n not in closed}, closed
 
@@ -206,7 +206,7 @@ def blockers(top, runs, state, base, head):
 
 def reopened(top, item, point, head):
     """Why a closed finding is open again at `head`, or ""."""
-    if item["how"] in ("drop", "not-taken"):
+    if item["how"] in ("drop", "not-taken") and not item.get("record"):
         back = changed(top, point, head, item["files"])
         return "%s changed after it was closed" % ", ".join(back) if back else ""
     if item["how"] != "fix":
@@ -290,6 +290,7 @@ def close(top, runs, state, number, how, why, files, base, by, save=None, row=""
                % number, "ONE_REVIEW_CLOSE")
     record and how != "fix" and not owned and refuse("--record goes only with --how fix", "ONE_REVIEW_CLOSE")
     proof = proven_fix(top, item, number, slug, names, base, row, reader, record) if how == "fix" else {}
+    owned and proof.update(record=record)  # a close with a record id is not reopened by its files
     if how in ("drop", "not-taken") and names and not owned:
         left = changed(top, base_point(top, base, "HEAD"), "HEAD", names)
         left and refuse("the part is still in the branch: %s differs from the base. Take it out, commit, then close it" % ", ".join(left),
