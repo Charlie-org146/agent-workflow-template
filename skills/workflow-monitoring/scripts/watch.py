@@ -263,7 +263,7 @@ def freeze(goal, cfg):
     review.frozen_twice(root(), "refs/heads/" + branch, slug)
     state = {"slug": slug, "goal": goal["goal"], "status": "queued", "step": "", "tries": 0, "flow": {},
              "branch": branch, "worktree": tree, "touches": goal["touches"], "pid": None, "pr": "", "batch": True,
-             "done_sha": hashlib.sha256("\n".join(lines).encode()).hexdigest(),
+             "done_sha": hashlib.sha256("\n".join(lines).encode()).hexdigest(), "reads_from": 1,
              "release": goal.get("release", ""), "waiting": None, "finding": "", "log": [],
              "waits_on": goal["depends"], "rules_at": {"idea": known_rules()}, **({"schedule": goal["sched"]} if goal.get("sched") else {})}
     graph.stamp(state)

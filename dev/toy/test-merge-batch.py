@@ -107,7 +107,7 @@ with tempfile.TemporaryDirectory() as tmp:
     json.dump({"claim": {"head": head, "result": "9 passed, 0 failed, 0 unproven"}}, open(os.path.join(runs, "g1.cover.json"), "w"))
     info, why = machines.batch_ready(fake, tmp, "main", state)
     check(info is not None and not why, "the same member with a passing local run on this head joins the batch: %s" % why[:70])
-    held = machines.batch_ready(fake, tmp, "main", dict(state, reads={"review": [{"head": head, "full": True}]}))
+    held = machines.batch_ready(fake, tmp, "main", dict(state, read_checks={"review": ["review full 2"]}))
     check(held[0] is None and "review reads" in held[1], "a goal with recorded review reads is not batched (the single-goal merge.py runs that gate): %s" % held[1])
     state["slug"] = ""
     os.remove(os.path.join(runs, "g1.cover.json"))

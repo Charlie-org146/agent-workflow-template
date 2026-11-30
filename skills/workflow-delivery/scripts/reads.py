@@ -38,7 +38,8 @@ def bad_read(run, text, step, new):
 def record(state, step, text, at):
     """Keep the reply's CHECK rows and READ lines in the goal's state; a re-run appends."""
     got, rows = parse(text)
-    rows and state.setdefault("read_checks", {}).__setitem__(step, rows)
+    have = state.setdefault("read_checks", {}).setdefault(step, [])
+    have.extend(r for r in rows if r not in have)  # a later reply never drops a recorded check
     for head, full, short in got:
         bucket = state.setdefault("reads_for" if short else "reads", {}).setdefault(step, [])
         bucket.append(dict({"head": head, "full": full, "step": step, "at": at}, **({"for": short} if short else {})))

@@ -175,5 +175,9 @@ import ast  # the headless prompt carries the READ sentence too: it is in step_p
 src = open(os.path.join(root, "skills", "workflow-delivery", "scripts", "flow_steps.py")).read()
 fn = {n.name: ast.get_source_segment(src, n) for n in ast.parse(src).body if isinstance(n, ast.FunctionDef)}
 check("READ: <the 40 hex" in fn["step_prompt"] and "READ: <the 40 hex" not in src.replace(fn["step_prompt"], ""), "the READ sentence is in step_prompt (headless and in-session prompts), nowhere else")
+dropped = {"slug": "dr", "reads_from": 1}
+reads.record(dropped, "review", "CHECK: review full 2\nREAD: %s partial\n" % g("rev-parse", "HEAD"), "t12")
+reads.record(dropped, "review", "CHECK: red-team full 2\nDEPTH: full\n", "t13")
+check("review full 2" in dropped["read_checks"]["review"] and "(REVIEW_NOT_FULL)" in (reads.review_gap(run, dropped, "origin/main", "HEAD") or ""), "a later reply with other CHECK rows does not drop a recorded review check")
 print("%s: done lines 1 and 2: a CHECK row naming a review needs a current recorded read" % ("FAIL" if failed else "PASS"))
 sys.exit(1 if failed else 0)
