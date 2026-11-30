@@ -825,3 +825,4 @@ promote-sha-mismatch	land	L1	none				default
 move-only-trim	land	L1	none				default	
 move-only-limit	land	L1	none				default	
 flow-home-5955	land	L1	none				src:5706dbfdcc	
+pointer-stale	land	L1	none				default	
