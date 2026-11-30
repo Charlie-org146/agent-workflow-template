@@ -352,34 +352,6 @@ out=$(python3 -c "import json,sys;sys.path.insert(0,sys.argv[1]);import lane;pri
 # Value: protects=a stored pass is not reused on a dirty tree, so the dirty-tree refusal still holds (review pass 3); fails_when=lane() returns the stored pass with edits in the tree; why_new=pass reuse is new; seam=none; no_claim=none beyond protects
 check "a stored pass is not reused when the tree is dirty: the dirty-tree refusal comes first" 'grep -q "^(.fail.,.*LANE_DIRTY" <<<"$out"'
 git checkout -q -- README.md 2>/dev/null; git clean -fdq README.md 2>/dev/null; rm -f "$T/../dirty-$$.txt"
-
-# 20 lanes use an empty pool for the first time at once (issue 5957): a waiter's own ticket release and another waiter's sweep of the same dead ticket must not crash the queue.
-cat > "$T/stress.py" <<'PY'
-import os, subprocess, sys, tempfile, time
-sys.path.insert(0, sys.argv[1]); sys.dont_write_bytecode = True
-import slots
-if sys.argv[3] == "child":
-    pool = sys.argv[2]; slots.check(pool); seq, tfd, name = slots._ticket(pool, "stress")
-    while slots._first(pool) != seq:
-        time.sleep(0.005)
-    fd, idx = slots._slot(pool, 1, "stress")
-    while fd is None:
-        time.sleep(0.005); fd, idx = slots._slot(pool, 1, "stress")
-    t0 = time.time(); time.sleep(0.03); t1 = time.time(); os.close(fd); os.close(tfd)
-    try: os.unlink(name)
-    except OSError: pass
-    print("OK %r %r" % (t0, t1))
-else:
-    for n in range(3):
-        pool = os.path.join(tempfile.mkdtemp(prefix="stress-"), "pool")
-        kids = [subprocess.Popen([sys.executable, __file__, sys.argv[1], pool, "child"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) for _ in range(20)]
-        outs = [k.communicate() for k in kids]
-        spans = sorted(tuple(float(x) for x in o.split()[1:3]) for o, e in outs if o.startswith("OK"))
-        over = sum(1 for x, y in zip(spans, spans[1:]) if y[0] < x[1])  # two holders of the one slot at once
-        print("OKS", len(spans), "CRASHES", sum(1 for o, e in outs if "Traceback" in e), "OVERLAPS", over)
-PY
-out=$(python3 "$T/stress.py" "$R" x main 2>&1)
-# Value: protects=a lane that waits behind a slot never loses its place to a sweep race (issue 5957); fails_when=slots._first raises FileNotFoundError when its sweep and a holder's own release remove the same dead ticket, so the waiter proceeds without a slot; why_new=the race was unreproduced; seam=none; no_claim=a real second lane process on a loaded machine
-check "20 first-use waiters on an empty pool, three rounds: no crash in the queue sweep, every one finishes, and no two hold the one slot at once" '[ "$(grep -c "^OKS 20 CRASHES 0 OVERLAPS 0" <<<"$out")" = 3 ]'
+# (the 20-waiter slot-sweep stress of issue 5957 now lives in dev/toy/test-slot-sweep.py, a regression row of its own)
 
 [ "$fails" = 0 ] && echo "ALL PASS" || { echo "$fails FAILED"; exit 1; }
