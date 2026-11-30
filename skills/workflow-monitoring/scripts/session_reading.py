@@ -4,6 +4,7 @@
 and uses no network. It reads only numbers and names from each session's own transcript (usage fields, model, effort); no
 transcript text is kept or printed. Per session it appends one JSON line: model, effort, context size, tokens since the last
 reading, role, and a source for each figure ("report" from the transcript's usage lines, "estimate" otherwise).
+  A subagent's own transcript is a row of kind "subagent" naming its parent; sum it apart from the parent's row.
   session_reading.py [--projects DIR] [--home DIR] [--hours N] [--weekly-pct X] [--weekly-reset ISO] [--dry-run]"""
 import argparse
 import datetime
@@ -28,6 +29,13 @@ REPORT = "report"
 def name_of(value, old):
     """A model or effort name only: a short word, never other text."""
     return value if isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9._:<>\-]{1,64}", value) else old
+
+
+def private(path, flags):
+    """Open a file for writing with mode 0600, also when it already existed with a looser one."""
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | flags, 0o600)
+    os.fchmod(fd, 0o600)
+    return fd
 
 
 def safe_name(text):
@@ -128,9 +136,10 @@ def main(argv=None):
     out_path = os.path.join(args.home, "session-readings.jsonl")
     if not args.dry_run:
         os.makedirs(args.home, mode=0o700, exist_ok=True)
+        os.chmod(args.home, 0o700)
     lock = None
     if fcntl and not args.dry_run:
-        lock = open(os.open(os.path.join(args.home, "session-readings.lock"), os.O_WRONLY | os.O_CREAT, 0o600), "w")
+        lock = open(private(os.path.join(args.home, "session-readings.lock"), 0), "w")
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
@@ -151,7 +160,7 @@ def main(argv=None):
                 continue
             session = name[:-6]
             rel = os.path.relpath(folder, args.projects).split(os.sep)
-            kind, parent = ("subagent", rel[-2]) if len(rel) >= 2 and rel[-1] == "subagents" else ("session", None)
+            kind, parent = ("subagent", rel[-2]) if len(rel) >= 3 and rel[-1] == "subagents" else ("session", None)
             slot = hashlib.sha1(folder.encode("utf-8", "replace")).hexdigest()[:8] + ":" + session  # one state entry per file
             session = safe_name(session)
             try:
@@ -179,10 +188,10 @@ def main(argv=None):
     for row in rows:
         print(json.dumps(row, sort_keys=True))
     if not args.dry_run and rows:
-        with open(os.open(state_path + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as handle:  # state first: a crash loses one reading, and never counts tokens twice
+        with open(private(state_path + ".tmp", os.O_TRUNC), "w") as handle:  # state first: a crash loses one reading, and never counts tokens twice
             json.dump(state, handle)
         os.replace(state_path + ".tmp", state_path)
-        with open(os.open(out_path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600), "a") as handle:
+        with open(private(out_path, os.O_APPEND), "a") as handle:
             handle.writelines(json.dumps(row, sort_keys=True) + "\n" for row in rows)
     return 0
 
