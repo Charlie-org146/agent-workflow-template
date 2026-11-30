@@ -147,35 +147,56 @@ console(["C1 | 10:00 | q | %s | rests on o1 | none" % TOK,
          "C13 | 10:13 | q | APPROVES %s %s.bak | r | n" % (S, F),
          "C14 | 10:14 | q | APPROVES %s old/%s | r | n" % (S, F),
          "C15 | 10:15 | q | ANSWERED yes; %s dev/toy/test-n.sh | r | n" % S,
-         "C50 | 10:50 | q | %s | r | n" % TOK])
-refuses(go(S, n, "C2"), "no APPROVES token for this goal and dev/toy/test-n.sh", "a bare ANSWERED that names the goal and file")
-refuses(go(S, n, "C3"), "no APPROVES token for this goal and dev/toy/test-n.sh", "ANSWERED keep the test as is, goal and file named")
+         "C50 | 10:50 | q | %s | r | n" % TOK,
+         "C60 | 10:60 | q | NOT %s | r | n" % TOK, "C61 | 10:61 | q | do not %s | r | n" % TOK, "C62 | 10:62 | q | x%s | r | n" % TOK,
+         "C63 | 10:63 | q | %s because it was reviewed | r | n" % TOK, "C64 | 10:64 | q | %s; and more | r | n" % TOK,
+         "C65 | 10:65 | q | reviewed: %s | r | n" % TOK, "C66 | 10:66 | q | %s; | r | n" % TOK,
+         "C67 | 10:67 | q | %s and also %s | r | n" % (TOK, TOK)])
+refuses(go(S, n, "C2"), "not only APPROVES tokens", "a bare ANSWERED that names the goal and file")
+refuses(go(S, n, "C3"), "not only APPROVES tokens", "ANSWERED keep the test as is, goal and file named")
 refuses(go(S, n, "C4"), "not in the console records exactly once", "a console id twice")
 refuses(go(S, n, "C5"), "not a console line of six fields", "a console line with a seventh field")
-refuses(go(S, n, "C6"), "no APPROVES token for this goal and dev/toy/test-n.sh", "the token only in the question and rests-on fields, not the answer")
-for ident, why in (("C7", "another slug rt-3"), ("C8", "the old slug rt"), ("C9", "rt-2-20"), ("C10", "another file"), ("C11", "two spaces"),
-                   ("C12", "lower case approves"), ("C13", "test-n.sh.bak"), ("C14", "old/dev/toy/test-n.sh"), ("C15", "plain names, no token")):
-    refuses(go(S, n, ident), "no APPROVES token for this goal and dev/toy/test-n.sh", "a token or text naming %s" % why)
+refuses(go(S, n, "C6"), "not only APPROVES tokens", "the token only in the question and rests-on fields, not the answer")
+NOTOK = "no APPROVES token for this goal and dev/toy/test-n.sh"
+for ident, why, part in (("C7", "another slug rt-3", "token for another goal"), ("C8", "the old slug rt", "token for another goal"),
+                         ("C9", "rt-2-20", "token for another goal"), ("C10", "another file", NOTOK), ("C11", "two spaces", "not only APPROVES tokens"),
+                         ("C12", "lower case approves", "not only APPROVES tokens"), ("C13", "test-n.sh.bak", NOTOK), ("C14", "old/dev/toy/test-n.sh", NOTOK),
+                         ("C15", "plain names, no token", "not only APPROVES tokens"),
+                         ("C60", "NOT before the token", "not only APPROVES tokens"), ("C61", "do not before the token", "not only APPROVES tokens"),
+                         ("C62", "xAPPROVES (no boundary before the token)", "not only APPROVES tokens"),
+                         ("C63", "text after the token", "not only APPROVES tokens"), ("C64", "text after the last token", "not only APPROVES tokens"),
+                         ("C65", "text before the token", "not only APPROVES tokens"), ("C66", "a trailing separator", "not only APPROVES tokens"),
+                         ("C67", "text between the tokens", "not only APPROVES tokens")):
+    refuses(go(S, n, ident), part, "a console answer with %s" % why)
 refuses(go(S, n, "C16"), "not in the console records exactly once", "a console id that is not there")
 refuses(go(S, n, "C50", reader=bad_verdict), "not VERDICT: FIXED", "an exact token with a reader that is not FIXED")
 console(["C1 | 10:00 | q | %s | r | n" % TOK], mode=0o666)
 refuses(go(S, n, "C1"), "not private to this user", "a world-writable console file")
 console([], raw=b"\xff\xfe junk\nC1 | 10:00 | q | ANSWERED no %s \xff | r | n\n" % MARK.encode(), mode=0o600)
-refuses(go(S, n, "C1"), "no APPROVES token", "a console file with a non-UTF-8 byte neither crashes nor leaks its text")
+refuses(go(S, n, "C1"), "not only APPROVES tokens", "a console file with a non-UTF-8 byte neither crashes nor leaks its text")
 os.environ["LOOP_CONSOLE_RECORDS"] = os.path.join(home, "no-such-file")
 refuses(go(S, n, "C1"), "the file can't be read", "a console file that is missing")
 os.environ.pop("LOOP_CONSOLE_RECORDS", None)
 check("goes only with --how fix" in go(S, n, "C50", how="drop"), "--record goes only with --how fix")
 import ruled  # noqa: E402
-check(ruled.token("APPROVES rt-2 dev/toy/test-n.sh;", S, F) and ruled.token("APPROVES rt-2 dev/toy/test-n.sh, ok", S, F) and ruled.token("x APPROVES rt-2 dev/toy/test-n.sh", S, F)
-      and not ruled.token("APPROVES rt-2.1 dev/toy/test-n.sh", S, F) and not ruled.token("APPROVES rt-2 dev/toy/test-n.sh.", S, F)
-      and not ruled.token("APPROVES rt-2 dev/toy/test-n.sh/x", S, F) and not ruled.token("APPROVES rt-2 dev/toy/test-n.sh", S, "dev/toy")
-      and not ruled.token("APPROVES rt-2 dev/toy/test-n.sh", S, "dev"), "a token is a whole token: ; , and the end may follow, never / or a full stop; a directory prefix is no token")
+check(ruled.parse("APPROVES a b; APPROVES a c") == [("a", "b"), ("a", "c")] and ruled.parse("APPROVES a b") == [("a", "b")]
+      and all(ruled.parse(x) is None for x in ("NOT APPROVES a b", "do not APPROVES a b", "xAPPROVES a b", "APPROVES a b;", "APPROVES a b; ", "APPROVES a b and",
+                                                 "APPROVES  a b", "approves a b", "APPROVES a", "APPROVES a b c", "", " APPROVES a b", "APPROVES a b;APPROVES a c")),
+      "the answer parses only as APPROVES <slug> <file> tokens separated by '; ', ending after the last")
+# the console's restated line (C599) still approves under the strict rule
+line599 = "APPROVES v110-board-note dev/toy/test-mem-start-line.py; APPROVES v110-board-note .loop/regression.tsv"
+console(["C599 | 09:00 | q | %s | r | n" % line599])
+try:
+    got599 = ruled.check(tmp, "v110-board-note", ["dev/toy/test-mem-start-line.py"], ["dev/toy/test-mem-start-line.py", ".loop/regression.tsv"], "C599")
+except SystemExit as stop:
+    got599 = str(stop.code)
+check(got599 == "C599", "the console's restated line (two tokens) approves under the strict rule: %s" % got599)
+os.environ.pop("LOOP_CONSOLE_RECORDS", None)
 
 # --- the positive: the exact token closes a fix and the id alone is recorded
 P = "rt-p"
 found = scenario(P, ["p"])
-console(["C7 | 11:00 | q | APPROVES %s dev/toy/test-p.sh; | rests on o1 | none" % P])
+console(["C7 | 11:00 | q | APPROVES %s dev/toy/test-p.sh | rests on o1 | none" % P])
 got = go(P, found["p"], "C7")
 check(got == "", "the exact APPROVES token for the goal and the file closes the fix: %s" % got[:90])
 closes = [e for e in decisions.entries(runs, P) if e["kind"] == "close"]

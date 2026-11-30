@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """A ruled fix (v110-ruled-test-close-2): a finding of the class "a test loosened or deleted" matches by its path, so a fix
 can't make the rescan clean. It may close as fixed only when --record names a console record (Cnnn, from the file named by
-LOOP_CONSOLE_RECORDS) whose answer field holds the exact token `APPROVES <slug> <file>` for every file of the finding that
-still matches, and at least one of the finding's own files. Nothing looser approves: a bare ANSWERED, a keyword list or a
-sentence is refused. An owner-words record (oNNNN) does not approve yet: its exact line form waits on owner item 194.
+LOOP_CONSOLE_RECORDS) whose answer field is ONLY `APPROVES <slug> <file>` tokens, separated by "; ", with a token for every file of the
+finding that still matches and one for at least one of the finding's own files. Nothing looser approves: text before, between
+or after the tokens, a bare ANSWERED or a sentence is refused. An owner-words record (oNNNN) does not approve yet: its exact line form waits on owner item 194.
 Only the id is ever printed or recorded: no text of a record reaches a refusal, a log, a decision row, a commit or a PR.
 Standard library only."""
 import os
@@ -20,9 +20,11 @@ def refuse(text):
     sys.exit("REFUSED: %s (ONE_REVIEW_CLOSE)" % text)
 
 
-def token(answer, slug, path):
-    """The answer holds `APPROVES <slug> <path>` exactly: single spaces, and the path is a whole token: only whitespace, ; , or the end follow it."""
-    return bool(re.search(r"(?<![\w-])APPROVES %s %s(?=[\s;,]|$)" % (re.escape(slug), re.escape(path)), answer))
+def parse(answer):
+    """The answer as a list of (slug, file) pairs when it is ONLY `APPROVES <slug> <file>` tokens, single spaces, separated by "; " and
+    ending after the last token; anything before, between or after the tokens gives None."""
+    found = [re.fullmatch(r"APPROVES ([^\s;]+) ([^\s;]+)", part) for part in answer.split("; ")]
+    return [m.groups() for m in found] if all(found) else None
 
 
 def one_files(top, names, head, point):
@@ -60,7 +62,11 @@ def check(top, slug, orig, matching, record):
     shaped or refuse("--record is a console id like C123")
     shaped.group(1) == "o" and refuse("record %s: the owner-words form is pending owner item 194; a ruled fix takes a console record" % record)
     answer = console_answer(record)
-    short = [p for p in matching if not token(answer, slug, p)]
+    pairs = parse(answer)
+    pairs or refuse("record %s: the answer is not only APPROVES tokens (text before, between or after the tokens is refused)" % record)
+    any(s != slug for s, _ in pairs) and refuse("record %s has a token for another goal" % record)
+    given = {f for _, f in pairs}
+    short = [p for p in matching if p not in given]
     short and refuse("record %s has no APPROVES token for this goal and %s" % (record, ", ".join(short)))
-    any(token(answer, slug, p) for p in orig) or refuse("record %s has no APPROVES token for this goal and any of the finding's own files" % record)
+    any(p in given for p in orig) or refuse("record %s has no APPROVES token for this goal and any of the finding's own files" % record)
     return record
