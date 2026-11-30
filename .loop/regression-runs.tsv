@@ -135,10 +135,10 @@ defect-5619-row-run-exists	PASS	2026-11-27
 defect-5727-smoke-private-list	PASS	2026-11-27	
 defect-categories	PASS	2026-11-27			f9d90de792b4
 defect-closing-keywords	PASS	2026-11-27	
-defect-flow-steps	PASS	2026-11-30			d1c6c68bae2d
-defect-health	PASS	2026-11-30			d1c6c68bae2d
+defect-flow-steps	PASS	2026-11-30			5b4291f08d88
+defect-health	PASS	2026-11-30			5b4291f08d88
 defect-owed-branch-proved	PASS	2026-11-27	
-defect-wording	PASS	2026-11-30			d1c6c68bae2d
+defect-wording	PASS	2026-11-30			5b4291f08d88
 del-16-linked	PASS	2026-11-27	
 del-16-on-page	PASS	2026-11-28			fd5599b01a7c
 del1-new-here-main-refused	PASS	2026-11-27	
@@ -146,14 +146,14 @@ del5-docs-bump-minor	PASS	2026-11-27
 del5-docs-patch-default	PASS	2026-11-15	
 del5-merge-forwards-checkout	PASS	2026-11-27	
 del5-patch-default	PASS	2026-11-28			79f6c702350f
-del6-depth-by-size	PASS	2026-11-27	
-del7-kill-resume	PASS	2026-11-27	
+del6-depth-by-size	PASS	2026-11-30			5b4291f08d88
+del7-kill-resume	PASS	2026-11-30			5b4291f08d88
 del8-board-over	PASS	2026-11-27	
 del8-floor-step	PASS	2026-11-27	
 del8-prep-board	PASS	2026-11-27	
 del9-lane-part-no-path	PASS	2026-11-27	
 del9-merge-refuses	PASS	2026-11-27	
-del9-pr-refuses	PASS	2026-11-27	
+del9-pr-refuses	PASS	2026-11-30			5b4291f08d88
 del9-scan-sites	FAIL	2026-11-27	
 delegated-record-accepted	PASS	2026-11-28	
 dependency-held	PASS	2026-11-28			fd5599b01a7c
@@ -262,7 +262,7 @@ gap-token-needs-live	PASS	2026-11-27
 gate-untouched-not-refused	PASS	2026-11-27	
 go-app-holds-goal	PASS	2026-11-27	
 goal-commands-page	PASS	2026-11-25	
-goal-levels-nightly	PASS	2026-11-28			3d2aa1209222
+goal-levels-nightly	PASS	2026-11-30			5b4291f08d88
 goal-pr-push-error	PASS	2026-11-25	
 goal-pr-push-retried	PASS	2026-11-25	
 goal-pr-regenerates-start	PASS	2026-11-25	
@@ -297,7 +297,7 @@ hands-off-pressure	PASS	2026-11-27
 hands-off-queued	PASS	2026-11-27	
 hands-off-start	PASS	2026-11-27	
 hands-off-timer	PASS	2026-11-27	
-head-moved-168	PASS	2026-11-30			d1c6c68bae2d
+head-moved-168	PASS	2026-11-30			5b4291f08d88
 health-feature-always	PASS	2026-11-27	
 health-findings-table	PASS	2026-11-27	
 health-group-no-tests	PASS	2026-11-10	60def83dfbc8727d0307a13b77f5aad43479da6a
@@ -346,9 +346,9 @@ hook-count	PASS	2026-11-27
 hook-stub-mark-foreign	PASS	2026-11-27	
 hook-stub-mark-own	PASS	2026-11-27	
 issue-117-bind-self	PASS	2026-11-27	
-issue-117-github-touches	PASS	2026-11-27	
+issue-117-github-touches	PASS	2026-11-30			5b4291f08d88
 issue-129-docs-published	PASS	2026-11-28			79f6c702350f
-issue-38-verdicts	PASS	2026-11-27	
+issue-38-verdicts	PASS	2026-11-30			5b4291f08d88
 issue-closed-ignored	PASS	2026-11-10	60def83dfbc8727d0307a13b77f5aad43479da6a
 issue-gh-fail-unread	PASS	2026-11-10	60def83dfbc8727d0307a13b77f5aad43479da6a
 issue-keeps-state	PASS	2026-11-10	60def83dfbc8727d0307a13b77f5aad43479da6a
@@ -374,24 +374,24 @@ known-recorded	PASS	2026-11-27
 lane-affected-memory	PASS	2026-11-27	
 lane-closure-posix-same	PASS	2026-11-27	
 lane-closure-slashes	PASS	2026-11-27	
-lane-control-all	PASS	2026-11-28			3d2aa1209222
+lane-control-all	PASS	2026-11-30			5b4291f08d88
 lane-died-signal	PASS	2026-11-27			f9d90de792b4
 lane-dll-init-real-fail	PASS	2026-11-27	
 lane-dll-init-rerun	PASS	2026-11-27	
 lane-env-states	PASS	2026-11-27	
 lane-fail-text	PASS	2026-11-27	
-lane-last-152	PASS	2026-11-30			d1c6c68bae2d
-lane-limit-150	PASS	2026-11-30			d1c6c68bae2d
+lane-last-152	PASS	2026-11-30			5b4291f08d88
+lane-limit-150	PASS	2026-11-30			5b4291f08d88
 lane-memory-not-counted	PASS	2026-11-27	
 lane-messages-table	FAIL	2026-11-27	
 lane-once-5734	PASS	2026-11-27	
 lane-order	PASS	2026-11-27	
-lane-over-minutes	PASS	2026-11-27			953c0e7f1c87
-lane-ports-tmpdir	PASS	2026-11-27			f9d90de792b4
+lane-over-minutes	PASS	2026-11-30			5b4291f08d88
+lane-ports-tmpdir	PASS	2026-11-30			5b4291f08d88
 lane-rows-judge-own-diff	PASS	2026-11-27	
 lane-stale-pid-safe	PASS	2026-11-27			f9d90de792b4
-lane-start-mark-once	PASS	2026-11-27			f9d90de792b4
-lane-tmpdir-outside-repo	PASS	2026-11-27			f9d90de792b4
+lane-start-mark-once	PASS	2026-11-30			5b4291f08d88
+lane-tmpdir-outside-repo	PASS	2026-11-30			5b4291f08d88
 lane-walk-skips-git	PASS	2026-11-27	
 lane-walk-skips-node-modules	PASS	2026-11-27	
 lanes-abs-not-walked	PASS	2026-11-27	
@@ -592,7 +592,7 @@ pkg-secret-print-4-sizes	PASS	2026-11-27
 plan-by-size-rounds	PASS	2026-11-27	
 plan-by-size-start	PASS	2026-11-27	
 plan-cache-key	FAIL	2026-11-27	
-plan-calls-flat	PASS	2026-11-28			79f6c702350f
+plan-calls-flat	PASS	2026-11-30			5b4291f08d88
 plan-identity	PASS	2026-11-28			79f6c702350f
 plan-seconds-nightly	PASS	2026-11-28			79f6c702350f
 plan-sizes	PASS	2026-11-28			79f6c702350f
@@ -612,7 +612,7 @@ pr-body-by-file	PASS	2026-11-27
 pr-body-cap-large	PASS	2026-11-27	
 pr-body-cap-small	PASS	2026-11-27	
 pr-body-no-home-3841	PASS	2026-11-27	
-pr-commit-scope	PASS	2026-11-27			f9d90de792b4
+pr-commit-scope	PASS	2026-11-30			5b4291f08d88
 pr-head-audit-passes-4208	PASS	2026-11-27	
 pr-in-milestone	PASS	2026-11-12	
 pr-moved-uncounted	PASS	2026-11-27	
@@ -652,7 +652,7 @@ quiet-plain-import-4892	PASS	2026-11-27
 readme-commands-in-command-map	PASS	2026-11-28	
 reap-sandbox-skip	PASS	2026-11-27	
 record-in-session	PASS	2026-11-12	
-red-race-135	PASS	2026-11-30			d1c6c68bae2d
+red-race-135	PASS	2026-11-30			5b4291f08d88
 refuse-replace	PASS	2026-11-28			fd5599b01a7c
 refused-unmet	PASS	2026-11-28			8d40fa0bbeba
 reg-defect-label	PASS	2026-11-28			79f6c702350f
@@ -714,8 +714,8 @@ roadmap-page-passes-check	PASS	2026-11-27
 root-ff-guard	PASS	2026-11-27	
 routing-timeout-tree	PASS	2026-11-27	
 row-env-drops-host-session	PASS	2026-11-27			f9d90de792b4
-row-timeout-holds	PASS	2026-11-27			953c0e7f1c87
-rows-pr-full	PASS	2026-11-30			d1c6c68bae2d
+row-timeout-holds	PASS	2026-11-30			5b4291f08d88
+rows-pr-full	PASS	2026-11-30			5b4291f08d88
 rowtail-block-in-workflow	PASS	2026-11-27			f9d90de792b4
 runbook-good	FAIL	2026-11-28	
 runbook-output-names-row	PASS	2026-11-27	
@@ -728,7 +728,7 @@ schedule-setting	PASS	2026-11-27			dd00f2364c17
 scripts-a-monitoring-under-19000	PASS	2026-11-25	
 scripts-a-under-19000	PASS	2026-11-15	
 scripts-c-regression-under-19000	PASS	2026-11-25	
-scripts-no-hang	PASS	2026-11-30			d1c6c68bae2d
+scripts-no-hang	PASS	2026-11-30			5b4291f08d88
 sections-controls	PASS	2026-11-27	
 session-assign	PASS	2026-11-27	
 session-board-issue98	PASS	2026-11-27	
@@ -780,9 +780,9 @@ sizing-done-2-sized-at-freeze	PASS	2026-11-27
 sizing-done-3-resized-up	PASS	2026-11-27	
 sizing-done-4-sizes	PASS	2026-11-25	
 skill-criteria-in-references	PASS	2026-11-27	
-skill-kept	PASS	2026-11-30			d1c6c68bae2d
+skill-kept	PASS	2026-11-30			5b4291f08d88
 skill-refusals-in-references	PASS	2026-11-27	
-skill-size-116	PASS	2026-11-30			d1c6c68bae2d
+skill-size-116	PASS	2026-11-30			5b4291f08d88
 skill-workflow-in-references	PASS	2026-11-27	
 skip-list-approved	PASS	2026-11-27	
 slot-counter	PASS	2026-11-27	
@@ -838,7 +838,7 @@ sync-first-adopts	PASS	2026-11-18
 sync-not-connected	PASS	2026-11-27	
 sync-repo-delta	PASS	2026-11-18	
 sync-source-delta	PASS	2026-11-18	
-tables-prep-151	PASS	2026-11-30			d1c6c68bae2d
+tables-prep-151	PASS	2026-11-30			5b4291f08d88
 tag-refused	PASS	2026-11-28			a49132ad3d83
 task-first	PASS	2026-11-27	
 task-first-1	PASS	2026-11-27	
@@ -864,7 +864,7 @@ tests-links-workflow-3839	PASS	2026-11-27
 tests-own-folder	PASS	2026-11-27	
 tests-page-stale	PASS	2026-11-27	
 tests-py-missing	PASS	2026-11-10	60def83dfbc8727d0307a13b77f5aad43479da6a
-tiers-unmapped-qa-pr	PASS	2026-11-28			3d2aa1209222
+tiers-unmapped-qa-pr	PASS	2026-11-30			5b4291f08d88
 token-diet-budget	PASS	2026-11-27	
 token-diet-layout	PASS	2026-11-27	
 token-diet-op-rows	PASS	2026-11-27	
