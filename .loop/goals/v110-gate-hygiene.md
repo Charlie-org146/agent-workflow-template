@@ -2,7 +2,7 @@
 
 - Slug: v110-gate-hygiene
 - Review: one
-- Touches: .loop/regression.tsv, skills/workflow-release, skills/workflow-delivery, skills/workflow-monitoring/scripts/machines.py, dev/toy, skills/workflow-regression/scripts/slots.py, skills/workflow-monitoring/scripts/pause_view.py
+- Touches: .loop/regression.tsv, skills/workflow-release, skills/workflow-delivery, skills/workflow-monitoring/scripts/machines.py, dev/toy, skills/workflow-regression/scripts/slots.py, skills/workflow-monitoring/scripts/pause_view.py, skills/workflow-monitoring/scripts/watch.py
 - ETA: 545 active minutes (estimate 436m plus a 25% margin, rough)
 
 ## Done lines
