@@ -2,7 +2,7 @@
 
 - Slug: v110-ruled-test-close-2
 - Review: one
-- Touches: .loop/regression.tsv
+- Touches: .loop/regression.tsv, skills/workflow-delivery/scripts, dev/toy
 - ETA: 390 active minutes (estimate 312m plus a 25% margin)
 
 ## Done lines
