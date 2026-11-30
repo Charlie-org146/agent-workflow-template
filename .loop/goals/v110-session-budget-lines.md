@@ -2,7 +2,7 @@
 
 - Slug: v110-session-budget-lines
 - Review: one
-- Touches: .loop/regression.tsv
+- Touches: .loop/regression.tsv, skills/workflow-monitoring/scripts, docs/wiki, dev/toy, .loop/tasks, skills/workflow-docs/scripts/spec_data.tsv
 - ETA: 390 active minutes (estimate 312m plus a 25% margin)
 
 ## Done lines

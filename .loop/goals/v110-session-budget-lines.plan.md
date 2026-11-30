@@ -18,6 +18,12 @@ Task 24 goal 2 (page `.loop/tasks/task-24.md`, sha256 e6ccff207ad21fd54ef474d1c1
 4. Toy (d) and the five rows.
 5. Package gate.
 
+## Fixes after the first reads (design B1, eng, red-team B1)
+- Wording, fixed here so the toys assert it: context: `<session> (<role>) at <N>k context, past <500k|600k>: snapshot and compact`; flag: `<session> (<role>) <rate>k/h, <2x usual = limit>k/h (usual <u>k/h): flagged, goes on`; weekly: `weekly use <p>% on pace to run out before reset <when>; top 3: <s1> <t1>k (<report|estimate>), <s2> ..., <s3> ...`; no reading: `<session>: no reading`. Units are tokens throughout, COST-4 included. All row-building lives in session_budget.py; checkin.py and board_lines.py get one call each, placed before "Coming up" in the check-in and as a Sessions card (template wording, no chips, not in the ETA queue) on the board; both surfaces are asserted by toy (a). Byte counts of checkin.py and board_lines.py are measured after the edit against the package cap; if over, the call goes in an existing module instead and operation-mac is told.
+- Step 4 also updates the `page` sha rows for spec-BDGT.md and spec-COST.md in spec_data.tsv, and rewrites the BDGT-1 and BDGT-3 Measure rows (BDGT-3: governor figures marked estimate count as read-or-marked, not as a miss) and Test rows, plus new rows for BDGT-6, BDGT-7, COST-4. Spec text form: the page's quoted text exactly, with the `**` markers dropped only if operation-mac says the owner meant them as draft emphasis (asked); the tag `(Changed)`/`(New, Sensed)` as on the page.
+- Toy (c) adds a not-ahead case (no flag). Toy fixture: readings in the format goal 1 and w-budget-read agree through operation-mac. Out of scope: governors' batched reports (R14 lever 1) and lower effort.
+- Each regression row names its own break; the five breaks are one-line `sed` disables, not new code.
+
 Files: skills/workflow-monitoring/scripts/session_budget.py
 Files: skills/workflow-monitoring/scripts/checkin.py
 Files: skills/workflow-monitoring/scripts/board_lines.py
