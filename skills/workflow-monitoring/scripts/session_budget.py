@@ -48,7 +48,20 @@ def readings(home=None):
                 continue
     except OSError:
         pass
-    return sorted(rows, key=lambda r: r["at"])
+    return fold(sorted(rows, key=lambda r: r["at"]))
+
+
+def fold(rows):
+    """A subagent reading is its own row (kind, parent). Its tokens count once, under its parent: it is never a session of its own
+    (no context line, no top-3 entry), and its first reading (its whole history) is left out."""
+    out = []
+    for row in rows:
+        if row.get("kind") == "subagent":
+            if row.get("first") or not isinstance(row.get("parent"), str) or not NAME.fullmatch(row["parent"]):
+                continue
+            row = dict(row, session=row["parent"], sub=True, context=None, context_source="none", kind="session")
+        out.append(row)
+    return out
 
 
 def by_session(rows):
@@ -60,7 +73,7 @@ def by_session(rows):
 
 def later(mine):
     """A session's readings after its first: the first counts the whole history (the `first` field, else its position)."""
-    return [r for i, r in enumerate(mine) if i and not r.get("first")]
+    return [r for i, r in enumerate(mine) if r.get("sub") or (i and not r.get("first"))]
 
 
 def k(n):
@@ -171,7 +184,7 @@ def _lines(root=None, at=None, home=None, weekly=None, ceilings=None, snapshot=T
     rows = readings(home)
     if not rows:
         return []
-    out, last = [], {s: m[-1] for s, m in by_session(rows).items()}
+    out, last = [], {s: [r for r in m if not r.get("sub")][-1] for s, m in by_session(rows).items() if any(not r.get("sub") for r in m)}
     for session, row in sorted(last.items()):
         if (at - stamp(row["at"])).total_seconds() > FRESH:
             continue
@@ -203,7 +216,9 @@ def _board_view(at=None, home=None, ceilings=None):
         return []
     rate, out = hourly(rows, at), ["Sessions"]
     for session, mine in sorted(by_session(rows).items()):
-        row, role = mine[-1], mine[0].get("role")
+        if all(r.get("sub") for r in mine):
+            continue
+        row, role = [r for r in mine if not r.get("sub")][-1], mine[0].get("role")
         if row.get("tokens_source") != "report" and row.get("context_source") != "report":
             out.append("  %s (%s): estimate, no figure" % (short(session), role))
             continue

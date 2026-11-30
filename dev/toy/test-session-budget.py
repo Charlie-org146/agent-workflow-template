@@ -100,6 +100,13 @@ check(any("ok-sess" in l for l in out) and not any("evil" in l or "old-ses" in l
 check(not os.path.exists(os.path.join(outer, "evil.json")), "a session name cannot write outside the snapshot folder")
 check(any("ahead of the" in l or "pace unknown" in l for l in out), "a naive reset time is read as UTC and nothing raises")
 
+# a subagent's tokens count once, under its parent; it is never a session of its own
+sub = dict(report("sub-zzzzzzzz", "worker", 20, 1000, 500000), kind="subagent", parent="gov-aaaaaaaa", first=False)
+write([dict(report("gov-aaaaaaaa", "governor", 40, 1000, 1), first=True), report("gov-aaaaaaaa", "governor", 20, 1000, 300000), sub, dict(sub, first=True, tokens=9000000)])
+rate = sb.hourly(sb.readings(home), NOW)
+check(list(rate) == ["gov-aaaaaaaa"] and rate["gov-aaaaaaaa"][1] == 800000, "a subagent's tokens add to its parent once and its first reading is left out: %s" % rate)
+check(not any("sub-zzzz" in l for l in sb.board_view(NOW, home) + sb.weekly_pace(99.0, NOW + datetime.timedelta(days=1), sb.readings(home), NOW)), "a subagent is never listed as a session of its own")
+
 # (d) the spec pages carry the page's text, plain
 page = open(os.path.join(ROOT, ".loop", "tasks", "task-24.md")).read()
 want = {k: re.search(r'^- %s \(.*?\): "(.*)"$' % k, page, re.M).group(1).replace("**", "") for k in ("BDGT-1", "BDGT-3", "BDGT-6", "BDGT-7", "COST-4")}
