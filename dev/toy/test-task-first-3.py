@@ -21,7 +21,7 @@ import schedule_load as sl  # noqa: E402
 
 failed = []
 tmp = tempfile.mkdtemp()
-os.environ.update(HOME=tmp, USERPROFILE=tmp, LOOP_PRIVATE_NAMES=os.path.join(tmp, "names"), FILER_LOG=os.path.join(tmp, "filer.log"),
+os.environ.update(LOOP_MEMLINE_GAP="0", HOME=tmp, USERPROFILE=tmp, LOOP_PRIVATE_NAMES=os.path.join(tmp, "names"), FILER_LOG=os.path.join(tmp, "filer.log"),
                   SCHEDULE_FILER=sys.executable + " " + os.path.join(tmp, "filer.py"))
 os.environ.pop("LOOP_ROLE", None)
 open(os.path.join(tmp, "names"), "w").write("plantedname\n")
