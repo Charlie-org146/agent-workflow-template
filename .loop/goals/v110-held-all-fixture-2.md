@@ -24,3 +24,4 @@ Frozen. A wrong done line needs a new goal.
 - The held-all row's seen_red is recorded by a break that restores the old :380 grep; a break that only deletes the fixture line stays green in the row's own run, because regression.py red sets LOOP_PRIVATE_NAMES=/dev/null.
 - Toy runs were in isolated clones with their own .git and HOME.
 - Findings 4 (.loop/regression.tsv, the held-all seen_red date) and 6 (dev/toy/test-board-held.sh, the C761 edits) closed not-taken with console C763. held-all's CI red was the stale :380 grep; the private-names fixture line matters for plain toy runs (row runs get LOOP_PRIVATE_NAMES).
+- dev/toy/approved-row-changes.tsv: one line for held-all's seen_red date (console C791).
