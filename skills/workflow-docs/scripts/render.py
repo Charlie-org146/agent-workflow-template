@@ -98,7 +98,7 @@ def render(args):
             ids = idsof(dict(parts)[rules["sections"][1]])
         out.append((rel, text, base.partition("\n## Tests")[0] + "\n## Tests\n\n" + "\n".join(table(root, ids, linked)) + "\n"))
     for step in (0, 1):
-        if step and out:
+        if step:
             rel = os.path.join(cr.folder_of(root), "Tests.md")
             out = [(rel, read(os.path.join(root, rel)), tests_page(root))]
         for rel, text, fresh in out:
