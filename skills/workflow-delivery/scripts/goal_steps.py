@@ -5,6 +5,13 @@ import re
 import sys
 
 import cover
+import reads
+
+
+def git_rc(argv):
+    """(returncode, stdout) of one git call, for reads.py."""
+    done = _s.run(argv)
+    return done.returncode, done.stdout
 
 
 def cmd_record(args):
@@ -34,6 +41,8 @@ def cmd_record(args):
     result, why = (found[-1][0].lower(), found[-1][1].strip()) if found else ("", "")
     why = why if why or step not in ("qa", "ship") else _s.role.lane_note(_s.state_dir(), slug, step)
     pending = _s.guards.pending_items(text)
+    if result in ("done", "skipped") and (bad := reads.bad_read(git_rc, text, step, state.get("reads_from"))):
+        _s.guards.refuse_no_try(state, bad, "end the reply with READ: <git rev-parse HEAD> full, then record again", "READ_LINE", _s.save)
     session = args.in_session or state.get("worker") == "session"
     if not result and not pending and session:
         _s.guards.refuse_no_try(state, "the %s reply has no STEP line" % step, "end the reply with the DEPTH line and a "
@@ -125,6 +134,8 @@ def cmd_pr(args):
     owed = _s.fit.owed(_s.root(), _s.read(_s.goal_file(slug)))
     if owed:
         _s.no("no passing defect test, seen failing, for %s. Fix: regression.py add --category defect --link ..., then red." % ", ".join(owed))
+    gap = reads.review_gap(git_rc, state, "origin/" + base, "HEAD", cfg)  # before the bump and regen commits
+    gap and _s.no(gap)
     _s.role.requirement_gate(_s.ME, slug)
     if _s.git("status", "--porcelain", "--", "."):
         print("NOTE: uncommitted files stay out")

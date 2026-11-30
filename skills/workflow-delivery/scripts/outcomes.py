@@ -13,6 +13,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import decisions  # noqa: E402
 import dlf  # noqa: E402
+import ruled as rl  # noqa: E402
+from ruled import hand_note  # noqa: E402,F401  (moved whole: this file is at its byte cap)
 import safety_scan  # noqa: E402
 import start_answer  # noqa: E402
 
@@ -127,13 +129,6 @@ def settle(top, runs, state, stop, occ, what, words, rec, ctx):
     return "continue", lid or status or "decision %d" % entry
 
 
-def hand_note(cfg, state):
-    """What pr says where the merge won't go through merge.py: its holds can't be enforced on a merge by hand."""
-    if not state.get("one_review") or cfg.get("auto_merge") is True and state.get("release") != "ask":
-        return ""
-    return "NOTE: a merge done by hand doesn't run merge.py's one-review checks, so they are not enforced on it"
-
-
 def owners_wait(top, state):
     """The waits a one-review goal still leaves with the owner: the release choice, and deliver-first off or always ask."""
     return state.get("release") == "ask" and state.get("step") == "release" or bool(off(top, state))
@@ -152,7 +147,7 @@ def answered(top, runs, slug, asked):
 def findings(entries):
     """(open, closed) findings by number; a close entry carries how."""
     every = {e["n"]: e for e in entries if e["kind"] == "finding"}
-    closed = {e["finding"]: dict(every[e["finding"]], how=e["how"], files=e["files"], at_fix=e.get("head"), orig=every[e["finding"]]["files"]) for e in entries
+    closed = {e["finding"]: dict(every[e["finding"]], how=e["how"], files=e["files"], at_fix=e.get("head"), record=e.get("record"), orig=every[e["finding"]]["files"]) for e in entries
               if e["kind"] == "close" and e["finding"] in every}
     return {n: e for n, e in every.items() if n not in closed}, closed
 
@@ -211,7 +206,7 @@ def blockers(top, runs, state, base, head):
 
 def reopened(top, item, point, head):
     """Why a closed finding is open again at `head`, or ""."""
-    if item["how"] in ("drop", "not-taken"):
+    if item["how"] in ("drop", "not-taken") and not item.get("record"):
         back = changed(top, point, head, item["files"])
         return "%s changed after it was closed" % ", ".join(back) if back else ""
     if item["how"] != "fix":
@@ -287,14 +282,16 @@ def close(top, runs, state, number, how, why, files, base, by, save=None, row=""
     why = " ".join(why.split())
     why and dlf.safe(top, why) == why or refuse("give a --why the private-name scan passes", "ONE_REVIEW_CLOSE")
     names = sorted(set(item["files"]) | set(files))  # files are added, never removed
-    if how == "not-taken":
-        item["source"] == "pr diff" and refuse("this finding is in the branch, not an asked action: drop it or stop", "ONE_REVIEW_CLOSE")
+    owned = how == "not-taken" and item["source"] == "pr diff" and bool(record) and rl.not_taken(top, slug, item, record, files)
+    if how == "not-taken" and item["source"] == "pr diff" and not owned:
+        refuse("this finding is in the branch, not an asked action: drop it or stop (a tests finding closes with --record)", "ONE_REVIEW_CLOSE")
     if how == "drop" and not names:
         refuse("finding %d names no files: add them with --files, or use not-taken for an action that was asked about, or stop"
                % number, "ONE_REVIEW_CLOSE")
-    record and how != "fix" and refuse("--record goes only with --how fix", "ONE_REVIEW_CLOSE")
+    record and how != "fix" and not owned and refuse("--record goes only with --how fix", "ONE_REVIEW_CLOSE")
     proof = proven_fix(top, item, number, slug, names, base, row, reader, record) if how == "fix" else {}
-    if how in ("drop", "not-taken") and names:
+    owned and proof.update(record=record)  # a close with a record id is not reopened by its files
+    if how in ("drop", "not-taken") and names and not owned:
         left = changed(top, base_point(top, base, "HEAD"), "HEAD", names)
         left and refuse("the part is still in the branch: %s differs from the base. Take it out, commit, then close it" % ", ".join(left),
                         "ONE_REVIEW_CLOSE")
