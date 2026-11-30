@@ -17,3 +17,19 @@ Frozen. A wrong done line needs a new goal.
 ## Verify by hand
 
 <!-- Numbered steps for a person, each with an Expect: line. A release needs this. -->
+
+## PR notes
+
+**Plan reads, corrected.** The plan was recorded with `CHECK: plan-review full 3`. That line is false for the head it names: the CEO, design and engineering reads it counted read plan commit 405373cb6, an older plan. Plan commit 4fb5efdc6 (plan file blob 701f946e6d0d8ff28e9e43146ddd56fdfe42a0ab, unchanged since) was then read afresh by three separate subagents, each replying `HEAD: 4fb5efdc6`:
+
+| lens | subagent | verdict |
+|---|---|---|
+| CEO | a914c91195fb2ec9d | VERDICT: ok |
+| design | a945b3eda9392e317 | VERDICT: ok |
+| engineering | a9e602ba763f25604 | VERDICT: ok |
+
+The first (older) reads: CEO a5686afd4ff61a672, design a4a0248ff681d3c99, eng a98751fc2e71b2586, red-team 1 ac0fd6443128db3f6 (all 405373cb6, 18:06:18 to 18:06:24 PT; red-team 1 said fix, applied in 4fb5efdc6); red-team 2 a41b221584f988e38 read 4fb5efdc6 (ok). The notify.py plan-record read is a2588b091d3ef9a12 (4fb5efdc6, NO BREAKS). Those first reads took 9 to 17 seconds each.
+
+**Pre-existing failures.** `dev/toy/test-stale-code-page.py` prints 3 FAILs on main 6b3684d2e (run in an isolated clone with its own HOME) and the same 3 on this branch: "the lane prep re-stamps a Reviewed page in its commit", "the lane prep re-stamps an Unreviewed page in its commit", "the goal's own page A was re-stamped beside it". This goal does not cause them.
+
+**Red and green toy outputs.** Red, on the unchanged docs.py (run before the fix): guards PASS, `FAIL: line 1: a pointer page with commits on its mapped path is not named STALE`, `PASS: line 2: the spec page ...`. Green, after the fix (commit 23e669e5e): all four lines PASS. Rerun any time with `python3 dev/toy/test-pointer-stale.py`; the red run can be repeated by running that toy against main's docs.py.
