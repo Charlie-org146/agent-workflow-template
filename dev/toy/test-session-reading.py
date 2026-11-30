@@ -39,7 +39,7 @@ for stub in ("claude", "codex"):
     with open(os.path.join(bin_dir, stub), "w") as handle:
         handle.write("#!/bin/sh\ntouch %s/CALLED\nexit 1\n" % tmp)
     os.chmod(os.path.join(bin_dir, stub), 0o755)
-env = dict(os.environ, HOME=tmp, PATH=bin_dir + os.pathsep + os.environ["PATH"])
+env = dict(os.environ, HOME=tmp, USERPROFILE=tmp, PATH=bin_dir + os.pathsep + os.environ["PATH"])
 
 
 def run():
