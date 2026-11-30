@@ -70,7 +70,7 @@ import ast
 tree = ast.parse(source)
 imports = {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names} | {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
 calls = {n.func.attr if isinstance(n.func, ast.Attribute) else getattr(n.func, "id", "") for n in ast.walk(tree) if isinstance(n, ast.Call)}
-check(imports <= {"argparse", "datetime", "fcntl", "hashlib", "json", "math", "os", "re", "stat", "sys", "time"} and not calls & {"system", "popen", "execv", "execvp", "spawnv", "posix_spawn", "eval", "exec", "compile", "__import__", "import_module"},
+check(imports <= {"argparse", "datetime", "fcntl", "hashlib", "json", "os", "re", "stat", "sys", "time"} and not calls & {"system", "popen", "execv", "execvp", "spawnv", "posix_spawn", "eval", "exec", "compile", "__import__", "import_module"},
       "the script imports only an allow list and calls no process, eval or import function")
 check(by["s1"]["first"] is True and [r["first"] for r in rows if r["session"] == "s1"] == [False], "the first reading of a session says first, a later one does not")
 with open(os.path.join(proj, "s3.jsonl"), "w") as handle:
@@ -137,4 +137,21 @@ hostile_row = [r for r in rows if r["session"] == "hostile"][0]
 check(hostile_row["tokens"] == 5 and hostile_row["model"] is None and hostile_row["context"] == 0, "a list key, a negative figure, a boolean and a synthetic line are never misread")
 check("pipe" not in names and not any(" " in n or '"' in n for n in names) and any(n.startswith("name-") for n in names), "a named pipe is skipped and a stray file name is saved only as a hash")
 check(all(r.get("weekly_pct") is None for r in rows), "a weekly-pct that is not a number is saved as null")
+# review round 2: a subagent file, the same file name in two folders, private files
+sub = os.path.join(proj, "sess9", "subagents")
+os.makedirs(sub)
+with open(os.path.join(sub, "agent-1.jsonl"), "w") as handle:
+    handle.write(turn("u", 3).replace('"cwd"', '"isSidechain": true, "cwd"'))
+other = os.path.join(tmp, "proj", "q")
+os.makedirs(other)
+with open(os.path.join(other, "s1.jsonl"), "w") as handle:
+    handle.write(turn("v", 2))
+done, rows = run()
+agent = [r for r in rows if r["session"] == "agent-1"][0]
+check(agent["kind"] == "subagent" and agent["parent"] == "sess9" and agent["tokens"] == 103, "a subagent file is a row of kind subagent that names its parent session")
+twice = [r for r in rows if r["session"] == "s1"]
+check(len(twice) == 2 and sorted(r["tokens"] for r in twice) == [0, 102], "the same file name in two folders keeps two separate totals (the old one has nothing new, the other starts first)")
+check(all(r["kind"] in ("session", "subagent") for r in rows) and oct(os.stat(os.path.join(home, "session-readings.jsonl")).st_mode & 0o777) == "0o600", "every row has a kind and the saved files are private (0600)")
+done = subprocess.run([sys.executable, script, "--projects", os.path.join(tmp, "proj"), "--home", home, "--hours", "nan", "--weekly-pct", "250", "--dry-run"], capture_output=True, text=True, env=env)
+check(done.returncode == 0 and all(r.get("weekly_pct") is None for r in (json.loads(x) for x in done.stdout.splitlines() if x.startswith("{"))), "a bad --hours or an out-of-range --weekly-pct is ignored, never fatal")
 sys.exit(1 if fails else 0)

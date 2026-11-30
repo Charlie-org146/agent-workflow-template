@@ -9,7 +9,6 @@ import argparse
 import datetime
 import hashlib
 import json
-import math
 import os
 import re
 import stat
@@ -29,6 +28,11 @@ REPORT = "report"
 def name_of(value, old):
     """A model or effort name only: a short word, never other text."""
     return value if isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9._:<>\-]{1,64}", value) else old
+
+
+def safe_name(text):
+    """A file or folder name is saved only as a short plain word, else as a hash of it."""
+    return text if re.fullmatch(r"[A-Za-z0-9_.-]{1,80}", text) else "name-" + hashlib.sha1(text.encode("utf-8", "replace")).hexdigest()[:12]
 
 
 def reset_of(text):
@@ -81,7 +85,8 @@ def scan(path):
         figures = [count(value) for value in figures]
         usage_lines += 1
         total += sum(figures)
-        if side or message.get("model") == "<synthetic>":  # a synthetic error line has no real context or model; # a subagent's spend counts, but it is not this session's context, model or effort
+        # a subagent line or a synthetic error line adds to the tokens, but is not this session's context, model or effort
+        if side or message.get("model") == "<synthetic>":
             continue
         context = sum(figures[:3])
         have_context = True
@@ -115,14 +120,17 @@ def main(argv=None):
     parser.add_argument("--weekly-reset", default=None, help="when the account's week resets (ISO time), for estimates")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
-    if args.weekly_pct is not None and not math.isfinite(args.weekly_pct):
+    if args.weekly_pct is not None and not 0 <= args.weekly_pct <= 100:  # also false for nan
         args.weekly_pct = None
+    if not 0 < args.hours < 1e6:  # also false for nan
+        args.hours = 24.0
     state_path = os.path.join(args.home, "session-readings.state.json")
     out_path = os.path.join(args.home, "session-readings.jsonl")
-    os.makedirs(args.home, exist_ok=True) if not args.dry_run else None
+    if not args.dry_run:
+        os.makedirs(args.home, mode=0o700, exist_ok=True)
     lock = None
     if fcntl and not args.dry_run:
-        lock = open(os.path.join(args.home, "session-readings.lock"), "w")
+        lock = open(os.open(os.path.join(args.home, "session-readings.lock"), os.O_WRONLY | os.O_CREAT, 0o600), "w")
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
@@ -142,8 +150,10 @@ def main(argv=None):
             if not name.endswith(".jsonl"):
                 continue
             session = name[:-6]
-            if not re.fullmatch(r"[A-Za-z0-9_.-]{1,80}", session):  # a stray file name is never saved as it is
-                session = "name-" + hashlib.sha1(session.encode("utf-8", "replace")).hexdigest()[:12]
+            rel = os.path.relpath(folder, args.projects).split(os.sep)
+            kind, parent = ("subagent", rel[-2]) if len(rel) >= 2 and rel[-1] == "subagents" else ("session", None)
+            slot = hashlib.sha1(folder.encode("utf-8", "replace")).hexdigest()[:8] + ":" + session  # one state entry per file
+            session = safe_name(session)
             try:
                 info = os.lstat(path)  # a regular file only: no FIFO, device or symlink, and nothing huge
                 if not stat.S_ISREG(info.st_mode) or info.st_size > MAX_BYTES or info.st_mtime < cutoff:
@@ -152,7 +162,7 @@ def main(argv=None):
                 role = role_of(path)
             except OSError:
                 continue
-            before = state.get(session) if isinstance(state.get(session), dict) else {}
+            before = state.get(slot) if isinstance(state.get(slot), dict) else {}
             if has_usage:
                 last = before.get("total", 0) if isinstance(before.get("total"), int) else 0
                 spent = total - last if total >= last else total  # a rewritten transcript starts again
@@ -163,17 +173,16 @@ def main(argv=None):
                 row = {"tokens": None, "tokens_source": ESTIMATE, "context": None, "context_source": ESTIMATE,
                        "model": None, "model_source": "none", "effort": None, "effort_source": "none",
                        "turns": turns, "weekly_pct": args.weekly_pct, "weekly_reset": reset_of(args.weekly_reset)}
-            row.update(first=not before, session=session, role=role, at=now.strftime("%Y-%m-%dT%H:%M:%SZ"))
+            row.update(first=not before, kind=kind, parent=parent and safe_name(parent), session=session, role=role, at=now.strftime("%Y-%m-%dT%H:%M:%SZ"))
             rows.append(row)
-            state[session] = {"total": total}
+            state[slot] = {"total": total}
     for row in rows:
         print(json.dumps(row, sort_keys=True))
     if not args.dry_run and rows:
-        os.makedirs(args.home, exist_ok=True)
-        with open(state_path + ".tmp", "w") as handle:  # state first: a crash loses one reading, and never counts tokens twice
+        with open(os.open(state_path + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as handle:  # state first: a crash loses one reading, and never counts tokens twice
             json.dump(state, handle)
         os.replace(state_path + ".tmp", state_path)
-        with open(out_path, "a") as handle:
+        with open(os.open(out_path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600), "a") as handle:
             handle.writelines(json.dumps(row, sort_keys=True) + "\n" for row in rows)
     return 0
 
