@@ -18,3 +18,12 @@ Frozen. A wrong done line needs a new goal.
 ## Verify by hand
 
 <!-- Numbered steps for a person, each with an Expect: line. A release needs this. -->
+
+1. Run `python3 skills/workflow-docs/scripts/sysmap.py check`.
+   Expect: it prints nothing and exits 0 (every spec page is in exactly one box of each system).
+2. Delete one `box` row of the `by-feature` system from `.loop/system-map.tsv`, then run the same command.
+   Expect: it prints a STALE line naming that spec page and the system `by-feature`, and exits 1. Then run `git checkout .loop/system-map.tsv`.
+3. Run `python3 skills/workflow-docs/scripts/sysmap.py write`, then open `docs/wiki/system-design-by-feature.svg` and `docs/wiki/system-design-by-principle.svg` in a browser.
+   Expect: nothing is written (the files are current); each picture shows boxes in lanes, one per spec page, with arrows between boxes that cross no other box; `docs/wiki/Home.md` shows both pictures and a "Features by system" list.
+4. Run `python3 skills/workflow-docs/scripts/docs.py publish --dry-run`.
+   Expect: it lists what it would write and pushes nothing; `docs/wiki/Home.md` in your checkout still has no marks.
