@@ -121,7 +121,7 @@ def esc(s):
     return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
 
 
-def draw(root, m, system, title, marks=None, since=""):
+def draw(root, m, system, title, marks=None, stamp=""):
     """One system's SVG text: a grid of lanes, at most 4 boxes per row, arrows only through the gutters."""
     where, y, cap = {}, 58, []
     items = []
@@ -156,7 +156,7 @@ def draw(root, m, system, title, marks=None, since=""):
         if by == ay:
             pts = [(sx, ay + ah), (sx, gy), (tx, gy), (tx, by + bh)]
         body.append('<path d="M%s" class="a" marker-end="url(#ah)"%s/>' % (" L".join("%d %d" % p for p in pts), ' data-flow="%s"' % esc(lab) if lab else ""))
-    cap = "Generated from %s. %s" % (MAP, ("Marks read %s." % since) if marks is not None else "Marks are added at the docs publish.")
+    cap = "Generated from %s. %s" % (MAP, stamp or "Marks are added at the docs publish.")
     h = y + 24
     c = "".join(".c%d{fill:%s}" % (i + 1, v) for i, v in enumerate(LIGHT))
     d = "".join(".c%d{fill:%s}" % (i + 1, v) for i, v in enumerate(DARK))
@@ -171,7 +171,7 @@ def draw(root, m, system, title, marks=None, since=""):
     return head + "".join(body) + '<text x="12" y="%d" class="x">%s</text></svg>\n' % (h - 8, esc(cap))
 
 
-def home_block(root, m, marks=None):
+def home_block(root, m, marks=None, stamp=""):
     out = ["<!-- sysmap:begin -->"]
     for s, f, t, _ in m["systems"]:
         out.append("![%s](%s)\n" % (t, f))
@@ -179,7 +179,7 @@ def home_block(root, m, marks=None):
     for s, f, t, _ in m["systems"]:
         for lane, ps in lanes(root, m, s):
             out.append("**%s, %s:** %s\n" % (s, lane, ", ".join("[%s](%s)%s" % (p[5:] if p.startswith("spec-") else p, p, "".join(" (%s)" % x for x in (marks or {}).get(p, []))) for p in ps)))
-    out.append(TEXT + "\n<!-- sysmap:end -->\n")
+    out.append(TEXT + "\n" + (stamp + "\n" if stamp else "") + "<!-- sysmap:end -->\n")
     return "\n".join(out)
 
 
@@ -187,11 +187,14 @@ BLOCK = re.compile(r"<!-- sysmap:begin -->\n.*?<!-- sysmap:end -->\n", re.S)
 LEG = re.compile(r"!\[System design, by (?:principle|feature)[^\n]*\n\n?")
 
 
-def home_text(root, m, text):
-    block = home_block(root, m)
+def home_text(root, m, text, marks=None, stamp=""):
+    block = home_block(root, m, marks, stamp)
     if BLOCK.search(text):
         return BLOCK.sub(lambda _: block, text, 1)
-    return _swap(text, block) if LEG.search(text) else text
+    if LEG.search(text):
+        return _swap(text, block)
+    head = re.search(r"^## System design\n\n[^\n]*\n\n?", text, re.M)
+    return text[:head.end()] + ("\n" if not head[0].endswith("\n\n") else "") + block + "\n" + text[head.end():] if head else text
 
 
 def _swap(text, block):
