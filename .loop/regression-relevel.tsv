@@ -825,3 +825,8 @@ promote-sha-mismatch	land	L1	none				default
 move-only-trim	land	L1	none				default	
 move-only-limit	land	L1	none				default	
 flow-home-5955	land	L1	none				src:5706dbfdcc	
+session-budget-context	land	L1	none				default	
+session-budget-hourly	land	L1	none				default	
+session-budget-weekly	land	L1	none				default	
+session-budget-spec-text	land	L1	none				default	
+session-budget-no-model	land	L1	none				default	
