@@ -731,6 +731,7 @@ sections-controls	PASS	2026-11-27
 session-assign	PASS	2026-11-27	
 session-board-issue98	PASS	2026-11-27	
 session-budget-context	PASS	2026-11-30			beca8bd666a5
+session-budget-weekly	PASS	2026-11-30			cb9be0fc9889
 session-ended-waiting	PASS	2026-11-10	60def83dfbc8727d0307a13b77f5aad43479da6a
 session-fallback	PASS	2026-11-12	
 session-holds-slot	PASS	2026-11-12	

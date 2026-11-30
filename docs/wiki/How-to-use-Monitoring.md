@@ -12,6 +12,7 @@ One session governs many goals at once and shows a live board of what's running 
 | `workflow-monitoring` | Skill | One session governs many goals and shows what is running and what needs you. | Say "Run the operation session" or "Where do things stand?". |
 | `board.py` | Command | The operation session's progress board and the list of repos it follows. | `python3 skills/workflow-monitoring/scripts/board.py repos list`. |
 | `checkin.py` | Command | Prints the check-in: the machine, every session, the dependency map and what needs you. | `python3 skills/workflow-monitoring/scripts/checkin.py`. |
+| `session_budget.py` | Command | Prints the check-in's Sessions lines from the saved readings: a session past its context line (`500k` governor, `600k` worker) is told to snapshot and compact, one past `2` times its role's usual tokens per hour is flagged and goes on, and a weekly use ahead of its pace names the top three sessions. | `python3 skills/workflow-monitoring/scripts/session_budget.py`. |
 | `monitor.py plan` | Command | Plans the backlog into releases with an ETA, budget, machine and agent for each goal, and sends the owner one plan to approve. | `python3 skills/workflow-monitoring/scripts/monitor.py plan --check`, then `plan approve --owner-record ID`. |
 
 ### System diagram
@@ -84,6 +85,7 @@ Queued goals, Dependencies, Finish:
 | "Where do things stand?" | You get the live board: Issues first, then running goals with progress and time left, queued goals, dependencies and one finish time. |
 | "Tell the caching worker to keep the old cache format" | Your answer reaches that worker session as a message. |
 | "How much did the operation session spend?" | `<git common dir>/loop/op-tokens.tsv` holds one row per check-in with its context and the tokens spent under scheduled, peer, human and hook-retry. A scheduled check-in with nothing new is skipped by a prompt hook and logged in `quiet.log`. |
+| "Which session spends the most?" | The check-in's Sessions lines and the board's Sessions view show each session's context and tokens per hour against its budget; an estimate shows no figure and is marked as one, and without a reset time the weekly line says `pace unknown: no reset given`. |
 | "Start an operation session on this machine" | `operate.py start` prints the readiness table (session tool, workers mode, skills, hooks, memory, pool), each row ok or with its fix; no goal starts. `operate.py timer` then shows the check-in timer for your yes. |
 | "Queue a goal under the Delivery page" | `batch.py add NAME --goal "..." --done "..." --feature Delivery` stores the page, so the check-in groups the goal there instead of under "no feature". |
 | "Resume the failed caching goal" | A failed or stopped goal gets a new worker; any other goal is refused. |
