@@ -306,7 +306,7 @@ Every requirement with its complete text, grouped by the spec page that holds it
 | [BOARD-1 One board, a private GitHub Project, shows where everything stands, in these sections and ](spec-BOARD) | One board, a private GitHub Project, shows where everything stands, in these sections and this order: Your move, Red team, Release goals, Merge queue, Task queue, Workers, Shipped. |
 | [BOARD-2 Every item is a card with its state and whose ETA it is](spec-BOARD) | Every item is a card with its state and whose ETA it is. A release goal shows one line, one bar, an ETA and at most `5` steps. |
 | [BOARD-3 A check-in follows the board's order and opens with what slipped](spec-BOARD) | A check-in follows the board's order and opens with what slipped. A hook blocks a check-in reply in any other layout. |
-| [BOARD-4 Text is plain and reads on a phone](spec-BOARD) | Text is plain and reads on a phone. One email stream carries the check-ins, and I answer by reply. |
+| [BOARD-4 Text is plain and reads on a phone](spec-BOARD) | Text is plain and reads on a phone. One email stream carries the check-ins: a page within 5 minutes for anything waiting on me, naming the goal, task, background, question and what to type where; and every hour the whole picture of releases, tasks and goals with progress and ETAs. I answer by reply. |
 | [BOARD-5 No state on the board is older than `5 minutes`, and each card says when it was read](spec-BOARD) | No state on the board is older than `5 minutes`, and each card says when it was read. |
 
 #### Deliver first

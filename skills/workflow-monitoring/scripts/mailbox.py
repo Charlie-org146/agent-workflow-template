@@ -245,7 +245,7 @@ def cmd_reply(args):
         say("FAILED: %s" % (done.stdout + done.stderr).strip()[-200:])
         return 1
     pending = read_json(os.path.join(folder, "mailbox.json"))
-    pending.pop(args.id, None)
+    __import__("page").answered(args.root, (pending.pop(args.id, None) or {}).get("key"))
     write_json(os.path.join(folder, "mailbox.json"), pending)
     say("RECORDED %s as the owner's words (%s) and sent them to %s" % (args.id, "own words" if text not in words else text, slug))
     return 0
@@ -329,8 +329,10 @@ def cmd_tick(args):
     for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
         if name.endswith(".json"):
             resume(args.root, os.path.join(folder, name))
-    for script in ("checkin.py", "board_page.py"):  # read and print only
-        subprocess.run([sys.executable, os.path.join(HERE, script)] + ["checkin"] * (script != "checkin.py"), cwd=args.root)
+    seen = subprocess.run([sys.executable, os.path.join(HERE, "checkin.py")], cwd=args.root, capture_output=True, text=True).stdout
+    print(seen, end="")  # read and print only; then the page pass reads the same check-in (email-page)
+    subprocess.run([sys.executable, os.path.join(HERE, "page.py"), "send", "--text-stdin"], input=seen, text=True, cwd=args.root)
+    subprocess.run([sys.executable, os.path.join(HERE, "board_page.py"), "checkin"], cwd=args.root)
     return 0
 
 
@@ -344,7 +346,7 @@ def cmd_install(args):
     os.makedirs(os.path.dirname(plist_path()), exist_ok=True)
     with open(plist_path(), "wb") as handle:
         plistlib.dump({"Label": LABEL, "ProgramArguments": [sys.executable, os.path.abspath(__file__), "tick", "--root", args.root], "WorkingDirectory": args.root,
-                       "StartInterval": 300, "StandardOutPath": logs, "StandardErrorPath": logs,
+                       "StartInterval": 120, "StandardOutPath": logs, "StandardErrorPath": logs,
                        "EnvironmentVariables": {"PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"}}, handle)
     print("WROTE %s (not loaded; the owner loads it)" % plist_path())
 

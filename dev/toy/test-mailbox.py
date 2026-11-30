@@ -98,7 +98,8 @@ with tempfile.TemporaryDirectory() as TMP:
         with open(checkin, "w") as f:
             f.write(text)
         done = subprocess.run([sys.executable, NOTIFY, "send", "--checkin", checkin], cwd=boxes[name], env=env_of(name), capture_output=True, text=True)
-        return done.stdout + done.stderr
+        paged = subprocess.run([sys.executable, NOTIFY.replace("notify.py", "page.py"), "send", "--text-stdin"], input=text, cwd=boxes[name], env=env_of(name), capture_output=True, text=True)  # email-page: Needs you items are paged
+        return done.stdout + done.stderr + paged.stdout + paged.stderr
 
     def record(name, slug, **fields):
         with open(os.path.join(boxes[name], ".git", "loop", "runs", slug + ".json"), "w") as f:

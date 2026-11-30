@@ -76,18 +76,54 @@ def mark(state, text, needs, sent, key):
     sent.pop(key, None)
 
 
-def save(path, state):
-    """Write notified.json only when it changed: a run that changed nothing writes nothing (BOARD-3)."""
+def lock(path):
+    """mkdir lock for notified.json; a lock older than 60 s is stale. True when held (release with unlock)."""
+    import time
+    for _ in range(100):
+        try:
+            os.mkdir(path + ".lock")
+            return True
+        except FileExistsError:
+            try:
+                if time.time() - os.stat(path + ".lock").st_mtime > 60:
+                    os.rmdir(path + ".lock")
+            except OSError:
+                pass
+            time.sleep(0.1)
+    return False
+
+
+def unlock(path):
     try:
-        with open(path, encoding="utf-8") as handle:
-            if json.load(handle) == state:
-                return
-    except (OSError, ValueError):
+        os.rmdir(path + ".lock")
+    except OSError:
         pass
+
+
+def write(path, state):
     temp = path + ".tmp"
     with open(temp, "w") as handle:
         json.dump(state, handle, indent=1, sort_keys=True)
     os.replace(temp, path)
+
+
+def save(path, state):
+    """Write notified.json only when it changed: a run that changed nothing writes nothing (BOARD-3). Under the lock, and the
+    page.py reminder map on disk is kept, so a slow sender cannot overwrite it (email-page)."""
+    got = lock(path)
+    try:
+        disk = {}
+        try:
+            with open(path, encoding="utf-8") as handle:
+                disk = json.load(handle)
+        except (OSError, ValueError):
+            pass
+        disk.get("page") is None or state.update(page=disk["page"])
+        if disk == state:
+            return
+        write(path, state)
+    finally:
+        got and unlock(path)
 
 
 def drop_pending(folder, qid):
