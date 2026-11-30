@@ -65,6 +65,12 @@ def tool_only(run, base, read, head, path):
     return bool(commits)
 
 
+def done_lines(shown):
+    """The goal file's "## Done lines" section from `git show` output, or None when the file was not there."""
+    code, text = shown
+    return None if code else text.split("## Done lines", 1)[-1].split("\n## ", 1)[0]
+
+
 def touches_only(run, slug, read, head, path):
     """True when every commit that changed this goal file since the read is the tool's own touches commit ("Goal: <slug> touches") and
     changes only the Touches line; any other change to a goal file stales a read."""
@@ -97,6 +103,9 @@ def review_gap(run, state, base, head):
         if step == "plan" and not code:  # a plan read goes stale only when the plan file itself changed since it
             plan = ".loop/goals/%s.plan.md" % state.get("slug")
             differ = [plan] if run(["git", "cat-file", "-e", "%s:%s" % (last["head"], plan)])[0] == 0 and run(["git", "diff", "--quiet", last["head"], head, "--", plan])[0] else []
+            goal = ".loop/goals/%s.md" % state.get("slug")
+            then, now = (done_lines(run(["git", "show", "%s:%s" % (ref, goal)])) for ref in (last["head"], head))
+            differ += [goal] * (then is not None and then != now)  # the goal file's done lines changed since the plan was read
         differ = [p for p in differ if not (p == ".loop/goals/%s.md" % state.get("slug") and touches_only(run, state.get("slug"), last["head"], head, p))]
         if differ:
             more = " and %d more" % (len(differ) - 3) if len(differ) > 3 else ""
