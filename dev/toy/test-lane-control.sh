@@ -353,4 +353,31 @@ out=$(python3 -c "import json,sys;sys.path.insert(0,sys.argv[1]);import lane;pri
 check "a stored pass is not reused when the tree is dirty: the dirty-tree refusal comes first" 'grep -q "^(.fail.,.*LANE_DIRTY" <<<"$out"'
 git checkout -q -- README.md 2>/dev/null; git clean -fdq README.md 2>/dev/null; rm -f "$T/../dirty-$$.txt"
 
+# 20 lanes use an empty pool for the first time at once (issue 5957): a waiter's own ticket release and another waiter's sweep of the same dead ticket must not crash the queue.
+cat > "$T/stress.py" <<'PY'
+import os, subprocess, sys, tempfile, time
+sys.path.insert(0, sys.argv[1]); sys.dont_write_bytecode = True
+import slots
+if sys.argv[3] == "child":
+    pool = sys.argv[2]; slots.check(pool); seq, tfd, name = slots._ticket(pool, "stress")
+    while slots._first(pool) != seq:
+        time.sleep(0.005)
+    fd, idx = slots._slot(pool, 1, "stress")
+    while fd is None:
+        time.sleep(0.005); fd, idx = slots._slot(pool, 1, "stress")
+    time.sleep(0.03); os.close(fd); os.close(tfd)
+    try: os.unlink(name)
+    except OSError: pass
+    print("OK")
+else:
+    for n in range(3):
+        pool = os.path.join(tempfile.mkdtemp(prefix="stress-"), "pool")
+        kids = [subprocess.Popen([sys.executable, __file__, sys.argv[1], pool, "child"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) for _ in range(20)]
+        outs = [k.communicate() for k in kids]
+        print("OKS", sum(1 for o, e in outs if o.strip() == "OK"), "CRASHES", sum(1 for o, e in outs if "Traceback" in e))
+PY
+out=$(python3 "$T/stress.py" "$R" x main 2>&1)
+# Value: protects=a lane that waits behind a slot never loses its place to a sweep race (issue 5957); fails_when=slots._first raises FileNotFoundError when its sweep and a holder's own release remove the same dead ticket, so the waiter proceeds without a slot; why_new=the race was unreproduced; seam=none; no_claim=a real second lane process on a loaded machine
+check "20 first-use waiters on an empty pool, three rounds: no crash in the queue sweep, every one finishes" '[ "$(grep -c "^OKS 20 CRASHES 0" <<<"$out")" = 3 ]'
+
 [ "$fails" = 0 ] && echo "ALL PASS" || { echo "$fails FAILED"; exit 1; }

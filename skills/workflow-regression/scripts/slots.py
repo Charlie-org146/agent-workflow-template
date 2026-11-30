@@ -214,7 +214,10 @@ def _first(pool):
                     if not path.endswith(".tmp"):
                         return int(os.path.basename(path)[7:])
                 elif not path.endswith(".tmp") or time.time() - os.path.getmtime(path) > 10:
-                    os.unlink(path)
+                    try:
+                        os.unlink(path)
+                    except FileNotFoundError:  # its holder's own release got there first: not a pool failure
+                        pass
             finally:
                 os.close(fd)
     return None
