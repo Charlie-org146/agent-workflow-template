@@ -59,6 +59,7 @@ Principle 3, Fast · approved by you on 11-24 · 3 of 4 tools adopted, 0 in use 
 | QUICK-4 | The quick checks on a typical goal finish within the limit. |
 | QUICK-5 | Given a change that reaches one GitHub-runnable row and one skips-list row, when the goal's test step runs, then only the skips-list row runs on the machine, and the merge waits for the full GitHub run on the exact head. |
 | QUICK-5 | Given GitHub is unavailable, when the test step runs, then the old local lane runs and the record says why. |
+| QUICK-5 | Given a change that reaches one L0 row, one L1 row and one L2 row, when its pull request runs, then the L0 and L1 rows run and the L2 row does not; the L2 row is proven by the full GitHub run on the exact commit before the promotion. |
 
 ### Settings
 

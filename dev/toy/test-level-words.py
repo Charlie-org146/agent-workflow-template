@@ -550,17 +550,17 @@ def prlevel():
         return text
     armed_land, armed_night = written(True, "land"), written(True, "nightly")
     plain_land = written(False, "land")
-    check("regression.py run --ids $IDS" in armed_land and "run land" not in armed_land, "armed, ci_levels land: the check runs the id list (every row but the skips rows) and ci_levels does not steer it (QUICK-5)")
+    check("regression.py run L1 --reuse --tier goal" in armed_land and "ids --but-skips" not in armed_land and "run land" not in armed_land, "armed, ci_levels land: the check runs the reached rows at L1 and ci_levels does not steer it (QUICK-5)")
     check(armed_land == armed_night, "armed: ci_levels land and nightly write the same file")
-    check("regression.py run --ids $IDS" in plain_land and "--tier goal" not in plain_land, "not armed: the check runs the same id list, no tier steers it (QUICK-5)")
-    check(armed_land == plain_land, "the armed file equals the unarmed one: triggers, permissions and steps are the same (QUICK-5)")
+    check("run land --reuse --tier goal" in plain_land and "ids --but-skips" not in plain_land, "not armed: ci_levels land still steers the check, as before (QUICK-5)")
+    check(armed_land.replace("run L1 ", "run land ") == plain_land, "the armed file differs from the unarmed one only in the run line: triggers, permissions and steps are the same (QUICK-5)")
     committed = open(os.path.join(root, ".github", "workflows", "regression-pr.yml"), encoding="utf-8").read()
     cover = open(os.path.join(root, "skills", "workflow-delivery", "scripts", "cover.py"), encoding="utf-8").read()
     sha = hashlib.sha1(committed.strip().replace("\r\n", "\n").encode()).hexdigest()
     sys.path.insert(0, os.path.join(root, "skills", "workflow-delivery", "scripts"))
     import cover as cover_mod
-    check(tuple(cover_mod.WF_SHA) == ("533fbed6f28fac049a2bd2c45eaa3bdbffed1ac6", "19b5c86b5523cea9c2219fb081e82592e9f48370", "9dba8a9fce3c69f87dcf261ac0044c6295c81496", sha), "cover.py's WF_SHA is exactly four shas (the old every-row text stays until the shard-timeout goal merges): the nightly-line text, the L1 text and the sha1 of the committed regression-pr.yml (QUICK-5)", cover_mod.WF_SHA)
-    check("regression.py run --ids $IDS" in committed, "this repository's regression-pr.yml runs the id list of every row but the skips rows")
+    check(tuple(cover_mod.WF_SHA) == ("533fbed6f28fac049a2bd2c45eaa3bdbffed1ac6", "19b5c86b5523cea9c2219fb081e82592e9f48370", "9dba8a9fce3c69f87dcf261ac0044c6295c81496", "77972d73c18a9235c1a3774cd88e68494871e095", sha), "cover.py's WF_SHA is exactly five shas: the four old texts (nightly line, L1 line, every row, every row with the shard timeout) and the sha1 of the committed (reached-row) regression-pr.yml (QUICK-5)", cover_mod.WF_SHA)
+    check("regression.py run L1 --reuse --tier goal" in committed and "ids --but-skips" not in committed, "this repository's regression-pr.yml runs the reached rows (L0 and L1) and has no id list")
 
 
 def wfpin():
@@ -578,9 +578,13 @@ def wfpin():
     old = l1.replace("run L1 --reuse --tier goal", "run nightly --reuse --tier goal")
     third = new + "# edited\n"
     sha = lambda t: hashlib.sha1(t.strip().replace("\r\n", "\n").encode()).hexdigest()
-    check(tuple(cover.WF_SHA) == ("533fbed6f28fac049a2bd2c45eaa3bdbffed1ac6", "19b5c86b5523cea9c2219fb081e82592e9f48370", "9dba8a9fce3c69f87dcf261ac0044c6295c81496", sha(new)) and sha(old) == cover.WF_SHA[0] and sha(l1) == cover.WF_SHA[1],
-          "WF_SHA holds exactly four shas: the nightly-line text, the L1-line text, the old every-row text and the every-row text (QUICK-5)", cover.WF_SHA)
-    check(cover.pinned(new) and cover.pinned(old) and cover.pinned(l1), "the cover accepts the every-row text, the L1 text and the nightly text", (cover.pinned(new), cover.pinned(old), cover.pinned(l1)))
+    check(tuple(cover.WF_SHA) == ("533fbed6f28fac049a2bd2c45eaa3bdbffed1ac6", "19b5c86b5523cea9c2219fb081e82592e9f48370", "9dba8a9fce3c69f87dcf261ac0044c6295c81496", "77972d73c18a9235c1a3774cd88e68494871e095", sha(new)) and sha(old) == cover.WF_SHA[0] and sha(l1) == cover.WF_SHA[1],
+          "WF_SHA holds exactly five shas: the nightly-line text, the L1-line text, the old every-row text, the every-row text with the shard timeout and the reached-row text (QUICK-5)", cover.WF_SHA)
+    check(cover.pinned(new) and cover.pinned(old) and cover.pinned(l1), "the cover accepts the reached-row text, the L1 text and the nightly text", (cover.pinned(new), cover.pinned(old), cover.pinned(l1)))
+    every = open(os.path.join(root, "dev", "toy", "regression-pr-every-row.fixture.txt"), encoding="utf-8").read()  # the every-row text with the shard timeout, kept as a fixture
+    check(sha(every) == cover.WF_SHA[3] and cover.pinned(every), "the every-row text with the shard timeout (77972d73) is still accepted by the cover's structure check, so a branch on the old base keeps its cover (QUICK-5)", (sha(every), cover.pinned(every)))
+    every9 = open(os.path.join(root, "dev", "toy", "regression-pr-every-row-9dba.fixture.txt"), encoding="utf-8").read()  # the first every-row text, kept as a fixture
+    check(sha(every9) == cover.WF_SHA[2] and cover.pinned(every9), "the first every-row text (9dba8a9f) is still accepted by the cover's structure check (QUICK-5)", (sha(every9), cover.pinned(every9)))
     check(not cover.pinned(third), "a fourth, edited regression-pr.yml is still off")
     folder = tempfile.mkdtemp(prefix="test-level-words-cover.")
     out = io.StringIO()

@@ -89,9 +89,9 @@ def cmd_criteria(_args):
 
 
 def cmd_ids(args):
-    """QUICK-5: the id list of a pull request's full run: every row except the .loop/regression-skips.tsv rows (the local-only ones)
-    and the rows at level draft or covered (cmd_run drops those); the comma list goes to stdout, one NOT RUN or SKIPPED line per
-    row left out goes to stderr."""
+    """QUICK-5: the id list of every row except the .loop/regression-skips.tsv rows (the local-only ones) and the rows at level draft or
+    covered (cmd_run drops those); the comma list goes to stdout, one NOT RUN or SKIPPED line per row left out goes to stderr. A pull
+    request no longer runs this list (it runs the rows its change reaches at L0 and L1); the command stays for tools and toys."""
     root = top()
     skips = set()
     try:

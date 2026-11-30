@@ -30,7 +30,7 @@ def _f(passes, covers, run=""):
 FORMS = {
     "build-gate": {"full": _f(1, "the build gate passes")},
     "full-test-run": {"full": _f(1, "the full test run passes", "python3 skills/workflow-regression/scripts/regression.py run"),
-                      "github": _f(1, "every row but the local-only ones passes on GitHub for the exact head, and the local-only rows pass here",
+                      "github": _f(1, "the rows the pull request runs pass on GitHub for the exact head (main's full run proves every other row before the promotion), and the local-only rows pass here",
                                    "python3 skills/workflow-regression/scripts/regression.py run --ids <the local-only rows>")},
     "leak-readers": {"full": _f(2, "two leak readers before any push")},
     "safety-classes": {"full": _f(1, "safety classes ask the owner")},

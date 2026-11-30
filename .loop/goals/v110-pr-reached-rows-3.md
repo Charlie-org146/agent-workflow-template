@@ -2,7 +2,7 @@
 
 - Slug: v110-pr-reached-rows-3
 - Review: one
-- Touches: .loop/regression.tsv, skills/workflow-regression/scripts/lanes_cli.py, .github/workflows/regression-pr.yml, dev/toy/test-local-schedule.sh, docs/wiki/spec-QUICK.md, skills/workflow-delivery/scripts/cover.py, dev/toy/test-cover.sh, dev/toy/test-cover-pr.sh, dev/toy/test-cover-lane.sh, dev/toy/test-cut-complete.py, dev/toy/test-github-tests.py, dev/toy/test-l1-pr.py, dev/toy/test-l1.py, dev/toy/test-level-words.py, dev/toy/test-shard-balance.py, dev/toy/test-shard-budget.py, skills/workflow-delivery/scripts/sizing_rules.py, dev/toy/test-pr-reached.py, .loop/regression-relevel.tsv, docs/wiki/Tests.md, dev/toy/regression-pr-every-row.fixture.txt, dev/toy/regression-pr-every-row-9dba.fixture.txt
+- Touches: .loop/regression.tsv, skills/workflow-regression/scripts/lanes_cli.py, .github/workflows/regression-pr.yml, dev/toy/test-local-schedule.sh, docs/wiki/spec-QUICK.md, skills/workflow-delivery/scripts/cover.py, dev/toy/test-cover.sh, dev/toy/test-cover-pr.sh, dev/toy/test-cover-lane.sh, dev/toy/test-cut-complete.py, dev/toy/test-github-tests.py, dev/toy/test-l1-pr.py, dev/toy/test-l1.py, dev/toy/test-level-words.py, dev/toy/test-shard-balance.py, dev/toy/test-shard-budget.py, skills/workflow-delivery/scripts/sizing_rules.py, dev/toy/test-pr-reached.py, .loop/regression-relevel.tsv, docs/wiki/Tests.md, dev/toy/regression-pr-every-row.fixture.txt, dev/toy/regression-pr-every-row-9dba.fixture.txt, skills/workflow-regression/scripts/regression_rows.py
 - ETA: 285 active minutes (estimate 225m plus a 25% margin)
 
 ## Done lines
