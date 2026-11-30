@@ -113,6 +113,9 @@ def settle(top, runs, state, stop, occ, what, words, rec, ctx):
     if outside:
         number = next((e["n"] for e in found if e["kind"] == "finding" and e.get("key") == key), None) or note(
             runs, slug, key, classes=outside, files=named, question=question, source="stop", head=head_of(top))
+    if outside and (state.get("start_answer") or {}).get("task_record"):  # DLF-1.3 at a task's start: one question for the unlisted class
+        import task_start
+        task_start.later_record(top, runs, state, outside, {name: files.get(name) or [] for name in outside}, dlf.safe)
     taken = ("safe option, finding %d: fix it in the build, or drop that part" % number if outside else
              "inside approved item %s: %s" % (", ".join(str(i["n"]) for i in items.values()), advice) if classes else advice)
     entry = decisions.add(runs, slug, "decision", key=key, stop=stop, question=question, taken=taken, safety=classes,
@@ -149,7 +152,7 @@ def answered(top, runs, slug, asked):
 def findings(entries):
     """(open, closed) findings by number; a close entry carries how."""
     every = {e["n"]: e for e in entries if e["kind"] == "finding"}
-    closed = {e["finding"]: dict(every[e["finding"]], how=e["how"], files=e["files"], at_fix=e.get("head")) for e in entries
+    closed = {e["finding"]: dict(every[e["finding"]], how=e["how"], files=e["files"], at_fix=e.get("head"), orig=every[e["finding"]]["files"]) for e in entries
               if e["kind"] == "close" and e["finding"] in every}
     return {n: e for n, e in every.items() if n not in closed}, closed
 
@@ -234,7 +237,7 @@ def rescan(top, point, head, names, classes):
     return sorted(set(safety_scan.diff_classes(text)) & set(classes))
 
 
-def proven_fix(top, item, number, slug, names, base, row, reader):
+def proven_fix(top, item, number, slug, names, base, row, reader, record=""):
     """E14: what shows a finding was fixed in the build; returns the commit and the verdict's seal."""
     def no(why):
         refuse("finding %d is not closed as fixed: %s" % (number, why), "ONE_REVIEW_CLOSE")
@@ -244,7 +247,9 @@ def proven_fix(top, item, number, slug, names, base, row, reader):
     git(top, "merge-base", "--is-ancestor", since, now)[0] and no("the commit it was opened on has left the branch")
     changed(top, since, now, names) or no("no commit after the finding changes %s" % ", ".join(names))
     left = rescan(top, point, now, names, item["classes"])
-    left and no("the rescan still matches %s; a class that matches by its path closes only by drop or stop" % ", ".join(left))
+    ruled = set(left) == {safety_scan.TESTS}  # a ruled fix: only a loosened or deleted test, with an approving record
+    left and not ruled and no("the rescan still matches %s; a class that matches by its path closes only by drop or stop" % ", ".join(left))
+    left and ruled and not record and no("the rescan still matches %s; a test change closes as fixed only with --record naming an approving record, else by drop or stop" % ", ".join(names))
 
     def rows(ref):
         code, text = git(top, "cat-file", "blob", ref + ":.loop/regression.tsv")
@@ -259,12 +264,18 @@ def proven_fix(top, item, number, slug, names, base, row, reader):
             said = handle.read()
     except (OSError, TypeError):
         no("--reader names a fresh reader's reply that ends VERDICT: FIXED")
+    proof = {}
+    if left and ruled:  # after the row and red-run checks, before the reader's verdict is read
+        import ruled as rl
+        rl.one_files(top, names, now, point)
+        again = [f for f in names if rescan(top, point, now, [f], item["classes"])]
+        proof = {"record": rl.check(top, slug, list(item.get("orig") or item["files"]), again, record)}
     lines = said.decode("utf-8", "replace").strip().split("\n")
     lines[-1].strip() == "VERDICT: FIXED" or no("the reader's last line is not VERDICT: FIXED")
-    return {"head": now, "row": row, "reader": hashlib.sha256(said).hexdigest()}
+    return dict(proof, head=now, row=row, reader=hashlib.sha256(said).hexdigest())
 
 
-def close(top, runs, state, number, how, why, files, base, by, save=None, row="", reader=""):
+def close(top, runs, state, number, how, why, files, base, by, save=None, row="", reader="", record=""):
     """Close one open finding by its fix, by dropping its part, as an asked action not taken, or by stopping the goal."""
     slug = state["slug"]
     still, closed = findings(decisions.require(runs, state))
@@ -281,7 +292,8 @@ def close(top, runs, state, number, how, why, files, base, by, save=None, row=""
     if how == "drop" and not names:
         refuse("finding %d names no files: add them with --files, or use not-taken for an action that was asked about, or stop"
                % number, "ONE_REVIEW_CLOSE")
-    proof = proven_fix(top, item, number, slug, names, base, row, reader) if how == "fix" else {}
+    record and how != "fix" and refuse("--record goes only with --how fix", "ONE_REVIEW_CLOSE")
+    proof = proven_fix(top, item, number, slug, names, base, row, reader, record) if how == "fix" else {}
     if how in ("drop", "not-taken") and names:
         left = changed(top, base_point(top, base, "HEAD"), "HEAD", names)
         left and refuse("the part is still in the branch: %s differs from the base. Take it out, commit, then close it" % ", ".join(left),
@@ -304,7 +316,7 @@ def cmd_close(g, args):
     state = g.load(args.slug)
     files = [f.strip() for f in args.files.split(",") if f.strip()]
     close(g.root(), g.state_dir(), state, args.number, args.how, args.why, files, "origin/" + g.config()["base"], "operation", save=g.save,
-          row=args.row, reader=args.reader)
+          row=args.row, reader=args.reader, record=args.record)
     print("CLOSED finding %d of %s: %s" % (args.number, args.slug, args.how))
     return 0
 
