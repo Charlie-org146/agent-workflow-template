@@ -13,6 +13,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import decisions  # noqa: E402
 import dlf  # noqa: E402
+import ruled as rl  # noqa: E402
+from ruled import hand_note  # noqa: E402,F401  (moved whole: this file is at its byte cap)
 import safety_scan  # noqa: E402
 import start_answer  # noqa: E402
 
@@ -125,13 +127,6 @@ def settle(top, runs, state, stop, occ, what, words, rec, ctx):
         return "continue", "finding %d" % number if outside else "decision %d" % entry
     lid, status = dlf.file_line(top, runs, slug, dlf.brief(top, slug)[1], stop, "other", occ, question[:200], words, advice)
     return "continue", lid or status or "decision %d" % entry
-
-
-def hand_note(cfg, state):
-    """What pr says where the merge won't go through merge.py: its holds can't be enforced on a merge by hand."""
-    if not state.get("one_review") or cfg.get("auto_merge") is True and state.get("release") != "ask":
-        return ""
-    return "NOTE: a merge done by hand doesn't run merge.py's one-review checks, so they are not enforced on it"
 
 
 def owners_wait(top, state):
@@ -287,14 +282,15 @@ def close(top, runs, state, number, how, why, files, base, by, save=None, row=""
     why = " ".join(why.split())
     why and dlf.safe(top, why) == why or refuse("give a --why the private-name scan passes", "ONE_REVIEW_CLOSE")
     names = sorted(set(item["files"]) | set(files))  # files are added, never removed
-    if how == "not-taken":
-        item["source"] == "pr diff" and refuse("this finding is in the branch, not an asked action: drop it or stop", "ONE_REVIEW_CLOSE")
+    owned = how == "not-taken" and item["source"] == "pr diff" and bool(record) and rl.not_taken(top, slug, item, record)
+    if how == "not-taken" and item["source"] == "pr diff" and not owned:
+        refuse("this finding is in the branch, not an asked action: drop it or stop (a tests finding closes with --record)", "ONE_REVIEW_CLOSE")
     if how == "drop" and not names:
         refuse("finding %d names no files: add them with --files, or use not-taken for an action that was asked about, or stop"
                % number, "ONE_REVIEW_CLOSE")
-    record and how != "fix" and refuse("--record goes only with --how fix", "ONE_REVIEW_CLOSE")
+    record and how != "fix" and not owned and refuse("--record goes only with --how fix", "ONE_REVIEW_CLOSE")
     proof = proven_fix(top, item, number, slug, names, base, row, reader, record) if how == "fix" else {}
-    if how in ("drop", "not-taken") and names:
+    if how in ("drop", "not-taken") and names and not owned:
         left = changed(top, base_point(top, base, "HEAD"), "HEAD", names)
         left and refuse("the part is still in the branch: %s differs from the base. Take it out, commit, then close it" % ", ".join(left),
                         "ONE_REVIEW_CLOSE")
