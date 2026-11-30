@@ -12,6 +12,11 @@ import os
 import sys
 import time
 
+try:
+    import fcntl
+except ImportError:  # windows: no lock, one reader at a time
+    fcntl = None
+
 ESTIMATE = "estimate"
 REPORT = "report"
 
@@ -38,10 +43,13 @@ def scan(path):
         if key in seen:  # one response written as several lines counts once
             continue
         seen.add(key)
+        side = line.get("isSidechain") is True
         figures = [usage.get(name) for name in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")]
         figures = [value if isinstance(value, int) else 0 for value in figures]
         usage_lines += 1
         total += sum(figures)
+        if side:  # a subagent's spend counts, but it is not this session's context, model or effort
+            continue
         context = sum(figures[:3])
         model = message.get("model") if isinstance(message.get("model"), str) else model
         effort = line.get("effort") if isinstance(line.get("effort"), str) else effort
@@ -81,6 +89,15 @@ def main(argv=None):
         state = {}
     if not isinstance(state, dict):
         state = {}
+    os.makedirs(args.home, exist_ok=True) if not args.dry_run else None
+    lock = None
+    if fcntl and not args.dry_run:
+        lock = open(os.path.join(args.home, "session-readings.lock"), "w")
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            print("another reading is running; this one is skipped")
+            return 0
     now, cutoff, rows = datetime.datetime.now(datetime.timezone.utc), time.time() - args.hours * 3600, []
     for folder, _, names in os.walk(args.projects):
         for name in sorted(names):
@@ -104,7 +121,7 @@ def main(argv=None):
                 row = {"tokens": None, "tokens_source": ESTIMATE, "context": None, "context_source": ESTIMATE,
                        "model": None, "model_source": "none", "effort": None, "effort_source": "none",
                        "turns": turns, "weekly_pct": args.weekly_pct}
-            row.update(session=session, role=role, at=now.strftime("%Y-%m-%dT%H:%M:%SZ"))
+            row.update(first=not before, session=session, role=role, at=now.strftime("%Y-%m-%dT%H:%M:%SZ"))
             rows.append(row)
             state[session] = {"total": total}
     for row in rows:
@@ -113,8 +130,9 @@ def main(argv=None):
         os.makedirs(args.home, exist_ok=True)
         with open(out_path, "a") as handle:
             handle.writelines(json.dumps(row, sort_keys=True) + "\n" for row in rows)
-        with open(state_path, "w") as handle:
+        with open(state_path + ".tmp", "w") as handle:
             json.dump(state, handle)
+        os.replace(state_path + ".tmp", state_path)
     return 0
 
 
