@@ -115,7 +115,7 @@ def settle(top, runs, state, stop, occ, what, words, rec, ctx):
             runs, slug, key, classes=outside, files=named, question=question, source="stop", head=head_of(top))
     if outside and (state.get("start_answer") or {}).get("task_record"):  # DLF-1.3 at a task's start: one question for the unlisted class
         import task_start
-        task_start.later_record(top, runs, state, outside, named, dlf.safe)
+        task_start.later_record(top, runs, state, outside, {name: files.get(name) or [] for name in outside}, dlf.safe)
     taken = ("safe option, finding %d: fix it in the build, or drop that part" % number if outside else
              "inside approved item %s: %s" % (", ".join(str(i["n"]) for i in items.values()), advice) if classes else advice)
     entry = decisions.add(runs, slug, "decision", key=key, stop=stop, question=question, taken=taken, safety=classes,

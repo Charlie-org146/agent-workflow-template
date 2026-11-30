@@ -325,12 +325,53 @@ sys.path.insert(0, os.path.join(root, "skills", "workflow-monitoring", "scripts"
 import review_view  # noqa: E402
 run = {"slug": "zz-first", "start_answer": {"task_record": "o1"}, "status": "running"}
 events = review_view.later_events(runs2, [run])
-check(len(events) == 1 and events[0][1] == "later class" and events[0][0].startswith("later:zz-first:") and "approve later zz-first money" in events[0][3]
-      and "QUESTION 1 OF 2" in events[0][3] and "QUESTION 2 OF 2" in events[0][3] and "+" in events[0][0],
-      "a goal's stored later-class questions are merged into one mail event with numbered parts, keyed by all their keys")
+check(len(events) == 2 and all(e[1] == "later class" and e[0].startswith("later:zz-first:") and "approve later zz-first money" in e[3] and "QUESTION" not in e[3] for e in events)
+      and len({e[0] for e in events}) == 2 and all("+" not in e[0] for e in events),
+      "each stored later-class question is its own mail event, keyed by the goal and its item (done line 4, TD2975)")
+decisions.add(runs2, "zz-first", "later-question", key="k9", cls="security", text="LATER CLASS zz-first: a security item")
+more = review_view.later_events(runs2, [run])
+check(len(more) == 3 and {e[0] for e in events} <= {e[0] for e in more} and "later:zz-first:k9" in {e[0] for e in more},
+      "a new unlisted item adds exactly one event and every earlier event keeps its key, so none is mailed again")
 check(review_view.later_events(runs2, [dict(run, start_answer={"record": "o9"})]) == [], "a goal whose start was typed has no later-class mail event")
 check(review_view.later_events(runs2, [dict(run, status="stopped")]) == [], "a stopped goal's question is not mailed")
 check(review_view.later_events(os.path.join(top, "no-such"), [run]) == [], "no decisions file means no event, and no error")
+
+# 12b. done line 4: the key is the goal plus the item (its class and its own files), not the set of classes
+check(ts.key_of("task-7", "zz-first", "money", ["a"]) == ts.key_of("task-8", "zz-first", "money", ["a"]), "the key names the goal and the item, not the task")
+runs3 = os.path.join(top, "runs3")
+os.makedirs(runs3, exist_ok=True)
+decisions.create(runs3, "zz-first", by="toy")
+ts.later_record(top, runs3, st, ["money"], {"money": ["src/pay/a.py"]}, lambda t, x: x)
+first = {e["key"] for e in decisions.entries(runs3, "zz-first") if e["kind"] == "later-question"}
+ts.later_record(top, runs3, st, ["money", "security"], {"money": ["src/pay/a.py"], "security": ["src/auth/b.py"]}, lambda t, x: x)
+both = [e for e in decisions.entries(runs3, "zz-first") if e["kind"] == "later-question"]
+check(len(both) == 2 and first <= {e["key"] for e in both},
+      "a second class found later is asked once under its own key, and the first class's key does not change with the set of classes")
+ts.later_record(top, runs3, st, ["security", "money"], {"money": ["src/pay/a.py"], "security": ["src/auth/b.py"]}, lambda t, x: x)
+check(len([e for e in decisions.entries(runs3, "zz-first") if e["kind"] == "later-question"]) == 2, "a third pass in any order asks nothing again")
+
+# 12c. done line 7: a console record opens no start, by writer, by id form or by a cited C-number (TD2975); a plain record still opens
+PSHA = hashlib.sha256(PAGE.encode()).hexdigest()[:12]
+LINES = ["1. Given a, then b.", "2. Given c, then d."]
+top = make("cw")
+task(top, rows=[("o1", "task-7,sha256:" + PSHA), ("o2", "x")])
+check(why(top, "zz-first", LINES)[0] == "covered", "control: a record of the plain writer still covers the goal")
+for writer in ("console", "owner-console"):
+    top = make("cw-" + writer)
+    task(top, rows=[("o1", "task-7,sha256:" + PSHA), ("o2", "x")])
+    path = mk(top)
+    open(path, "w").write(open(path).read().replace("\toperation\t", "\t%s\t" % writer))
+    got = why(top, "zz-first", LINES)
+    check(got[0] == "none" and "console record" in got[1] and "writer" in got[1], "a record whose writer is %s opens no start" % writer)
+top = make("ci")
+task(top, rows=[("C12", "task-7,sha256:" + PSHA), ("o2", "x")])
+open(os.path.join(top, ".loop", "tasks", "task-7.md"), "w").write(open(os.path.join(top, ".loop", "tasks", "task-7.md")).read().replace(" | o1\n", " | C12\n"))
+got = why(top, "zz-first", LINES)
+check(got[0] == "none" and "console record" in got[1] and "form" in got[1], "a record with a console-form id (C and digits) opens no start")
+top = make("cc")
+task(top, rows=[("o1", "task-7,sha256:%s,C5" % PSHA), ("o2", "x")])
+got = why(top, "zz-first", LINES)
+check(got[0] == "none" and "console record" in got[1] and "C-number" in got[1], "a record that cites a C-number among its ids opens no start")
 
 # 13. the answer to a later question is recorded only for an exact form; and the real gates ask again (unanswered, gate)
 import json as _json  # noqa: E402

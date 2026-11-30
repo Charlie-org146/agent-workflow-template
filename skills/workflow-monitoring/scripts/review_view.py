@@ -44,8 +44,9 @@ def start_events(runs):
 
 
 def later_events(folder, runs):
-    """DLF-1.3 at a task's start: a goal's stored later-class questions, ONE mail event for the goal (one message, numbered parts, keyed
-    by all its question keys) until its goal is answered or stopped. The texts were scanned for private names before they were stored."""
+    """DLF-1.3 at a task's start: each stored later-class question of a goal is ONE mail event, keyed by the goal and its item (its
+    own key), so a new item mails only itself and an earlier one is never sent again (TD2975). Until its goal is answered or
+    stopped. The texts were scanned for private names before they were stored."""
     out = []
     for run in runs:
         if not (run.get("start_answer") or {}).get("task_record") or run.get("status") == "stopped":
@@ -55,10 +56,9 @@ def later_events(folder, runs):
                 entries = [json.loads(line) for line in handle if line.strip()]
         except (OSError, ValueError):
             continue
-        asked = [e for e in entries if e.get("kind") == "later-question"]
-        if asked:
-            body = asked[0]["text"] if len(asked) == 1 else "\n\n".join("QUESTION %d OF %d\n%s" % (n, len(asked), e["text"]) for n, e in enumerate(asked, 1))
-            out.append(("later:%s:%s" % (run["slug"], "+".join(e["key"] for e in asked)), "later class", run["slug"], body))
+        for e in entries:
+            if e.get("kind") == "later-question":
+                out.append(("later:%s:%s" % (run["slug"], e["key"]), "later class", run["slug"], e["text"]))
     return out
 
 

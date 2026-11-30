@@ -138,6 +138,8 @@ def one_page(top, task, part, rows, started, committed=None, held=None):
     ids = rows.get(rid)
     ids or raise_("record %s is not a row of the ledger" % rid)
     ids = [token.strip() for token in ids]
+    why = console_why(top, rid, ids)
+    why and raise_("record %s is a console record (%s), which opens no start" % (rid, why))
     [t for t in ids if t.startswith("sha256:") and len(t) >= 15 and sha.startswith(t[7:])] or raise_("record %s carries no sha256 token for %s" % (rid, name))
     if added:
         all(a in ids for a in added) or raise_("record %s does not name %s" % (rid, ", ".join(added)))
@@ -186,6 +188,29 @@ def read(top, task, started=None):
 
 def raise_(why):
     raise Refused(why)
+
+
+CONSOLE_WRITERS = ("console", "owner-console")
+C_NUMBER = re.compile(r"C\d+$")
+
+
+def console_why(top, rid, ids):
+    """Why a ledger record is a console record and so opens no start (done line 7, TD2975), or "". Any one of three: its writer
+    names the console session, its id has the console's form (C and digits), or it cites a C-number among its ids."""
+    if C_NUMBER.match(rid):
+        return "its id has the console's form"
+    if any(C_NUMBER.match(token.strip()) for token in ids):
+        return "it cites a console C-number"
+    mod = gate_module()
+    try:
+        with open(os.path.join(mod.common_dir(top) or "", "loop", "owner-words.tsv"), encoding="utf-8") as handle:
+            for line in handle:
+                row = line.rstrip("\n").split("\t")
+                if row[0] == rid and len(row) > 2 and any(row[2].strip() == w or row[2].strip().startswith(w + ":") for w in CONSOLE_WRITERS):
+                    return "its writer is the console"
+    except (OSError, UnicodeError, AttributeError):
+        pass
+    return ""
 
 
 def covers(top, slug, frozen):
