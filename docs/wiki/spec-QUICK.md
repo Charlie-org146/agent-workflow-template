@@ -26,7 +26,7 @@ Principle 3, Fast · approved by you on 11-24 · 3 of 4 tools adopted, 0 in use 
   - *What changed:* Your DEL-25.3. The pointer "DEL-26" is now the feature's name.
 - **QUICK-5** (New) A machine runs only the tests GitHub can't run: the rows in the skips list that the change reaches, before the pull request, and all of them on the main commit before its promotion. A pull request's GitHub run runs only the rows the change reaches at L0 and L1 (not L2); every other test, L2 included, is proven by the full GitHub run on that exact commit, before the promotion to production.
   - *What changed:* QUICK-3's text and QUICK-5 are the owner's yes-93 answer (o1186, staging-feature-changes-draft-2026-11-28.md, sha 13c74ff1).
-  - *What changed:* the pull request's GitHub run runs only the rows the change reaches at L0 and L1 (task 23, v110-pr-reached-rows-3; owner item 145).
+  - *What changed:* QUICK-5 changed on the owner's item 145 (C488), 2026-11-29.
 
 ### Non-functional requirements
 
