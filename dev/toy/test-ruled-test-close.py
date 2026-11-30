@@ -210,6 +210,18 @@ refuses(go(D, found["a"], "C3", files=["dev"]), "is not one existing file", "--f
 refuses(go(D, found["a"], "C1", files=["dev/toy/test-b.sh"]), "no APPROVES token for this goal and dev/toy/test-b.sh", "a real second file still needs its own token")
 os.environ.pop("LOOP_CONSOLE_RECORDS", None)
 
+# --- a deleted test (a blob only at the merge base) is still one file, and still needs its own token
+Z = "rt-z"
+found = scenario(Z, ["z"])
+sh("rm", "-q", "dev/toy/test-z.sh")
+sh("commit", "-qm", "the test is deleted")
+console(["C1 | 15:00 | q | APPROVES %s dev/toy/other.sh | r | n" % Z, "C2 | 15:01 | q | APPROVES %s dev/toy/test-z.sh | r | n" % Z])
+refuses(go(Z, found["z"], "C1"), "no APPROVES token for this goal and dev/toy/test-z.sh", "a deleted test with no token of its own")
+refuses(go(Z, found["z"], "C2", files=["dev/toy"]), "is not one existing file", "a directory is refused even beside a deleted test")
+got = go(Z, found["z"], "C2")
+check(got == "", "a deleted test passes the one-file check and closes with its own token: %s" % got[:90])
+os.environ.pop("LOOP_CONSOLE_RECORDS", None)
+
 # --- the exact token: one per file
 T = "rt-t"
 found = scenario(T, ["t", "u"])
