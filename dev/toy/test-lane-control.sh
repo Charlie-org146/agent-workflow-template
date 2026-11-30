@@ -352,6 +352,6 @@ out=$(python3 -c "import json,sys;sys.path.insert(0,sys.argv[1]);import lane;pri
 # Value: protects=a stored pass is not reused on a dirty tree, so the dirty-tree refusal still holds (review pass 3); fails_when=lane() returns the stored pass with edits in the tree; why_new=pass reuse is new; seam=none; no_claim=none beyond protects
 check "a stored pass is not reused when the tree is dirty: the dirty-tree refusal comes first" 'grep -q "^(.fail.,.*LANE_DIRTY" <<<"$out"'
 git checkout -q -- README.md 2>/dev/null; git clean -fdq README.md 2>/dev/null; rm -f "$T/../dirty-$$.txt"
-# (the 20-waiter slot-sweep stress of issue 5957 now lives in dev/toy/test-slot-sweep.py, a regression row of its own)
+# (a 20-waiter slot-sweep stress is a regression row of its own: dev/toy/test-slot-sweep.py)
 
 [ "$fails" = 0 ] && echo "ALL PASS" || { echo "$fails FAILED"; exit 1; }

@@ -108,8 +108,9 @@ with tempfile.TemporaryDirectory() as tmp:
     info, why = machines.batch_ready(fake, tmp, "main", state)
     check(info is not None and not why, "the same member with a passing local run on this head joins the batch: %s" % why[:70])
     state["slug"] = ""
+    os.remove(os.path.join(runs, "g1.cover.json"))
     info, why = machines.batch_ready(fake, tmp, "main", state)
-    check(info is not None, "a state with no slug takes it from the loop/ head ref, so it is still held by the local check: %s" % why[:70])
+    check(info is None and "CI_LOCAL_MISSING" in why, "a state with no slug takes it from the loop/ head ref and is still held by the local check: %s" % why[:70])
 if not failed:
     print("PASS: #5309: a finished lane releases the merge slot")
     print("PASS: DEL-15: a batch of 3 passing goals merges together and a failing batch splits to name the culprit")
