@@ -50,10 +50,13 @@ g("switch", "-q", "-c", "loop/x")
 commit("src/work.py", "one\n", "work")
 head1 = g("rev-parse", "HEAD")
 rows = "CHECK: plan-review full 3\nCHECK: red-team full 2\n"
+rrows = "CHECK: review full 2\n"  # the code review: its read goes stale when the branch's own files change
 reply = rows + "READ: %s full\nDEPTH: full\nSTEP: done\n" % head1
+rreply = rrows + "READ: %s full\n" % head1
 state = {"slug": "x", "reads_from": 1}
 reads.record(state, "plan", reply, "t0")
-check(state["checks"]["plan"] == ["plan-review full 3", "red-team full 2"] and state["reads"]["plan"][0]["head"] == head1 and state["reads"]["plan"][0]["full"], "the reply's CHECK rows and READ line are recorded: %s" % state["reads"]["plan"])
+reads.record(state, "review", rreply, "t0")
+check(state["read_checks"]["plan"] == ["plan-review full 3", "red-team full 2"] and state["reads"]["plan"][0]["head"] == head1 and state["reads"]["plan"][0]["full"], "the reply's CHECK rows and READ line are recorded: %s" % state["reads"]["plan"])
 check(reads.bad_read(run, reply, "plan", 1) == "", "a READ line naming a commit HEAD contains is accepted")
 check("not a commit that HEAD contains" in reads.bad_read(run, rows + "READ: %s full\n" % ("0" * 40), "plan", 1), "a sha that is not a commit is refused (READ_LINE)")
 check("is not `READ:" in reads.bad_read(run, rows + "READ: %s full\n" % head1[:12], "plan", 1), "a short sha is refused, naming the shape")
@@ -70,9 +73,9 @@ g("merge", "-q", "--no-edit", "origin/main")
 check(reads.review_gap(run, state, "origin/main", "HEAD") is None, "bookkeeping commits and a merge of main do not stale a read")
 commit("src/work.py", "two\n", "the branch's own file changes")
 gap = reads.review_gap(run, state, "origin/main", "HEAD")
-check(gap and "plan-review read %s" % head1[:7] in gap and "src/work.py" in gap and "(REVIEW_STALE)" in gap, "a change to the branch's own file stales the read, naming the review, the sha it read and the file: %s" % str(gap)[:120])
-check("REVIEW_UNREAD" in (reads.review_gap(run, {"slug": "y", "reads_from": 1, "checks": {"review": ["review full 2"]}}, "origin/main", "HEAD") or ""), "a new goal whose CHECK row names a review with no recorded read is refused (REVIEW_UNREAD)")
-check(reads.review_gap(run, {"slug": "z", "checks": {"review": ["review full 2"]}}, "origin/main", "HEAD") is None, "an old goal with no recorded read is not refused")
+check(gap and "review read %s" % head1[:7] in gap and "src/work.py" in gap and "(REVIEW_STALE)" in gap, "a change to the branch's own file stales the read, naming the review, the sha it read and the file: %s" % str(gap)[:120])
+check("REVIEW_UNREAD" in (reads.review_gap(run, {"slug": "y", "reads_from": 1, "read_checks": {"review": ["review full 2"]}}, "origin/main", "HEAD") or ""), "a new goal whose CHECK row names a review with no recorded read is refused (REVIEW_UNREAD)")
+check(reads.review_gap(run, {"slug": "z", "read_checks": {"review": ["review full 2"]}}, "origin/main", "HEAD") is None, "an old goal with no recorded read is not refused")
 part = {"slug": "p", "reads_from": 1}
 reads.record(part, "review", "CHECK: review full 2\nREAD: %s partial\n" % g("rev-parse", "HEAD"), "t1")
 check("(REVIEW_NOT_FULL)" in (reads.review_gap(run, part, "origin/main", "HEAD") or ""), "a read recorded as partial is refused (REVIEW_NOT_FULL)")
@@ -86,7 +89,7 @@ g("update-ref", "refs/remotes/origin/main", "main")
 g("switch", "-q", "-c", "loop/shared", "main")
 commit("shared.tsv", "top\nmiddle\nbottom\nbranch row\n", "the branch appends")
 sh = {"slug": "s", "reads_from": 1}
-reads.record(sh, "plan", rows + "READ: %s full\n" % g("rev-parse", "HEAD"), "t6")
+reads.record(sh, "review", rrows + "READ: %s full\n" % g("rev-parse", "HEAD"), "t6")
 g("switch", "-q", "main"); commit("shared.tsv", "main top\ntop\nmiddle\nbottom\n", "main edits the same file"); g("update-ref", "refs/remotes/origin/main", "main"); g("switch", "-q", "loop/shared")
 g("merge", "-q", "--no-edit", "origin/main")
 check("main top" in open(os.path.join(tmp, "shared.tsv")).read() and "<<<<" not in open(os.path.join(tmp, "shared.tsv")).read(), "(setup) main's edit of the shared file merges cleanly")
@@ -100,7 +103,7 @@ check(reads.review_gap(run, sh, "origin/main", "HEAD") is None, "the tool's own 
 # the tool's own commits only: a hand edit of VERSION or CLAUDE.md, or a regen-worded commit that edits other files, stales the read
 for fname, msg, extra in (("VERSION", "hand edit of the version", None), ("CLAUDE.md", "tweak the rules", None), ("CLAUDE.md", "Regenerate START.md for shared", ".loop/kept/other.tsv")):
     hand = {"slug": "h", "reads_from": 1}
-    reads.record(hand, "plan", rows + "READ: %s full\n" % g("rev-parse", "HEAD"), "t7")
+    reads.record(hand, "review", rrows + "READ: %s full\n" % g("rev-parse", "HEAD"), "t7")
     if extra:
         os.makedirs(os.path.dirname(os.path.join(tmp, extra)), exist_ok=True)
         open(os.path.join(tmp, extra), "w").write("x\n"); g("add", extra)
@@ -112,7 +115,7 @@ check("(REVIEW_STALE)" in (reads.review_gap(run, sh, "origin/main", "HEAD") or "
 g("switch", "-q", "main"); commit("VERSION", "1.0.0\n", "start version"); g("update-ref", "refs/remotes/origin/main", "main")
 g("switch", "-q", "-c", "loop/ver", "main"); commit("src/ver.py", "v\n", "work")
 mv = {"slug": "m", "reads_from": 1}
-reads.record(mv, "plan", rows + "READ: %s full\n" % g("rev-parse", "HEAD"), "t8")
+reads.record(mv, "review", rrows + "READ: %s full\n" % g("rev-parse", "HEAD"), "t8")
 g("switch", "-q", "main"); commit("VERSION", "9.9.9\n", "release stamp"); g("update-ref", "refs/remotes/origin/main", "main"); g("switch", "-q", "loop/ver")
 g("merge", "-q", "--no-edit", "origin/main")
 check(open(os.path.join(tmp, "VERSION")).read() == "9.9.9\n", "(setup) main's VERSION commit merged cleanly into the branch")
@@ -122,24 +125,49 @@ g("switch", "-q", "loop/x")
 # the goal file: only the tool's own touches commit is bookkeeping; any other change to it stales a counted read
 commit(".loop/goals/x.md", "# G\n\n- Touches: a\n\n## Verify by hand\n\n1. old\n\n## PR notes\n\n- old\n", "the goal file")
 fresh = {"slug": "x", "reads_from": 1}
-reads.record(fresh, "plan", rows + "READ: %s full\n" % g("rev-parse", "HEAD"), "t3")
+reads.record(fresh, "review", rrows + "READ: %s full\n" % g("rev-parse", "HEAD"), "t3")
 check(reads.review_gap(run, fresh, "origin/main", "HEAD") is None, "the goal file as read: no gap")
 goal = os.path.join(tmp, ".loop/goals/x.md")
 commit(".loop/goals/x.md", open(goal).read().replace("- old\n", "- new note\n"), "edit the PR notes")
 check("(REVIEW_STALE)" in (reads.review_gap(run, fresh, "origin/main", "HEAD") or ""), "(a) an edit to the goal file's PR notes stales a counted read")
 fresh = {"slug": "x", "reads_from": 1}
-reads.record(fresh, "plan", rows + "READ: %s full\n" % g("rev-parse", "HEAD"), "t4")
+reads.record(fresh, "review", rrows + "READ: %s full\n" % g("rev-parse", "HEAD"), "t4")
 commit(".loop/goals/x.md", open(goal).read().replace("1. old", "1. changed step"), "edit verify by hand")
 check("(REVIEW_STALE)" in (reads.review_gap(run, fresh, "origin/main", "HEAD") or ""), "(b) an edit to the goal file's Verify by hand stales a counted read")
 fresh = {"slug": "x", "reads_from": 1}
-reads.record(fresh, "plan", rows + "READ: %s full\n" % g("rev-parse", "HEAD"), "t5")
+reads.record(fresh, "review", rrows + "READ: %s full\n" % g("rev-parse", "HEAD"), "t5")
 commit(".loop/goals/x.md", open(goal).read().replace("- Touches: a", "- Touches: a, b"), "Goal: x touches")
 check(reads.review_gap(run, fresh, "origin/main", "HEAD") is None, "(c) the tool's own touches commit does not stale a read")
 commit(".loop/goals/x.md", open(goal).read().replace("- Touches: a, b", "- Touches: a, b, c").replace("1. changed step", "1. sneaked"), "Goal: x touches")
 check("(REVIEW_STALE)" in (reads.review_gap(run, fresh, "origin/main", "HEAD") or ""), "a commit worded as the touches commit that changes more than the Touches line stales a read")
+# the tool's own "pr: record issue states and the lane's results" commit: exempt by its exact subject and its files; a hand edit of the issues file is not
+g("switch", "-q", "loop/ver")
+pr1 = {"slug": "p1", "reads_from": 1}
+reads.record(pr1, "review", "CHECK: review full 2\nREAD: %s full\n" % g("rev-parse", "HEAD"), "t10")
+os.makedirs(os.path.join(tmp, ".loop"), exist_ok=True)
+open(os.path.join(tmp, ".loop/regression-issues.tsv"), "w").write("issue\n"); open(os.path.join(tmp, ".loop/regression-runs.tsv"), "w").write("run\n"); g("add", ".loop/regression-issues.tsv", ".loop/regression-runs.tsv")
+g("commit", "-qm", "pr: record issue states and the lane's results")
+check(reads.review_gap(run, pr1, "origin/main", "HEAD") is None, "the tool's own pr record commit (issues and runs files) does not stale a read")
+commit(".loop/regression-issues.tsv", "issue\nedited by hand\n", "hand edit of the issues file")
+check("(REVIEW_STALE)" in (reads.review_gap(run, pr1, "origin/main", "HEAD") or ""), "a hand edit of the issues file stales a read")
+# a plan read goes stale only when the plan file changed since it; the code changing does not
+g("switch", "-q", "loop/x")
+pl = {"slug": "pl", "reads_from": 1}
+plan = ".loop/goals/pl.plan.md"
+commit(plan, "plan v1\n", "the plan")
+reads.record(pl, "plan", rows + "READ: %s full\n" % g("rev-parse", "HEAD"), "t11")
+commit("src/after_plan.py", "code\n", "the build")
+check(reads.review_gap(run, pl, "origin/main", "HEAD") is None, "a plan read stays fresh when only code changed after it")
+commit(plan, "plan v2\n", "the plan changes")
+check("(REVIEW_STALE)" in (reads.review_gap(run, pl, "origin/main", "HEAD") or ""), "a plan read goes stale when the plan file changed since it")
 g("switch", "-q", "loop/x")
 gone = {"slug": "gone", "reads_from": 1}
-reads.record(gone, "plan", rows + "READ: %s full\n" % g("rev-parse", "HEAD"), "t9")
+reads.record(gone, "review", rrows + "READ: %s full\n" % g("rev-parse", "HEAD"), "t9")
 check("(REVIEW_STALE)" in (reads.review_gap(run, gone, "origin/does-not-exist", "HEAD") or ""), "a base that does not resolve stales the read (fail closed)")
+check("checks" not in state and "read_checks" in state, "the recorded CHECK rows do not use the run record's own board field `checks`")
+import ast  # the headless prompt carries the READ sentence too: it is in step_prompt, not only in the in-session block
+src = open(os.path.join(root, "skills", "workflow-delivery", "scripts", "flow_steps.py")).read()
+fn = {n.name: ast.get_source_segment(src, n) for n in ast.parse(src).body if isinstance(n, ast.FunctionDef)}
+check("READ: <the 40 hex" in fn["step_prompt"] and "READ: <the 40 hex" not in src.replace(fn["step_prompt"], ""), "the READ sentence is in step_prompt (headless and in-session prompts), nowhere else")
 print("%s: done lines 1 and 2: a CHECK row naming a review needs a current recorded read" % ("FAIL" if failed else "PASS"))
 sys.exit(1 if failed else 0)

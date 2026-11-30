@@ -11,7 +11,9 @@ READ = re.compile(r"^\W*READ:\s*([0-9a-f]{40})\s+(full|partial)(?:\s+for\s+([0-9
 CHECK = re.compile(r"^\W*CHECK:\s*([\w-]+)\s+(\S+)\s+(\d+)\s*$", re.M)
 BOOK = (".loop/kept/", "docs/wiki/", ".loop/regression-runs.tsv")  # bookkeeping: a change there never stales a read
 REGEN = (r"Regenerate START\.md for [\w.-]+", {"CLAUDE.md", "AGENTS.md", ".loop/START.md"})
-TOOL = {"VERSION": (r"Bump version to [\d.]+", {"VERSION"}), "CLAUDE.md": REGEN, "AGENTS.md": REGEN, ".loop/START.md": REGEN}  # the tool's own commits at pr
+PRREC = (r"pr: record issue states and the lane's results", lambda f: f in {".loop/regression-issues.tsv", ".loop/regression-runs.tsv"} or f.startswith("docs/wiki/"))
+TOOL = {"VERSION": (r"Bump version to [\d.]+", {"VERSION"}), "CLAUDE.md": REGEN, "AGENTS.md": REGEN, ".loop/START.md": REGEN,
+        ".loop/regression-issues.tsv": PRREC}  # the tool's own commits at pr
 KIND = {"plan": "plan-review", "review": "review"}
 
 
@@ -36,7 +38,7 @@ def bad_read(run, text, step, new):
 def record(state, step, text, at):
     """Keep the reply's CHECK rows and READ lines in the goal's state; a re-run appends."""
     got, rows = parse(text)
-    rows and state.setdefault("checks", {}).__setitem__(step, rows)
+    rows and state.setdefault("read_checks", {}).__setitem__(step, rows)
     for head, full, short in got:
         bucket = state.setdefault("reads_for" if short else "reads", {}).setdefault(step, [])
         bucket.append(dict({"head": head, "full": full, "step": step, "at": at}, **({"for": short} if short else {})))
@@ -58,7 +60,7 @@ def tool_only(run, base, read, head, path):
     commits = [x.split(" ", 1) for x in run(["git", "log", "--no-merges", "--format=%H %s", "%s..%s" % (read, head), "^" + base, "--", path])[1].splitlines() if x.strip()]
     for sha, subject in commits:
         files = {f for f in run(["git", "show", "--no-renames", "--name-only", "--format=", sha])[1].splitlines() if f}
-        if not re.fullmatch(rule, subject) or not files <= allowed:
+        if not re.fullmatch(rule, subject) or not all((f in allowed) if isinstance(allowed, set) else allowed(f) for f in files):
             return False
     return bool(commits)
 
@@ -80,7 +82,7 @@ def review_gap(run, state, base, head):
     """None, or the refusal text, for a goal whose recorded CHECK rows name a review (plan-review, review) with no current recorded read."""
     sha = run(["git", "rev-parse", head])[1].strip()[:7]
     for step, kind in KIND.items():
-        if not any(r.split()[0] == kind for r in (state.get("checks") or {}).get(step, [])):
+        if not any(r.split()[0] == kind for r in (state.get("read_checks") or {}).get(step, [])):
             continue
         got = (state.get("reads") or {}).get(step) or []
         if not got:
@@ -92,6 +94,9 @@ def review_gap(run, state, base, head):
             return "the %s read %s (not full). Fix: run it again over the full diff (REVIEW_NOT_FULL)" % (kind, last["head"][:7])
         code = run(["git", "merge-base", "--is-ancestor", last["head"], head])[0]
         differ = sorted(own(run, base, head, last["head"])) if not code else ["(the read head %s is not an ancestor of the head)" % last["head"][:7]]
+        if step == "plan" and not code:  # a plan read goes stale only when the plan file itself changed since it
+            plan = ".loop/goals/%s.plan.md" % state.get("slug")
+            differ = [plan] if run(["git", "cat-file", "-e", "%s:%s" % (last["head"], plan)])[0] == 0 and run(["git", "diff", "--quiet", last["head"], head, "--", plan])[0] else []
         differ = [p for p in differ if not (p == ".loop/goals/%s.md" % state.get("slug") and touches_only(run, state.get("slug"), last["head"], head, p))]
         if differ:
             more = " and %d more" % (len(differ) - 3) if len(differ) > 3 else ""

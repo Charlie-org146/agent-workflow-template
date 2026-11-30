@@ -282,7 +282,7 @@ def close(top, runs, state, number, how, why, files, base, by, save=None, row=""
     why = " ".join(why.split())
     why and dlf.safe(top, why) == why or refuse("give a --why the private-name scan passes", "ONE_REVIEW_CLOSE")
     names = sorted(set(item["files"]) | set(files))  # files are added, never removed
-    owned = how == "not-taken" and item["source"] == "pr diff" and bool(record) and rl.not_taken(top, slug, item, record)
+    owned = how == "not-taken" and item["source"] == "pr diff" and bool(record) and rl.not_taken(top, slug, item, record, files)
     if how == "not-taken" and item["source"] == "pr diff" and not owned:
         refuse("this finding is in the branch, not an asked action: drop it or stop (a tests finding closes with --record)", "ONE_REVIEW_CLOSE")
     if how == "drop" and not names:

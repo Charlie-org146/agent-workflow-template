@@ -73,13 +73,15 @@ def check(top, slug, orig, matching, record):
     return record
 
 
-def not_taken(top, slug, item, record):
+def not_taken(top, slug, item, record, files=()):
     """True when a pr-diff finding of the class "a test loosened or deleted" is released as not taken by an approving console record
     (v110-gate-hygiene, line 6); refuses, naming the part, when the record does not approve it. Any other finding gets False."""
     if set(item["classes"]) != {safety_scan.TESTS}:
         return False
-    files = list(item.get("orig") or item["files"])
-    check(top, slug, files, files, record)  # a token for every file of the finding, as the ruled fix needs
+    own = list(item.get("orig") or item["files"])
+    extra = [f for f in files if f not in item["files"]]
+    extra and refuse("--files %s is not one of the finding's own files; a record-backed close takes none" % ", ".join(extra))
+    check(top, slug, own, own, record)  # a token for every file of the finding, as the ruled fix needs
     return True
 
 

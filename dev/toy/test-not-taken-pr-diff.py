@@ -120,9 +120,9 @@ def refuses(got, part, tag):
 
 
 
-def notaken(slug, number, record, how="not-taken"):
+def notaken(slug, number, record, how="not-taken", files=()):
     try:
-        outcomes.close(tmp, runs, rec(slug), number, how, "not taken", [], "origin/main", "operation", record=record)
+        outcomes.close(tmp, runs, rec(slug), number, how, "not taken", list(files), "origin/main", "operation", record=record)
     except SystemExit as stop:
         return str(stop.code)
     return ""
@@ -142,6 +142,7 @@ refuses(notaken(S, n, "C2"), "a token for another goal", "a record for another g
 refuses(notaken(S, n, "C3"), "no APPROVES token for this goal and dev/toy/test-n.sh", "a record for another file")
 refuses(notaken(S, n, "C4"), "the answer is not only APPROVES tokens", "a record with words around the token")
 check(notaken(S, n, "C1", how="fix").startswith("REFUSED"), "--record with --how fix is the ruled-fix path, which still needs its row and reader")
+refuses(notaken(S, n, "C1", files=["dev/toy/test-p.sh"]), "is not one of the finding's own files", "a --files not among the finding's own")
 check(notaken(S, n, "C1") == "", "an approving console record closes the pr-diff tests finding as not taken")
 check(any(e.get("how") == "not-taken" and e.get("finding") == n for e in decisions.entries(runs, S)), "the close is in the ledger as not-taken")
 check(MARK not in json.dumps(decisions.entries(runs, S)), "no record text reaches the ledger")
