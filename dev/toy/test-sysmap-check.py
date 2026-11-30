@@ -132,5 +132,13 @@ check(any(p[1] == "Home.md" for p in sysmap.problems(r8)), "a Home with no place
 r9 = fixture(MAP + ["path\tspec-AAA\t:!src/skip.py"])
 check(said(r9, "spec-AAA", "pathspec magic"), "a :! path row is ignored")
 
+# a flow needs two different boxes of its system; a path row is a plain forward-slash path
+r10 = fixture(MAP + ["flow\tone\tspec-AAA\tspec-ZZZ\tx"])
+check(said(r10, "spec-ZZZ", "two different boxes"), "a flow to a page that is not a box passes")
+r11 = fixture(MAP + ["flow\tone\tspec-AAA\tspec-AAA\tx"])
+check(said(r11, "spec-AAA", "two different boxes"), "a flow from a box to itself passes")
+r12 = fixture(MAP + ["path\tspec-AAA\tsrc\\x.py"])
+check(said(r12, "spec-AAA", "forward-slash"), "a backslash path row passes")
+
 print("FAIL" if fails else "PASS", "test-sysmap-check: %d failures" % len(fails))
 sys.exit(1 if fails else 0)

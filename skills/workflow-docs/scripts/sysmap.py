@@ -17,7 +17,7 @@ LIGHT = ["#3b6fd6", "#d9822b", "#2f8f4a", "#c5483f", "#8a5cd6", "#0f8f9c", "#a87
 DARK = ["#6d9bf0", "#f0a050", "#4fb56c", "#e0736a", "#b08cf0", "#3fc4d2", "#e0b84a", "#f07aa8"]
 NS = "http://" + ".".join(("www", "w3", "org")) + "/2000/svg"  # the SVG namespace, built so the package scan reads no host
 FONT = "system-ui,-apple-system,Segoe UI,sans-serif"
-W, BW, GAP, X0, LH = 880, 196, 14, 60, 14
+W, BW, GAP, X0, LH = 920, 196, 14, 70, 14
 TEXT = ("Marks show the open pull requests that change a feature and update at the next docs publish after a merge (a merge made by hand "
         "on GitHub publishes later). Goals without a pull request yet are not shown. They depend on the publishing machine's gh login, "
         "private-name list and clock, so two machines can differ with no repository change. A later goal that adds a feature page "
@@ -74,7 +74,7 @@ def pages(root):
     out = set()
     try:
         out |= set(importlib.import_module("docs").feature_pages(root))
-    except Exception:
+    except ImportError:
         pass
     d = os.path.join(root, folder(root))
     out |= {n[:-3] for n in os.listdir(d) if n.startswith("spec-") and n.endswith(".md")} if os.path.isdir(d) else set()
@@ -144,7 +144,7 @@ def draw(root, m, system, title, marks=None, stamp=""):
     body, k = [], 0
     for it in items:
         if it[0] == "h":
-            body.append('<text x="12" y="%d" class="h">%s</text>' % (it[2] - 6, esc(it[1])))
+            body.append('<text x="%d" y="%d" class="h">%s</text>' % (X0, it[2] - 6, esc(it[1])))
         else:
             _, p, t, x, yy, h = it
             body.append('<rect x="%d" y="%d" width="%d" height="%d" rx="6" class="box"/>' % (x, yy, BW, h))
@@ -179,11 +179,11 @@ def draw(root, m, system, title, marks=None, stamp=""):
 def home_block(root, m, marks=None, stamp=""):
     out = ["<!-- sysmap:begin -->"]
     for s, f, t, _ in m["systems"]:
-        out.append("![%s](%s)\n" % (t, f))
+        out.append("![%s](%s)\n" % (md(t), f))
     out.append("**Features by system**\n")
     for s, f, t, _ in m["systems"]:
         for lane, ps in lanes(root, m, s):
-            out.append("**%s, %s:** %s\n" % (s, lane, ", ".join("[%s](%s)%s" % (p[5:] if p.startswith("spec-") else p, p, "".join(" (%s)" % md(x) for x in (marks or {}).get(p, []))) for p in ps)))
+            out.append("**%s, %s:** %s\n" % (md(s), md(lane), ", ".join("[%s](%s)%s" % (p[5:] if p.startswith("spec-") else p, p, "".join(" (%s)" % md(x) for x in (marks or {}).get(p, []))) for p in ps)))
     out.append(TEXT + "\n" + (stamp + "\n" if stamp else "") + "<!-- sysmap:end -->\n")
     return "\n".join(out)
 
@@ -280,9 +280,14 @@ def problems_rows(root, m):
                 bad.append("%s has no Principle line" % page)
         bad += ["%s is listed %d times in system %s" % (p, c, s) for p, c in seen.items() if c > 1]
         bad += ["%s is in no box of system %s" % (p, s) for p in known if p not in seen]
-    for s, *_ in m["flows"]:
+    for s, a, b, _ in m["flows"]:
+        ends = {x[1] for x in m["boxes"] if x[0] == s}
         if s not in names:
             bad.append("a flow names the system %s, which is not a system" % s)
+        elif a == b or a not in ends or b not in ends:
+            bad.append("a flow in system %s from %s to %s needs two different boxes of that system" % (s, a, b))
+    for page, ps in m["paths"].items():
+        bad += ["path row for %s: %s must be a plain forward-slash path" % (page, x) for x in ps if re.search(r"[\\*?\[]|^\./", x)]
     return bad
 
 
