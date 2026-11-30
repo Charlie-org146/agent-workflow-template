@@ -11,6 +11,7 @@ import counting
 import criteria as cr
 import pageformat as pf
 import sections
+import sysmap
 from deployments import link_of, regroup, topics_of
 
 os.environ["GIT_TERMINAL_PROMPT"] = "0"
@@ -314,7 +315,7 @@ def front_files(root, insert=False):
 
 def refresh(root, check=False, insert=False, keep=False):
     """Write the blocks (check: only list): [(rel, name)] stale."""
-    stale = []
+    stale = [(rel, "sysmap") for rel in sysmap.write_home(root, check)]
     for rel, blocks in front_files(root, insert):
         held = read(os.path.join(root, rel)) or ""
         for name, block in blocks:
@@ -322,9 +323,13 @@ def refresh(root, check=False, insert=False, keep=False):
             if (found and found.group(0) != block) or (insert and not found):
                 stale.append((rel, name))
         fresh = with_blocks(held, blocks, insert)
-        done = sections.fresh(fresh, os.path.join(root, cr.folder_of(root)), read, counting.repo_slug(root), check or keep)
+        folder, slug = os.path.join(root, cr.folder_of(root)), counting.repo_slug(root)
+        done = sections.fresh(fresh, folder, read, slug, keep or (check and not os.environ.get("DOCS_FIGURES")))  # check reads main's run (gh) only when DOCS_FIGURES is set
         if done != fresh:
-            stale.append((rel, "format"))
+            same = sections.fresh(fresh, folder, read, slug, True) == fresh  # only the Confidence figures differ
+            old, new = fresh.split("\n"), done.split("\n")
+            ids = sorted({re.match(r"\| \[([A-Z]+-\d+)", x).group(1) for x, y in zip(old, new) if x != y and re.match(r"\| \[[A-Z]+-\d+", x)}) if same and len(old) == len(new) else []
+            stale.append((rel, "figures " + ",".join(ids) if ids else "format"))
             fresh = done
         grouped = regroup(fresh, topics_of(root)) if os.path.basename(rel) == "Home.md" else fresh
         if grouped != fresh:
@@ -335,9 +340,18 @@ def refresh(root, check=False, insert=False, keep=False):
     return stale
 
 
+NOTED = []  # the figures NOTE prints once per process, to stderr: docs.py publish refuses any finding, and a NOTE is not one
+
+
 def stale_blocks(root):
-    names = dict(settings="Settings", automation="Automation", template="README line", topics="Topics", format="Page format")
-    return [("STALE", names[name], "%s differs from a fresh render. Fix: /workflow-docs render" % where) for where, name in refresh(root, True)]
+    names = dict(settings="Settings", automation="Automation", template="README line", topics="Topics", format="Page format", sysmap="System map")
+    out = [("STALE", "Confidence figure " + name[8:] if name.startswith("figures ") else names[name], "%s differs from a fresh render. Fix: /workflow-docs render" % where) for where, name in refresh(root, True)]
+    on = os.environ.get("DOCS_FIGURES")
+    shown = any(os.path.exists(f) and "| Confidence |" in open(f, encoding="utf-8").read() for f in (os.path.join(root, r) for r in ("README.md", "docs/wiki/Home.md", "docs/wiki/Principles.md")))  # no Confidence table, nothing to say
+    if shown and not (on and sections.FULL and all(v is not None for v in sections.FULL.values())) and not NOTED:
+        NOTED.append(1)
+        sys.stderr.write("NOTE Confidence figures: figures not checked: could not read main's run%s\n" % ("" if on else " (DOCS_FIGURES=1 reads it with gh)"))
+    return out
 
 
 def perm_wiki_page(root, page):

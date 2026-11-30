@@ -120,6 +120,8 @@ def step_prompt(spec, args):
         head, rest = text.split("\n", 1)
         text = "%s\nThe routine:\n%s\n%s" % (head.replace("Use the built-in skill for", "Run delivery's built-in routine for"),
                                              routine(args.step), rest)
+    if args.step in ("plan", "review"):
+        text += "\nBefore the DEPTH line, one line per read: `READ: <the 40 hex of git rev-parse HEAD at the head you read> full` (`partial` when you did not read the full diff)."
     return skill, text
 
 

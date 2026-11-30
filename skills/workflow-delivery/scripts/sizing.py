@@ -123,7 +123,7 @@ def judge(files, lines, gates, safety):
 
 
 def text_of(got):
-    return " ".join(got["files"] + got["gates"] + [got["classes"]])
+    return " ".join(got["gates"] + [got["classes"]])  # file names are not words: risky_paths judges them
 
 
 def size_of(text, changed, cfg):
