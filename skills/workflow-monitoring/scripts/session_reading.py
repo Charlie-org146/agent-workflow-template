@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+# windows: ok
+"""session_reading.py: the 15-minute per-session token reading (task 24, BDGT-3, BDGT-4). A plain script: it starts no model call
+and uses no network. It reads only numbers and names from each session's own transcript (usage fields, model, effort); no
+transcript text is kept or printed. Per session it appends one JSON line: model, effort, context size, tokens since the last
+reading, role, and a source for each figure ("report" from the transcript's usage lines, "estimate" otherwise).
+  session_reading.py [--projects DIR] [--home DIR] [--hours N] [--weekly-pct X] [--dry-run]"""
+import argparse
+import datetime
+import json
+import os
+import sys
+import time
+
+ESTIMATE = "estimate"
+REPORT = "report"
+
+
+def scan(path):
+    """(cumulative usage tokens, last model, last effort, last context size, turns, saw_usage) over complete lines only."""
+    with open(path, "rb") as handle:
+        data = handle.read()
+    data = data[:data.rfind(b"\n") + 1]  # a half-written last line is left for the next reading
+    seen, total, model, effort, context, turns, usage_lines = set(), 0, "", "", 0, 0, 0
+    for raw in data.splitlines():
+        try:
+            line = json.loads(raw)
+        except ValueError:
+            continue
+        message = line.get("message") if isinstance(line, dict) else None
+        if not isinstance(message, dict) or line.get("type") != "assistant":
+            continue
+        turns += 1
+        usage = message.get("usage")
+        if not isinstance(usage, dict):
+            continue
+        key = line.get("requestId") or message.get("id") or line.get("uuid")
+        if key in seen:  # one response written as several lines counts once
+            continue
+        seen.add(key)
+        figures = [usage.get(name) for name in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")]
+        figures = [value if isinstance(value, int) else 0 for value in figures]
+        usage_lines += 1
+        total += sum(figures)
+        context = sum(figures[:3])
+        model = message.get("model") if isinstance(message.get("model"), str) else model
+        effort = line.get("effort") if isinstance(line.get("effort"), str) else effort
+    return total, model, effort, context, turns, usage_lines > 0
+
+
+def role_of(path):
+    """worker when the session ran inside a loop worktree, else governor. Reads only the cwd field, and keeps none of it."""
+    with open(path, "rb") as handle:
+        for _ in range(200):
+            raw = handle.readline()
+            if not raw:
+                break
+            try:
+                cwd = json.loads(raw).get("cwd")
+            except (ValueError, AttributeError):
+                continue
+            if isinstance(cwd, str):
+                return "worker" if "/.git/loop/worktrees/" in cwd.replace("\\", "/") else "governor"
+    return "unknown"
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--projects", default=os.path.join(os.path.expanduser("~"), ".claude", "projects"))
+    parser.add_argument("--home", default=os.path.join(os.path.expanduser("~"), ".workflow-loop"))
+    parser.add_argument("--hours", type=float, default=24.0)
+    parser.add_argument("--weekly-pct", type=float, default=None, help="the account's weekly % rise since the last reading, for estimates")
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args(argv)
+    state_path = os.path.join(args.home, "session-readings.state.json")
+    out_path = os.path.join(args.home, "session-readings.jsonl")
+    try:
+        with open(state_path) as handle:
+            state = json.load(handle)
+    except (OSError, ValueError):
+        state = {}
+    if not isinstance(state, dict):
+        state = {}
+    now, cutoff, rows = datetime.datetime.now(datetime.timezone.utc), time.time() - args.hours * 3600, []
+    for folder, _, names in os.walk(args.projects):
+        for name in sorted(names):
+            path = os.path.join(folder, name)
+            if not name.endswith(".jsonl") or os.path.getmtime(path) < cutoff:
+                continue
+            session = name[:-6]
+            try:
+                total, model, effort, context, turns, has_usage = scan(path)
+                role = role_of(path)
+            except OSError:
+                continue
+            before = state.get(session) if isinstance(state.get(session), dict) else {}
+            if has_usage:
+                last = before.get("total", 0) if isinstance(before.get("total"), int) else 0
+                spent = total - last if total >= last else total  # a rewritten transcript starts again
+                row = {"tokens": spent, "tokens_source": REPORT, "context": context, "context_source": REPORT,
+                       "model": model or None, "model_source": REPORT, "effort": effort or None,
+                       "effort_source": REPORT if effort else "none"}
+            else:
+                row = {"tokens": None, "tokens_source": ESTIMATE, "context": None, "context_source": ESTIMATE,
+                       "model": None, "model_source": "none", "effort": None, "effort_source": "none",
+                       "turns": turns, "weekly_pct": args.weekly_pct}
+            row.update(session=session, role=role, at=now.strftime("%Y-%m-%dT%H:%M:%SZ"))
+            rows.append(row)
+            state[session] = {"total": total}
+    for row in rows:
+        print(json.dumps(row, sort_keys=True))
+    if not args.dry_run and rows:
+        os.makedirs(args.home, exist_ok=True)
+        with open(out_path, "a") as handle:
+            handle.writelines(json.dumps(row, sort_keys=True) + "\n" for row in rows)
+        with open(state_path, "w") as handle:
+            json.dump(state, handle)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
