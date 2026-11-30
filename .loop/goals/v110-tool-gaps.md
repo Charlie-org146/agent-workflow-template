@@ -30,3 +30,4 @@ Frozen. A wrong done line needs a new goal.
 - Done line 3: read as criteria.py revise and append on a new-shape page (operation-top TD3272, DOC-2); append is now an alias of add with the same checks; row tools-spec-append (finding 2, closed by fix).
 - dev/toy/test-tool-gaps.py: USERPROFILE beside HOME (CI toys-set-userprofile); approved by C751.
 - set1-docs-format (CI): the figures NOTE prints only when README/Home/Principles hold a Confidence table (TD3296); known nit: the check uses docs/wiki, not a custom wiki_dir (informational NOTE only); render.py is 20,340 of 20,480 bytes, near its limit.
+- tools-spec-add-ids: the case now adds ADOPT-77 so only IDS-REUSE can refuse, and checks the refusal is IDS-REUSE (TD3311/TD3314); approved by C775. Seven other rows seen red with code breaks. tables-prep-151 fails the same on main fd679d76f.
