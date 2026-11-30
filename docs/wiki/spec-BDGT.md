@@ -21,7 +21,7 @@ Principle 4, Cheap · approved by you on 11-24 · 1 of 2 tools adopted, 1 in use
 ### Functional requirements
 
 - **BDGT-1** (Changed) Every step, goal and session has a token budget: `2` times its measured usual, never above its ceiling in the settings. Spend past a budget is flagged with both figures.
-  - *What changed:* Your DEL-28, with the rule for limits written out: the usual times one factor, under a ceiling. Adds sessions (task 24, page sha e6ccff20).
+  - *What changed:* Your DEL-28, with the rule for limits written out: the usual times one factor, under a ceiling.
 - **BDGT-2** (New) A task's limit is set in its brief, and a release's budget is the sum of its tasks' limits.
 - **BDGT-3** (Changed) Tokens are read from the agent's own usage report, for every session a step starts and every governing session. Where no per-session report exists, the figure is an estimate and is marked as one.
   - *What changed:* Adds sessions (task 24, page sha e6ccff20).
