@@ -244,8 +244,8 @@ file-close-no-crash	PASS	2026-11-27
 findings-one-per-lesson	PASS	2026-11-27	
 flaky-marked	PASS	2026-11-27			77ebd4fead5e
 flow-home-5955	PASS	2026-11-28			fc047b54a617
-format-frontdoor	FAIL	2026-11-27	
 follows-adoption	PASS	2026-11-27	
+format-frontdoor	FAIL	2026-11-27	
 format-home	PASS	2026-11-27			e4b7d577814a
 format-key	PASS	2026-11-27	
 format-usage-api	PASS	2026-11-10	60def83dfbc8727d0307a13b77f5aad43479da6a
@@ -258,6 +258,9 @@ full-goal-lane-timeout	PASS	2026-11-10
 gap-floor-default-3	PASS	2026-11-27	
 gap-milestones-source-known	PASS	2026-11-27	
 gap-token-needs-live	PASS	2026-11-27	
+gate-batch-local-check	PASS	2026-11-30			6e330bf733b4
+gate-paused-view	PASS	2026-11-30			6e330bf733b4
+gate-slot-sweep	PASS	2026-11-30			6e330bf733b4
 gate-untouched-not-refused	PASS	2026-11-27	
 go-app-holds-goal	PASS	2026-11-27	
 goal-commands-page	PASS	2026-11-25	
