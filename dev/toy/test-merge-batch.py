@@ -83,6 +83,7 @@ with tempfile.TemporaryDirectory() as tmp:
 # Line 3 (v110-gate-hygiene): batch_ready itself holds a goal with no cover claim by the local check, as outside a batch.
 import importlib.util  # noqa: E402
 import types  # noqa: E402
+import importlib  # noqa: E402
 
 sys.path.insert(0, os.path.join(here, "..", "..", "skills", "workflow-release", "scripts"))
 import autorelease as ar  # noqa: E402
@@ -109,6 +110,14 @@ with tempfile.TemporaryDirectory() as tmp:
     check(info is not None and not why, "the same member with a passing local run on this head joins the batch: %s" % why[:70])
     held = machines.batch_ready(fake, tmp, "main", dict(state, read_checks={"review": ["review full 2"]}))
     check(held[0] is None and "review reads" in held[1], "a goal with recorded review reads is not batched (the single-goal merge.py runs that gate): %s" % held[1])
+    # a step with no CHECK rows must leave no read_checks, so the batch guard sees only goals with review checks
+    sys.path.insert(0, os.path.join(here, "..", "..", "skills", "workflow-delivery", "scripts"))
+    plain = dict(state)
+    sys.modules.pop("reads", None)
+    readmod = importlib.import_module("reads")
+    readmod.record(plain, "build", "STEP: done\n", "t")
+    ok = machines.batch_ready(fake, tmp, "main", plain)
+    check("read_checks" not in plain and ok[0] is not None, "a goal whose steps carried no CHECK rows is batched (the guard is not tripped by an empty record): %s" % ok[1])
     state["slug"] = ""
     os.remove(os.path.join(runs, "g1.cover.json"))
     info, why = machines.batch_ready(fake, tmp, "main", state)
