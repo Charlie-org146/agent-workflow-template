@@ -6,7 +6,7 @@ Gates: none
 Classes: none
 
 ## Build steps
-1. dev/toy/test-lanes-trace-nightly.py (new): builds a toy repo root with the real regression-limits.tsv; asserts lanes-trace in completion.off_pr(root) (RED on main 8cf65b35b: run it first on a clean main checkout and record the FAIL), limit(root,"lanes-trace",200)==1800, the known line equals the main one, and off_pr minus lanes-trace equals the limits-file nightly set.
+1. dev/toy/test-lanes-trace-nightly.py (new). It asserts, against the real repo files: (a) the real PR selection path (regression.py:241 filter, PR shards and the tree job) does not contain lanes-trace, via completion.off_pr (RED on main 8cf65b35b: run it first there and record the FAIL); (b) the nightly selection (L2 pick) still contains lanes-trace; (c) completion.limit(root,"lanes-trace",200)==1800 and the lanes-trace value cell in .loop/regression-limits.tsv is exactly "1800"; (d) line 4's id cell is lanes-trace and its only change from main is the reason cell (other cells and every other line byte-identical to main's); (e) the lanes-trace line in .loop/regression-known.tsv is byte-identical to main's; (f) off_pr minus lanes-trace equals the limits-file nightly set.
 2. Run the toy on main 8cf65b35b and see it red; keep the output for the PR notes.
 3. completion.py: NIGHTLY_ONLY = ("lanes-trace",) with a comment (owner C724); off_pr unions it into `listed`, protected rows still excepted. Docstring line updated. Size stays under cap (17,110 bytes now).
 4. .loop/regression-limits.tsv: only line 4's reason cell (stale "runs on the PR shard"); keeps the word "provisional" first and the number 1800.
