@@ -652,12 +652,10 @@ pool-reconcile-ghosts	land	L1	none				default
 pool-ghost-health	land	L1	none				default	
 tree-rules-first	land	L1	none				default	
 guide-page-stamp	land	L1	none				default	
-release-hold-red	land	L1	none				default	
 rows-pr-full	land	L1	none				default	
 root-ff-guard	land	L1	none				default	
 codex-fallback-start	land	L1	security				risk:security	
 operation-id-not-worker	land	L1	none				default	
-release-fix-pr-releases	land	L1	none				default	
 reap-sandbox-skip	land	L1	none				default	
 codex-run-ends-done	land	L1	private				risk:private	
 health-live-requirements	land	L1	none				default	
@@ -855,3 +853,11 @@ gate-slot-sweep	land	L1	none				default
 gate-paused-view	land	L1	none				default	
 gate-not-taken-pr-diff	land	L1	none				default	
 gate-review-reads	land	L1	none				default	
+email-page-parts	land	L1	none				default	
+board4-email-wording	land	L1	none				default	
+email-page-reminders	land	L1	none				default	
+email-page-limits	land	L1	none				default	
+promote-openissue	land	L1	none				default	
+aut-email-push-main	land	L1	none				default	
+email-page-private	land	L1	none				default	
+email-page-rules	land	L1	none				default	

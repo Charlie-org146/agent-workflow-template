@@ -108,10 +108,10 @@ with tempfile.TemporaryDirectory() as tmp:
     out = run(CHECKIN)
     subjects = sorted(p.get("subject", "") for p in posts)
     texts = " ".join(p.get("text", "") for p in posts)
-    check(len(posts) == 3 and out.count("NOTIFY: sent") == 3, "three new events give three mails (%d sent)" % len(posts))
-    check(any("ask-goal" in s for s in subjects) and any("stop-goal" in s for s in subjects) and any("done-goal" in s for s in subjects),
+    check(len(posts) == 2 and out.count("NOTIFY: sent") == 2, "two new events give two mails; a Needs you item is left to the page (%d sent)" % len(posts))
+    check(any("stop-goal" in s for s in subjects) and any("done-goal" in s for s in subjects) and not any("ask-goal" in s for s in subjects),
           "each mail's subject names its goal (%s)" % "; ".join(subjects))
-    check('recommended: keep' in texts and "resume it or retire it" in texts and "released as v1.2.0" in texts,
+    check("resume it or retire it" in texts and "released as v1.2.0" in texts,
           "each mail names the owner's action")
     check(all(p.get("to") == ADDR for p in posts), "the mail goes to mail.env's address")
 
