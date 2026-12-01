@@ -50,3 +50,5 @@ Progress includes a 'Merged' section: every pull request merged today and since 
   - `summary()` keeps a `missed` parameter that `tick` no longer passes;
   - the toy has no case for the first-email today-only rule or a send killed after its claim;
   - the commit author is a GitHub noreply address that shows a first name and a login (decide before a public repo).
+- Commit eb1716ae1 was committed with its new toy still red (the task time-left fix was incomplete: the missed-hours line was also inside the hash); the next commit, 3f6d36d0e, fixes the code and the toy and the toy is green there. It stays in history, no rewrite.
+- BR-HOURLY-TICK is proven red by its own toy since 28e867a3c: the tick's sent-hour guard in hourly.json is isolated by wiping the ledger file, so only that guard stops a second email in the hour. The four email-hourly regression rows were each run through `regression.py red` with a break and are seen red.
