@@ -262,15 +262,21 @@ with tempfile.TemporaryDirectory() as tmp:
 sys.path.insert(0, %r)
 bad = []
 PAT = re.compile(r'flow\\.json|mail\\.env|secrets')
-def known():
+def known(path):
     f = sys._getframe(2)
     while f is not None:
-        if (f.f_code.co_filename.endswith('notify.py') and f.f_code.co_name in ('enabled', 'load_env')) or (f.f_code.co_filename.endswith('machines.py') and f.f_code.co_name == 'shared'):
+        name, code = f.f_code.co_name, f.f_code.co_filename
+        # each excluded function is bound to the one kind of file it is there to read
+        if code.endswith('notify.py') and name == 'enabled' and path.endswith('flow.json'):
+            return True
+        if code.endswith('notify.py') and name == 'load_env' and path.endswith('mail.env'):
+            return True
+        if code.endswith('machines.py') and name == 'shared' and path.endswith('flow.json'):
             return True
         f = f.f_back
     return False
 def hook(event, args):
-    if event == 'open' and PAT.search(str(args[0])) and not known():
+    if event == 'open' and PAT.search(str(args[0])) and not known(str(args[0])):
         bad.append('open')
     elif event == 'subprocess.Popen':
         argv = args[1] if isinstance(args[1], (list, tuple)) else [args[1]]
@@ -283,7 +289,8 @@ ns = {}
 exec(compile('def go(p):\\n    open(p).read()\\n', '/x/other_module.py', 'exec'), ns); ns['go'](%r)
 subprocess.run(['cat', %r], capture_output=True)
 os.system('cat %s > /dev/null')
-print('CONTROL', len(bad)); bad.clear()
+exec(compile('def enabled(p):\\n    open(p).read()\\n', '/x/notify.py', 'exec'), ns); ns['enabled'](%r)
+print('CONTROL', len(bad), ''); bad.clear()
 import hourly
 hourly.tick(%r, sys.stdin.read(), %r, %d)
 print('OPENED', len(bad), bad)
@@ -291,7 +298,7 @@ print('OPENED', len(bad), bad)
 
     def audited(text, at):
         before = len(posts)
-        out = subprocess.run([sys.executable, "-c", AUDIT % (MON, flow, flow, flow, root, env_file, at)], input=text, cwd=root, env=env, capture_output=True, text=True).stdout
+        out = subprocess.run([sys.executable, "-c", AUDIT % (MON, flow, flow, flow, env_file, root, env_file, at)], input=text, cwd=root, env=env, capture_output=True, text=True).stdout
         return out, len(posts) - before
 
     branches = {}
@@ -312,7 +319,7 @@ print('OPENED', len(bad), bad)
     out, n = audited(checkin(eta="ETA 23:50"), T0 + 35 * H)
     branches["gh-failure"] = (out, n == 1 and "(not read: gh did not answer)" in posts[-1]["text"])
     ghjson([])
-    check("CONTROL 3" in first, "the audit sees an open from another module, a subprocess read and an os.system read of a flow file (positive controls)")
+    check("CONTROL 4 " in first + " ", "the audit sees an open from another module, a subprocess read, an os.system read and a mail.env read made inside a function named like an excluded one (positive controls)")
     for name, (out, ran) in branches.items():
         check(ran and "OPENED 0 []" in out, "hourly.py itself opens no flow, mail.env or secrets file, in the %s branch, from any module, by open, subprocess or os.system (only notify.enabled, notify.load_env, machines.shared and the page.py send child are excluded) (%s)" % (name, out.strip().splitlines()[-1][:40] if out.strip() else "no output"))
     posts.clear()
