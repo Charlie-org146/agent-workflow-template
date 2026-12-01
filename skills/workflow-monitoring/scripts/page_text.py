@@ -138,3 +138,18 @@ def sweep(folder):
             os.path.getmtime(os.path.join(path, name)) < time.time() - 300 and os.remove(os.path.join(path, name))
         except OSError:
             pass
+
+
+def status(args):
+    import plistlib
+    import live_board as lb
+    import notify
+    try:
+        with open(mailbox.plist_path(), "rb") as handle:
+            every = plistlib.load(handle).get("StartInterval")
+    except (OSError, ValueError):
+        every = None
+    pages = notify.read_json(os.path.join(lb.loop_dir(args.root), "notified.json")).get("page")
+    held = sum(1 for e in (pages.values() if isinstance(pages, dict) else []) if isinstance(e, dict) and e.get("state") == "held")
+    print("PAGE: tick every %s s%s; %d page(s) held" % (every, "" if every and every <= 120 else " (reinstall: mailbox.py install)", held))
+    return 0
