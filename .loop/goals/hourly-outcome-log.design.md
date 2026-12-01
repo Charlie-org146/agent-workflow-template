@@ -12,7 +12,7 @@ Today `hourly.tick` narrates only through `notify.say` (stdout, some lines carry
 ## What was checked in the code (read at head 9981e6f85, not run)
 
 - Entry: `page.py` slow pass calls `hourly.tick(root, text, test)` inside try/except (about line 292); `tick` is in `skills/workflow-monitoring/scripts/hourly.py` (17,566 bytes; `page.py` is 20,469 bytes against the 20,480 line, so it cannot grow).
-- `tick` ends in `return 0` at nine places, all but one before the send: notify off or no "Coming up" in the check-in; no usable mail.env; ledger unreadable; this hour already sent (`sent_bucket`); key already in the ledger or the hour failed twice; the held-line retry also refused; the stage folder is not private. The last one (line ~272) is the normal end after a send attempt, with `result` from `page.py one` (`RESULT ok | sent | budget | stop | stuck | ...`, plus `unknown`/`timeout` set in hourly.py).
+- `tick` has eight `return 0` exits (lines 182, 191, 202, 205, 207, 234, 238, 272), all but the last before the send; line 207 holds two causes: notify off or no "Coming up" in the check-in; no usable mail.env; ledger unreadable; this hour already sent (`sent_bucket`); key already in the ledger or the hour failed twice; the held-line retry also refused; the stage folder is not private. The last one (line ~272) is the normal end after a send attempt, with `result` from `page.py one` (`RESULT ok | sent | budget | stop | stuck | ...`, plus `unknown`/`timeout` set in hourly.py).
 - A held line is itself sent: the private scan or a template refusal swaps the body for `HELD`, then the send runs (so "held" and a send result can both be true).
 - `page.update(path, settle)` already records `sent_bucket` and a `failed` entry with `reason` (12 word characters of `result`).
 - `notify.say` runs the text through the mail scrubber; the existing "private scan refused %s" line prints a place name, which is exactly what the new line must not carry.
@@ -20,7 +20,7 @@ Today `hourly.tick` narrates only through `notify.say` (stdout, some lines carry
 
 ## Approaches
 
-A. Helper inside hourly.py (`_log(folder, outcome, code)`, one call at each of the ten exits). Cost S (about 1.3 KB, hourly.py to roughly 19 KB, no new file). Risk Low: a write that fails is swallowed, so it can never stop or change an email; the one real risk is a missed exit, which the toy catches by driving each.
+A. Helper inside hourly.py (`_log(folder, outcome, code)`, one call at each of the eight exits). Cost S (about 1.3 KB, hourly.py to roughly 19 KB, no new file). Risk Low: a write that fails is swallowed, so it can never stop or change an email; the one real risk is a missed exit, which the toy catches by driving each.
 B. New module `outcome_log.py`. Cost S-M, cleaner separation, but adds a package file (breaks the file-count row) and a second place that must be kept in step with tick's exits. Risk Med.
 C. Wrap `tick` (rename the body, log from a thin outer function from its return value). Cost M: the nine bare `return 0` would have to return a code, a bigger diff in a file under change by #6034. Risk Med (merge friction).
 
@@ -32,7 +32,7 @@ Outcome and code table (draft): quiet: QUIET_OFF (notify off), QUIET_NO_CHECKIN,
 
 ## What each done line needs
 
-1. The ten exits each call the helper once; time, outcome, code, nothing else; a send that returns keeps its held/sent outcome.
+1. The eight exits each call the helper once; time, outcome, code, nothing else; a send that returns keeps its held/sent outcome.
 2. hourly.py only; page.py byte-identical (a toy checks its size and hash against main).
 3. Toys, red first on today's code (no line is written): one case per outcome driving `tick` in an isolated clone with a made-up mail.env and a stub send; one case planting a fake name in the subject, a path in a goal name and an address, and checking none appears in the file.
 4. A toy compares the sent email's subject, body, ledger and `hourly.json` before and after: byte-equal apart from the new file.
