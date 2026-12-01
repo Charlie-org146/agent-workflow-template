@@ -17,7 +17,7 @@ LOOK = {1072: "a", 1077: "e", 1086: "o", 1088: "p", 1089: "c", 1093: "x", 1091: 
 
 def fold(i):
     """The one normalizer (C992): entities, short tags, markdown marks and zero-width characters out, NFKC, lookalikes to Latin."""
-    return unicodedata.normalize("NFKC", re.sub(r"</?\w{1,6}>|[*_`­​-‏⁠﻿]", "", html.unescape(i))).translate(LOOK)
+    return unicodedata.normalize("NFKC", re.sub(r"</?\w{1,6}>|[*_`\u00ad\u200b-\u200f\u2060\ufeff]", "", html.unescape(i))).translate(LOOK)
 
 
 def past_act(item):
