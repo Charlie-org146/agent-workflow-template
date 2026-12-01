@@ -32,3 +32,14 @@ B: HTML plus a plain part; BOARD-4's new wording and its spec hash row come back
 Items, concrete: (1) skills/workflow-monitoring/templates/hourly.txt and page.txt, the only home of each email's layout; (2) .loop/plan.md written from the owner's approved v1.1.0 plan (tasks 1-25 in plan order, each with name and what it gives); (3) `- Depends on:` and `- Priority:` task-file lines read by hourly.py; (4) goal.py new --task, recorded in the goal file and shown in the Goals table; (5) the ≈ and ❓ marks; (6) "Today you asked for" from the repo's o-lines only; (7) the private-name scan before every send; (8) a toy per done line, seen red first.
 
 Not in it: send timing, the flood guard, the SMTP route, BOARD-4's text. Never read or print mail.env; no test mail without the owner's own words; never hand-write a run or record file (TD3467).
+
+## PR notes
+
+- `.loop/plan.md` is written from the owner's approved v1.1.0 plan r2 (C910, sha256 5f9ca8219a06). One task name in it was made generic (task 22 reads "A second repo adopts the template"), because the commit hook refused a private name in it.
+- "Today you asked for" counts the owner's own rows of the day from the repo's own owner records, `<git common dir>/loop/owner-words.tsv`; relayed and delegated rows are not counted, and approval rows (approve, reject, `merge <number>`) are left out. That file is machine-local and not committed, so another machine shows "Today: unknown here", never an empty list.
+- The marks ≈ and ❓ are given only to goals at or past the pr step with no pull request link of their own; the merged list is the one `gh pr list --state merged --limit 100` call per tick.
+- `.loop/tasks` is read only. A task file that is a link out of the repo, not a regular file, or over 64 KB is reported as unreadable and never read (board_tasks.py).
+- Each email's layout is in `templates/hourly.txt` and `templates/page.txt`. A problem in hourly.txt (missing file, unknown slot, omitted section) holds the email as the bare line and stores no hash, so a bad install holds the mail every hour; the flood guard is out of scope. A missing or broken page.txt is a safety net: the page sends today's page text unchanged, from a copy of the old layout kept in page_text.py (a second copy, named here, and a toy pins it equal to today's page).
+- The private-name scan runs per section; the notice names the section (its slot), never the word. leak() still holds the whole email on a home path, token or secret value.
+- The email stays plain text; option B (HTML) is held for the owner and BOARD-4's wording is unchanged. page.py is not edited (20,343 bytes).
+- The goal's Touches also name the three proctree.py copies and `.loop/regression-relevel.tsv`. No GitHub-run PASS is claimed: the lane passed locally (AFFECTED 37/37) because the base's pull request workflow is not a reviewed text.
