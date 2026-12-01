@@ -55,7 +55,7 @@ Principle 1, Guided · approved by you on 11-24 · 6 of 9 tools adopted
 | ID | Test |
 |---|---|
 | RLS-1 | Cutting a patch that adds a feature is refused. |
-| RLS-1 | New: a release whose next version already exists as a tag is refused. |
+| RLS-1 | A release never takes a version that already exists as a tag: it picks the next version after the newest of VERSION and the existing tags, and a tag that appears during the release (a race) still refuses it. |
 | RLS-2 | A milestone for a minor with no approved brief page starts no task. |
 | RLS-2 | A task issue put in the milestone shows on the milestone's page with no edit to the brief. |
 | RLS-2 | A pull request that changes a brief can't merge without my approving review. |
