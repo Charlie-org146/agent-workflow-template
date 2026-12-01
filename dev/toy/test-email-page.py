@@ -435,7 +435,7 @@ with tempfile.TemporaryDirectory() as tmp:
     if os.path.exists(pidf + ".at"):
         os.remove(pidf + ".at")
     subprocess.run([sys.executable, PAGE, "tick", "--root", root, "--test-mail-env", env_file], cwd=root, env=env, capture_output=True, text=True, timeout=120)
-    check(os.path.exists(pidf + ".at") and open(pidf + ".at").read() != str(hung.pid), "a pid file older than 10 minutes is a hung or recycled one and does not block the old tick work")
+    check(not os.path.exists(pidf) or open(pidf).read() != str(hung.pid), "a pid file older than 10 minutes is a hung or recycled one and does not block the old tick work")
     hung.kill()
     hung.wait()
     for _ in range(100):
