@@ -233,8 +233,9 @@ def cmd_new(args):
     fields = fit.frozen_fields(ME, args, lines, touches)
     path = goal_file(slug)
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    text = TEMPLATE.format(goal=" ".join(args.goal.split()), slug=slug, task="- Task: %s\n" % args.task if args.task else "",
+    text = TEMPLATE.format(goal=" ".join(args.goal.split()), slug=slug,
                            touches=", ".join(touches) or "not declared", eta=fit.eta_line(fields), done="\n".join(lines))
+    text = text.replace("- Slug: %s\n" % slug, "- Slug: %s\n- Task: %s\n" % (slug, args.task), 1) if args.task else text  # the TEMPLATE keeps its fields
     one = review.setting_at(root(), "HEAD")  # the committed setting, never the working copy's
     write(path, review.marked_text(text) if one else text)
     git("add", path)
