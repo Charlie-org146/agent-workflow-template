@@ -22,6 +22,7 @@ import tempfile
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import mail_hold  # noqa: E402
 import release  # noqa: E402
 os.environ.setdefault("GIT_TERMINAL_PROMPT", "0")
 
@@ -266,9 +267,13 @@ def frozen(top, head, slug):
 
 def email(top, subject, text):
     """"" when mailed, else why not."""
+    block = mail_hold.held(subject, text)
+    if block:
+        return block
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "workflow-monitoring", "scripts"))
     try:
         notify = importlib.import_module("notify")  # another skill's script: no static import
+        os.environ.pop("DIGEST_TO", None)
         os.environ.update(notify.load_env()[0] or {})
         mail = notify.mailer()
         mode, host, port, wait, api = mail.settings(top)
@@ -318,7 +323,7 @@ def promote(top, cfg, ver, rec, ref, run=""):
         release.run(["gh", "issue", "edit", subject.lstrip("#"), "--milestone", later], cwd=top)
     why = email(top, "Release " + tag, text)
     print("PROMOTED %s: tag, branch %s, main moved to %s; report %s%s" % (tag, rel, sha[:12], path, "" if made.returncode == 0 else " (gh release create failed)"))
-    print("EMAILED %s" % tag if not why else "EMAIL not sent: %s. Fix: mail %s" % (why, path))
+    print("EMAILED %s" % tag if not why else why if why.startswith("EMAIL held") else "EMAIL not sent: %s. Fix: mail %s" % (why, path))
     return 0
 
 
