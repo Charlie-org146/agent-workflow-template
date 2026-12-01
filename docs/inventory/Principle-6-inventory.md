@@ -25,14 +25,14 @@ The ids come from the four spec pages (grep `^- \*\*<FAMILY>-[0-9]+\*\*` on `doc
 | SAFE-2 | A goal that meets a safety class stops and waits for my word, whatever its size. My word is my own approval on GitHub, never a relayed message. | E-code-safety_scan, E-code-start_answer, E-code-ruled, E-code-outcomes, E-record-owner-approvals, E-code-govern_hook | goals meeting a class keep running without the owner's word |
 | SAFE-3 | No setting, size or light form removes a safety class. A change to the list is a pull request I approve. | E-code-dlf-safety, E-code-start_answer | a setting, size or light form could drop a class with no pull request the owner approves (the class list is only fixed in code) |
 | SCAN-1 | The private-name scan covers everything that leaves the machine, from any session: every commit, push, pull request, issue and comment. | E-code-private-scan, E-hook-private-hooks, E-code-private-release, E-code-private-statuses | a private name, home path or key can be committed, pushed, posted or mailed |
-| SCAN-2 | The scan runs as gitleaks rules. The list of private names is a file on the machine that is never committed, and GitHub Actions runs with an empty lis | E-code-private-scan, E-setting-gitleaks | same as SCAN-1; no gitleaks config is tracked here, the scan is the repo's own regex scan |
+| SCAN-2 | The scan runs as gitleaks rules. The list of private names is a file on the machine that is never committed, and GitHub Actions runs with an empty list. | E-code-private-scan, E-setting-gitleaks | same as SCAN-1; no gitleaks config is tracked here, the scan is the repo's own regex scan |
 | SCAN-3 | Private files, the mail address and keys stay on the machine and are never copied. A backup and a release package hold none of them. | E-code-sync-mailenv (see its note) | private files, the mail address and keys may be copied into a backup or a package |
 | SCAN-4 | A refusal by the scan never repeats the private text it found. It names the file and the line. | E-code-private-refusal | a refusal could repeat the private text it found into a public issue or comment |
-| GUARD-1 | A GitHub ruleset refuses direct pushes, force pushes and deletion on main and on production. Merges to main go only through the merge queue, and only  | E-setting-rulesets | direct or force pushes, deletions and non-queue merges on the protected branches become possible |
-| GUARD-2 | I'm the code owner of the guards: the workflows, the hooks' settings and the code owners file. A pull request that changes one merges only after I app | E-setting-codeowners | a pull request that changes a workflow, hook setting or the owner file merges without the owner's approval |
+| GUARD-1 | A GitHub ruleset refuses direct pushes, force pushes and deletion on main and on production. Merges to main go only through the merge queue, and only the release workflow changes production. No one has a bypass. | E-setting-rulesets, E-code-promote-settings | direct or force pushes, deletions and non-queue merges on the protected branches become possible, and nothing checks that the settings still exist |
+| GUARD-2 | I'm the code owner of the guards: the workflows, the hooks' settings and the code owners file. A pull request that changes one merges only after I approve it. | E-setting-codeowners | a pull request that changes a workflow, hook setting or the owner file merges without the owner's approval |
 | GUARD-3 | A commit that skips the hooks is caught: the same checks run again in GitHub Actions on the pull request, and the skip is flagged. | E-ci-quick-checks, E-hook-private-hooks, E-code-private-statuses | a commit that skipped the local hooks is not caught |
-| GUARD-4 | Health reads every guard every `4 hours` and fails when one is off: the rulesets, secret scanning, push protection, the code owners file and the app's | E-code-health-lean, E-setting-github-guards | nobody notices a guard being off |
-| ACCS-1 | The loop works on GitHub as its own GitHub App, never as me, with only the access it needs: code, pull requests, issues and the project, and nothing i | E-setting-github-app | automation could act as the owner with broad tokens |
+| GUARD-4 | Health reads every guard every `4 hours` and fails when one is off: the rulesets, secret scanning, push protection, the code owners file and the app's access. The OpenSSF Scorecard action scores them. | E-code-health-lean, E-code-promote-settings, E-setting-github-guards | nobody notices a guard being off (the ruleset health check, the hook and private-list read and the setting-level reads are all gone) |
+| ACCS-1 | The loop works on GitHub as its own GitHub App, never as me, with only the access it needs: code, pull requests, issues and the project, and nothing in the repo's settings. | E-setting-github-app | automation could act as the owner with broad tokens |
 | ACCS-2 | Every GitHub Actions workflow declares its permissions, and none asks for more than its job needs. | E-ci-permissions | a workflow could run with more access than its job needs |
 | ACCS-3 | A worker touches only its own goal's branch and state. It can't widen its files or its budget, and it can't resume itself. | E-code-guards, E-code-private-workerpush | a worker could touch other goals' branches, widen its files or budget, or resume itself |
 | ACCS-4 | A check-in never edits, commits or pushes. Each routine declares what it may and may not do, and keeps its prompt on the machine. | E-code-govern_hook | a check-in or operation session could edit, commit or push |
@@ -181,8 +181,18 @@ The ids come from the four spec pages (grep `^- \*\*<FAMILY>-[0-9]+\*\*` on `doc
 - **location:** `docs/wiki/spec-GUARD.md` (GUARD-1) and `docs/wiki/How-to-use-Release.md` name the rulesets on main and production; documented in the repo, live value not queried
 - **what it does:** refuses direct pushes, force pushes and deletion on main and production; merges only through the queue; only the release workflow changes production
 - **if turned off:** direct and force pushes to main and production become possible, and merges can skip the queue (as stated in the Notes, not verified here)
-- **still covered by:** none in the tree (the private hook refuses a worker's push outside its branch only: E-code-private-workerpush)
+- **still covered by:** E-code-promote-settings spells out and health-checks the ruleset settings (its check reads GitHub through `gh`, not run here); the private hook also refuses a worker's push outside its branch (E-code-private-workerpush)
 - **dependent goals:** goals that merge: every goal that reaches pr; promotion goals (promote.yml, E-ci-permissions)
+
+### E-code-promote-settings
+
+- **ids:** GUARD-1, GUARD-4, ACCS-1
+- **kind:** code (ruleset settings and health check)
+- **location:** `skills/workflow-release/scripts/promote_settings.py:25` (`SETTINGS`: main requires the quick-checks status check, the merge queue on main, production blocks every push, force push and deletion with the GitHub Actions app as its one bypass actor, the `production` environment, the `promote-*` tag ruleset, the pinned full-run workflow), `:43` (`rulesets`, which reads the rulesets through `gh`), `:82` (the per-setting health check); used by `skills/workflow-release/scripts/promote.py:95` and `promote.py`'s gate; `settings`, `health` and `pin` subcommands
+- **what it does:** spells out the exact settings the owner applies on GitHub and, when run, names every one that is missing; also lists any workflow that pushes production besides promote.yml
+- **if turned off:** nothing in the tree would name a missing or loosened ruleset, branch protection or the production bypass actor, and the promotion gate would lose its pin; the settings themselves live on GitHub (live value not queried)
+- **still covered by:** E-setting-rulesets (the live settings), E-ci-quick-checks (the required check)
+- **dependent goals:** promotion goals (promote.yml); v110-production-gate (found in .loop/goals)
 
 ### E-setting-codeowners
 
@@ -209,7 +219,7 @@ The ids come from the four spec pages (grep `^- \*\*<FAMILY>-[0-9]+\*\*` on `doc
 - **ids:** GUARD-4
 - **kind:** code (health read)
 - **location:** `skills/workflow-health/scripts/lean.py:316` (hooks not installed), `:318` (the private-name list is broken), `skills/workflow-health/scripts/workflows.py:328` (reads the repo visibility through `private.py visibility`)
-- **what it does:** health reads the hooks and the private list and fails when one is off or broken; no secret scanning, push-protection, code-owner or Scorecard read was found in code
+- **what it does:** health reads the hooks and the private list and fails when one is off or broken; the ruleset and branch-protection read is in E-code-promote-settings; no secret scanning, push-protection, code-owner or Scorecard read was found in code
 - **if turned off:** a hook removed or a private list broken would not show in health
 - **still covered by:** E-hook-private-hooks fail closed (exit 2 on a broken list)
 - **dependent goals:** none found
@@ -305,18 +315,18 @@ Two sweeps ran over the whole tracked tree at the GREP COMMIT. Recount commands:
 | File | First match | Role |
 |---|---|---|
 | `.github/workflows/quick-checks.yml` | 3: # and again on every push to main (GUARD-3: a push that skipped the local hooks is caught  | enforcer: E-ci-quick-checks |
-| `.loop/START.md` | 50: / Deliver-first / none / Deliver first: a goal goes from plan to merge without waiting for | caller or mention, not an enforcer |
-| `.loop/findings.md` | 15: - reply-hook: reply-hook: the live board or health should show when reply_hook is on but t | caller or mention, not an enforcer |
-| `.loop/readme-gap-table.md` | 13: - The first pass ran on README tip 1eb62f15; the first table was on fc691448. Between thos | caller or mention, not an enforcer |
-| `.loop/regression.tsv` | 69: reply-hook-scope land ( out=$(bash dev/toy/test-reply-hook.sh 2>&1); { for p in "a worker  | caller or mention, not an enforcer |
-| `.loop/sources/frozen-source-v1.1.0-rev4.md` | 12: 4. Quick checks (QUICK, SCAN, LIMIT, HEALTH-4, GOAL-9, GUARD-3). | caller or mention, not an enforcer |
-| `CHANGELOG.md` | 918: Expect: every line starts with PASS (an owner un-review, a row cap and a budget are answer | caller or mention, not an enforcer |
-| `DECISIONS.md` | 336: Drafted by the adoption goal, 2026-11-14. These change reviewed requirements, so they wait | caller or mention, not an enforcer |
-| `README.md` | 137: / [DEL-3 It stops only for decisions that are mine, and asks them clearly (absorbs OPS-11, | caller or mention, not an enforcer |
-| `dev/machine_ops.py` | 47: return "" if "govern_hook" in text else "run: machine.py apply --repo <your repo>" | caller or mention, not an enforcer |
-| `docs/designs/skill-size-2-plan.md` | 82: 'fail_stop', 'failed_try', 'cmd_wait' and 'cmd_answer' stay: they hand 'sys.modules[__name | caller or mention, not an enforcer |
-| `docs/release-brief-1.1.0.md` | 10: 4. Quick checks (QUICK, SCAN, LIMIT, HEALTH-4, GOAL-9, GUARD-3). | caller or mention, not an enforcer |
-| `docs/triage-2026-11-14.md` | 234: 59 health findings: 38 size (22 scripts still over 19,000 bytes, #3871, plus 'reply_hook.p | caller or mention, not an enforcer |
+| `.loop/START.md` | line 50 | caller or mention, not an enforcer |
+| `.loop/findings.md` | line 15 | caller or mention, not an enforcer |
+| `.loop/readme-gap-table.md` | line 13 | caller or mention, not an enforcer |
+| `.loop/regression.tsv` | line 69 | caller or mention, not an enforcer |
+| `.loop/sources/frozen-source-v1.1.0-rev4.md` | line 12 | caller or mention, not an enforcer |
+| `CHANGELOG.md` | line 918 | caller or mention, not an enforcer |
+| `DECISIONS.md` | line 336 | caller or mention, not an enforcer |
+| `README.md` | line 137 | caller or mention, not an enforcer |
+| `dev/machine_ops.py` | line 47 | caller or mention, not an enforcer |
+| `docs/designs/skill-size-2-plan.md` | line 82 | caller or mention, not an enforcer |
+| `docs/release-brief-1.1.0.md` | line 10 | caller or mention, not an enforcer |
+| `docs/triage-2026-11-14.md` | line 234 | caller or mention, not an enforcer |
 | `skills/loop-files.md` | 322: / 'PRIVATE_LIST' / the private-name list can't be read, holds an invalid pattern, or the s | caller or mention, not an enforcer |
 | `skills/workflow-delivery/SKILL.md` | 142: the finding's own row, 'finding:SLUG:N', seen red, and a fresh reader's reply ending 'VERD | caller or mention, not an enforcer |
 | `skills/workflow-delivery/references/commands.md` | 64: the rule ids known when it started ('guards.py known' prints them), and a refusal names th | caller or mention, not an enforcer |
@@ -448,7 +458,7 @@ Toy files that name a script but that no row's command names (so no row runs the
 
 ## Appendix C: rows through the old requirement ids
 
-Rows whose goal (column 4) is an old page requirement that `skills/workflow-docs/scripts/spec_data.tsv` maps to one or more P6 ids (33 old ids map; 81 rows carry one). An old id maps to several new ids, so this is a coarse link: the row guards the old requirement, which spreads over the ids listed. Recount: read the `old` lines of that file whose mapped ids include a P6 id, then `awk -F'\t' '$4 ~ /^<old id>/' .loop/regression.tsv`.
+Rows whose goal (column 4) is an old page requirement that `skills/workflow-docs/scripts/spec_data.tsv` maps to one or more P6 ids (33 old ids map; 81 rows carry one). An old id maps to several new ids, so this is a coarse link, NOT per-id coverage (ids that share the same old requirements show the same list): the row guards the old requirement, which spreads over the ids listed. Recount: read the `old` lines of that file whose mapped ids include a P6 id, then `awk -F'\t' '$4 ~ /^<old id>/' .loop/regression.tsv`.
 
 | P6 id | Rows through an old id (lane tags) |
 |---|---|
