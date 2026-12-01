@@ -50,4 +50,6 @@ Each is checked by its name in the build reviews, and its toy is seen red first 
 - BR-BARE-NO-QID: the bare page carries no question id and no pending record; its text says to answer in the operation session.
 - BR-EMPTY-BACKGROUND: a housekeeping page with nothing left for Background prints "Background: none".
 - BR-CLAIM-LATE and BR-IDENTITY: the stated limits (a killed child that already claimed loses one page; items of one goal that differ only in digits share one entry) each have a toy that shows the limit and no worse effect.
+- BR-RELEASE-RESULT: the child checks the result of every claim release; if the release fails it prints `stuck`, the item stays due, and the same machine can reclaim its own unsent claim (found by the stored `<machine>@<epoch>`); a toy makes the release write fail and sees the page still go out.
+- BR-ANSWER-WRITE: `page.answered` retries the `ans:` ledger write and returns failure; on failure `cmd_reply` keeps the pending record (or queues the write for the next tick) and says so; a toy makes the ledger write fail and sees no reminder from a second machine once the write lands.
 
