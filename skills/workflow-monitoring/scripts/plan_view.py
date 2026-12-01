@@ -103,6 +103,7 @@ def view(root, runs, gone=()):
             t["done"], t["planned"] = 0, 0
         t["open"] = t["state"] not in ("done", "replaced")
     num = {t["n"]: t for t in items if t["n"]}
+    unknown += ["task %d depends on %d, which is not in the plan" % (t["n"], d) for t in items if t["n"] for d in t["deps"] if d not in num][:12]
     cyc = board_lines.cycled([dict(slug=str(t["n"]), depends=[str(d) for d in t["deps"] if d in num]) for t in items if t["n"]])
     for t in items:
         t["by"] = [d for d in t["deps"] if d in num and num[d]["open"]]
@@ -116,7 +117,7 @@ def view(root, runs, gone=()):
         who = ("%d. " % t["n"] if t["n"] else "goal ") + t["name"]
         head = wrap("-", "%s%s: %d of %d goals done, %s%s" % ("🔥 " if t.get("prio") == 1 and t["open"] else "", who, t["done"], t["planned"], t["state"], " (cycle)" if t["cycle"] else ""), 2)
         more = ("rank %d" % t["rank"] if t.get("rank") else "", "blocked by " + ", ".join(map(tag, t["by"])) if t["by"] else "", "blocks " + ", ".join(map(tag, t["blocks"][:6])) if t["blocks"] else "")
-        head += ["  " + r for r in wrap("is:", t["what"], 2) + (wrap("", "; ".join(x for x in more if x), 2) if any(more) else [])]
+        head += ["  " + r for r in wrap("is:", t["what"], 2, 58) + (wrap("", "; ".join(x for x in more if x), 2, 58) if any(more) else [])]
         out["later" if t["rel"] == "v1.2.0" else "tasks"] += head
         out["n_later" if t["rel"] == "v1.2.0" else "n_tasks"] += 1
     out["tasks"], out["later"] = cap(out["tasks"], LINES) or ["(none)"], cap(out["later"], LINES) or ["(none)"]
@@ -144,8 +145,8 @@ def tree(num):
     for t in [t for t in num.values() if t["open"] and t["blocks"] and not t["by"]]:
         out += wrap("-", "%d %s" % (t["n"], t["name"][:40]), 1)
         for b in t["blocks"][:6]:
-            out += ["  " + x for x in wrap("blocks", "%d %s" % (b, num[b]["name"][:40]), 1)]
-            out += ["    " + x for c in num[b]["blocks"][:6] for x in wrap("blocks", "%d %s" % (c, num[c]["name"][:40]), 1)]
+            out += ["  " + x for x in wrap("blocks", "%d %s" % (b, num[b]["name"][:40]), 1, 58)]
+            out += ["    " + x for c in num[b]["blocks"][:6] for x in wrap("blocks", "%d %s" % (c, num[c]["name"][:40]), 1, 56)]
     return cap(out) or ["(none: no unfinished task waits on another)"]
 
 
@@ -171,7 +172,7 @@ def asks(root, now=None):
             said = " ".join(str(json.loads(r[3])).split())
         except (ValueError, TypeError):
             continue
-        if at.strftime("%Y-%m-%d") == day and not r[2].startswith("operation-top") and not re.match(r"(approve|reject|merge)\b", said, re.I):
+        if at.strftime("%Y-%m-%d") == day and not r[2].startswith("operation-top") and not re.match(r"(approve|reject)\b|merge\s+#?\d+", said, re.I):
             out.append((r[0], clean(said)[:160]))
     return out
 

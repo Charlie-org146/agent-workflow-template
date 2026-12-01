@@ -130,6 +130,19 @@ with tempfile.TemporaryDirectory() as tmp:
     page2 = subprocess.run([sys.executable, "-c", pcode], cwd=repo, env=env, capture_output=True, text=True).stdout
     write(os.path.join(TPL, "page.txt"), ptext)
     check("Question: " in page1 and "Ask: " in page2 and "Where: toyrepo" in page2 and "Question:" not in page2, "DONE1 editing the labels and footer in templates/page.txt shows in the page with no code change")
+    for broken in (ptext + "{{nope}}\n", ptext.replace("{{type}}", "")):
+        write(os.path.join(TPL, "page.txt"), broken)
+        page3 = subprocess.run([sys.executable, "-c", pcode], cwd=repo, env=env, capture_output=True, text=True).stdout
+        check(page3 == page1, "DONE1 a broken page.txt (an unknown slot, an omitted section) still sends today's page text unchanged")
+    os.remove(os.path.join(TPL, "page.txt"))
+    page4 = subprocess.run([sys.executable, "-c", pcode], cwd=repo, env=env, capture_output=True, text=True).stdout
+    write(os.path.join(TPL, "page.txt"), ptext)
+    check(page4 == page1, "DONE1 a missing page.txt still sends today's page text unchanged")
+    heads = ("Today you asked for", "Tasks in plan order", "Later, v1.2.0", "Critical path:", "What blocks what:", "No task number yet", "Unknown right now")
+    open(path, "w", encoding="utf-8").write("".join(text.replace(h, h + " ZZ", 1) for h in heads[:1]) if False else __import__("functools").reduce(lambda t, h: t.replace(h, h + " ZZ", 1), heads, text))
+    edited_all = summ(checkin())
+    open(path, "w", encoding="utf-8").write(text)
+    check(all((h + " ZZ") in edited_all for h in heads), "DONE1 editing each new section's heading in the template shows in the email with no code change")
     elsewhere = os.path.join(tmp, "elsewhere")
     shutil.copytree(os.path.join(copy, "skills", "workflow-monitoring"), elsewhere)
     check("Merged (today" in summ(checkin(), scripts=os.path.join(elsewhere, "scripts"), cwd=tmp), "the template folder is found from the script's own location, with no env and another working directory")
@@ -185,6 +198,16 @@ with tempfile.TemporaryDirectory() as tmp:
     write(os.path.join(repo, ".loop", "tasks", "task-4.md"), "# Task Four\n\n" + "- Depends on: 1\n" * 3 + ("x" * 5000 + "\n"))
     big = summ(checkin())
     check(len(part(big, "Tasks in plan order", "Later, v1.2.0").splitlines()) <= 100 and "{{" not in big and max(len(x) for x in big.splitlines()) <= 60, "the Tasks section stays within 100 lines and 60 columns with a hostile task file")
+    write(os.path.join(tmp, "leak.md"), "# Leaked task\n\n- Depends on: 1\n")
+    os.symlink(os.path.join(tmp, "leak.md"), os.path.join(repo, ".loop", "tasks", "task-6.md"))
+    write(os.path.join(repo, ".loop", "tasks", "task-2.md"), "# Task Two\n\n- Depends on: 1, 99\n")
+    long_plan = plan + "8. " + "Name " * 8 + "| " + "word " * 30 + "| v1.1.0\n9. Tail | x | v1.2.0\nOrder: 3, 1, 2\n"
+    write(os.path.join(repo, ".loop", "plan.md"), long_plan)
+    wide = summ(checkin())
+    check("Leaked" not in wide and "depends on 99, which is not in the plan" in " ".join(wide.split()) and max(len(x) for x in wide.splitlines()) <= 60,
+          "DONE8 a task file symlinked out of the repo is not read; a numeric dependency naming no plan task is named; indented lines stay within 60 columns")
+    os.remove(os.path.join(repo, ".loop", "tasks", "task-6.md"))
+    write(os.path.join(repo, ".loop", "plan.md"), plan + "Order: 3, 1, 2\n")
     outside = os.path.join(tmp, "outside-plan.md")
     write(outside, plan)
     os.remove(os.path.join(repo, ".loop", "plan.md"))
@@ -214,7 +237,8 @@ with tempfile.TemporaryDirectory() as tmp:
     goal_text = open(os.path.join(tree_dir, ".loop", "goals", "demo.md"), encoding="utf-8").read() if os.path.exists(os.path.join(tree_dir, ".loop", "goals", "demo.md")) else ""
     state = json.load(open(os.path.join(runs_dir, "demo.json"))) if os.path.exists(os.path.join(runs_dir, "demo.json")) else {}
     bad = subprocess.run([sys.executable, GOAL, "new", "demo2", "--here", "--goal", "x", "--done", "Given a, when b, then c.", "--task", "two"], cwd=tree_dir, env=dict(env, LOOP_ROLE="worker"), capture_output=True, text=True)
-    check("FROZEN demo" in done.stdout and "\n- Task: 2\n" in goal_text and goal_text.index("- Slug: demo") < goal_text.index("- Task: 2") and state.get("task") == 2 and bad.returncode != 0,
+    zero = subprocess.run([sys.executable, GOAL, "new", "demo3", "--here", "--goal", "x", "--done", "Given a, when b, then c.", "--task", "0"], cwd=tree_dir, env=dict(env, LOOP_ROLE="worker"), capture_output=True, text=True)
+    check("FROZEN demo" in done.stdout and "\n- Task: 2\n" in goal_text and goal_text.index("- Slug: demo") < goal_text.index("- Task: 2") and state.get("task") == 2 and bad.returncode != 0 and zero.returncode != 0,
           "DONE4 goal.py new --task 2 records the task in the goal file and the run state, and a task that is not a number is refused")
     run_record("lone", step="build")
     body = summ(checkin([("Demo goal", "demo"), ("Lone goal", "lone")]))
@@ -231,7 +255,7 @@ with tempfile.TemporaryDirectory() as tmp:
     run_record("nowhere", step="pr")
     run_record("early", step="build")
     run_record("merged-run", step="done", status="done", release="merged")
-    prs([{"number": 7, "headRefName": "loop/with-link", "mergedAt": "2020-01-01T00:00:00Z"}, {"number": 8, "headRefName": "loop/by-text", "mergedAt": "2020-01-01T00:00:00Z"}])
+    prs([{"number": 8, "headRefName": "loop/by-text", "mergedAt": "2020-01-01T00:00:00Z"}])
     gl = [("With link", "with-link"), ("By text", "by-text"), ("Nowhere", "nowhere"), ("Early", "early"), ("Merged run", "merged-run")]
     body = summ(checkin(gl))
     flat = " ".join(part(body, "Goals (", "No task number yet").split())
@@ -258,10 +282,11 @@ with tempfile.TemporaryDirectory() as tmp:
     ask("relayed by the console", via="top")
     ask("a delegated ruling", via="top", delegated="TD1")
     ask("merge 6011")
+    ask("Merge strategy for the plan file?")
     ask("an ask from two days ago", stamp_back=2 * 86400 + 3600)
     body = summ(checkin())
     asked = " ".join(part(body, "Today you asked for", "Tasks in plan").split())
-    check("(1)" in body.split("Today you asked for")[1][:6] and "o1: build the email templates first" in asked and "relayed" not in asked and "delegated" not in asked and "merge 6011" not in asked and "two days" not in asked,
+    check("(2)" in body.split("Today you asked for")[1][:6] and "o1: build the email templates first" in asked and "Merge strategy" in asked and "relayed" not in asked and "delegated" not in asked and "merge 6011" not in asked and "two days" not in asked,
           "DONE6 today's own ask is listed; a relayed row, a delegated row, an approval and an older day's ask are not")
     nothing = os.path.join(repo, ".git", "loop", "owner-words.tsv")
     os.remove(nothing)

@@ -109,7 +109,7 @@ def goal_rows(rows, runs, root, view):
         if i < ROWS:
             lines += wrap("-", "%s: %s%s, %s, %s" % (r[0][:44], r[1], " " + mk if mk else "", r[2], r[3]), 3)
             base = lambda v: os.path.basename(str(v).rstrip("/")) or "(\u2014)"
-            lines += ["  " + x for x in wrap("", "task %s, repo %s, machine %s, worker %s" % (task or "(\u2014)", base(run.get("repo") or r[4]), base(run.get("machine") or ""), lb.worker_of(run)), 2)] if run else []
+            lines += ["  " + x for x in wrap("", "task %s, repo %s, machine %s, worker %s" % (task or "(\u2014)", base(run.get("repo") or r[4]), base(run.get("machine") or ""), lb.worker_of(run)), 2, 58)] if run else []
     return lines + (["... %d more" % (len(rows) - ROWS)] if len(rows) > ROWS else []), marks, untasked, clash
 
 

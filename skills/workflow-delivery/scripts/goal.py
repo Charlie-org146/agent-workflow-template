@@ -214,7 +214,7 @@ def cmd_new(args):
     if not args.here:
         no("one session governs. Fix: use workflow-monitoring go, or --here if no agent can run it.")
     valid(args)
-    re.fullmatch(r"\d{1,4}", args.task or "0") or no("--task is a plain task number. Fix: pass digits, e.g. --task 26.")
+    re.fullmatch(r"[1-9]\d{0,3}", args.task or "1") or no("--task is a plain task number. Fix: pass digits, e.g. --task 26.")
     fit.main_here(ME, args)
     if os.path.exists(state_path(slug)):
         no("%s already exists. Fix: pick a new slug." % slug)
