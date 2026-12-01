@@ -1,7 +1,7 @@
 # Plan: retire-safe
 
-Files: skills/workflow-delivery/scripts/dlf.py, skills/workflow-delivery/scripts/safety_scan.py, skills/workflow-delivery/scripts/start_answer.py, skills/workflow-delivery/scripts/outcomes.py, docs/wiki/spec-SAFE.md, skills/workflow-docs/scripts/spec_data.tsv, dev/toy/test-dlf-stops.py, dev/toy/test-dlf-wire.py, dev/toy/test-one-review-decide.py, dev/toy/test-one-review-start.py, dev/toy/test-one-review-findings.py, dev/toy/test-task-first-3.py, dev/toy/test-full-auto-all.py, dev/toy/test-r22-judge.py, dev/toy/test-task-start.py, dev/toy/test-retire-safe.py, .loop/regression.tsv, .loop/regression-relevel.tsv
-Lines: about 300
+Files: skills/workflow-delivery/scripts/dlf.py, skills/workflow-delivery/scripts/safety_scan.py, skills/workflow-delivery/scripts/start_answer.py, skills/workflow-delivery/scripts/outcomes.py, docs/wiki/spec-SAFE.md, docs/wiki/Home.md, skills/workflow-docs/scripts/spec_data.tsv, dev/toy/test-dlf-stops.py, dev/toy/test-dlf-wire.py, dev/toy/test-dlf-mutations.py, dev/toy/test-one-review-decide.py, dev/toy/test-one-review-start.py, dev/toy/test-one-review-findings.py, dev/toy/test-r22-judge.py, dev/toy/test-task-start.py, dev/toy/test-retire-safe.py, .loop/regression.tsv, .loop/regression-relevel.tsv
+Lines: about 450
 Gates: none
 Classes: none
 
@@ -13,6 +13,15 @@ Classes: none
 - The private-name scan, hooks and rulesets (SCAN, GUARD, ACCS) are separate files and are not edited. The SECRET-in-diff path in `dlf.classify` belongs to the dropped private-data class; the private-name scan stays the guard (done line 4).
 - Out: workflow-monitoring mailbox.py, schedule_load.py, auto.py keep their stricter lists; the PR notes name them as a known follow-up.
 - No file is deleted.
+
+## Fixes from the plan readers (CEO, design, eng at b1427f354)
+
+- F1 (design, CEO): `classify`, `label` handling and the start_answer/outcomes class checks accept the four retired names as legacy aliases that map to `other`, never `unclassifiable`, so an old record naming one neither hard-fails nor waits. A toy case pins it.
+- F2 (design, eng): `WORDS` is rebuilt from a name-keyed dict and every `SAFETY[n]` becomes a name constant. The private-name path (dlf.py `settle`, the withheld wait text, outcomes.py `PRIVATE`) keeps its text withholding as a plain string, not a class: private data leaves the list (done line 1) but a refused private name still refuses and its text is still withheld (done line 4). The SECRET-in-diff branch of `classify` falls through to `other`.
+- F3 (design, eng, CEO): `safety_scan.py` unpacks `DELETE, MONEY, TESTS`; `MORE`, `ACTS`, `SETTINGS` and the SECRET hit drop their dropped-class entries; the changed-Reviewed-requirement scan (`UNIT`, `changed_units`, `OUTSIDE`, the PROMISE finding) stops raising items and findings for the class. `ACTS[DELETE]`, `ACTS[MONEY]` and the TESTS entries stay exactly as they are. `PROMISE` stays a constant used by `start_answer.py:53` and `unapproved()` (the page-review gate of DLVR-2, which no done line names); it only leaves the safety list. Build reads `outcomes.py:174-180` and keeps its behaviour. The PR notes name this reading.
+- F4 (eng): `dev/toy/test-dlf-mutations.py:50` matches the text `SAFETY[3] if safe(top, what) != what else `; it is edited to follow the new text and row `dlf-mutation-controls` stays unchanged. `docs/wiki/Home.md` carries the SAFE-1..3 text: refreshed with the docs render, not by hand. `test-full-auto-all.py` and `test-task-first-3.py` use the monitoring classes (out of scope) and are removed from Files; their rows are not touched.
+- F5 (CEO, eng): spec-SAFE.md also changes the Tests row that says a small goal touching a security setting waits, to "A small goal that would spend money is sized large and waits for my word."; nothing else on the page changes except SAFE-1..3 and its hash row. The frozen Touches names `.loop/spec_data.tsv` (absent): the real file is `skills/workflow-docs/scripts/spec_data.tsv`, added by operation; the PR notes say so.
+- F6 (eng, CEO): before any toy or row edit, build step 1 lists, per row, which toys the rows run and which dropped-class assertions they hold (rows around 581, 699, 701-704, 762-766, 784, 886). A row that checks only dropped classes is retired or rewritten; a row that mixes kept and dropped keeps its command and is not loosened (only the dropped assertion is removed, in the list sent for the rule-7 record). Risk tags in regression-relevel.tsv follow via `regression.py relevel`. Toys run first with the new code and changed only where red: test-owner-pending-never-auto, test-dlf-scan, test-dlf-cases, test-dlf-merge, test-dlf-ledger, test-dlf-release, test-delegated-records, test-ruled-test-close, test-not-taken-pr-diff.
 
 ## Build steps
 
@@ -31,7 +40,7 @@ Classes: none
 ## What could break
 
 - Index uses of `SAFETY[n]` after the tuple shrinks (read each by name).
-- Toys with counts of class waits (`full-auto-safety-waits` expects 25).
+- A mixed row whose toy holds a dropped-class assertion beside a kept one (F6).
 - Goals already holding a dropped class in a record.
 
 ## Out of scope
