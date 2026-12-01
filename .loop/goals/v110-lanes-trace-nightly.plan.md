@@ -1,22 +1,38 @@
-# Plan: v110-lanes-trace-nightly
-Checked: completion.py has limits/limit/off_pr (L13-38); regression.py:241 filters shards and tree by off_pr; limits file line 4 is `lanes-trace 1800`; move-only and skip-list assertions need that numeric line (unchanged).
-Files: skills/workflow-regression/scripts/completion.py, .loop/regression-limits.tsv, dev/toy/test-lanes-trace-nightly.py, .loop/regression.tsv
-Lines: 40
+# Plan: v110-lanes-trace-nightly (TOY-ONLY, rewritten once on operation's ruling; owner o358 / C724)
+
+Scope: a toy and its row only. NO change to `skills/workflow-regression/scripts/completion.py` or `.loop/regression-limits.tsv`. #6002's level rule (the PR run is `regression.py run L1 --reuse --tier goal`, L0 and L1 rows only) already keeps lanes-trace (level nightly, L2 in `.loop/regression-relevel.tsv`) off a pull request; this goal adds the proof.
+Checked at head bf9a76dc3: `.github/workflows/regression-pr.yml` line 39 runs `run L1 ...`; `.loop/regression-relevel.tsv` line 83 gives lanes-trace level L2; `.loop/regression-limits.tsv` line 4 is `lanes-trace	1800 ...`; `.loop/regression-known.tsv` line 11 is the lanes-trace known line; completion.limit/off_pr exist (completion.py L13-39); old main 8cf65b35b ran every non-skip row on a PR shard (`ids --but-skips`).
+Files: dev/toy/test-lanes-trace-nightly.py, .loop/regression.tsv
+Lines: 90
 Gates: none
 Classes: none
 
 ## Build steps
-1. dev/toy/test-lanes-trace-nightly.py (new). It asserts, against the real repo files: (a) the real PR selection path (regression.py:241 filter, PR shards and the tree job) does not contain lanes-trace, via completion.off_pr (RED on main 8cf65b35b: run it first there and record the FAIL); (b) the nightly selection (L2 pick) still contains lanes-trace; (c) completion.limit(root,"lanes-trace",200)==1800 and the lanes-trace value cell in .loop/regression-limits.tsv is exactly "1800"; (d) line 4's id cell is lanes-trace and its only change from main is the reason cell (other cells and every other line byte-identical to main's); (e) the lanes-trace line in .loop/regression-known.tsv is byte-identical to main's; (f) the toy runs the real shard filter for LOOP_PR_SHARD 0/8 to 7/8 and --tree and finds lanes-trace in none; (g) off_pr minus lanes-trace equals the limits-file nightly set.
-2. Run the toy on main 8cf65b35b and see it red; keep the output for the PR notes.
-3. completion.py: NIGHTLY_ONLY = ("lanes-trace",) with a comment (owner C724); off_pr unions it into `listed`, protected rows still excepted. Docstring line updated. Size stays under cap (17,110 bytes now).
-4. .loop/regression-limits.tsv: only line 4's reason cell (stale "runs on the PR shard"); keeps the word "provisional" first and the number 1800.
-5. .loop/regression.tsv: one land row running the toy, for done lines 1-3.
-## Scope of "PR selection" (checked)
-regression-pr.yml:43 runs every PR shard as LOOP_PR_SHARD=<i>/8 and the tree job with --tree, so regression.py:241's filter (taken when --tree or n > 1) is the whole PR selection. An unsharded local run and an explicit --ids list bypass it by design and are not a PR selection. The toy checks all 8 shards (0/8..7/8) and the tree job, and the completion.py comment says that lanes-trace is not listed in approved-row-changes.tsv's nightly: lines because it is not a limits-file entry (its limit:lanes-trace line, o1197, stays). A protected (security/private) row stays on L1; lanes-trace is not tagged so.
+1. `dev/toy/test-lanes-trace-nightly.py` (new, with a `# reads:` header naming the files it reads). It reads the committed `.github/workflows/regression-pr.yml` of the tree it runs in and works out what a pull request selects with the tool's own commands, never by a copy of the rule:
+   - if the shard step selects by `ids --but-skips` (the old text), the PR selection is the output of `regression.py ids --but-skips` (every non-skip row); otherwise it is the plan the step runs, `regression.py run L1 --reuse --tier goal` with no lane record (the `cover_claims.PLAN` form, rows the PR would run);
+   - case `pr`: lanes-trace is not in that selection (so on no shard of the 8 and not in the tree job, since a shard runs a slice of the selection and the tree job the tree rows of it); the case also checks the 8 shard cells and the tree job each list no lanes-trace;
+   - case `nightly`: the nightly selection (`run nightly`'s plan) still holds lanes-trace; `completion.limit(root, "lanes-trace", 200)` is 1800; the known line for lanes-trace in `.loop/regression-known.tsv` is byte-identical to the line pinned in the toy (its sha256);
+   - case `rows`: no other row's level, limit or selection changed: the limits file and relevel table lines for every other row are as in `git show origin/main:` (the toy compares the working tree with the base's text for those two files and the known file).
+2. Run the toy on a clean archive of main 8cf65b35b (the old text) and see `pr` RED; run it on the goal head and see ALL PASS. Keep both outputs for the PR notes. (Windows-only reds on this box are compared with main as usual.)
+3. `.loop/regression.tsv`: one land row `lanes-trace-nightly` (goal v110-lanes-trace-nightly:1) that runs the toy and needs `ALL PASS`, with `seen_red` set from step 2's red run, and the sibling line in `.loop/regression-relevel.tsv` that the tool requires for a new row (checked at build).
+4. Run the toy, the new row, test-move-only.py and test-skip-list.py (unchanged, must stay green); package `--static`; `docs.py check --own`.
 
-## Tests
-Toy red then green; test-move-only.py and test-skip-list.py unchanged and green; package line.
-## Could break
-Another toy that expects lanes-trace on a PR shard: grep and run reached rows only.
+## Tests per done line
+- Line 1: toy case `pr`, red on 8cf65b35b, green on the goal head.
+- Line 2: toy case `nightly` (nightly selection, 1800 limit, known line pinned).
+- Line 3: toy case `rows`; no other file changes (`git diff --name-only` is the toy, the two row tables and the goal files).
+- Line 4: the package line.
+
+## What could break
+- The toy depends on `regression.py ids` and the PLAN form: it uses only the tool's commands, so a rename shows as a red toy.
+- A row id in the table colliding with the new id: checked at build.
+- The toy is slow if it runs the full plan 9 times: it runs the plan once and splits the list.
+
 ## Out of scope
-Any other row; approved-row-changes.tsv; regression-known.tsv.
+completion.py, regression-limits.tsv, regression-known.tsv, any other row, approved-row-changes.tsv.
+
+## PR notes (to carry)
+#6002's level rule already met done line 1; this goal adds the proof (a toy red on 8cf65b35b and green on today's main).
+
+## PENDING
+(none)
