@@ -1,0 +1,11 @@
+{{reminder}}
+Goal: {{slug}}
+Task: {{task}}
+Question: {{question}}
+Options:
+{{options}}
+Type:
+{{type}}
+Background:{{background}}
+
+Repo: {{repo}}. Question id: {{qid}}
