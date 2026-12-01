@@ -54,7 +54,20 @@ def goal_note(root, slug):
     return next((x.lstrip("# ") for x in rows if x.startswith("#")), ""), body[0] if body else ""
 
 
-def model(root, slug, action, qa, repo, count):
+def blocks_of(root, slug):
+    """How many tasks and goals still wait behind the goal's task (the plan view's chain), or a dash when there is no plan or no task."""
+    try:
+        import live_board
+        import plan_view
+        view = plan_view.view(root, live_board.load(root))
+        n = view["task_of"].get(slug)
+        tasks, goals = plan_view.behind(view["items"]).get(n, (None, 0))
+        return str(len(tasks) + goals) if tasks is not None else "—"
+    except Exception:  # noqa: BLE001 - a plan that does not read leaves a dash
+        return "—"
+
+
+def model(root, slug, action, qa, repo, count, first=None, now=None):
     """The page's data: its six fields, background, question, option rows and the line to type; no new source (a cell with none is a dash)."""
     words, rec = mailbox.options("needs you", action) if re.search(r"options?:", action, re.I) else ([], 0)
     question, extra = parts(action)
@@ -67,7 +80,7 @@ def model(root, slug, action, qa, repo, count):
     else:
         typed = "Reply to this mail with: %d. Or tell the operation session: %s: %s" % (rec + 1, slug, safe(words[rec])[:60])
     head = "Reminder %d of %d: this item still waits." % (count + 1, MOST) + (" Last reminder." if count + 1 == MOST else "") if count else ""
-    return dict(repo=repo, slug=slug, qid=qa, reminder=head, count=count + 1, fields=[slug + (" — " + note[:80] if note else ""), (title or question)[:120], repo, "⏱️ —", "—", "%d of %d" % (count + 1, MOST)],
+    return dict(repo=repo, slug=slug, qid=qa, reminder=head, count=count + 1, fields=[slug + (" — " + note[:80] if note else ""), (title or question)[:120], repo, "⏱️ " + ("%dh" % ((now - first) // 3600) if now and first and now - first >= 3600 else "%dm" % ((now - first) // 60) if now and first else "new"), blocks_of(root, slug), "%d of %d" % (count + 1, MOST)],
                 background=" ".join(t for t in (extra, note) if t) or "none", question=question, type=typed, options=[(i, w[:100], "⭐ recommended" if i - 1 == rec else "") for i, w in enumerate(words, 1)] or [("-", "none, this one is an action for you", "")])
 
 
@@ -88,10 +101,10 @@ def plain(m, slots):
                       + ["", "📝 " + slots["background"], "", "❓ " + slots["question"], "", "# Option", slots["options"], "", "👉 Type in the operation session:", slots["typed"], "— reply to this mail, or answer in the session", "Question id: " + m["qid"]]) + "\n"
 
 
-def build(root, slug, action, qa, repo, count, bare=False):
+def build(root, slug, action, qa, repo, count, bare=False, first=None, now=None):
     if bare:
         return "🔔 An item needs you", "An item waits on you. Answer it in the operation session; its check-in lists it.\n"
-    m = model(root, slug, action, qa, repo, count)
+    m = model(root, slug, action, qa, repo, count, first, now)
     subject, slots = text(m)
     try:
         return subject, mail_template.render("page", slots)

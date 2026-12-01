@@ -151,6 +151,20 @@ def tree(num):
     return cap(out) or ["(none: no unfinished task waits on another)"]
 
 
+def behind(items):
+    """{task number: (tasks behind it, goals still to finish behind it)}: the whole chain of tasks that wait on it, through Depends on."""
+    num = {i["n"]: i for i in items if i["n"]}
+
+    def walk(n, seen):
+        out = set()
+        for b in num[n]["blocks"]:
+            if b not in seen and b in num:
+                out |= {b} | walk(b, seen | {b})
+        return out
+    chain = {n: walk(n, {n}) for n in num}
+    return {n: (c, sum(max(num[b]["planned"] - num[b]["done"], 0) for b in c)) for n, c in chain.items()}
+
+
 def goal_task(root, slug, run, task_of):
     """(task number or None, conflict text): the run state's record first, the goal file as the fallback; the brief's list only for the conflict check."""
     got = str((run or {}).get("task") or "")

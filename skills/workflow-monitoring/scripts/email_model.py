@@ -161,6 +161,19 @@ def goals_of(rows, runs, root, items):
     return out, marks, untasked
 
 
+def needs_rows(need, goals, pv, ahead, late_tasks, repo):
+    """Needs-you rows ranked by what each holds up: the chain behind the task of the goal it names, then a late item behind it, then the order they came in."""
+    rows = []
+    for k, n in enumerate(need):
+        text = re.sub(r"^\d+\.\s*", "", n)[:160]
+        slug = next((g["slug"] for g in goals if g["slug"] and text.startswith(g["slug"])), "")
+        task = pv["task_of"].get(slug)
+        tasks, left = ahead.get(task, (set(), 0))
+        rows.append((-len(tasks) - left, -bool(tasks & late_tasks), k, text, "%d" % (len(tasks) + left) if task in ahead else DASH))
+    rows.sort()
+    return [dict(rank="🔥%d" % (i + 1), decision=t, repo=repo, blocks=b, waited=DASH) for i, (_, _, _, t, b) in enumerate(rows)]
+
+
 def view(model):
     """The hash input: the data fields only, canonical JSON, with every clock-derived value (time left, waiting, ages, countdowns, sums) left out."""
     keep = dict(needs=[n["decision"] for n in model["needs"]], tasks=[[t["name"], t["goals"], t["by"], t["blocks"], t["status"], t["rank"]] for rel in model["releases"] for t in rel["rows"]],
@@ -185,10 +198,14 @@ def build(text, now, root, test=None):
         runs, pv = [], dict(items=[], unknown=["plan view not read (%s)" % type(err).__name__], task_of={}, plan=False, critical=["(not read)"], tree=["(not read)"])
     goals, marks, untasked = goals_of(table(text), runs, root, pv["task_of"])
     names = goal_task(root)
+    ahead = plan_view.behind(pv["items"]) if pv["items"] else {}
+    late_tasks = {pv["task_of"][g["slug"]] for g in goals if "ETA passed" in g["eta"] and g["slug"] in pv["task_of"]}
+    order = sorted((i for i in pv["items"] if i["n"] and i["open"]), key=lambda i: (i["prio"] is None, i["prio"] or 0, -len(ahead[i["n"]][0]) - ahead[i["n"]][1], -bool(ahead[i["n"]][0] & late_tasks), pv["items"].index(i)))
+    rank = {i["n"]: "🔥%d" % (k + 1) for k, i in enumerate(order)}  # the chain behind it, then a late item behind it; a task's own Priority overrides; no wait time in a task
     releases = []
     for rel in dict.fromkeys(i["rel"] for i in pv["items"]):
         its = [i for i in pv["items"] if i["rel"] == rel and i["n"]]
-        rows = [dict(rank=("🔥%d" % i["rank"]) if i.get("rank") else DASH, name="%d. %s%s" % (i["n"], i["name"], " (cycle)" if i.get("cycle") else ""), what=i["what"], repo=repo, goals="%d/%d" % (i["done"], i["planned"]),
+        rows = [dict(rank=rank.get(i["n"], DASH), name="%d. %s%s" % (i["n"], i["name"], " (cycle)" if i.get("cycle") else ""), what=i["what"], repo=repo, goals="%d/%d" % (i["done"], i["planned"]),
                      bar=bar(i["done"], i["planned"]), by=", ".join(str(b) for b in i["by"]) or DASH, blocks=", ".join(str(b) for b in i["blocks"][:6]) or DASH,
                      status=TASK.get(i["state"], "⏳")) for i in its if i["open"]]
         releases.append(dict(rel=rel, bar=bar(sum(not i["open"] for i in its), len(its)), rows=rows, done=[i["name"] for i in its if not i["open"]]))
@@ -201,7 +218,7 @@ def build(text, now, root, test=None):
        
     owner = int((re.search(r"(\d+) waiting on you", head) or [0, len(need)])[1])
     return dict(repo=repo, head=head, mach=" · ".join(x for x in (("pool " + pool.group(1)) if pool else "", ram.group(1) if ram else "") if x) or DASH, critical=pv["critical"], tree=pv["tree"],
-                needs=[dict(rank="🔥%d" % (i + 1), decision=re.sub(r"^\d+\.\s*", "", n)[:160], repo=repo, blocks=DASH, waited=DASH) for i, n in enumerate(need[:12])], n_need=owner, releases=releases, goals=goals[:ROWS],
+                needs=needs_rows(need[:12], goals, pv, ahead, late_tasks, repo), n_need=owner, releases=releases, goals=goals[:ROWS],
                 n_more=max(0, len(goals) - ROWS), merged=[dict(pr="#%d" % n, goal="%s — %s" % (g, names.get(g, DASH)), repo=repo) for _, n, g in (pulls or [])[:MERGED_MAX]], merged_ok=pulls is not None, merged_more=max(0, len(pulls or []) - MERGED_MAX),
                 moving=sum(g["status"] == "running" for g in goals), unknown=unknown or ["(none)"], later=later, untasked=untasked[:ROWS],
                 asked=["Today: unknown here (the owner records sit on the operation machine)"] if asks is None else ["%s: %s" % a for a in asks[:15]] or ["(none today)"], ask_ids=[a[0] for a in asks or []],

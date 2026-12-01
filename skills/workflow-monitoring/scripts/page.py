@@ -145,7 +145,7 @@ def run(root, text, now=None, test=None, full=True):
                 continue
             day = entry["day"] if entry and "day" in entry else day_of(ledger, hk, now)
             count = (entry or {}).get("count", 0)
-            parts = compose(root, slug, action, qa, repo, count, mail, values)
+            parts = compose(root, slug, action, qa, repo, count, mail, values, (entry or {}).get("first"), now)
             if not parts:
                 update(path, lambda s, k=key, d=day, c=count, f=firstish, q=isq: (s.setdefault("page", {}).__setitem__(k, dict(s["page"].get(k, {}), day=d, count=c, state="held", last=now, logged=True)), f and log_first(s, now, q)))
                 notify.say("held a page (%s): the private scan refused it and the bare page, or it could not be composed (nothing was sent)" % qa)
@@ -162,7 +162,7 @@ def run(root, text, now=None, test=None, full=True):
                 continue
             lk, ans = "h%s@%d#%d" % (hk, day, count + 1), "ans:%s@%d" % (hk, day)
             prev = {"count": count, "last": (entry or {}).get("last", 0)}
-            reserved = {"day": day, "count": count + 1, "last": now, "state": "mailing", "at": now, "lk": lk, "prev": prev, "tries": (entry or {}).get("tries", 0), "logged": True}
+            reserved = {"day": day, "count": count + 1, "last": now, "state": "mailing", "at": now, "lk": lk, "prev": prev, "tries": (entry or {}).get("tries", 0), "logged": True, "first": (entry or {}).get("first", now)}
 
             won = []
 

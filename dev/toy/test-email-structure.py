@@ -108,6 +108,35 @@ with tempfile.TemporaryDirectory() as tmp:
     txt = em.lines(sent)
     check("DECSENT" in txt["needs"] and "TNAME" in txt["tasks"] and "TWHAT" in txt["tasks"] and "GGOAL" in txt["goals"] and "GMW" in txt["goals"] and "GETA" in txt["goals"] and "MGOAL" in txt["merged"] and "UNKSENT" in txt["unknown"] and "ASKSENT" in txt["asked"] and "SLIPSENT" in txt["slipped"] and "3 hour(s)" in txt["slipped"] and "LNAME" in txt["later"] and "LWHAT" in txt["later"] and "UNTASKSENT" in txt["untasked"] and "RELLINE" in txt["releases"] and "COMINGSENT" in txt["releases"],
           "the same sentinels land in the matching sections of the plain-text body")
+    # --- the 🔥 rank: the chain behind an item, then a late item behind it, a Priority line overrides; needs rows follow the task of the goal they name
+    import plan_view  # noqa: E402
+    chain = [{"n": 1, "blocks": [3], "planned": 1, "done": 0}, {"n": 2, "blocks": [3, 4], "planned": 0, "done": 0}, {"n": 3, "blocks": [4], "planned": 2, "done": 0}, {"n": 4, "blocks": [], "planned": 1, "done": 0}]
+    ah = plan_view.behind(chain)
+    check(ah[2][0] == {3, 4} and ah[2][1] == 3 and ah[1][0] == {3, 4} and ah[4] == (set(), 0), "the chain behind a task counts every task that waits on it through the whole chain, and the goals still to finish behind it")
+    goals_ = [{"slug": "g-a"}, {"slug": "g-b"}]
+    pv_ = {"task_of": {"g-a": 1, "g-b": 2}}
+    rows_ = em.needs_rows(["1. g-a asks: x?", "2. g-b asks: y?"], goals_, pv_, {1: (set(), 0), 2: ({3, 4}, 2)}, set(), "r")
+    check([r["decision"][:3] for r in rows_] == ["g-b", "g-a"] and rows_[0]["rank"] == "🔥1" and rows_[0]["blocks"] == "4" and rows_[1]["blocks"] == "0", "needs-you rows are ranked by what each holds up, the one with the longer chain first")
+    rows_ = em.needs_rows(["1. g-a asks: x?", "2. g-b asks: y?"], goals_, pv_, {1: ({3}, 0), 2: ({4}, 0)}, {4}, "r")
+    check(rows_[0]["decision"].startswith("g-b"), "with equal chains the one with a late item behind it comes first")
+    rows_ = em.needs_rows(["1. other asks: x?", "2. g-b asks: y?"], goals_, pv_, {2: ({3}, 0)}, set(), "r")
+    check(rows_[0]["decision"].startswith("g-b") and rows_[1]["blocks"] == "—", "a need that names no goal of the plan ranks last and shows a dash for blocks")
+    rrepo = os.path.join(tmp, "rrepo")
+    subprocess.run(["git", "init", "-q", "-b", "main", rrepo], check=True)
+    os.makedirs(os.path.join(rrepo, ".loop", "tasks"))
+    os.makedirs(os.path.join(rrepo, ".git", "loop", "runs"))
+    open(os.path.join(rrepo, ".loop", "plan.md"), "w").write("1. Alpha | a | v1.1.0\n2. Beta | b | v1.1.0\n3. Gamma | c | v1.1.0\n4. Delta | d | v1.1.0\n")
+    for n, dep in ((2, ""), (3, "- Depends on: 2\n"), (4, "- Depends on: 3\n- Priority: 1\n")):
+        open(os.path.join(rrepo, ".loop", "tasks", "task-%d.md" % n), "w").write("# T%d\n\n%s" % (n, dep))
+    _, rb, _, _ = em.hourly(CHECKIN % "", T0, rrepo, True)
+    flat_r = " ".join(rb.split())
+    check(flat_r.find("🔥1 4. Delta") >= 0 and flat_r.find("🔥2 2. Beta") > 0 and flat_r.find("🔥3 3. Gamma") > 0, "a task with a Priority line ranks first, then the one with the longer chain behind it, then the next")
+    # --- the page's waiting and blocks
+    open(os.path.join(rrepo, ".loop", "tasks", "task-2.md"), "w").write("# T2\n\n- Goals: pg-goal\n")
+    page_text_m = __import__("page_text")
+    pmod = page_text_m.model(rrepo, "pg-goal", "pg-goal asks: ok?; options: \"a\" / \"b\"; recommended: a", "q-5", "r", 0, T0 - 7300, T0)
+    check(pmod["fields"][3] == "⏱️ 2h" and pmod["fields"][4] == "2" and page_text_m.model(rrepo, "pg-goal", "pg-goal asks: ok?", "q-5", "r", 0)["fields"][3] == "⏱️ new" and page_text_m.model(rrepo, "none-goal", "x asks: ok?", "q", "r", 0, T0 - 90, T0)["fields"][3:5] == ["⏱️ 1m", "—"],
+          "the page's Waiting is the time since the item was first paged, and Blocks the chain behind its task, each a dash or `new` when there is no source")
     # --- marks, bars, widths
     check(em.bar(3, 10).startswith("▓▓▓░░░░░░░ 30%") and em.bar(0, 0) == "—" and len(em.bar(1, 3).split(" ")[0]) == 10, "a progress bar is 10 blocks of ▓ and ░ with its percentage, a dash with nothing to count")
     check(all(m in st["marks"]["status"] for m in ("🟢", "🔴", "🟡")) and "🔴" in body and "🟢" in body and st["marks"]["rank"] in body, "the status marks and the rank mark of structure.txt are the ones the body uses")

@@ -31,12 +31,12 @@ def valid(att):
     return {"name": att["name"], "type": KIND, "text": att["text"]} if ok else None
 
 
-def compose(root, slug, action, qa, repo, count, mail, values):
+def compose(root, slug, action, qa, repo, count, mail, values, first=None, now=None):
     """(subject, body, html, attachment text) scanned and ready, or None when the mail is held."""
     for bare in (False, True):
         try:
-            subject, body = page_text.build(root, slug, action, qa, repo, count, bare)
-            attach = "" if bare else mail_html.render("page", page_text.model(root, slug, action, qa, repo, count))
+            subject, body = page_text.build(root, slug, action, qa, repo, count, bare, first, now)
+            attach = "" if bare else mail_html.render("page", page_text.model(root, slug, action, qa, repo, count, first, now))
         except Exception:  # noqa: BLE001 - any compose error holds the mail: nothing staged, nothing sent
             return None
         html = mail.rounds.to_html(body)
