@@ -126,10 +126,10 @@ with tempfile.TemporaryDirectory() as tmp:
     ptext = open(os.path.join(TPL, "page.txt"), encoding="utf-8").read()
     pcode = "import sys; sys.path.insert(0, %r); import page_text; print(page_text.build(%r, 'g-one', 'Keep it? options: \"keep\" / \"drop\"; recommended: keep', 'q1', 'toyrepo', 0)[1])" % (MON, repo)
     page1 = subprocess.run([sys.executable, "-c", pcode], cwd=repo, env=env, capture_output=True, text=True).stdout
-    write(os.path.join(TPL, "page.txt"), ptext.replace("Goal      ", "Aim       ").replace("Question id:", "Ref:"))
+    write(os.path.join(TPL, "page.txt"), ptext.replace("Goal      ", "Aim       ").replace("Repo      ", "Where     ").replace("Question id:", "Ref:"))
     page2 = subprocess.run([sys.executable, "-c", pcode], cwd=repo, env=env, capture_output=True, text=True).stdout
     write(os.path.join(TPL, "page.txt"), ptext)
-    check("Goal      " in page1 and "Question id: q1" in page1 and "Aim       " in page2 and "Ref: q1" in page2 and "Goal      " not in page2 and "Question id" not in page2, "DONE1 editing the labels and footer in templates/page.txt shows in the page with no code change")
+    check("Goal      " in page1 and "Repo      toyrepo" in page1 and "Question id: q1" in page1 and "Aim       " in page2 and "Where     toyrepo" in page2 and "Repo      " not in page2 and "Ref: q1" in page2 and "Goal      " not in page2 and "Question id" not in page2, "DONE1 editing the labels and footer in templates/page.txt shows in the page with no code change")
     for broken in (ptext + "{{nope}}\n", ptext.replace("{{typed}}", "")):
         write(os.path.join(TPL, "page.txt"), broken)
         page3 = subprocess.run([sys.executable, "-c", pcode], cwd=repo, env=env, capture_output=True, text=True).stdout

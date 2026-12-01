@@ -143,8 +143,9 @@ with tempfile.TemporaryDirectory() as tmp:
                          input=checkin().replace("| late-one", "| late-one") + "", cwd=root, env=env, capture_output=True, text=True).stdout
     check(max(len(x) for x in got.splitlines()) <= 60, "a merged line with a long branch and task name is wrapped within 60 columns")
     dup = checkin().replace("\nTasks", "| background | tpl | Fix the flag (fix-flag) | running | build 3/8 | 1h10m, ETA 14:30 | step build |\nTasks", 1)
-    got = subprocess.run([sys.executable, "-c", "import sys,time; sys.path.insert(0, %r); import hourly; print(hourly.summary(sys.stdin.read(), 0, %d, %r, True)[1])" % (MON, T0, root)], input=dup, cwd=root, env=env, capture_output=True, text=True).stdout
-    check(got.count("(fix-flag)") == 1 and got.startswith("📊 "), "a goal the check-in lists twice is one goal (%s)" % got.strip()[:60])
+    got = subprocess.run([sys.executable, "-c", "import sys,time; sys.path.insert(0, %r); import hourly; r = hourly.summary(sys.stdin.read(), 0, %d, %r, True); print(r[0] + chr(10) + chr(64) * 3 + chr(10) + r[1])" % (MON, T0, root)], input=dup, cwd=root, env=env, capture_output=True, text=True).stdout
+    dsub, _, got = got.partition("\n@@@\n")
+    check(dsub == "📊 [toyrepo] %s · 1 need you · 1 moving · 1 merged today" % time.strftime("%H:00", time.localtime(T0)) and got.count("(fix-flag)") == 1 and got.startswith("📊 ") and sum(1 for x in got.split("🎯 GOALS")[1].split("✅ MERGED")[0].split("\n") if x and not x.startswith(" ")) == 2, "a goal the check-in lists twice is one goal: the subject counts one moving goal, and the goals section holds exactly two goals (%s)" % got.strip()[:60])
     ghjson([{"number": 6001, "headRefName": "loop/merged-one", "mergedAt": day}])
     os.remove(os.path.join(root, ".loop", "tasks", "d.md"))
     n = len(posts)
