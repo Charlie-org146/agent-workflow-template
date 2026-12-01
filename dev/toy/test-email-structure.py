@@ -163,6 +163,17 @@ with tempfile.TemporaryDirectory() as tmp:
     big = dict(m5, goals=[dict(m5["goals"][0] if m5["goals"] else dict(st="🟢", goal="g", repo="r", mw="m", step="s", bar="b", eta="e", by="—"), goal="G" * 400)] * 3000)
     hb = mh.render("hourly", big)
     check(len(hb.encode("utf-8")) <= 262144 and hb.endswith("</html>") and "cut at 256 KB" in hb, "an attachment over 256 KB is cut at a row boundary, says so, and is still a closed HTML page")
+    import html.parser as hp
+    stk, bad = [], []
+
+    class Bal(hp.HTMLParser):
+        def handle_starttag(self, tag, attrs):
+            tag in ("meta", "br") or stk.append(tag)
+
+        def handle_endtag(self, tag):
+            stk and stk[-1] == tag and stk.pop() or bad.append(tag)
+    Bal().feed(hb)
+    check(not stk and not bad, "a cut attachment ends in balanced tags: every opened element is closed in order")
     needs15 = CHECKIN.replace("1. fix-flag asks:", "".join("%d. need-%d asks: pick %d?; options: \"a\" / \"b\"; recommended: a [blocks nothing]\n" % (i, i, i) for i in range(1, 15)) + "15. fix-flag asks:")
     s7, b7, h7, v7 = body_and_html(needs15)
     need_sec = b7.split("⚠️ NEEDS YOU")[1].split("🔗 WHAT")[0]

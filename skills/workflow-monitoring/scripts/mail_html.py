@@ -1,5 +1,6 @@
 """The attached HTML page of each email: real tables whose section headings and columns come from templates/structure.txt; every value is escaped, no script, no link."""
 import html
+import html.parser
 import os
 import re
 
@@ -93,4 +94,14 @@ def render(kind, model, path=None):
     if len(page_html.encode("utf-8")) <= MAX_BYTES:
         return page_html
     cut = page_html.encode("utf-8")[:MAX_BYTES - 200].decode("utf-8", "ignore")
-    return cut[:max(cut.rfind("</tr>"), cut.rfind("</li>"), cut.rfind("</p>"), cut.rfind("</pre>"))] + "<p>... more rows are cut at 256 KB</p></body></html>"
+    end = max(cut.rfind(c) + len(c) for c in ("</tr>", "</li>", "</p>", "</pre>", "</h2>", "</h3>"))
+    tail = []
+
+    class Open(html.parser.HTMLParser):
+        def handle_starttag(self, tag, attrs):
+            tag in ("meta", "br") or tail.append(tag)
+
+        def handle_endtag(self, tag):
+            tag in tail and tail.__delitem__(len(tail) - 1 - tail[::-1].index(tag))
+    Open().feed(cut[:end])
+    return cut[:end] + "".join("</%s>" % t for t in reversed(tail) if t not in ("html", "body")) + "<p>... more rows are cut at 256 KB</p></body></html>"
