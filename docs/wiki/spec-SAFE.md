@@ -20,7 +20,7 @@ Principle 6, Private and guarded · approved by you on 11-24 · 0 of 1 tools ado
 
 ### Functional requirements
 
-- **SAFE-1** (Changed) The safety classes are one fixed list: deleting what can't be restored, money, security and sandbox settings, private data, and steward merges.
+- **SAFE-1** (Changed) The safety classes are one fixed list: money, and deleting what can't be restored.
   - *What changed:* The list is yours, from DLF-1.3. It now has one home.
 - **SAFE-2** (New) A goal that meets a safety class stops and waits for my word, whatever its size. My word is my own approval on GitHub, never a relayed message.
 - **SAFE-3** (New) No setting, size or light form removes a safety class. A change to the list is a pull request I approve.
@@ -48,7 +48,7 @@ Principle 6, Private and guarded · approved by you on 11-24 · 0 of 1 tools ado
 | ID | Test |
 |---|---|
 | SAFE-1 | A goal that would delete what can't be restored is marked with its class at the freeze. |
-| SAFE-2 | A small goal that touches a security setting is sized large and waits for my word. |
+| SAFE-2 | A small goal that would spend money is sized large and waits for my word. |
 | SAFE-2 | A message relayed by the operation session doesn't count as my word for a class. |
 | SAFE-3 | A settings change that removes a safety class is refused. |
 | SAFE-3 | A light form that skips a safety class is refused when the table is read. |

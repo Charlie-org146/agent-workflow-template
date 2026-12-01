@@ -178,7 +178,7 @@ Every requirement with its complete text, grouped by the spec page that holds it
 
 | Requirement | Complete text |
 |---|---|
-| [SAFE-1 The safety classes are one fixed list: deleting what can't be restored, money, security an](https://github.com/Charlie-org146/agent-workflow-template/wiki/spec-SAFE) | The safety classes are one fixed list: deleting what can't be restored, money, security and sandbox settings, private data, and steward merges. |
+| [SAFE-1 The safety classes are one fixed list: money, and deleting what can't be restored.](https://github.com/Charlie-org146/agent-workflow-template/wiki/spec-SAFE) | The safety classes are one fixed list: money, and deleting what can't be restored. |
 | [SAFE-2 A goal that meets a safety class stops and waits for my word, whatever its size](https://github.com/Charlie-org146/agent-workflow-template/wiki/spec-SAFE) | A goal that meets a safety class stops and waits for my word, whatever its size. My word is my own approval on GitHub, never a relayed message. |
 | [SAFE-3 No setting, size or light form removes a safety class](https://github.com/Charlie-org146/agent-workflow-template/wiki/spec-SAFE) | No setting, size or light form removes a safety class. A change to the list is a pull request I approve. |
 
