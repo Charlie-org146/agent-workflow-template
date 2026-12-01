@@ -128,6 +128,26 @@ def main():
         shown = shown[:-3] if shown.endswith("...") else shown
         ok = ok and spec[rid][1].startswith(shown) and cell.startswith("(%s) " % spec[rid][0])
     say("text-is-prefix-and-every-id-shown", ok, "%d shown, %d in the spec" % (len(rows), len(spec)))
+    # the html carries the same model as the md: headings, titles, and every (ID, status, flowchart) row
+    import html as htmlmod
+    pairs, titles = set(), []
+    for name in sorted(os.listdir(os.path.join(root, "docs/wiki"))):
+        if name.startswith("spec-") and name.endswith(".md"):
+            lines = read(os.path.join(root, "docs/wiki", name)).split("\n")
+            pm = next(re.match(r"^Principle: (\d+) (.+)$", l) for l in lines[:6] if re.match(r"^Principle: (\d+) (.+)$", l))
+            pairs.add((int(pm.group(1)), pm.group(2)))
+            titles.append(lines[0].lstrip("# ").split(":")[0])
+    want = ["%d. %s" % pr for pr in sorted(pairs)]
+    say("md-and-html-headings-are-the-principles-in-order",
+        re.findall(r"^## (.+)$", read(md), re.M) == want and [htmlmod.unescape(h) for h in re.findall(r"<h2>(.*?)</h2>", read(ht))] == want)
+    say("md-and-html-have-every-feature-title",
+        sorted(re.findall(r"^### (.+)$", read(md), re.M)) == sorted(titles) and sorted(htmlmod.unescape(h) for h in re.findall(r"<h3>(.*?)</h3>", read(ht))) == sorted(titles))
+    mdrows = {m.group(1): (m.group(3), sorted(re.findall(r"\(flows/([^)]+)\.svg\)", m.group(4)))) for m in
+              (re.match(r"^\| ([A-Z]+-\d+) \| (.*?) \| (built|missing) \| (.*) \|$", l) for l in read(md).split("\n")) if m}
+    htrows = {m.group(1): (m.group(3), sorted(re.findall(r'href="flows/([^"]+)\.svg"', m.group(4)))) for m in
+              (re.match(r"^<tr><td>([A-Z]+-\d+)</td><td>(.*?)</td><td>(built|missing)</td><td>(.*)</td></tr>$", l) for l in read(ht).split("\n")) if m}
+    say("md-and-html-rows-agree", mdrows == htrows and len(htrows) == len(spec), "%d md, %d html" % (len(mdrows), len(htrows)))
+    say("page-states-how-built-is-decided", "seen red" in read(md) and "seen red" in read(ht))
     before = read(md)
     spec_edit(root, "spec-BOARD.md", "- **BOARD-2** (New) ", "- **BOARD-2** New ")
     bad = viewer(root, env, "write")
