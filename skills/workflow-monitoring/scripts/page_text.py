@@ -49,7 +49,7 @@ def goal_note(root, slug):
 
 def build(root, slug, action, qa, repo, count, bare=False):
     if bare:
-        return "Page: an item needs you", "An item waits on you. Read the check-in in the operation session.\n"
+        return "Page: an item needs you", "An item waits on you. Answer it in the operation session; its check-in lists it.\n"
     words, rec = mailbox.options("needs you", action) if re.search(r"options?:", action, re.I) else ([], 0)
     question, extra = parts(action)
     title, note = goal_note(root, slug)

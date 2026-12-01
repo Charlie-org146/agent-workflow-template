@@ -228,7 +228,7 @@ def cmd_reply(args):
     if found and re.search(r"\w", text):
         index = int(found.group(1)) - 1 if found.group(1) else asked["recommended"]
         if not words:
-            say("REFUSED: %s has no numbered answer; reply in your own words. Nothing was recorded." % args.id)
+            say("REFUSED: this item has no numbered answer (%s); reply in your own words. Nothing was recorded." % args.id)
             return 2
         if asked["risky"]:
             say("REFUSED: %s is about a step that deletes, spends money or touches security or private data; reply with your own "
@@ -250,9 +250,9 @@ def cmd_reply(args):
     if done.returncode:
         say("FAILED: %s" % (done.stdout + done.stderr).strip()[-200:])
         return 1
-    __import__("page").answered(args.root, read_json(os.path.join(folder, "mailbox.json")).get(args.id) or {})  # a marker that cannot be written is queued
+    kept = not __import__("page").answered(args.root, read_json(os.path.join(folder, "mailbox.json")).get(args.id) or {})  # a marker that cannot be written is queued
     pending = read_json(os.path.join(folder, "mailbox.json"))  # read again: a page may have added its record meanwhile
-    pending.pop(args.id, None)
+    kept or pending.pop(args.id, None)  # neither written nor queued: the question stays pending, reply again
     write_json(os.path.join(folder, "mailbox.json"), pending)
     say("RECORDED %s as the owner's words (%s) and sent them to %s" % (args.id, "own words" if text not in words else text, slug))
     return 0

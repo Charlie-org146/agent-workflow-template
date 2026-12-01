@@ -77,14 +77,14 @@ def update(path, change, wait=LOCK):
 
 
 def answered(root, asked):
-    folder, key = lb.loop_dir(root), asked.get("key")
+    folder, key, queued = lb.loop_dir(root), asked.get("key"), True
     if asked.get("hash") is not None and asked.get("day") is not None:
         item = [asked["hash"], asked["day"]]
         if not any(mailbox.claim(folder, "ans:%s@%d" % tuple(item), notify.flow_path(), root, free=True) in (True, "sent") for _ in range(3)):
             queued = update(os.path.join(folder, "notified.json"), lambda s: s.setdefault("ans_queue", []).append(item))  # the next tick writes it
             notify.say("the answered marker is queued; the next tick writes it" if queued else "the answered marker could not be written or queued; reply again")
     key and update(os.path.join(folder, "notified.json"), lambda s: s.get("page", {}).get(key, {}).update(state="answered"))
-    return True
+    return queued
 
 
 def due(entry, now):
@@ -216,7 +216,7 @@ def run(root, text, now=None, test=None, full=True):
             if cur is not None and not due(cur, now):  # the other pass got it first
                 return
             s["page"][k] = dict(cur or {}, **r)
-            first and s.setdefault("page_log", []).append([now, int("options:" in action)])
+            first and s.__setitem__("page_log", [x for x in s.get("page_log", []) if isinstance(x, list) and now - x[0] < 3600] + [[now, int("options:" in action)]])
             won.append(1)
         if not update(path, reserve) or not won:
             continue
@@ -348,7 +348,7 @@ def flush(root):
             update(path, lambda s, i=item: s.__setitem__("ans_queue", [x for x in s.get("ans_queue", []) if x != i]))
 
 
-def tick(root, test=None, now=None):
+def tick(root, test=None, now=None, rest=True):
     """What the mailbox tick runs (every 40 s): the slow work apart (one at a time, at most every 5 minutes), the fast pass here."""
     import page_fast
     folder = lb.loop_dir(root)
@@ -360,7 +360,7 @@ def tick(root, test=None, now=None):
         os.kill(int(open(pidf).read()), 0)
     except (OSError, ValueError):  # no live earlier one
         try:
-            if not os.path.exists(pidf + ".at") or time.time() - os.path.getmtime(pidf + ".at") >= 300:
+            if rest and (not os.path.exists(pidf + ".at") or time.time() - os.path.getmtime(pidf + ".at") >= 300):  # rest is False only for the toy-only --no-rest
                 proc = subprocess.Popen([sys.executable, os.path.abspath(__file__), "rest", "--root", root] + (["--test-mail-env", test] if test else []), cwd=root,
                                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
                 for name in (pidf, pidf + ".at"):
@@ -398,6 +398,7 @@ def main():
     top.add_argument("--now", type=float)
     top.add_argument("--text-stdin", action="store_true")
     top.add_argument("--test-mail-env")
+    top.add_argument("--no-rest", action="store_true")
     for flag in ("--file", "--sha", "--to-sha", "--lkey", "--ans"):
         top.add_argument(flag)
     args = top.parse_args()
@@ -409,7 +410,7 @@ def main():
     if args.cmd == "rest":
         return rest(args.root, args.test_mail_env)
     if args.cmd == "tick":
-        return tick(args.root, args.test_mail_env, args.now)
+        return tick(args.root, args.test_mail_env, args.now, not args.no_rest)
     sweep(lb.loop_dir(args.root))
     return run(args.root, sys.stdin.read() if args.text_stdin else "", args.now, args.test_mail_env)
 

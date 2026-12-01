@@ -13,6 +13,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import board_lines  # noqa: E402
 import board_status as bs  # noqa: E402
 import graph  # noqa: E402
 import live_board as lb  # noqa: E402
@@ -27,8 +28,8 @@ def lines(root, now=None):
     found, _ = graph.read_pool(os.path.join(folder, "session-pool.json"))
     taken, out = graph.assigned(found), []
     for run in lb.load(root):
-        if graph.foreign(run) or not review_view.owners(root, run):
-            continue
+        if graph.foreign(run) or not board_lines.shown(run) or run.get("status") in ("done", "failed") or not review_view.owners(root, run):
+            continue  # the check-in's own filters: a goal it hides or has finished is not an item here either
         slug, ask, state = run["slug"], run.get("waiting") or {}, graph.classify(run, taken, at, cfg)
         state = "held" if state == "silent" and run.get("step") == "pr" else state
         run.get("review_wait") and out.append("%s: merge waiting on review; review.py record %s" % (slug, slug))

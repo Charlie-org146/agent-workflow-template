@@ -217,7 +217,7 @@ with tempfile.TemporaryDirectory() as tmp:
     done = py(code)
     queued = json.load(open(state)).get("ans_queue", [])
     check(aq not in pending() and len(queued) == 1 and "queued" in done.stdout, "when the shared answered marker cannot be written it is queued and the answer is delivered once")
-    subprocess.run([sys.executable, PAGE, "tick", "--root", root, "--now", str(T0 + 304 * H), "--test-mail-env", env_file], cwd=root, env=env, capture_output=True, text=True, timeout=120)
+    subprocess.run([sys.executable, PAGE, "tick", "--root", root, "--now", str(T0 + 304 * H), "--test-mail-env", env_file, "--no-rest"], cwd=root, env=env, capture_output=True, text=True, timeout=120)
     check(not json.load(open(state)).get("ans_queue") and re.search(r'"ans:[0-9a-f]{16}@\d+"', open(ledger).read()) is not None, "a queued answered marker is written by the next tick")
 
     # --- the ledger holds hashes only (BR-ANS-HASH)
@@ -390,7 +390,7 @@ with tempfile.TemporaryDirectory() as tmp:
     write(os.path.join(loopdir, "runs", "fast-goal.json"), json.dumps({"slug": "fast-goal", "goal": "g", "status": "waiting", "step": "build", "waiting": {"ask": "use the fast path?", "words": ["yes", "no"], "recommend": "yes"}}))
     write(os.path.join(loopdir, "runs", "rv-goal.json"), json.dumps({"slug": "rv-goal", "goal": "g", "status": "running", "step": "pr", "review_wait": True}))
     posts.clear()
-    subprocess.run([sys.executable, PAGE, "tick", "--root", root, "--now", str(T0 + 600 * H), "--test-mail-env", env_file], cwd=root, env=env, capture_output=True, text=True, timeout=120)
+    subprocess.run([sys.executable, PAGE, "tick", "--root", root, "--now", str(T0 + 600 * H), "--test-mail-env", env_file, "--no-rest"], cwd=root, env=env, capture_output=True, text=True, timeout=120)
     subs = [p["subject"] for p in posts]
     check(any("fast-goal" in s for s in subs) and any("rv-goal" in s for s in subs), "the fast source pages a question and a merge waiting on review from the run records alone")
     n = len(posts)
@@ -400,13 +400,13 @@ with tempfile.TemporaryDirectory() as tmp:
     os.rename(os.path.join(loopdir, "runs", "fast-goal.json"), os.path.join(loopdir, "runs", "zorblax-fast.json"))
     write(names, "zorblax\n")
     posts.clear()
-    subprocess.run([sys.executable, PAGE, "tick", "--root", root, "--now", str(T0 + 610 * H), "--test-mail-env", env_file], cwd=root, env=env, capture_output=True, text=True, timeout=120)
+    subprocess.run([sys.executable, PAGE, "tick", "--root", root, "--now", str(T0 + 610 * H), "--test-mail-env", env_file, "--no-rest"], cwd=root, env=env, capture_output=True, text=True, timeout=120)
     check(any(p["subject"] == "Page: an item needs you" for p in posts) and "zorblax" not in json.dumps(posts), "a fast-source item carrying a flagged name goes out as a bare page that names nothing")
     os.remove(names)
     posts.clear()
     os.remove(os.path.join(loopdir, "runs", "zorblax-fast.json"))
     write(os.path.join(loopdir, "runs", "held-fast.json"), json.dumps({"slug": "held-fast", "goal": "g", "status": "waiting", "step": "build", "waiting": {"ask": "held?", "words": ["a", "b"], "recommend": "a"}}))
-    out = subprocess.run([sys.executable, PAGE, "tick", "--root", root, "--now", str(T0 + 620 * H), "--test-mail-env", env_file], cwd=root, env=env, capture_output=True, text=True, timeout=120)
+    out = subprocess.run([sys.executable, PAGE, "tick", "--root", root, "--now", str(T0 + 620 * H), "--test-mail-env", env_file, "--no-rest"], cwd=root, env=env, capture_output=True, text=True, timeout=120)
     check(not any("held-fast" in p["subject"] for p in posts) and "held a page" in out.stdout + out.stderr, "with no private-name list a fast-source item is held and nothing is sent")
     write(names, "# no names\n")
 
@@ -414,7 +414,7 @@ with tempfile.TemporaryDirectory() as tmp:
     write(os.path.join(loopdir, "runs", "cap-goal.json"), json.dumps({"slug": "cap-goal", "goal": "g", "status": "waiting", "step": "build", "waiting": {"ask": "cap?", "words": ["a", "b"], "recommend": "a"}}))
     stub["delay"] = 6
     began = time.time()
-    out = subprocess.run([sys.executable, PAGE, "tick", "--root", root, "--now", str(T0 + 700 * H), "--test-mail-env", env_file], cwd=root, env=dict(env, LOOP_TICK_CAP="2"), capture_output=True, text=True, timeout=120)
+    out = subprocess.run([sys.executable, PAGE, "tick", "--root", root, "--now", str(T0 + 700 * H), "--test-mail-env", env_file, "--no-rest"], cwd=root, env=dict(env, LOOP_TICK_CAP="2"), capture_output=True, text=True, timeout=120)
     check(time.time() - began < 25 and "the page pass stopped" in out.stdout + out.stderr, "the tick is cut at its cap and says so")
     stub["delay"] = 0
     time.sleep(7)
@@ -485,6 +485,28 @@ with tempfile.TemporaryDirectory() as tmp:
     outs = [page(checkin(ask("stop-goal")), T0 + 740 * H + 40 * i) for i in range(4)]
     check(all("not sent (stop)" in x for x in outs[:3]) and "not sent" not in outs[3], "a persistent stop counts as a try and backs off after three")
     write(cfgp, json.dumps({"base": "main"}))
+
+    # --- from the final review: the fast source keeps the check-in's filters, a marker neither written nor queued keeps the question, the page log is pruned
+    write(os.path.join(loopdir, "runs", "stopped-rv.json"), json.dumps({"slug": "stopped-rv", "goal": "g", "status": "stopped", "step": "pr", "review_wait": True}))
+    write(os.path.join(loopdir, "runs", "leave-rv.json"), json.dumps({"slug": "leave-rv", "goal": "g", "status": "running", "step": "pr", "release": "leave", "review_wait": True}))
+    done = py("import page_fast; print('LINES', page_fast.lines(%r))" % root)
+    check("stopped-rv" not in done.stdout and "leave-rv" not in done.stdout and "rv-goal" in done.stdout, "the fast source hides a stopped goal and a goal with no release, as the check-in does")
+    os.remove(os.path.join(loopdir, "runs", "stopped-rv.json"))
+    os.remove(os.path.join(loopdir, "runs", "leave-rv.json"))
+    page(checkin(ask("nq-goal")), T0 + 750 * H)
+    nq = [k for k, v in pending().items() if v["slug"] == "nq-goal"][0]
+    code = ("import mailbox, page, subprocess\norig = mailbox.claim\nmailbox.claim = lambda *a, **k: 'budget' if str(a[1]).startswith('ans:') else orig(*a, **k)\n"
+            "page.update = lambda *a, **k: False\nreal = subprocess.run\n"
+            "def fake(cmd, **k):\n    if 'sessions.py' in str(cmd) or 'operate.py' in str(cmd):\n        return subprocess.CompletedProcess(cmd, 0, '', '')\n    return real(cmd, **k)\n"
+            "subprocess.run = fake\nmailbox.cmd_reply(type('A', (), {'id': %r, 'text': '1', 'root': %r})())" % (nq, root))
+    py(code)
+    check(nq in pending(), "when the answered marker can be neither written nor queued the question stays pending")
+    obj = json.load(open(state))
+    obj["page_log"] = [[1.0, 1], [T0 + 750 * H - 7200, 1]]
+    write(state, json.dumps(obj))
+    page(checkin(ask("prune-goal")), T0 + 751 * H)
+    log = json.load(open(state)).get("page_log", [])
+    check(log and all(T0 + 751 * H - x[0] < 3600 for x in log), "the page log keeps only the last hour")
 
     # --- the tick limits (BR-TICK-300)
     src = open(PAGE).read()
