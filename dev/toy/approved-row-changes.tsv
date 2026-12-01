@@ -131,3 +131,6 @@ email-page-rules	hourly-email-match-example	row re-stamped seen red after the ad
 email-hourly-merged-files	hourly-email-match-example	adds the since-the-last-email merged PASS line to the grep; nothing removed or relaxed	changed	93affe5cb6ed	731af1b3d991
 email-hourly-merged-files	hourly-email-match-example	adds two PASS lines (since rule, task note) to the grep; nothing removed or relaxed	changed	0f0e639004e1	731af1b3d991
 email-hourly-merged-files	hourly-email-match-example	row re-stamped seen red; nothing removed or relaxed	changed	6d505f8dea8a	731af1b3d991
+email-templates-scan	hourly-email-match-example	restores main-strength asserts after C1074; greps follow the test text, nothing removed or relaxed	changed	381b28c0f1a8	cf83d4ef87fe
+email-templates-asked	hourly-email-match-example	restores main-strength asserts after C1074; greps follow the test text, nothing removed or relaxed	changed	225c2ff6169d	fbd989a63612
+email-templates-goal-task	hourly-email-match-example	restores main-strength asserts after C1074; greps follow the test text, nothing removed or relaxed	changed	3d444f633106	c70c3c3c555f

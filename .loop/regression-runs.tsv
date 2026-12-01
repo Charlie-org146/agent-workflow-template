@@ -217,7 +217,25 @@ docs-skill-no-size-4171	PASS	2026-11-27
 docs-v2-repo-passes	FAIL	2026-11-27	
 done-line-rows-128	PASS	2026-11-27	
 done-lines-warning-143	PASS	2026-11-27	
-email-hourly-merged-files	PASS	2026-12-01			8b13e4bd163e
+email-hourly-failures	PASS	2026-12-01			82299494883f
+email-hourly-merged-files	PASS	2026-12-01			82299494883f
+email-hourly-page-fast	PASS	2026-12-01			82299494883f
+email-hourly-picture	PASS	2026-12-01			82299494883f
+email-hourly-quiet	PASS	2026-12-01			82299494883f
+email-hourly-wiring	PASS	2026-12-01			82299494883f
+email-page-limits	PASS	2026-12-01			82299494883f
+email-page-parts	PASS	2026-12-01			82299494883f
+email-page-portable	PASS	2026-12-01			82299494883f
+email-page-private	PASS	2026-12-01			82299494883f
+email-page-rules	PASS	2026-12-01			82299494883f
+email-templates-asked	FAIL	2026-12-01			82299494883f
+email-templates-blocks	PASS	2026-12-01			82299494883f
+email-templates-goal-task	PASS	2026-12-01			82299494883f
+email-templates-layout	PASS	2026-12-01			82299494883f
+email-templates-marks	PASS	2026-12-01			82299494883f
+email-templates-plan	PASS	2026-12-01			82299494883f
+email-templates-scan	PASS	2026-12-01			82299494883f
+email-templates-tasks	PASS	2026-12-01			82299494883f
 entry-committed-config	FAIL	2026-11-27	
 entry-stale	PASS	2026-11-27	
 est-area	PASS	2026-11-27	
@@ -330,6 +348,11 @@ held-time-owner-wait	PASS	2026-11-14
 held-time-pr-queue	PASS	2026-11-27	
 held-time-session-hold	PASS	2026-11-27	
 held-time-stopped	PASS	2026-11-14	
+hem-attachment	PASS	2026-12-01			82299494883f
+hem-hold-and-hash	FAIL	2026-12-01			82299494883f
+hem-hourly-structure	PASS	2026-12-01			82299494883f
+hem-page-structure	PASS	2026-12-01			82299494883f
+hem-structure-check	PASS	2026-12-01			82299494883f
 history-rows-fail-closed	PASS	2026-11-27	
 hlt1-same-answer	PASS	2026-11-27	
 hlt2-defect-exempt-health	PASS	2026-11-27	

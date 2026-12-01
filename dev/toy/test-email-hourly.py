@@ -69,7 +69,7 @@ with tempfile.TemporaryDirectory() as tmp:
     subprocess.run(["git", "init", "-q", "-b", "main", root], check=True)
     os.makedirs(os.path.join(root, ".loop", "goals"))
     os.makedirs(os.path.join(root, ".loop", "tasks"))
-    for nm, title, rel in (("task-1", "The flag task", "v1.2.0"), ("task-2", "The old task", "v1.1.0")):
+    for nm, title, rel in (("task-1", "The flag task", "v1.2.0"), ("task-2", "The old task", "none (a later brief)")):
         open(os.path.join(root, ".loop", "tasks", nm + ".md"), "w").write("# %s\n\n- Feature: X\n- Release: %s\n- Goals: %s\n" % (title, rel, "merged-one" if nm == "task-2" else "x, y"))
     open(os.path.join(root, ".loop", "plan.md"), "w").write("## Group: G\n1. The flag task | Gives a flag | v1.2.0\n2. The old task | Gives the old way | v1.1.0\nOrder: 2, 1\n")
     os.makedirs(os.path.join(root, ".git", "loop", "runs"))
@@ -125,8 +125,11 @@ with tempfile.TemporaryDirectory() as tmp:
     check("v1.1.0" in rel and "The old task" in rel and "The flag task" not in rel and "🔥2 1. The flag task — Gives a flag\n   toyrepo · 0/2 ░░░░░░░░░░ 0% · by — · blocks — · ⏳" in later,
           "tasks are grouped under their release, each with its goals done of planned; a v1.2.0 task sits under Later; none is invented")
     rels = body.split("📦 RELEASES AND COMING UP")[1]
-    check("v1.1.0:" in rels and "v1.2.0:" in rels and rels.find("v1.1.0:") < rels.find("The old task") < rels.find("v1.2.0:") < rels.find("The flag task") and "- The flag task: 0/2, running, ETA awaiting merge" in rels and "coming up: Release v1.2" in rels,
-          "the checked-in tasks are grouped under the release of their task file, with their goals; the coming-up lines follow")
+    check("v1.2.0:" in rels and "No release:" in rels and rels.find("v1.2.0:") < rels.find("The flag task") < rels.find("No release:") < rels.find("The old task") and "- The flag task: 0/2, running, ETA awaiting merge" in rels and "- The old task: 1/1, done" in rels and "coming up: Release v1.2" in rels,
+          "the checked-in tasks are grouped under the release of their task file, with their goals; none is No release; the coming-up lines follow")
+    miss = body.split("⏰ MISSED AND SLIPPED")[1].split("🗓️")[0]
+    check(miss.count("\n- ") == 1 and rels.count("\n- The ") == 2 and rels.count("\ncoming up: ") == 2 and sum(1 for x in body.split("🎯 GOALS")[1].split("✅ MERGED")[0].split("\n") if x and not x.startswith(" ")) == 2,
+          "the section counts are kept: one slipped goal, two release tasks, two coming up and two goals")
     check("late-one" in body.split("⏰ MISSED AND SLIPPED")[1].split("🗓️")[0] and "(ETA passed)" in body.split("⏰ MISSED AND SLIPPED")[1], "a goal past its ETA is named under Missed and slipped")
     open(os.path.join(root, ".loop", "tasks", "c.md"), "w").write("# Other\n\n- Release: v9.9.9\n")
     check("v9.9.9" not in body and "milestone" not in body.lower(), "a release is never invented: only releases of listed tasks appear")
@@ -310,7 +313,7 @@ print('OPENED', len(bad), bad)
 
     branches = {}
     out, n = audited(checkin(eta="ETA 23:00"), T0 + 31 * H)
-    branches["sent"] = (out, n == 1 and posts[-1]["subject"] != "📊 [toyrepo] %s · nothing changed" % time.strftime("%H:00", time.localtime(T0 + 31 * H)) and "Hourly summary held" not in posts[-1]["subject"])
+    branches["sent"] = (out, n == 1 and not posts[-1]["subject"].endswith("nothing changed") and posts[-1]["subject"] != "📊 [toyrepo] %s · nothing changed" % time.strftime("%H:00", time.localtime(T0 + 31 * H)) and "Hourly summary held" not in posts[-1]["subject"])
     first = out
     out, n = audited(checkin(eta="ETA 23:00"), T0 + 32 * H)
     branches["quiet"] = (out, n == 1 and posts[-1]["subject"] == "📊 [toyrepo] %s · nothing changed" % time.strftime("%H:00", time.localtime(T0 + 32 * H)))

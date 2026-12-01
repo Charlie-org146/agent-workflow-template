@@ -149,7 +149,7 @@ with tempfile.TemporaryDirectory() as tmp:
     posts.clear()
     page(checkin(ASK, POOL), T0)
     pb = posts[0]["text"] if posts else ""
-    check(len(posts) == 1 and "Goal      operation" in pb and "- none, this one is an action for you" in pb, "an item with no goal slug is paged as operation, with no numbered answer")
+    check(len(posts) == 1 and "Goal      operation" in pb and pb.find("❓") < pb.find("- none, this one is an action for you") < pb.find("👉"), "an item with no goal slug is paged as operation, with no numbered answer")
     check("📝 none" in pb, "a housekeeping page with nothing left for Background prints none")
     posts.clear()
     page(checkin(ASK, POOL, HK1, HK2), T0)
@@ -650,7 +650,7 @@ with tempfile.TemporaryDirectory() as tmp:
 
     spec = open(os.path.join(top, "docs", "wiki", "spec-BOARD.md")).read()
     NEW = 'Each check-in email has a plain-text body that reads on a phone and an attached HTML version with tables; both carry the same sections, marked with the same emoji headings. One email stream carries the check-ins: a page within 5 minutes for anything waiting on me, naming the goal, task, background, question and what to type where; and every hour the whole picture of releases, tasks and goals with progress and ETAs. I answer by reply.'
-    check(NEW in spec and "Text is plain and reads on a phone. One email stream carries the check-ins: a page within 5 minutes" not in spec, "BOARD-4 holds the approved wording")
+    check(NEW in spec and "One email stream carries the check-ins, and I answer by reply." not in spec and "Text is plain and reads on a phone. One email stream carries the check-ins: a page within 5 minutes" not in spec, "BOARD-4 holds the approved wording")
 
 server.shutdown()
 print("ALL PASS" if not failed else "FAILED: %d" % len(failed))
