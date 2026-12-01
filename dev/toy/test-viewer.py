@@ -314,13 +314,21 @@ def main():
         bad = viewer(root, env, "write")
         say("flow-name-refused:" + flow_name[:8], bad.returncode == 2 and "VIEWER_INPUT" in bad.stdout and (read(md), read(ht)) == before)
         os.remove(fp)
-    for planted in ("see example.com now", "ask @someone now", "at /" + "Users/foo/bar now", "host gitlab.com/x/y"):
+    for planted in ("see example.com now", "ask @someone now", "at /" + "Users/foo/bar now", "host gitlab.com/x/y", "via ssh://host/a now", "mail a@b.xyz now", "clone my-org/my-repo.git now", "cd ~/projects now"):
         spec_edit(root, "spec-BOARD.md", "One board, a private GitHub Project", "One board " + planted.replace("now", "") + ", a private GitHub Project")
         before = (read(md), read(ht))
         bad = viewer(root, env, "write")
         say("text-refused:" + planted[:12], bad.returncode == 2 and "VIEWER_INPUT" in bad.stdout and (read(md), read(ht)) == before)
         spec_edit(root, "spec-BOARD.md", "One board " + planted.replace("now", "") + ", a private GitHub Project", "One board, a private GitHub Project")
     viewer(root, env, "write")
+    for line_old, line_new, label in (("# Board and check-in:", "# Board github.com and check-in:", "title"), ("Principle: 8 Autonomous", "Principle: 8 Autonomous github.com", "principle-name")):
+        spec_edit(root, "spec-BOARD.md", line_old, line_new)
+        before = (read(md), read(ht))
+        bad = viewer(root, env, "write")
+        say("bad-" + label + "-refused", bad.returncode == 2 and "VIEWER_INPUT" in bad.stdout and (read(md), read(ht)) == before)
+        spec_edit(root, "spec-BOARD.md", line_new, line_old)
+    viewer(root, env, "write")
+    say("some-shown-text-is-near-the-160-cut", any(len(re.sub(r"^\([^)]*\) ", "", c)) > 140 for c in rows.values()))
     say("no-shown-text-over-160-characters", all(len(re.sub(r"^\([^)]*\) ", "", c)) <= 163 for c in rows.values()))
     # fixture repos without spec_data.tsv get no Viewer finding
     bare = os.path.join(tmp, "bare")
