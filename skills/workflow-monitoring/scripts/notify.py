@@ -147,8 +147,7 @@ def events(root, text):
     if any((r.get("start_answer") or {}).get("task_record") for r in runs):  # a later class's one question; scanned when stored
         import review_view
         out += review_view.later_events(os.path.join(lb.loop_dir(root), "runs"), runs)
-    told = {slug for _, kind, slug, _ in out if kind in ("stopped", "past ETA")}
-    return [(key, "covered" if kind == "needs you" and slug in told else kind, slug, action) for key, kind, slug, action in out]
+    return [(key, "covered" if kind == "needs you" else kind, slug, action) for key, kind, slug, action in out]
 
 
 def save(path, state):
