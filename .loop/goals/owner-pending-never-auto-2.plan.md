@@ -36,10 +36,17 @@ Classes: none
 5. Regression row `owner-pending-never-auto` (level land, `python3 dev/toy/test-owner-pending-never-auto.py`, goal `OPN-1`) seen red on main first and green after
    (`regression.py red --break`), plus the package and suite line (done line 4).
 
-## The phrase list
+## The phrase list (folded: B1 to B6 of the read of head 4b2173c43)
 
-A decide-word (`decides?|decision|call|choice|pick|say|choose|approve`) within 25 characters of `owner`, either order, case-insensitive, plus `needs? the owner`
-and `up to the owner`. It must not fire on `the owner approved` (past tense) or on `owner` as a path or field name (`owner:`, `owner.py`, `owners`): the toy pins both.
+The gate is a fail-closed rule, not a decide-word list: an item is held when it names the owner going forward, with `owners?(?:'s)?` as a whole word not followed by `.`, `:` or `_` (so `owner.py`, `owner:` and `owners` do not fire).
+The one pass-through is an item that only reports a past owner act: `owner (approved|said|decided|confirmed|answered|chose)` or `(approved|decided|confirmed) by the owner`. The toy pins the live form, `owner's call`, `needs the owner`, `up to the owner`, `ask the owner`, `defer to the owner`, `the owner should confirm`, `owner prefers`, `owner to sign off`, `whether the owner is happy with`, a long gap (`the owner, after reading both files, picks`), and the controls `the owner approved this earlier`, `edit owner.py`, `owner: field`, `owners`, `call the helper`, `pick a name`, `approve it`.
+The one list left is the past-act exception; a past-tense wording missed there fails closed (held), never open.
+
+Folded fixes:
+- B3: the gate tests each item and also the joined text of all items, so a decision split over continuation lines is caught.
+- B4: the items tested are `pending + [why]` when the result is pending (why is tested even with PENDING lines), not `pending or [why]`.
+- B5: done line 2 is the one place today's code takes an unplaceable PENDING as "other": a one-review goal (outcomes.settle never asks classify), so `unplaced` is for one-review goals only and is red on today's code there; it deliberately holds what such a goal took before, as the done line says. It reads one_review the same way `dlf.settle` does (the runs/<slug>.json copy, falling back to the state), so both copies agree; the toy sets both.
+- B6: toy cases add deliver-first off with `auto_approve` true, and `plan_ahead` (step plan), each held for an owner item and still taken for `approve it` (test-dlf-wire.py:141 stays true).
 
 ## What could break
 
