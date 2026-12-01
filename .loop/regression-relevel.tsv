@@ -863,6 +863,7 @@ aut-email-push-main	land	L1	none				default
 row-approval-stale-line	land	L1	none				default	
 row-approval-removed-line	land	L1	none				default	
 row-approval-no-hand-hash	land	L1	none				default	
+plan-ahead-owner	land	L1	none				default	
 email-page-private	land	L1	none				default	
 email-hourly-picture	land	L1	none				default	
 email-hourly-quiet	land	L1	none				default	
