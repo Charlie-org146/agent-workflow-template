@@ -9,6 +9,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -49,7 +50,7 @@ def send(stage, qa, parts, root, to, lk, ans, test, script, kill):
     """The staged file and the killable child: the child's last RESULT word ('timeout' when it overran)."""
     subject, body, html, attach = parts
     data = json.dumps({"subject": subject, "text": body, "html": html, "attachment": {"name": NAME, "type": KIND, "text": attach} if attach else None}).encode()
-    name = os.path.join(stage, "%s-%d.json" % (qa, int(__import__("time").time() * 1000)))
+    name = os.path.join(stage, "%s-%d.json" % (qa, int(time.time() * 1000)))
     fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     try:
         with os.fdopen(fd, "wb") as handle:
