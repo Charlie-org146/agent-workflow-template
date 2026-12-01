@@ -1,6 +1,6 @@
-# template v1.1.0 · findings task · milestone-moves goal: the v1.2.0 list of the 20 LATER findings and the moves of the open v1.1.0 issues (findings-milestone-moves, task 29), read 2026-12-01 20:40Z
+# template v1.1.0 · findings task · milestone-moves goal: the v1.2.0 list of the 20 LATER findings and the moves of the open v1.1.0 issues (findings-milestone-moves, task 29), read 2026-12-01 20:42Z
 
-Built for the findings task (task 29), goal findings-milestone-moves. Sources, all read-only: the rulings page `docs/findings-rulings-batch-2026-12-01.md` on the findings-rulings branch (head ea1492489d64, page sha b0cd639341eb), the live milestone v1.1.0 (gh, read-only, 2026-12-01 20:40Z) and the batch page `docs/v110-open-issues-batch-2026-12-01.md`. The owner's words: o1282 (rulings as recommended), o1283 ("open issues as recommended") and, for done line 2 of this goal, o1284: "milestone-moves line 2: met when every open finding and every open v1.1.0 issue is named with its why". The console's records: C1124 and C1129 (the shape and the issue routes), C1134 (the move and close routes). **Nothing on this page was written to GitHub by this goal.** Every write (the list issue, the milestone, the moves, the closes) is run by the operation session through the loop's tools, dry run first.
+Built for the findings task (task 29), goal findings-milestone-moves. Sources, all read-only: the rulings page `docs/findings-rulings-batch-2026-12-01.md` on the findings-rulings branch (head ea1492489d64, page sha b0cd639341eb), the live milestone v1.1.0 (gh, read-only, 2026-12-01 20:42Z) and the batch page `docs/v110-open-issues-batch-2026-12-01.md`. The owner's words: o1282 (rulings as recommended), o1283 ("open issues as recommended") and, for done line 2 of this goal, o1284: "milestone-moves line 2: met when every open finding and every open v1.1.0 issue is named with its why". The console's records: C1124 and C1129 (the shape and the issue routes), C1134 (the move and close routes). **Nothing on this page was written to GitHub by this goal.** Every write (the list issue, the milestone, the moves, the closes) is run by the operation session through the loop's tools, dry run first.
 
 ## 1. The one list issue (filed by the operation session)
 
@@ -36,7 +36,7 @@ Filed issue: number **not filed yet**; exact filed text **to be recorded here af
 
 ## 2. The 20 LATER findings, by name with their why
 
-The one block below is the finding block of the body. Each line gives the finding's id on the rulings page, the work its goal does and the goal id, the finding number and the stage that raised it, then the reason. "LATER" findings are carried to the list; they have no tool route to close, which is why each is named here with its why.
+The one block below is the finding block of the body. Each line gives the finding's id on the rulings page, the work its goal does and the goal id, the finding number and the stage that raised it, then the reason. The operation session closed these 20 findings through the tool on the owner's ruling (o1282); each is carried to the list and named here with its why.
 
 - A10 · the gate that promotes main to production (v110-production-gate, finding 10, plan): wire the settings check into a health row (no existing goal found); why: a defect is still open: a missing setting stays silent until someone runs the check by hand
 - A12 · the gate that promotes main to production (v110-production-gate, finding 14, plan): the first push-to-main run of quick-checks is the proof; why: the finding's own condition (main passes both) is unproven locally, so no bare ACCEPT
@@ -114,7 +114,7 @@ These lines go into the goal's pull request notes; they close only on merge, not
 
 ## 6. The open findings, each with its why
 
-Read through the tool's finding reader (`outcomes.findings`), 2026-12-01 20:40Z: six Mac findings and the PC's two stay open (the 25 findings the owner ruled on o1282 were closed by the operation session; 20 of them are the list above).
+Read through the tool's finding reader (`outcomes.findings`), 2026-12-01 20:42Z: six Mac findings and the PC's two stay open (the 25 findings the owner ruled on o1282 were closed by the operation session; 20 of them are the list above).
 
 | Finding | Goal and number | Why it stays open |
 |---|---|---|
@@ -131,7 +131,7 @@ Read through the tool's finding reader (`outcomes.findings`), 2026-12-01 20:40Z:
 
 | State | v1.1.0 open issues | Read or predicted |
 |---|---|---|
-| Before the writes | 34 | read 2026-12-01 20:40Z (gh) |
+| Before the writes | 34 | read 2026-12-01 20:42Z (gh) |
 | After the 15 moves and the list issue's filing | 19 (the 8 closes still open, 8 held, 3 kept) | predicted until the operation's re-read; recorded here after it |
 | After this pull request merges | 11 (8 held, 3 kept) | predicted until the merge |
 
