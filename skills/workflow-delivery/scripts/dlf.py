@@ -318,7 +318,7 @@ def choices(g, state, pending, step):
                       )[0] == "continue" for i, p in enumerate(pending, 1))
 
 
-OWNER = re.compile(r"\b(owner|owners|you|your|yours|yourself|yourselves)\b", re.I)
+OWNER = re.compile(r"\b(owner|owners|you|your|yours|yourself|yourselves|user|human)\b", re.I)
 PAST = re.compile(r"\bowner (approved|said|decided|confirmed|answered|chose)\b", re.I)
 TAIL = {"the", "this", "a", "an", "earlier", "before", "already", "just", "now", "plan", "change", "item", "step", "choice"}
 

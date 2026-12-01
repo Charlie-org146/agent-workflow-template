@@ -88,7 +88,7 @@ HOLD = [
     "nothing for the owner here; owner decides X", "the owner approved this earlier; pick a name", "the owner approved A; the owner wants B first",
     "the owner approved A; owner to sign off on B", "the owner approved A; ask the owner about B", "the owner approved A; your call on B",
     "the owner decided: pick A or B", "the owner said to wait, then decide whether X", "the owner decided whether X or Z", "none for owner",
-    "no decisions for the owner", "owner-pending-never-auto", "the owner decided that", "owner approved it", "ask the owner about B",
+    "the user decides X", "needs a human call on Y", "no decisions for the owner", "owner-pending-never-auto", "the owner decided that", "owner approved it", "ask the owner about B",
 ]
 for text in HOLD:
     got = {p: run([text], p) for p in PATHS}
