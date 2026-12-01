@@ -115,3 +115,6 @@ hands-off-fallback	C702, C708	tightened: also needs the memory_hold signature pi
 rows-pr-full	C707, C708	the description states the current rule (any changed file runs with no budget; QUICK-5, o1180); the command greps the toy's current line	changed	c6f83b8def25	-
 # backfilled above: lines above this one may carry from -; every line below carries a real from hash
 task-first-3	C858	tightened after the fact: the command keeps both greps and adds a third	changed	731bfe35caa5	731bfe35caa5
+mem-start-line-held	C805, C599	criterion and third grep reworded to the new held message (lane_limit, 0 is unlimited); same four greps, none dropped	changed	7d3817106b1a	a0fb903c5b86
+spec-pages-listed	C834, C844	page count 34 to 35 in the criterion and grep; same greps, none dropped	changed	9edb8cf4747e	309761a4a655
+spec-sections-and-cap	C834, C841, C844	sixth-page grep replaced by two (a 6th page passes the cap, a 7th is refused); stricter	changed	57fd3ed93234	30258d316edf
