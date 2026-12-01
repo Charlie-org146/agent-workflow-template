@@ -1,0 +1,203 @@
+#!/usr/bin/env python3
+# windows: skip
+# reads: skills/workflow-docs/scripts/viewer.py skills/workflow-docs/scripts/docs.py skills/workflow-docs/scripts/pageformat.py skills/workflow-docs/scripts/render.py skills/workflow-docs/scripts/spec.py skills/workflow-docs/scripts/spec_data.tsv skills/workflow-delivery/scripts/private.py .loop/regression.tsv .loop/config.json docs/wiki
+"""docs-viewer: Viewer.md and Viewer.html are generated from the spec pages, spec_data.tsv, the regression rows and the
+picture files. A stale or hand-typed page fails the docs check; a changed requirement shows in the next write; text is only
+cut, never reworded; no link or repository name is copied; a planted private name in a requirement is found in both files.
+Everything runs on a temp git copy (temp HOME, a made-up private name), never on the live tree."""
+import importlib.util
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+TOP = os.path.dirname(os.path.dirname(HERE))
+SCR = "skills/workflow-docs/scripts"
+HOOK = " + viewer.problems(root)"
+TOKEN = "zzplantedname"
+fails = []
+
+
+def say(name, ok, why=""):
+    print(("PASS: " if ok else "FAIL: ") + name + ("" if ok else " (%s)" % why))
+    ok or fails.append(name)
+
+
+def read(path):
+    return open(path, encoding="utf-8", newline="").read()
+
+
+def put(path, text):
+    open(path, "w", encoding="utf-8", newline="").write(text)
+
+
+def fixture(tmp):
+    root = os.path.join(tmp, "repo")
+    for rel in ("skills/workflow-docs", "docs/wiki", ".loop"):
+        shutil.copytree(os.path.join(TOP, rel), os.path.join(root, rel), ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    env = dict(os.environ, HOME=tmp, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t",
+               PYTHONDONTWRITEBYTECODE="1", LOOP_PRIVATE_NAMES=os.path.join(tmp, "names"))
+    put(os.path.join(tmp, "names"), TOKEN + "\n")
+    for cmd in (["init", "-q"], ["add", "-A"], ["commit", "-q", "-m", "x"]):
+        subprocess.run(["git"] + cmd, cwd=root, env=env, capture_output=True)
+    return root, env
+
+
+def viewer(root, env, cmd, **extra):
+    return subprocess.run([sys.executable, os.path.join(root, SCR, "viewer.py"), cmd], cwd=root, env=dict(env, **extra), capture_output=True, text=True)
+
+
+def docs(root, env, script=None):
+    run = subprocess.run([sys.executable, script or os.path.join(root, SCR, "docs.py"), "check"], cwd=root, env=env, capture_output=True, text=True)
+    return run.returncode, run.stdout + run.stderr
+
+
+def spec_edit(root, page, old, new):
+    path = os.path.join(root, "docs/wiki", page)
+    text = read(path)
+    assert old in text, old
+    put(path, text.replace(old, new, 1))
+
+
+def main():
+    tmp = tempfile.mkdtemp(prefix="viewer-toy-")
+    root, env = fixture(tmp)
+    md, ht = (os.path.join(root, "docs/wiki", n) for n in ("Viewer.md", "Viewer.html"))
+    say("write", viewer(root, env, "write").returncode == 0 and os.path.exists(md) and os.path.exists(ht))
+    first = (read(md), read(ht))
+    viewer(root, env, "write", LANG="C", PYTHONHASHSEED="7")
+    say("same-bytes-again", (read(md), read(ht)) == first and viewer(root, env, "check").returncode == 0)
+    say("marker-first-line", first[0].split("\n")[0] == "<!-- workflow-docs -->" and "generated, do not edit" in first[0].split("\n")[1])
+    # (a) the real docs check, with and without the hook, on a stale page
+    put(md, first[0].replace("| missing |", "| built |", 1))
+    with_hook = docs(root, env)
+    cut = read(os.path.join(root, SCR, "docs.py"))
+    assert HOOK in cut
+    nohook = os.path.join(root, SCR, "docs_nohook.py")
+    put(nohook, cut.replace(HOOK, "", 1))
+    without = docs(root, env, nohook)
+    os.remove(nohook)
+    say("stale-fails-docs-check", "STALE Viewer" in with_hook[1] and with_hook[0] != 0)
+    say("stale-passes-without-hook", "STALE Viewer" not in without[1])
+    for name, text in (("md-trailing-blank", first[0] + "\n"), ("md-crlf", first[0].replace("\n", "\r\n"))):
+        put(md, text)
+        say(name, "STALE Viewer" in docs(root, env)[1])
+    put(md, first[0])
+    put(ht, first[1].replace("<table>", "<table class=\"x\">", 1))
+    say("html-stale-fails", "STALE Viewer" in docs(root, env)[1])
+    put(ht, first[1])
+    os.remove(md)
+    say("missing-fails", "no docs/wiki/Viewer.md" in docs(root, env)[1])
+    put(md, first[0])
+    out = docs(root, env)
+    say("fresh-page-and-html-raise-no-finding", not [l for l in out[1].split("\n") if "Viewer" in l], out[1][-200:])
+    put(md, first[0] + "a hand-typed line\n")
+    say("hand-typed-fails", viewer(root, env, "check").returncode == 2)
+    put(md, first[0])
+    # (d) a changed requirement shows in the next write
+    spec_edit(root, "spec-BOARD.md", "No state on the board is older than", "No state on the board is NEWER than")
+    stale = viewer(root, env, "check")
+    viewer(root, env, "write")
+    say("changed-text-shows", stale.returncode == 2 and "NEWER than" in read(md))
+    # (e) prefix, count, malformed, missing page
+    spec = {}
+    for name in sorted(os.listdir(os.path.join(root, "docs/wiki"))):
+        if name.startswith("spec-") and name.endswith(".md"):
+            for line in read(os.path.join(root, "docs/wiki", name)).split("\n"):
+                m = re.match(r"^- \*\*([A-Z]+-\d+)\*\* \(([^)]*)\) (.*)$", line)
+                if m:
+                    spec[m.group(1)] = (m.group(2), m.group(3))
+    rows = {}
+    for line in read(md).split("\n"):
+        m = re.match(r"^\| ([A-Z]+-\d+) \| (.*?) \| (built|missing) \|", line)
+        if m:
+            rows[m.group(1)] = m.group(2).replace("\\|", "|")
+    ok = set(rows) == set(spec) and len(spec) > 150
+    for rid, cell in rows.items():
+        shown = re.sub(r"^\([^)]*\) ", "", cell)
+        shown = shown[:-3] if shown.endswith("...") else shown
+        ok = ok and spec[rid][1].startswith(shown) and cell.startswith("(%s) " % spec[rid][0])
+    say("text-is-prefix-and-every-id-shown", ok, "%d shown, %d in the spec" % (len(rows), len(spec)))
+    before = read(md)
+    spec_edit(root, "spec-BOARD.md", "- **BOARD-2** (New) ", "- **BOARD-2** New ")
+    bad = viewer(root, env, "write")
+    say("malformed-bullet-refused-nothing-written", bad.returncode == 2 and "VIEWER_INPUT" in bad.stdout and read(md) == before)
+    spec_edit(root, "spec-BOARD.md", "- **BOARD-2** New ", "- **BOARD-2** (New) ")
+    os.rename(os.path.join(root, "docs/wiki/spec-BOARD.md"), os.path.join(root, "docs/wiki/spec-BOARD.md.gone"))
+    say("id-rows-must-match-pages", viewer(root, env, "write").returncode == 2)
+    os.rename(os.path.join(root, "docs/wiki/spec-BOARD.md.gone"), os.path.join(root, "docs/wiki/spec-BOARD.md"))
+    # (f) built or missing
+    reg = os.path.join(root, ".loop/regression.tsv")
+    regtext = read(reg)
+    viewer(root, env, "write")
+    base = read(md)
+    state = lambda text, rid: re.search(r"^\| %s \|.*\| (built|missing) \|" % rid, text, re.M).group(1)
+    target = next(r for r in rows if state(base, r) == "missing" and "SIZE" not in r)
+    row = lambda goal, red: "x-row\tland\ttrue\t%s\t%s\tGiven a, when b, then c.\tcriterion\t\n" % (goal, red)
+    put(reg, regtext + row(target, "") + row("lane-control:7", "2026-01-01"))
+    viewer(root, env, "write")
+    say("no-seen-red-and-slug-tokens-credit-nothing", read(md) == base)
+    put(reg, regtext + row(target, "2026-01-01"))
+    viewer(root, env, "write")
+    say("seen-red-row-builds", state(read(md), target) == "built")
+    old = next(l.split("\t") for l in read(os.path.join(root, SCR, "spec_data.tsv")).split("\n") if l.startswith("old\tCBS-1\t"))
+    put(reg, regtext + row("CBS-1", "2026-01-01"))
+    viewer(root, env, "write")
+    say("old-id-row-credits-new-id", all(state(read(md), t) == "built" for t in old[2].split(",")))
+    os.remove(reg)
+    viewer(root, env, "write")
+    say("no-regression-file-all-missing", "| built |" not in read(md))
+    put(reg, b"\xff\xfe\x00bad".decode("latin-1"))
+    open(reg, "wb").write(b"\xff\xfe\x00bad\n")
+    bad = viewer(root, env, "write")
+    say("unreadable-regression-refused", bad.returncode == 2 and "VIEWER_INPUT" in bad.stdout)
+    put(reg, regtext)
+    # (g) links and names
+    viewer(root, env, "write")
+    text = read(md)
+    links = re.findall(r"\]\(([^)]+)\)", text)
+    say("links-exist-and-some-flowchart", len(links) > 0 and all(os.path.exists(os.path.join(root, "docs/wiki", l)) for l in links) and any(l.startswith("flows/") for l in links))
+    say("no-url-in-either-file", "http" not in text and "http" not in read(ht))
+    spec_edit(root, "spec-BOARD.md", "One board, a private GitHub Project", "One board, see https://example.test/x, a private GitHub Project")
+    before = read(md)
+    bad = viewer(root, env, "write")
+    say("url-in-spec-text-refused", bad.returncode == 2 and "VIEWER_INPUT" in bad.stdout and read(md) == before)
+    spec_edit(root, "spec-BOARD.md", "see https://example.test/x, ", "")
+    # (h) a planted private name is found in both files
+    spec_edit(root, "spec-BOARD.md", "One board, a private GitHub Project", "One board %s, a private GitHub Project" % TOKEN)
+    viewer(root, env, "write")
+    spec_ = importlib.util.spec_from_file_location("private", os.path.join(TOP, "skills/workflow-delivery/scripts/private.py"))
+    private = importlib.util.module_from_spec(spec_)
+    os.environ["LOOP_PRIVATE_NAMES"] = env["LOOP_PRIVATE_NAMES"]
+    spec_.loader.exec_module(private)
+    state_, found, _ = private.patterns()
+    say("planted-name-in-both-files", state_ == "on" and all(any(p.search(read(f)) for _, p in found) for f in (md, ht)))
+    spec_edit(root, "spec-BOARD.md", "One board %s, a private" % TOKEN, "One board, a private")
+    viewer(root, env, "write")
+    say("clean-files-have-no-private-name", not any(p.search(read(f)) for f in (md, ht) for _, p in found))
+    # (i) html and table escaping
+    spec_edit(root, "spec-BOARD.md", "Every item is a card", "Every <b>item</b> a|b & card")
+    viewer(root, env, "write")
+    say("escaping", "a\\|b" in read(md) and "&lt;b&gt;item&lt;/b&gt; a|b &amp; card" in read(ht) and "<script" not in read(ht))
+    # level-3 picture link
+    pics = os.path.join(root, "docs/wiki/pictures")
+    os.makedirs(pics)
+    put(os.path.join(pics, "board-and-check-in.svg"), "<svg/>")
+    viewer(root, env, "write")
+    say("feature-picture-links", "(pictures/board-and-check-in.svg)" in read(md))
+    # fixture repos without spec_data.tsv get no Viewer finding
+    bare = os.path.join(tmp, "bare")
+    os.makedirs(bare)
+    sys.path.insert(0, os.path.join(TOP, SCR))
+    import viewer as mod
+    say("no-spec-data-no-finding", mod.problems(bare) == [])
+    shutil.rmtree(tmp, ignore_errors=True)
+    print("ALL PASS" if not fails else "FAILED: " + ", ".join(fails))
+    return 1 if fails else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
