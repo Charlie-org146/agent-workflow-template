@@ -63,6 +63,15 @@ Third-read folds (read of head 67d0f159b, plan blob 93221627d: findings 1 to 6; 
 - 5 LOW (BR-2): the toy pins `to be decided by the owner` and the mixed past-act items, as above.
 - 6 LOW (BR-3): the goal_steps call is at goal_steps.py:52; the build uses that line in its notes.
 
+Fourth-read folds (read of head 209457b29, plan blob 7e3eeb2b6: findings 1 to 6; these supersede earlier lines):
+- 1 MED: the owner word is `owner(?:'s)?` (no plural `s`), case-insensitive. `owners` does NOT fire and stays a taken control; the regex drops `s?`.
+- 2 MED: `owner: field` is an expected HOLD (a `:` never excludes), not a control; the controls are `edit owner.py` (a `.` then a word character), `owners` and `owner-pending-never-auto-2` / `--owner-record` (a following `-` excludes, so slugs and flags are taken). The toy pins the hold and each control.
+- 3 LOW (BR-5): the regex is case-insensitive and a `-` right after or before `owner` excludes it, as in 2.
+- 4 LOW (BR-6): in the toy, the one-review unplaced case needs a READABLE EMPTY `branch_diff` (a throwaway branch equal to `origin/main`) with empty touches, since classify only says unclassifiable when cls, paths and diff are all empty; the taken controls use touches or a non-empty diff.
+- 5 LOW (BR-7): `unplaced` and `dlf.settle` read `one_review` through ONE shared helper in dlf.py so the two reads cannot drift.
+- 6 LOW (BR-8): the toy adds an owner word in `why` beside a plain PENDING line (B4), and a `STEP: done` reply with an owner PENDING line through `goal_steps.record`, held by the `if wait:` branch.
+- BR-4 (from operation, not a read finding): the owner-word set also covers second-person asks PENDING lines use: `your call`, `you decide`, `for you`, `yours to`, `item for the owner`; so `your call on B` is held. The toy pins each, plus a control that a plain `for you` inside a path or name is not asked (the build checks it by name).
+
 ## What could break
 
 - A too-wide phrase holds a plain PENDING: the done line 3 toy cases and the existing test-dlf-wire.py cases catch it.
