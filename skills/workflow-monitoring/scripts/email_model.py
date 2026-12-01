@@ -86,7 +86,7 @@ def table(text):
     for row in rows:
         cells = [c.strip() for c in row.strip("| ").split(" | ")]
         if len(cells) >= 6:
-            out.append((cells[2], cells[3], cells[4], re.sub(r"^(?:[<~≈]?\s*\d+\s*[dhms]\s*)+,\s*|^\?,\s*", "", cells[5]), cells[1], cells[0]))  # the time left is relative: only the ETA stays
+            out.append((cells[2], cells[3], cells[4], re.sub(r"^(?:[<~≈]?[ ]?\d+[ ]?[dhms][ ]?)+,\s*|^\?,\s*", "", cells[5]), cells[1], cells[0]))  # the time left is relative: only the ETA stays
     return list({r[:4]: r for r in out}.values())
 
 
@@ -134,7 +134,7 @@ def check_tasks(text):
     return out
 
 
-def release_lines(root, tasks):
+def release_lines(root, tasks, cap=True):
     """The check-in's tasks grouped under the Release line of their brief (none is No release), one line per task, no clock value."""
     import board_tasks
     rel = {}
@@ -150,7 +150,7 @@ def release_lines(root, tasks):
     for name, line, _ in tasks:
         by.setdefault(rel.get(name, "No release"), []).append(line)
     names = sorted(by, key=lambda r: (r == "No release", r))
-    return [x for r in names[:12] for x in [r + ":"] + [y for l in by[r][:ROWS] for y in ["- " + l.split("\n")[0]] + l.split("\n")[1:]] + ["... %d more" % (len(by[r]) - ROWS)] * (len(by[r]) > ROWS)] + ["... %d more releases" % (len(names) - 12)] * (len(names) > 12)
+    return [x for r in names[:12] for x in [r + ":"] + [y for l in by[r][:ROWS] for y in ["- " + l.split("\n")[0]] + (l.split("\n")[1:7] + ["... %d more" % (len(l.split("\n")) - 7)] * (len(l.split("\n")) > 7) if cap else l.split("\n")[1:])] + ["... %d more" % (len(by[r]) - ROWS)] * (len(by[r]) > ROWS)] + ["... %d more releases" % (len(names) - 12)] * (len(names) > 12)
 
 
 def status_mark(status, eta):
@@ -194,7 +194,7 @@ def view(model):
     keep = dict(needs=[n["decision"] for n in model["needs"]], need_all=model.get("all_need", []), tasks=[[t["name"], t["goals"], t["by"], t["blocks"], t["status"], t["rank"]] for rel in model["releases"] for t in rel.get("all", rel["rows"])],
                 done=[rel["done"] for rel in model["releases"]], goals=[[g["slug"] or g["goal"], g["status"], g["step"], g["bar"], g["eta"], g["repo"]] for g in model.get("all_goals", model["goals"])],
                 merged=[m["pr"] for m in model["merged"]], merged_all=model.get("all_merged", []), unknown=model["unknown"], head=model["head"], asked=model["ask_ids"],
-                slipped=model["slipped"], later=[[t["name"], t["goals"], t["by"], t["blocks"], t["status"], t["rank"]] for t in model.get("all_later", model["later"])], later_more=model.get("later_more", 0), untasked=model["untasked"], rel_lines=model["rel_lines"], coming=model["coming"])
+                slipped=model["slipped"], later=[[t["name"], t["goals"], t["by"], t["blocks"], t["status"], t["rank"]] for t in model.get("all_later", model["later"])], later_more=model.get("later_more", 0), untasked=model["untasked"], rel_lines=model["rel_lines"], rel_all=model.get("rel_all", []), coming=model["coming"])
     return json.dumps(keep, sort_keys=True, ensure_ascii=False)
 
 
@@ -240,7 +240,7 @@ def build(text, now, root, test=None, since=0):
                 n_merged=len(pulls or []), moving=sum(g["status"] == "running" for g in goals), unknown=capped(unknown) or ["(none)"], later=later, later_more=later_more, all_later=later_all, untasked=capped(untasked),
                 asked=["Today: unknown here (the owner records sit on the operation machine)"] if asks is None else ["%s: %s" % a for a in asks[:15]] + ["... %d more" % (len(asks) - 15)] * (len(asks) > 15) or ["(none today)"], ask_ids=[a[0] for a in asks or []],
                 slipped=["%s (ETA passed)" % g["goal"][:60] for g in goals if "ETA passed" in g["eta"]] + ["%s (ETA passed)" % n[:60] for n, _, e in ctasks if "ETA passed" in e] or ["(none)"],
-                rel_lines=release_lines(root, ctasks) or ["(none)"], coming=capped([re.sub(r"^- ", "", " ".join(c.split())) for c in re.split(r"\n(?=- )", "\n".join(section(text, "Coming up"))) if c.strip()], 15), missed=0, hour=time.strftime("%H:00", time.localtime(now)), next=time.strftime("%H:00", time.localtime(now + 3600)))
+                rel_lines=release_lines(root, ctasks) or ["(none)"], rel_all=release_lines(root, ctasks, False), coming=capped([re.sub(r"^- ", "", " ".join(c.split())) for c in re.split(r"\n(?=- )", "\n".join(section(text, "Coming up"))) if c.strip()], 15), missed=0, hour=time.strftime("%H:00", time.localtime(now)), next=time.strftime("%H:00", time.localtime(now + 3600)))
 
 
 def lines(model):
@@ -265,7 +265,7 @@ def lines(model):
     later = [two("%s %s — %s" % (t["rank"], t["name"], t["what"]), "%s · %s %s · by %s · blocks %s · %s" % (t["repo"], t["goals"], t["bar"], t["by"], t["blocks"], t["status"])) for t in model["later"]]
     later += ["... %d more" % (model.get("later_more") or 0)] * bool(model.get("later_more"))
     slipped = (["No email went for %d hour(s)." % model["missed"]] if model["missed"] else []) + [f("- " + x, 3) for x in model["slipped"]]
-    return dict(headline=f(model["head"], 3), machine="   Mac: %s" % model["mach"], critical="\n".join(model["critical"]), needs="\n".join(needs) or "(none)", tree="\n".join(model["tree"]),
+    return dict(headline=f(model["head"], 3), machine="\n".join("   " + x for x in fit("Mac: " + model["mach"], 3, 57, "")), critical="\n".join(model["critical"]), needs="\n".join(needs) or "(none)", tree="\n".join(model["tree"]),
                 tasks="\n".join(tasks) or "(plan missing)", goals="\n".join(goals) or "(none)", merged="\n".join(merged), unknown="\n".join(l for u in model["unknown"] for l in fit("- " + u, 3)),
                 asked="\n".join(f("- " + a, 3) for a in model["asked"]), slipped="\n".join(slipped), later="\n".join(later) or "(none)", untasked="\n".join("- " + u for u in model["untasked"]) or "(none)",
                 releases="\n".join([f(r, 2) for r in model["rel_lines"]] + [f("coming up: " + c, 3) for c in model["coming"]]), repo=model["repo"], next=model["next"])

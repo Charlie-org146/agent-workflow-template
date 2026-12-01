@@ -104,4 +104,5 @@ def render(kind, model, path=None):
         def handle_endtag(self, tag):
             tag in tail and tail.__delitem__(len(tail) - 1 - tail[::-1].index(tag))
     Open().feed(cut[:end])
-    return cut[:end] + "".join("</%s>" % t for t in reversed(tail) if t not in ("html", "body")) + "<p>... more rows are cut at 256 KB</p></body></html>"
+    dropped = page_html.count("</tr>") + page_html.count("</li>") - cut[:end].count("</tr>") - cut[:end].count("</li>")
+    return cut[:end] + "".join("</%s>" % t for t in reversed(tail) if t not in ("html", "body")) + "<p>... %d more rows are cut at 256 KB</p></body></html>" % dropped

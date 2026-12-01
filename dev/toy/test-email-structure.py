@@ -245,6 +245,28 @@ with tempfile.TemporaryDirectory() as tmp:
     for i in range(10):
         os.remove(os.path.join(runs_dir, "m%d.json" % i))
     check("no pull request found for: m0, m1, m2, m3, m4, m5, m6, m7 … 2 more" in " ".join(b14.split()), "ten goals with no pull request show eight names and '… 2 more' under Unknown right now")
+    kept = hb.count("</tr>") + hb.count("</li>")
+    cut_n = re.search(r"\.\.\. (\d+) more rows are cut at 256 KB", hb)
+    old_max = mh.MAX_BYTES
+    mh.MAX_BYTES = 10 ** 9
+    whole = mh.render("hourly", big)
+    mh.MAX_BYTES = old_max
+    check(bool(cut_n) and int(cut_n.group(1)) > 0 and int(cut_n.group(1)) + kept == whole.count("</tr>") + whole.count("</li>"), "the 256 KB cut notice counts exactly the rows it dropped")
+    goal_lines = "".join("    goal-%d building\n" % i for i in range(30))
+    many_goals = CHECKIN.replace("\nTasks\n\n", "\nTasks\n- Big task: running, 0 of 30 goals finished, ETA awaiting merge\n" + goal_lines + "\n")
+    s15, b15, h15, v15 = body_and_html(many_goals)
+    rel_part = b15.split("📦 RELEASES AND COMING UP")[1]
+    check(rel_part.count("* goal-") == 6 and "... 24 more" in rel_part and "<li>... 24 more</li>" in h15 and v15 != body_and_html(many_goals.replace("goal-29 building", "goal-29 stuck"))[3], "a task with 30 goal lines shows six and '... 24 more' in the body and the attachment, and a change in the 30th changes the hash input")
+    machine_text = "pool " + "45 free of 64 slots " * 6 + "disk 80 percent used"
+    m_mach = em.lines(dict(m5, mach=machine_text))["machine"]
+    check(max(em.cols(x) for x in m_mach.split("\n")) <= 60 and len(m_mach.split("\n")) <= 3 and m_mach.startswith("   Mac: pool"), "a long machine line is wrapped to at most three lines of 60 columns")
+    slow_code = "import sys; sys.path.insert(0, %r); import email_model as em; em.table(sys.stdin.read())" % MON
+    try:
+        subprocess.run([sys.executable, "-c", slow_code], input=CHECKIN % ("| background | tpl | Slow (slow-1) | running | build 3/8 | " + "1d   " * 14 + "x | s |\n"), capture_output=True, text=True, timeout=2)
+        slow_ok = True
+    except subprocess.TimeoutExpired:
+        slow_ok = False
+    check(slow_ok, "a left-time cell of many spaced durations is read in under two seconds")
     # --- the hash
     views = [body_and_html(now=T0 + d)[3] for d in (0, H, 24 * H, 30 * 24 * H)]
     check(len(set(views)) == 1, "the hash input holds an hour, a day and 30 days later on the same check-in")
