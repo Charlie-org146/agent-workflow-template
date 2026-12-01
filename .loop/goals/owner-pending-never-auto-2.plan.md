@@ -54,6 +54,13 @@ Exceptions (taken out of the item first; each is a named toy control):
 - BR-6 (operation, C907): the PR notes name this reading of done line 3: nothing held today gets approved; the rule may hold more, never less.
 - BR-8: `ga4` of test-dlf-wire.py (deliver-first off, touches `.claude/settings.json`, `approve it`) must still be taken: the toy repo's `origin/main` diff is readable.
 - BR-9b: the PR notes name two known fail-open forms outside the Touches: `guards.pending_items` reads continuation lines only when the PENDING line has no word character, so `PENDING: see below` plus a later `- owner decides X` yields only the first line (held by the pointer rule (ii) here, but the text itself is never read); and underscore forms such as `the_owner` do not match the whole word.
+- BR-10 (read 10, LOW 1): `owner_call` itself normalizes whitespace and trailing punctuation before exception (c); `guards.pending_items` keeps the item unchanged and strips only for its NO_ITEM test, so the plan's earlier remark that it strips the final period is wrong.
+- BR-11 (LOW 2): the `none for the owner.` case from a raw item is a TAKEN control in step 3, not a HOLD case.
+- BR-12 (LOW 3): the toy has a HOLD case for the bare row name `owner-pending-never-auto` (counted as its own kind by BR-5).
+- BR-13 (LOW 4): `role.lane_note` (role.py:198-202) can never hold owner or you; BR-2 is a harmless toy for a plain qa/ship pending taken.
+- BR-14 (LOW 5): pointer words `as follows`, `these`, `listed`, `see the plan` point at text `pending_items` never reads; they are named in the PR notes with BR-9b as known taken forms, not held.
+- BR-15 (LOW 6): non-owner deciders (`the user decides`, `operator decides`, `maintainer`, `someone decides`) are taken by design, since done line 1 names only the owner; the PR notes list them with BR-9b.
+- BR-16 (LOW 7): `that` and `it` are dropped from exception (a)'s closed tail, so a truncated `the owner decided that` or `approved it` is held.
 - BR-7: the toy has three named cases for it: a mention-only PENDING (`ask the owner about B`, no decide word) held; a purely past act (`the owner approved this earlier`) passing; an `--owner-record` flag and an `owner-pending-never-auto-2` slug passing; all red first except the passing controls, which pass on both.
 
 ## What could break
