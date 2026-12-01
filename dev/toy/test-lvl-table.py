@@ -485,11 +485,19 @@ import cover  # noqa: E402
 real = cover.sh
 
 
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".github", "workflows", "regression-pr.yml"), newline="") as handle:
+    COMMITTED_FLOW = handle.read()  # the committed pull request workflow, byte for byte: the cover pins its sha1
+
+
 def fake(args, root):
     if "affected" in args:
         return 0, "AFFECTED 2 of 2 rows (alpha, beta)"
     if "-c" in args:
-        return 0, json.dumps({"todo": ["alpha", "beta"], "bad": [], "l0": ["alpha"]})
+        return 0, json.dumps({"todo": ["alpha", "beta"], "bad": [], "l0": ["alpha"], "pr": ["alpha", "beta"]})
+    if args[:2] == ["git", "show"] and args[2] == "origin/main:.github/workflows/regression-pr.yml":
+        return 0, COMMITTED_FLOW
+    if args[:2] == ["git", "show"] and args[2] == "HEAD:.loop/regression.tsv":
+        return 0, "alpha\tland\ttrue\tX\t2026-01-01\talpha\tcriterion\t\nbeta\tland\ttrue\tX\t2026-01-01\tbeta\tcriterion\t\n"
     return 128, ""
 
 
@@ -497,7 +505,7 @@ cover.sh = lambda args, root: (1, "") if "ls-tree" in args and False else (
     (0, "") if args[:2] == ["git", "ls-tree"] else fake(args, root))
 got = cover.select(".", {"base": "main"}, ["x"])
 cover.sh = real
-check(got[0] == ["beta"] and "alpha" in got[1], "an L0 row stays on the local lane", got)
+check(got == (["alpha", "beta"], [], ""), "the reached-row cover claims the L0 row with the L1 row the change reaches (the old text left the L0 row local)", got)
 repo = Repo(BASE, changed("alpha", level="L0", seconds="0.1", cmdhash=sha("true"), reason="time:0.1"))
 repo.commit()
 plan = subprocess.run([sys.executable, "-B", "-c", cover.PLAN, REG], cwd=repo.path, env=repo.env, capture_output=True,
