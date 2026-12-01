@@ -123,6 +123,7 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
 # 6. min_free_memory_gb: no lane or new goal starts below it; a faked memory reading drives it
 with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
     tmp = os.path.realpath(tmp)
+    os.chdir(tmp)  # memory_hold reads os.getcwd(); the first temp dir above is gone
     subprocess.run(["git", "init", "-q", "-b", "main", tmp], check=True, capture_output=True)
     os.makedirs(os.path.join(tmp, ".loop"))
     os.makedirs(os.path.join(tmp, ".git", "loop"))

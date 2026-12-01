@@ -109,3 +109,8 @@ toy-leak-config-keep	o1120, TD2466, C2	the hooksPath is written through cygpath 
 limit:lanes-trace	o1197, C346	provisional 1800 s own limit (the row ran into its 200 s limit on the PR run; a local timing run was cut at 900 s), to be measured on the first full run after the merge; command and assertions unchanged
 held-all	C763	seen_red date only (held-all fixture fix)
 restart-tick-agent	TD3425 (tick 300 to 40 s to meet BOARD-4 5 minutes; operation ruling)	description and assert: the 40-second tick (was 300) and the tick no longer prints the check-in (it runs the fast page pass; the full check-in runs apart), command unchanged
+release-hold-red	C607, C700, C708	retired: the hold step was removed by 14437c760; pinned by promote-openissue
+release-fix-pr-releases	C607, C700, C708	retired: the hold step was removed by 14437c760; pinned by promote-openissue
+gap-floor-default-3	C701, C708	tightened: also needs the lanes_cli pin; finding 10
+hands-off-fallback	C702, C708	tightened: also needs the memory_hold signature pin; finding 12
+rows-pr-full	C707, C708	the description states the current rule (any changed file runs with no budget; QUICK-5, o1180); the command greps the toy's current line
