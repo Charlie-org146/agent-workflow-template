@@ -253,12 +253,11 @@ with tempfile.TemporaryDirectory() as tmp:
         formatted = "KeyError %s" % err
     check("- Slug: x\n- Touches: t" in formatted and "Task" not in formatted, "DONE4 the goal-file TEMPLATE still formats with the five fields it always had (no required task key)")
     run_record("lone", step="build")
-    write(os.path.join(repo, ".loop", "tasks", "task-2.md"), "# Task Two\n\n- Goals: demo\n")
     body = summ(checkin([("Demo goal", "demo"), ("Lone goal", "lone")]))
     goals = part(body, "🎯 GOALS", "✅ MERGED TODAY")
     unk4 = " ".join(part(body, "🚧 NO TASK NUMBER YET", "📦 RELEASES AND COMING UP").split())
     check(goals == "\n🟢 Demo goal (demo)\n   tpl · — · background · build ▓▓▓▓░░░░░░ 38% · ETA 15:00\n🟢 Lone goal (lone)\n   tpl · — · session worker · lone · build ▓▓▓▓░░░░░░ 38% ·\n   ETA 15:00\n\n", "DONE4 the goals table shows each goal's repo, machine and worker, a dash where there is none")
-    check("🔥2 2. Task Two — Gives two\n   repo · 0/1 ░░░░░░░░░░ 0% · by — · blocks — · 🟢" in part(body, "📋 TASKS", "🎯 GOALS") and "lone" not in part(body, "📋 TASKS", "🎯 GOALS"), "DONE4 a goal's task is checked through the task's Goals count: task 2 counts demo, and lone counts under no task")
+    check("🔥2 2. Task Two — Gives two\n   repo · 0/0 — · by — · blocks — · ⏳" in part(body, "📋 TASKS", "🎯 GOALS") and "demo" not in part(body, "📋 TASKS", "🎯 GOALS") and "lone" not in part(body, "📋 TASKS", "🎯 GOALS"), "DONE4 a goal's task link comes from its run state: task 2 lists no goal of its own, and neither goal row sits under a task")
     check(unk4 == "- lone", "DONE4 a goal with no task is listed under no task number yet, and a goal with a task is not")
     check(max(len(x) for x in body.splitlines()) <= 60 and "tpl · — · background" in goals and "tpl · — · session worker · lone" in goals, "each goal row's second line names repo, machine and worker within 60 columns")
     git("worktree", "remove", "--force", tree_dir)

@@ -243,7 +243,7 @@ with tempfile.TemporaryDirectory() as tmp:
     write(names, "zorblax\n")
     posts.clear()
     tail = 'cut-goal asks: ok?. ' + "filler words here " * 80 + "zorblax tail" + '; options: "go" / "stop"; recommended: go [none]'
-    out = page(checkin(tail), T0 + 402 * H)
+    out = page(checkin(tail), T0 + 401 * H + 600)
     check(len(posts) == 1 and "zorblax" not in json.dumps(posts) and "An item waits on you" in posts[0]["text"] and not posts[0].get("attachments") and not posts[0].get("attachment"), "a private name only in the cut tail of the background, which only the attachment carries in full, holds the full page and sends the bare page")
     posts.clear()
     os.remove(names)

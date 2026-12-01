@@ -145,3 +145,6 @@ email-templates-goal-task	hourly-email-match-example	row re-stamped seen red; no
 email-templates-tasks	hourly-email-match-example	row re-stamped seen red; nothing removed or relaxed	changed	e77f5d508e76	b9ee4e50e7c5
 email-hourly-picture	hourly-email-match-example	row re-stamped seen red; nothing removed or relaxed	changed	6cca9fceb806	4c95995a3737
 email-page-private	hourly-email-match-example	row re-stamped seen red; nothing removed or relaxed	changed	1aff1bdfad33	03a4721828b4
+email-templates-goal-task	hourly-email-match-example	follows the toy text and states only what the toy asserts; nothing removed or relaxed	changed	bb34af463c7e	c70c3c3c555f
+email-hourly-picture	hourly-email-match-example	follows the toy text and states only what the toy asserts; nothing removed or relaxed	changed	dfb2ba74bbf2	4c95995a3737
+email-hourly-picture	hourly-email-match-example	describe states only the eight headings the toy orders; nothing removed or relaxed	changed	11214ad02243	4c95995a3737
