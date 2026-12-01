@@ -55,11 +55,11 @@ def check_depth(held, path):
         sys.exit("REFUSED: review_depth is %r in %s. Fix: full or condensed." % (held["review_depth"], path))
 
 
-def splice(path, text):
-    s = open(path, newline="").read()
-    at = s.rfind("\n# ") + 1
-    s.startswith("# Settings reference\n", at) and s.count("\n# Settings reference\n") == 1 or sys.exit("SETTINGS_WRITE_HEADING: not one last")
-    open(path, "w", newline="").write(s[:at] + text)
+def splice(p, t):
+    s = open(p, newline="").read()
+    i = s.rfind("\n# ") + 1
+    s.startswith("# Settings reference\n", i) and s.count("\n# Settings reference\n") == 1 or sys.exit("SETTINGS_WRITE_HEADING")
+    open(p, "w", newline="").write(s[:i] + t)
 
 
 def version_key(text):
@@ -115,7 +115,7 @@ def stop(proc, sig):
         subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True)
         return
     try:
-        os.killpg(proc.pid, sig)
+        os.killpg(proc.pid, sig)  # posix-only branch
     except ProcessLookupError:
         pass
 
