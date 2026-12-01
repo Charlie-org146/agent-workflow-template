@@ -152,6 +152,19 @@ if r22 and r22_lines:
     open(WORDS, "a").write("o2\ttorn line that mentions overnight mode\n")
     check(r22.switch(WORDS) is None and r22_lines.switch(WORDS) is None, "a torn line that mentions overnight mode ends R22 in both")
 
+    # BR-RECHECK: the switch is read again when the answer is accepted
+    put([("operation", "start overnight mode", S)])
+    items = [{"approved": True}, {"approved": False}]
+    r22.record(LOOP, "g5", "abc123", "o9", items, B)
+    check(open(LEDGER).read() == "g5\tabc123\to9\t1/2\t%s\n" % B, "r22.record writes the ledger line (approved of total) while R22 is on")
+    put([("operation", "start overnight mode", S), ("operation", "end overnight mode", A)])
+    try:
+        r22.record(LOOP, "g6", "abc123", "o10", items, B)
+        check(False, "r22.record refuses once the owner has ended R22")
+    except ValueError:
+        check("g6" not in open(LEDGER).read(), "r22.record refuses once the owner has ended R22 and writes nothing")
+    os.remove(LEDGER)
+
     # the check-in lines
     put([("operation", "start overnight mode", S), ("operation", "ok", "2099-01-01T00:00:40Z")])
     open(LEDGER, "w").write("g1\tabc123\to5\t1/2\t%s\ng2\tdef456\to6\t2/2\t%s\n" % (A, B))

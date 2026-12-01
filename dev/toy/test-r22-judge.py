@@ -66,6 +66,8 @@ def run(rows, record, items=(ITEM,), held=None, raw=None):
     """rows: [(who, words, time)] appended to a fresh owner-words.tsv in order; the LAST one is the record to judge (or `record`)."""
     with tempfile.TemporaryDirectory() as tmp:
         os.makedirs(os.path.join(tmp, "loop", "runs"))
+        for other in (held or {}):
+            open(os.path.join(tmp, "loop", "runs", other + ".json"), "w").write("{}")
         with open(os.path.join(tmp, "loop", "owner-words.tsv"), "w", encoding="utf-8") as handle:
             for n, (who, words, at) in enumerate(rows, 1):
                 handle.write("o%d\t%s\t%s\t%s\task\n" % (n, at, who, json.dumps(words, ensure_ascii=False)))
@@ -134,9 +136,9 @@ check(out[0] == "no", "R22 on: a relayed record carrying the marker never answer
 
 # --- R22 on: the delegated marked record answers
 yes, out = answers([START, REC()])
-check(yes, "R22 on (the owner's own start switch): a delegated record 'approve start SLUG CODE via R22' answers (%s)" % (out[1] if out[0] == "no" else "ok"))
+check(yes, "R22 on (the owner's own start switch): a delegated record 'approve start SLUG CODE via R22' answers (%s)" % (str(out[1])[:80] if out[0] == "no" else "ok"))
 yes, out = answers([START, REC(words=marked(C, " except 1"))])
-check(yes and out[1][1] == [1], "R22 on: the 'except N' tail of an approve works as today (%s)" % (out[1] if out[0] == "no" else out[1]))
+check(yes and out[1][1] == [1], "R22 on: the 'except N' tail of an approve works as today (%s)" % (str(out[1])[:60],))
 check(answers([("operation", " start overnight mode.", SWITCH_AT), REC()])[0], "R22 on: spaces and one trailing full stop around the start words are fine")
 check(answers([START, ("operation", "Anything else the owner typed", "2099-01-01T00:00:12Z"), REC()])[0], "R22 on: other owner rows between the start and the record do not end it")
 yes, out = answers([START, REC()])
