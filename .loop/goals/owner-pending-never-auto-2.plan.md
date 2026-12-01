@@ -59,6 +59,11 @@ Exceptions (taken out of the item first; each is a named toy control):
 - BR-14 (LOW 5): pointer words `as follows`, `these`, `listed`, `see the plan` point at text `pending_items` never reads; they are named in the PR notes with BR-9b as known taken forms, not held.
 - BR-15 (LOW 6): non-owner deciders (`the user decides`, `operator decides`, `maintainer`, `someone decides`) are taken by design, since done line 1 names only the owner; the PR notes list them with BR-9b.
 - BR-16 (LOW 7): `that` and `it` are dropped from exception (a)'s closed tail, so a truncated `the owner decided that` or `approved it` is held.
+- BR-17 (diff read, LOW 1): the toy keeps HOLD cases `none for owner` and `no decisions for the owner` (held by the plain owner-word rule).
+- BR-18 (LOW 2): the PR notes' behaviour-change list adds the bare file names (`edit owner.py`, `OWNER.PY`), named as a kind in BR-5, and say `PENDING: none for the owner` was held before this change too (it is not a bare none).
+- BR-19 (LOW 3): a path token must not start with `/`, `./` or `../`, has no `..` segment, resolves inside the root, and has no segment equal to `owner` or `you`; the toy has a HOLD case with a real file at `./owner` and one at `owner/you`; on a case-insensitive filesystem the check compares the exact name (`os.path.isfile` plus a `realpath` case match).
+- BR-20 (LOW 4): step 1's throwaway repo creates `dev/toy/test-owner-pending-never-auto.py` and `docs/owner-x.md` and leaves `dev/toy/no-owner-x.md` absent; the toy asserts those facts before the cases, so no case is held or taken for the wrong reason.
+- BR-21 (LOW 5): the toy calls `guards.pending_items` on `PENDING: none` and asserts it returns no item, pinning that a bare none never reaches the rule.
 - BR-7: the toy has three named cases for it: a mention-only PENDING (`ask the owner about B`, no decide word) held; a purely past act (`the owner approved this earlier`) passing; an `--owner-record` flag and an `owner-pending-never-auto-2` slug passing; all red first except the passing controls, which pass on both.
 
 ## What could break
