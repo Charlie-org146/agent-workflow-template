@@ -355,7 +355,7 @@ def owner_call(g, items):
 def safety_named(items):
     try:
         import safety_scan
-        return any(safety_scan.text_classes(i) or re.search(r"\.loop[\s/\\.]+(config\.json|permissions\.tsv)", i, re.I) for i in items)
+        return any(safety_scan.text_classes(i) or ".loop" in i.lower() and re.search(r"config\.json|permissions\.tsv", i, re.I) for i in items)
     except Exception:
         return True
 
