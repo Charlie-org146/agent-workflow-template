@@ -23,7 +23,7 @@ for g in $removed; do
 done
 for f in docs/wiki/*.md; do
   n=$(basename "$f" .md)
-  [ "$n" = Home ] || [ "$n" = Tests ] || [ "$n" = Viewer ] || [[ "$n" == How-to-use-* ]] || grep -qx "$n" <<<"$groups" || grep -Fqx "$n.md" <<<"$specs" || no "wiki page $n is not a feature group"
+  [ "$n" = Home ] || [ "$n" = Tests ] || [[ "$n" == How-to-use-* ]] || grep -qx "$n" <<<"$groups" || grep -Fqx "$n.md" <<<"$specs" || no "wiki page $n is not a feature group"
 done
 
 # the old name of the Documentation group, in the places that list groups
