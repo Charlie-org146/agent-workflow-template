@@ -13,6 +13,7 @@ sys.path.insert(0, HERE)
 import mailbox  # noqa: E402
 
 MOST = 3
+EVERY, HELD = 7200, 1800
 GONE = 86400
 HOME = re.compile(r"/(?:Users|home)/\S+|[A-Za-z]:\\(?:Users)\\\S+|flow\.json")
 TOKEN = re.compile(r"\b(?:ghp_|github_pat_|sk-|xox[a-z]-|AKIA)\w+|Bearer\s+\S+|\b(?=[A-Za-z0-9]*\d)(?=[A-Za-z0-9]*[a-z])(?=[A-Za-z0-9]*[A-Z])[A-Za-z0-9]{32,}\b")
@@ -153,3 +154,17 @@ def status(args):
     held = sum(1 for e in (pages.values() if isinstance(pages, dict) else []) if isinstance(e, dict) and e.get("state") == "held")
     print("PAGE: tick every %s s%s; %d page(s) held" % (every, "" if every and every <= 120 else " (reinstall: mailbox.py install)", held))
     return 0
+
+
+def log_first(s, now, isq):
+    s["page_log"] = [x for x in s.get("page_log", []) if isinstance(x, list) and now - x[0] < 3600] + [[now, int(isq)]]
+
+
+def due(entry, now):
+    if entry is None or "wait" in entry and not entry.get("count") and not entry.get("state"):  # never paged, or only held by the cap
+        return "first"
+    if entry.get("state") == "answered":
+        return None
+    if entry.get("state") == "held":
+        return "held" if now - entry.get("last", 0) >= HELD else None
+    return "again" if entry.get("count", 0) < MOST and now - entry.get("last", 0) >= EVERY and entry.get("state") != "mailing" else None
