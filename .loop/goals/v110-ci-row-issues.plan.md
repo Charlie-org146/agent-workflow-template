@@ -32,3 +32,9 @@ regression-pr.yml, promotion, the PR runner, row levels.
 - Race: 16 shards each own their rows (REGRESSION_SHARD n/16), so one row's issue is touched by one shard; a concurrent first-failure duplicate is tolerated and closed by the next run's duplicate closer; the toy covers the closer. A failed issue read prints "none changed" and files nothing.
 - CEO point: dry pushes came from task 16 goal 1 (o1189, o1191, o1192). Done line 1 reverses that and operation's C1211 puts the files inside the approved page; the PR notes state the reversal and that promotion reads the issues.
 - actions_write.py needs no edit (frozen Touches name it only).
+
+## Revised after red team 1 (B1, B2, B3)
+- B1: actions.py is 20450 LF bytes, cap 20480 (package.py:335: size >= 20480 fails). The job-level block adds about 84 bytes and the workflow level frees about 38, a net of about +46: 16 over. The build trims at least 80 bytes of comment text in actions.py (longest `#` comments first, none from a pinned or generated line) in the same commit, and runs the package size check before the commit. If it cannot, it stops and reports.
+- B2: the change moves `issues: write` from workflow level to the `regression` job; it adds none. A workflow_dispatch from another branch had `issues: write` before and still files nothing: `L` needs ref == main. The toy asserts exactly the three permission blocks (workflow: contents read; regression: contents read, issues write, pull-requests read; summary unchanged).
+- B3: matrix-smoke narrows to `contents: read` through the workflow level. The toy asserts it has no permissions block and no step that calls gh issue or the API; if it needs more, STOP and report to operation-pc (no widening).
+- Check the other `WOULD open` hits in dev/toy (test-regression-issues.py and others) before the build: pins of the dry text are moved, never deleted.
