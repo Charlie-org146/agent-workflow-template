@@ -230,7 +230,7 @@ def pin():
         reviewed = handle.read()
     check(cover.pinned(reviewed), "control: the committed pull request workflow matches the pin")
     edits = (("a comment added", reviewed + "# one more line\n"),
-             ("a changed shard budget", reviewed.replace("B=866", "B=867")),
+             ("a changed shard budget", reviewed.replace("B=-1", "B=866")),
              ("a step added to the affected job", reviewed.replace('      - run: test "${{ needs.shard.result }}" = success',
                                                                   '      - run: echo more\n      - run: test "${{ needs.shard.result }}" = success')))
     for what, changed in edits:

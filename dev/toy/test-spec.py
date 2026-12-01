@@ -152,14 +152,23 @@ f = run(build(pages=2, floor=2, mutate=bad_order))
 check("SPEC_SECTION_ORDER" in codes(f), "sections out of order are a SPEC_SECTION_ORDER finding")
 
 
-def six(texts, data):
-    for i in range(1, 6):
-        data[:] = [re.sub(r"^(page\tspec-OT%s\.md\t)\d+" % chr(64 + i), r"\g<1>5", x) for x in data]
-    data[:] = [re.sub(r"^(page\tspec-MACH\.md\t)\d+", r"\g<1>5", x) for x in data]
+def spread(over):
+    """Every fixture page's principle by name: `over` pages (MACH, OTA, ...) under principle 5, the rest one under each other principle."""
+    others = [1, 2, 3, 4, 6, 7, 8, 9]
+
+    def mutate(texts, data):
+        names = ["spec-MACH.md"] + ["spec-OT%s.md" % chr(64 + p) for p in range(1, over + len(others))]
+        for k, name in enumerate(names):
+            pr = 5 if k < over else others[k - over]
+            data[:] = [re.sub(r"^(page\t%s\t)\d+" % re.escape(name), r"\g<1>%d" % pr, x) for x in data]
+    return mutate
 
 
-f = run(build(pages=6, floor=6, mutate=six))
-check("SPEC_PRINCIPLE_CAP" in codes(f), "a sixth page under one principle is a SPEC_PRINCIPLE_CAP finding")
+# 6 pages under one principle meet every floor and pass clean; a 7th is refused by name, with the cap's number in the text
+f = run(build(pages=14, floor=14, mutate=spread(6)))
+check(f == [], "a 6th page under one principle passes the cap: %s" % f[:3])
+f = run(build(pages=15, floor=15, mutate=spread(7)))
+check(any(x.startswith("SPEC_PRINCIPLE_CAP") and "at most 6" in x for x in f), "a 7th page under one principle is a SPEC_PRINCIPLE_CAP finding: %s" % f[:3])
 
 # done line 3: pointer pages, fail closed
 check(run(build(pages=2, floor=2)) == [], "a listed page with only pointer lines passes")
@@ -367,7 +376,7 @@ except TypeError as e:
 # the real repo: 34 pages, 181 IDs, every old ID resolves, every old page a pointer (wiki present only after the build)
 real = os.path.join(root, "docs", "wiki")
 n = len([x for x in os.listdir(real) if re.match(r"spec-[A-Z]+\.md$", x)]) if os.path.isdir(real) else 0
-check(n == 34, "the repo has 34 spec pages (found %d)" % n)
+check(n == 35, "the repo has 35 spec pages (found %d)" % n)
 f = spec.check(root)
 check(f == [] or all(x.startswith("NOTE") for x in f), "spec.check on the repo has no finding: %s" % f[:3])
 

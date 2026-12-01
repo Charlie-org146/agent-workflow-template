@@ -370,7 +370,15 @@ def autoapprove(g, state, pending, step, cfg, result="", why=""):
     if result == "pending" and not items or items and (owner_call(g, items) or safety_named(items) or unplaced(g, state, items)):
         return False
     held = choices(g, state, pending or [why] * (result == "pending"), step)
-    return cfg.get("auto_approve") is True or g.fit.plan_ahead(state, g.state_dir(), step) if held is None else held
+    return cfg.get("auto_approve") is True or ahead_ok(g, state, step, pending, why) if held is None else held
+
+
+def ahead_ok(g, state, step, pending, why):
+    """The owner's recorded 'approve ahead' answer approves a PENDING only when it is classifiable and not a safety class."""
+    if not g.fit.plan_ahead(state, g.state_dir(), step):
+        return False
+    text = "; ".join(pending or []) or why or ""
+    return classify("choice", text, state.get("touches") or (), g.fit.branch_diff(g)) not in SAFETY + ("unclassifiable",)
 
 
 def round_stop(g, state, what):
