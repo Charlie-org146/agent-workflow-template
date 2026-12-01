@@ -45,3 +45,6 @@ Everything else is untouched, so a plain "continue" PENDING takes the path it ta
 
 - Which phrases count: the plan fixes the list above and the toy pins each one; a missed phrase fails closed only if unplaceable.
 - Order of work: dlf.py is changed first by v110-plan-ahead-owner-2, so the build waits for it and merges main before the edit.
+
+## Update (plan re-read)
+The plan replaces the decide-phrase regex above: the built rule is one gate at the top of dlf.autoapprove (owner_call, owner_token, past_act, unplaced), read on every path. The plan and the PR notes in the goal notes are the current text; this design stays as the first approach.

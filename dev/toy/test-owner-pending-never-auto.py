@@ -103,6 +103,8 @@ TAKEN = ["continue with the next file", "pick a name", "approve it", "the owner 
 for text in TAKEN:
     check(run([text], "on") is True and run([text], "off-auto") is True, "taken control: %r is still taken" % text)
 check(run(["the owner approved this earlier", "pick a name"], "on") is True, "two separate lines, a past act and a plain one, are each judged alone and taken")
+check(run(["approve it"], "off-auto", touches=(".claude/settings.json",)) is True, "BR-8: deliver-first off with auto_approve true still takes a plain item (the readable diff places it)")
+check(run(["12 pass; 0 not runnable here"], "on") is True, "BR-2: a plain qa lane note is taken")
 check(guards.pending_items("STEP: pending\nPENDING: none\n") == [], "BR-21: a bare PENDING: none never reaches the rule")
 check(run([], "off-auto", result="done") is True, "empty items on a done step follow the old rule")
 

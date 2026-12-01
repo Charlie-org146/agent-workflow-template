@@ -19,3 +19,5 @@
 - BR-15: non-owner deciders (the user decides, operator decides, maintainer, someone decides) are taken by design: done line 1 names only the owner.
 - BR-18: bare file names (edit owner.py, OWNER.PY) are held, and are named as a kind with the bare row name.
 - Done line 5 of the record path: the full goal_steps.record path is covered only through autoapprove with a done result.
+- Also held, to be accepted by the owner with done line 3 (BR-6): any item with the whole word you/your, below, following or a trailing colon; a bare pending result with no text, now held with deliver-first off too; an item that cannot be placed under auto_approve or plan_ahead.
+- Non-owner synonyms (the user, a human, the maintainer) are taken by design (BR-15); a slug such as owner-sign-off-2 is set aside (the decide-word list is pick, choos, confirm, call, approve, decid).
