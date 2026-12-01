@@ -18,3 +18,11 @@ Frozen. A wrong done line needs a new goal.
 ## Verify by hand
 
 <!-- Numbered steps for a person, each with an Expect: line. A release needs this. -->
+
+## Notes for review
+
+C859's condition, verbatim: "'no current row turns red' must hold by the tool writing hash lines for today's rows in the same commit, never by exempting old lines from the hash rule".
+
+C858's line: task-first-3<TAB>C858<TAB>tightened after the fact: the command keeps both greps and adds a third
+
+Order: after the email goals and task 25.
