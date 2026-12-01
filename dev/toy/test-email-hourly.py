@@ -252,22 +252,69 @@ with tempfile.TemporaryDirectory() as tmp:
     mt = posts[-1]["text"].split("Merged")[1] if posts else ""
     check(0 <= mt.find("#7101") < mt.find("#7102"), "the Merged section lists the pull request merged later first")
     posts.clear()
-    audit = ("import sys, os, re, sysconfig\nsys.path.insert(0, %r)\nbad = []\nlib = os.path.realpath(sysconfig.get_paths()['stdlib'])\n"
-             "def hook(event, args):\n"
-             "    if event == 'open' and re.search(r'flow\\.json|mail\\.env|secrets', str(args[0])):\n"
-             "        f = sys._getframe(1)\n"
-             "        while f is not None and os.path.realpath(f.f_code.co_filename).startswith(lib):  # pathlib, io, fileinput: the caller behind them counts\n"
-             "            f = f.f_back\n"
-             "        f is not None and f.f_code.co_filename.endswith('hourly.py') and bad.append(str(args[0]))\n"
-             "sys.addaudithook(hook)\n"  # before the import, so a module-level open counts too
-             "control = compile('import pathlib\\ndef go(p):\\n    pathlib.Path(p).read_text()\\n', '/x/hourly.py', 'exec')\n"
-             "ns = {}; exec(control, ns); ns['go'](%r)\n"
-             "print('CONTROL', len(bad)); bad.clear()\n"
-             "import hourly\n"
-             "hourly.tick(%r, sys.stdin.read(), %r, %d)\nprint('OPENED', len(bad))\n") % (MON, flow, root, env_file, T0 + 30 * H)
-    probe = subprocess.run([sys.executable, "-c", audit], input=checkin(eta="ETA 23:00"), cwd=root, env=env, capture_output=True, text=True)
-    check("CONTROL 1" in probe.stdout, "the audit sees a pathlib read of a flow file made from a hourly.py frame (positive control)")
-    check("OPENED 0" in probe.stdout and len(posts) == 1, "hourly.py itself opens no flow, mail.env or secrets file, at import or in its run, directly or through pathlib (page.py and notify read what the send needs and are not counted) (%s)" % probe.stdout.strip()[-30:])
+    # The audit: during hourly.tick, any 'open' of a flow, mail.env or secrets path from ANY module, and any subprocess or os.system whose
+    # arguments name one, is a violation. Excluded, and only these: notify.enabled (reads the owner's flow file for the notify_email switch),
+    # notify.load_env (reads mail.env for the address and sender secret) and machines.shared (reads the flow file's machine-sync switch;
+    # mailbox.ledger and mailbox.claim call it, and hourly.py calls it once itself for the shared-ledger fail-closed check), all of them
+    # existing email-page and mailbox reads of one setting each, and the page.py send child (a separate process whose --test-mail-env
+    # argument names the toy's mail.env).
+    AUDIT = """import sys, os, re, subprocess
+sys.path.insert(0, %r)
+bad = []
+PAT = re.compile(r'flow\\.json|mail\\.env|secrets')
+def known():
+    f = sys._getframe(2)
+    while f is not None:
+        if (f.f_code.co_filename.endswith('notify.py') and f.f_code.co_name in ('enabled', 'load_env')) or (f.f_code.co_filename.endswith('machines.py') and f.f_code.co_name == 'shared'):
+            return True
+        f = f.f_back
+    return False
+def hook(event, args):
+    if event == 'open' and PAT.search(str(args[0])) and not known():
+        bad.append('open')
+    elif event == 'subprocess.Popen':
+        argv = args[1] if isinstance(args[1], (list, tuple)) else [args[1]]
+        if PAT.search(' '.join(map(str, argv))) and not (len(argv) > 1 and str(argv[1]).endswith('page.py')):
+            bad.append('subprocess')
+    elif event == 'os.system' and PAT.search(str(args[0])):
+        bad.append('system')
+sys.addaudithook(hook)
+ns = {}
+exec(compile('def go(p):\\n    open(p).read()\\n', '/x/other_module.py', 'exec'), ns); ns['go'](%r)
+subprocess.run(['cat', %r], capture_output=True)
+os.system('cat %s > /dev/null')
+print('CONTROL', len(bad)); bad.clear()
+import hourly
+hourly.tick(%r, sys.stdin.read(), %r, %d)
+print('OPENED', len(bad), bad)
+"""
+
+    def audited(text, at):
+        before = len(posts)
+        out = subprocess.run([sys.executable, "-c", AUDIT % (MON, flow, flow, flow, root, env_file, at)], input=text, cwd=root, env=env, capture_output=True, text=True).stdout
+        return out, len(posts) - before
+
+    branches = {}
+    out, n = audited(checkin(eta="ETA 23:00"), T0 + 31 * H)
+    branches["sent"] = (out, n == 1 and "Hourly: nothing changed" not in posts[-1]["subject"] and "Hourly summary held" not in posts[-1]["subject"])
+    first = out
+    out, n = audited(checkin(eta="ETA 23:00"), T0 + 32 * H)
+    branches["quiet"] = (out, n == 1 and posts[-1]["subject"] == "Hourly: nothing changed")
+    write(names, "zorblax\n")
+    out, n = audited(checkin(eta="ETA 23:30", extra_goal="| background | tpl | zorblax thing (z) | running | build 3/8 | 1h, ETA 15:00 | s |\n"), T0 + 33 * H)
+    branches["held"] = (out, n == 1 and posts[-1]["subject"] == "Hourly summary held")
+    write(names, "# no names\n")
+    stub["status"] = 400
+    out, n = audited(checkin(eta="ETA 23:45"), T0 + 34 * H)
+    stub["status"] = 200
+    branches["failed"] = (out, n >= 1 and hstate().get("failed", {}).get("bucket") == (T0 + 34 * H) // H)
+    write(gh, "#!/bin/sh\nexit 1\n", 0o755)
+    out, n = audited(checkin(eta="ETA 23:50"), T0 + 35 * H)
+    branches["gh-failure"] = (out, n == 1 and "(not read: gh did not answer)" in posts[-1]["text"])
+    ghjson([])
+    check("CONTROL 3" in first, "the audit sees an open from another module, a subprocess read and an os.system read of a flow file (positive controls)")
+    for name, (out, ran) in branches.items():
+        check(ran and "OPENED 0 []" in out, "hourly.py itself opens no flow, mail.env or secrets file, in the %s branch, from any module, by open, subprocess or os.system (only notify.enabled, notify.load_env, machines.shared and the page.py send child are excluded) (%s)" % (name, out.strip().splitlines()[-1][:40] if out.strip() else "no output"))
     posts.clear()
 
     # --- BR-PAGE-FAST-LIMIT: a slow GitHub cannot make the page pass overrun; mail off builds no page text; status survives odd state
