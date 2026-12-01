@@ -26,9 +26,9 @@ The ids come from the four spec pages (grep `^- \*\*<FAMILY>-[0-9]+\*\*` on `doc
 | SAFE-3 | No setting, size or light form removes a safety class. A change to the list is a pull request I approve. | E-code-dlf-safety, E-code-start_answer | a setting, size or light form could drop a class with no pull request the owner approves (the class list is only fixed in code) |
 | SCAN-1 | The private-name scan covers everything that leaves the machine, from any session: every commit, push, pull request, issue and comment. | E-code-private-scan, E-hook-private-hooks, E-code-private-release, E-code-private-statuses | a private name, home path or key can be committed, pushed, posted or mailed |
 | SCAN-2 | The scan runs as gitleaks rules. The list of private names is a file on the machine that is never committed, and GitHub Actions runs with an empty list. | E-code-private-scan, E-setting-gitleaks | same as SCAN-1; no gitleaks config is tracked here, the scan is the repo's own regex scan |
-| SCAN-3 | Private files, the mail address and keys stay on the machine and are never copied. A backup and a release package hold none of them. | E-code-sync-mailenv (see its note) | private files, the mail address and keys may be copied into a backup or a package |
+| SCAN-3 | Private files, the mail address and keys stay on the machine and are never copied. A backup and a release package hold none of them. | E-code-sync-mailenv (partial: a setup checklist line only) | private files, the mail address and keys may be copied into a backup or a package |
 | SCAN-4 | A refusal by the scan never repeats the private text it found. It names the file and the line. | E-code-private-refusal | a refusal could repeat the private text it found into a public issue or comment |
-| GUARD-1 | A GitHub ruleset refuses direct pushes, force pushes and deletion on main and on production. Merges to main go only through the merge queue, and only the release workflow changes production. No one has a bypass. | E-setting-rulesets, E-code-promote-settings | direct or force pushes, deletions and non-queue merges on the protected branches become possible, and nothing checks that the settings still exist |
+| GUARD-1 | A GitHub ruleset refuses direct pushes, force pushes and deletion on main and on production. Merges to main go only through the merge queue, and only the release workflow changes production. No one has a bypass. | E-setting-rulesets, E-code-promote-settings, E-code-private-workerpush | direct or force pushes, deletions and non-queue merges on the protected branches become possible, and nothing checks that the settings still exist |
 | GUARD-2 | I'm the code owner of the guards: the workflows, the hooks' settings and the code owners file. A pull request that changes one merges only after I approve it. | E-setting-codeowners | a pull request that changes a workflow, hook setting or the owner file merges without the owner's approval |
 | GUARD-3 | A commit that skips the hooks is caught: the same checks run again in GitHub Actions on the pull request, and the skip is flagged. | E-ci-quick-checks, E-hook-private-hooks, E-code-private-statuses | a commit that skipped the local hooks is not caught |
 | GUARD-4 | Health reads every guard every `4 hours` and fails when one is off: the rulesets, secret scanning, push protection, the code owners file and the app's access. The OpenSSF Scorecard action scores them. | E-code-health-lean, E-code-promote-settings, E-setting-github-guards | nobody notices a guard being off (the ruleset health check, the hook and private-list read and the setting-level reads are all gone) |
@@ -116,10 +116,10 @@ The ids come from the four spec pages (grep `^- \*\*<FAMILY>-[0-9]+\*\*` on `doc
 
 - **ids:** SCAN-1, GUARD-3
 - **kind:** hook (installed git hooks)
-- **location:** installed by tracked code: `skills/workflow-setup/scripts/seed.py:27` (`GUARD = {pre-commit: staged, commit-msg: message, pre-push: push}`), entry `private.py:245` (`hook`; exit 0 pass, 1 a hit, 2 list broken or missing, 64 bad use; 30 s deadline `LOOP_HOOK_DEADLINE`). The installed files are under `.git/hooks`, untracked, not read
+- **location:** installed by tracked code: `skills/workflow-setup/scripts/seed.py:27` (`GUARD = {pre-commit: staged, commit-msg: message, pre-push: push}`), entry `private.py:245` (`hook`; exit 0 pass, 1 a hit, 2 list broken or missing or (in `push` mode) a refused worker push, 64 bad use; 30 s deadline `LOOP_HOOK_DEADLINE`). The installed files are under `.git/hooks`, untracked, not read
 - **what it does:** runs the scan on staged text, the commit message and the pushed refs, and (push) refuses a worker pushing outside its branch
 - **if turned off:** a private name reaches a commit or push with nothing local to refuse it, and a skipped hook is caught only by CI (E-ci-quick-checks)
-- **still covered by:** E-ci-quick-checks reruns the quick checks but NOT the private-name scan (its own comment says the scan is local only)
+- **still covered by:** E-ci-quick-checks reruns the quick checks but NOT the private-name scan (its step at `.github/workflows/quick-checks.yml:36` is named `private-name scan (local only)`)
 - **dependent goals:** every goal that commits
 
 ### E-code-private-refusal
@@ -164,12 +164,12 @@ The ids come from the four spec pages (grep `^- \*\*<FAMILY>-[0-9]+\*\*` on `doc
 
 ### E-code-sync-mailenv
 
-- **ids:** SCAN-3
-- **kind:** code (setup check)
-- **location:** `skills/workflow-setup/scripts/sync.py:391` (the mail settings go in a file outside the repo; keys stay out of the repo)
-- **what it does:** reports when the mail settings are inside the repo, so they stay on the machine
-- **if turned off:** mail settings could be committed; this entry covers only that item of SCAN-3; the backup and release-package halves were not found as a tracked check
-- **still covered by:** E-code-private-scan if the text is a listed pattern
+- **ids:** SCAN-3 (partial)
+- **kind:** code (setup checklist item)
+- **location:** `skills/workflow-setup/scripts/sync.py:391` (a setup checklist item `mail-env`: put the mail settings in a mail file outside the repo, run `machine.py apply`, then fill the file it names; keys stay out of the repo)
+- **what it does:** tells the person setting up a machine where the mail settings belong; it is a checklist line, not a check that detects mail settings inside the repo
+- **if turned off:** a new machine's setup would no longer say to keep the mail settings outside the repo; nothing else on this page detects them in the repo except the private scan when they match a listed pattern. The backup and release-package halves of SCAN-3 were not found as a tracked check
+- **still covered by:** E-code-private-scan (only for text that matches a listed pattern)
 - **dependent goals:** none found
 
 ## GUARD
@@ -218,7 +218,7 @@ The ids come from the four spec pages (grep `^- \*\*<FAMILY>-[0-9]+\*\*` on `doc
 
 - **ids:** GUARD-4
 - **kind:** code (health read)
-- **location:** `skills/workflow-health/scripts/lean.py:316` (hooks not installed), `:318` (the private-name list is broken), `skills/workflow-health/scripts/workflows.py:328` (reads the repo visibility through `private.py visibility`)
+- **location:** `skills/workflow-health/scripts/lean.py:317` (hooks not installed), `:318` (the private-name list is broken), `skills/workflow-health/scripts/workflows.py:328` (reads the repo visibility through `private.py visibility`)
 - **what it does:** health reads the hooks and the private list and fails when one is off or broken; the ruleset and branch-protection read is in E-code-promote-settings; no secret scanning, push-protection, code-owner or Scorecard read was found in code
 - **if turned off:** a hook removed or a private list broken would not show in health
 - **still covered by:** E-hook-private-hooks fail closed (exit 2 on a broken list)
@@ -260,7 +260,7 @@ The ids come from the four spec pages (grep `^- \*\*<FAMILY>-[0-9]+\*\*` on `doc
 
 - **ids:** ACCS-3
 - **kind:** code (guards and goal rules)
-- **location:** `skills/workflow-delivery/scripts/guards.py` (header: format rules bind later steps, the operation repairs resume, touches and findings; imports `private` and `lanekit`; `guards.py known` prints the rule ids), `goal.py` refuses goal steps when the role is not worker
+- **location:** `skills/workflow-delivery/scripts/guards.py` (header: format rules bind later steps, the operation repairs resume, touches and findings; imports `private` and `lanekit`; `guards.py known` prints the rule ids); `skills/workflow-delivery/scripts/role.py:19` (`guard`: goal steps run only when `LOOP_ROLE` is `worker`, otherwise they refuse), called by `goal.py`
 - **what it does:** keeps a worker to its own goal's state: touches and findings are repaired by the operation, not by the worker
 - **if turned off:** a worker could widen its files, resume itself or edit its findings
 - **still covered by:** E-code-private-workerpush (branch scope on push), the lane's allow-list check
@@ -308,7 +308,7 @@ The ids come from the four spec pages (grep `^- \*\*<FAMILY>-[0-9]+\*\*` on `doc
 
 ## Appendix A: the reverse sweeps
 
-Two sweeps ran over the whole tracked tree at the GREP COMMIT. Recount commands: sweep 1 `git grep -lE 'private\.py|safety_scan|guards\.py|govern_hook|reply_hook'`; sweep 2 `git grep -lE '(SAFE|SCAN|GUARD|ACCS)-[0-9]+|APPROVES|safety class'`. Sweep 1 found 220 files and sweep 2 found 110. Every hit is an enforcer (named entry), `caller, not an enforcer`, or grouped below by directory.
+Two sweeps ran over the whole tracked tree at the GREP COMMIT. Recount commands: sweep 1 `git grep -lE 'private\.py|safety_scan|guards\.py|govern_hook|reply_hook'`; sweep 2 `git grep -lE '(SAFE|SCAN|GUARD|ACCS)-[0-9]+|APPROVES|safety class'`. Sweep 1 found 221 files and sweep 2 found 111. Every hit is an enforcer (named entry), `caller, not an enforcer`, or grouped below by directory.
 
 ### A1: hit files outside goals, toys, designs and the wiki (file:line of the first match)
 
@@ -316,6 +316,7 @@ Two sweeps ran over the whole tracked tree at the GREP COMMIT. Recount commands:
 |---|---|---|
 | `.github/workflows/quick-checks.yml` | 3: # and again on every push to main (GUARD-3: a push that skipped the local hooks is caught  | enforcer: E-ci-quick-checks |
 | `.loop/START.md` | line 50 | caller or mention, not an enforcer |
+| `.loop/config.json` | line - | caller or mention, not an enforcer |
 | `.loop/findings.md` | line 15 | caller or mention, not an enforcer |
 | `.loop/readme-gap-table.md` | line 13 | caller or mention, not an enforcer |
 | `.loop/regression.tsv` | line 69 | caller or mention, not an enforcer |
@@ -385,7 +386,7 @@ Two sweeps ran over the whole tracked tree at the GREP COMMIT. Recount commands:
 |---|---|---|
 | `(root)` | 2 | 2 |
 | `.github/workflows` | 0 | 1 |
-| `.loop` | 4 | 3 |
+| `.loop` | 5 | 4 |
 | `.loop/designs` | 7 | 2 |
 | `.loop/goals` | 116 | 31 |
 | `.loop/sources` | 0 | 1 |
