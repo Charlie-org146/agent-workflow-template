@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 # windows: skip
 # reads: skills/workflow-monitoring/scripts/mailbox.py skills/workflow-monitoring/scripts/proctree.py
-"""restart-tick (TD487): the 300 s launch agent and the watcher jobs a stopped session leaves. The installer writes a plist
-(StartInterval 300, running the tick) into a temp folder and an uninstall removes it; a fake launchctl fails the toy if the
+"""restart-tick (TD487): the 40 s launch agent and the watcher jobs a stopped session leaves. The installer writes a plist
+(StartInterval 40, running the tick) into a temp folder and an uninstall removes it; a fake launchctl fails the toy if the
 build ever loads, bootstraps or boots out anything. A job left by a stopped session is resumed once by the tick, with a fake
 gh: clean green at the job's recorded head and --arm runs merge.py's own path once (the job id is the goal's slug, --go-head the head, as
 the pod that wrote the job), another head waits, red records the failed checks and merges nothing. Only the operation session may
 leave an --arm job (it names a head), and the tick reads and prints (checkin.py): it never runs operate.py run, watch.py or sessions.py assign."""
 import json
+import time
 import os
 import plistlib
 import shutil
@@ -55,14 +56,30 @@ with tempfile.TemporaryDirectory() as tmp:
     open(os.path.join(repo, ".git", "loop", "operation.id"), "w").write("ops-session\n")
     env["CLAUDE_SESSION_ID"] = "ops-session"
 
+    flow = os.path.join(tmp, "flow.json")  # the fast page pass speaks only with notify_email on: a waiting goal and no mail.env here
+    with open(flow, "w") as handle:
+        handle.write('{"notify_email": true}')
+    env["LOOP_FLOW"] = flow
+    os.makedirs(os.path.join(repo, ".git", "loop", "runs"), exist_ok=True)
+    with open(os.path.join(repo, ".git", "loop", "runs", "fastchk.json"), "w") as handle:
+        json.dump({"slug": "fastchk", "goal": "g", "status": "waiting", "step": "build", "waiting": {"ask": "fast?", "words": ["a", "b"], "recommend": "a"}}, handle)
+
     def run(*argv, **extra):
         return subprocess.run([sys.executable, mailbox, *argv, "--root", repo], capture_output=True, text=True, cwd=repo, env=dict(env, **extra), timeout=120)
+
+    def tickw():  # the old tick work runs apart now: wait for it to end
+        out = run("tick")
+        for _ in range(300):
+            if not os.path.exists(os.path.join(repo, ".git", "loop", "tick-rest.pid")):
+                break
+            time.sleep(0.1)
+        return out
 
     got = run("install")
     path = os.path.join(agents, "com.workflow-loop.tick.plist")
     plist = plistlib.load(open(path, "rb")) if os.path.exists(path) else {}
-    check(plist.get("StartInterval") == 300 and plist.get("ProgramArguments", [""])[2:3] == ["tick"] and plist.get("Label") == "com.workflow-loop.tick",
-          "install writes a plist with StartInterval 300 that runs the tick: %s" % got.stdout.strip()[:60])
+    check(plist.get("StartInterval") == 40 and plist.get("ProgramArguments", [""])[2:3] == ["tick"] and plist.get("Label") == "com.workflow-loop.tick",
+          "install writes a plist with StartInterval 40 that runs the tick: %s" % got.stdout.strip()[:60])
     check("not loaded" in got.stdout, "install says it did not load the agent")
     run("status")
     check(run("uninstall").returncode == 0 and not os.path.exists(path), "uninstall removes the plist")
@@ -94,7 +111,7 @@ with tempfile.TemporaryDirectory() as tmp:
     check(refused.returncode != 0 and "REFUSED" in refused.stderr + refused.stdout and not os.path.exists(os.path.join(repo, ".git", "loop", "watchers", "workerjob.json")),
           "a worker's --arm job is refused and nothing is written")
     check(run("watch", "workerjob2", "--pr", "9", LOOP_ROLE="worker").returncode == 0, "a worker may still leave a report-only job")
-    first = run("tick")
+    first = tickw()
     state = {n[:-5]: json.load(open(os.path.join(folder, n))) for n in os.listdir(folder)}
     calls = open(os.path.join(tmp, "merge.log")).read().splitlines()
     called = lambda ident: [c for c in calls if c.split()[0] == ident]
@@ -109,10 +126,11 @@ with tempfile.TemporaryDirectory() as tmp:
     check(state["movedhead"]["state"] == "waiting" and "head moved" in state["movedhead"]["result"] and not called("movedhead"),
           "a job whose head is not the pull request's head waits, consumes nothing and calls nothing")
     check(state["failgoal"]["state"] == "arm-failed" and len(called("failgoal")) == 1, "a job merge.py refuses is consumed as arm-failed")
-    run("tick")
+    tickw()
     check(len(called_again := [c for c in open(os.path.join(tmp, "merge.log")).read().splitlines() if c.split()[0] in ("green", "gg-ok", "failgoal")]) == 3,
           "a second tick calls merge.py for none of them again (%d calls in all)" % len(called_again))
-    check("next check-in" in first.stdout or "Coming up" in first.stdout, "the tick then prints the check-in")
+    check(first.returncode == 0 and "item(s) wait, not paged" in first.stdout + first.stderr,
+          "the tick ends cleanly and its fast page pass speaks (a waiting goal, no mail.env: not paged); the jobs, board and full check-in run apart")
     sys.path.insert(0, os.path.dirname(mailbox))
     import inspect
     import importlib.util

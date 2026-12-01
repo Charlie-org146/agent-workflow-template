@@ -173,7 +173,7 @@ Every repo setting from the template's settings reference, with this repo's valu
 | `judge_env` | No longer read. | set "judge_env" in .loop/config.json | `ANTHROPIC_API_KEY` | default |
 | `judge_setup` | No longer read; old configs stay valid. | set "judge_setup" in .loop/config.json | `(empty)` | default |
 | `digest_owner` | Who the digest comment mentions; empty is the repo owner (an organisation: none). | set "digest_owner" in .loop/config.json | `(empty)` | default |
-| `digest_mail` | How the round's digest is mailed: cloudflare, smtp or off; keys stay in Actions secrets. | set "digest_mail" in .loop/config.json | `cloudflare` | default |
+| `digest_mail` | How the round's digest is mailed: cloudflare, smtp or off; keys stay in Actions secrets. | set "digest_mail" in .loop/config.json | `cloudflare` | **overridden:** `smtp` |
 | `smtp_host` | The SMTP server digest_mail smtp uses (with the DIGEST_SMTP_* secrets). | set "smtp_host" in .loop/config.json | `smtp.gmail.com` | default |
 | `smtp_port` | 465 (TLS) or 587 (STARTTLS) for digest_mail smtp. | set "smtp_port" in .loop/config.json | `465` | default |
 | `review_depth` | full runs the whole plan and review pipeline and refuses a condensed run; condensed allows one. | set "review_depth" in .loop/config.json | `full` | default |
