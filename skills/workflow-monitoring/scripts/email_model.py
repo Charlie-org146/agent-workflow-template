@@ -55,6 +55,12 @@ def bar(done, total):
     return "▓" * n + "░" * (10 - n) + " %d%%" % round(100 * done / total)
 
 
+def capped(items):
+    """At most ROWS entries, then a `... N more` entry."""
+    items = list(items)
+    return items[:ROWS] + ["... %d more" % (len(items) - ROWS)] * (len(items) > ROWS)
+
+
 def section(text, name):
     rows, on, out = text.split("\n"), False, []
     for row in rows:
@@ -213,19 +219,20 @@ def build(text, now, root, test=None, since=0):
         rows = [dict(rank=rank.get(i["n"], DASH), name="%d. %s%s" % (i["n"], i["name"], " (cycle)" if i.get("cycle") else ""), what=i["what"], repo=repo, goals="%d/%d" % (i["done"], i["planned"]),
                      bar=bar(i["done"], i["planned"]), by=", ".join(str(b) for b in i["by"]) or DASH, blocks=", ".join(str(b) for b in i["blocks"][:6]) or DASH,
                      status=TASK.get(i["state"], "⏳")) for i in its if i["open"]]
-        releases.append(dict(rel=rel, bar=bar(sum(not i["open"] for i in its), len(its)), rows=rows, done=[i["name"] for i in its if not i["open"]]))
+        releases.append(dict(rel=rel, bar=bar(sum(not i["open"] for i in its), len(its)), rows=rows[:ROWS], more=max(0, len(rows) - ROWS), done=[i["name"] for i in its if not i["open"]]))
     ctasks = check_tasks(text)
     later = [r for rel in releases if rel["rel"] == "v1.2.0" for r in rel["rows"]]
+    later_more = sum(rel.get("more") for rel in releases if rel["rel"] == "v1.2.0")
     releases = [rel for rel in releases if rel["rel"] != "v1.2.0"]
     asks = plan_view.asks(root, now)
     unknown = list(pv["unknown"]) + ["≈ matched to a merged pull request by text search only: " + ", ".join(marks["≈"][:8])] * bool(marks["≈"]) \
         + ["❓ no pull request found for: " + ", ".join(marks["❓"][:8])] * bool(marks["❓"]) + ["gh did not answer, so no goal could be matched to a pull request"] * (pulls is None) 
 
     owner = int((re.search(r"(\d+) waiting on you", head) or [0, len(need)])[1])
-    return dict(repo=repo, head=head, mach=" · ".join(x for x in (("pool " + pool.group(1)) if pool else "", ram.group(1) if ram else "") if x) or DASH, critical=pv["critical"], tree=pv["tree"],
+    return dict(repo=repo, head=head, mach=" · ".join(x for x in (("pool " + pool.group(1)) if pool else "", ram.group(1) if ram else "") if x) or DASH, critical=capped(pv["critical"]), tree=capped(pv["tree"]),
                 needs=needs_rows(need[:12], goals, pv, ahead, late_tasks, repo), n_need=owner, releases=releases, goals=goals[:ROWS],
                 n_more=max(0, len(goals) - ROWS), merged=[dict(pr="#%d" % n, goal="%s — %s" % (g, names.get(g, DASH)), repo=repo) for _, n, g in (pulls or [])[:MERGED_MAX]], merged_ok=pulls is not None, merged_more=max(0, len(pulls or []) - MERGED_MAX),
-                n_merged=len(pulls or []), moving=sum(g["status"] == "running" for g in goals), unknown=unknown or ["(none)"], later=later, untasked=untasked[:ROWS],
+                n_merged=len(pulls or []), moving=sum(g["status"] == "running" for g in goals), unknown=capped(unknown) or ["(none)"], later=later, later_more=later_more, untasked=capped(untasked),
                 asked=["Today: unknown here (the owner records sit on the operation machine)"] if asks is None else ["%s: %s" % a for a in asks[:15]] or ["(none today)"], ask_ids=[a[0] for a in asks or []],
                 slipped=["%s (ETA passed)" % g["goal"][:60] for g in goals if "ETA passed" in g["eta"]] + ["%s (ETA passed)" % n[:60] for n, _, e in ctasks if "ETA passed" in e] or ["(none)"],
                 rel_lines=release_lines(root, ctasks) or ["(none)"], coming=[re.sub(r"^- ", "", " ".join(c.split())) for c in re.split(r"\n(?=- )", "\n".join(section(text, "Coming up"))) if c.strip()][:15], missed=0, hour=time.strftime("%H:00", time.localtime(now)), next=time.strftime("%H:00", time.localtime(now + 3600)))
@@ -241,6 +248,7 @@ def lines(model):
         tasks.append("%s · %s" % (rel["rel"], rel["bar"]))
         for t in rel["rows"]:
             tasks.append(two("%s %s — %s" % (t["rank"], t["name"], t["what"]), "%s · %s %s · by %s · blocks %s · %s" % (t["repo"], t["goals"], t["bar"], t["by"], t["blocks"], t["status"])))
+        tasks += ["... %d more" % (rel.get("more") or 0)] * bool(rel.get("more"))
         tasks += [f("  ✅ %d done: %s" % (len(rel["done"]), ", ".join(rel["done"][:8])), 2)] * bool(rel["done"])
     goals = []
     for g in model["goals"]:
@@ -249,6 +257,7 @@ def lines(model):
     merged = [f("%s %s · %s" % (m["pr"], m["goal"], m["repo"]), 2) for m in model["merged"]] or ["(none)" if model["merged_ok"] else "(not read: gh did not answer)"]
     merged += ["... %d more" % model["merged_more"]] * bool(model["merged_more"])
     later = [two("%s %s — %s" % (t["rank"], t["name"], t["what"]), "%s · %s %s · by %s · blocks %s · %s" % (t["repo"], t["goals"], t["bar"], t["by"], t["blocks"], t["status"])) for t in model["later"]]
+    later += ["... %d more" % (model.get("later_more") or 0)] * bool(model.get("later_more"))
     slipped = (["No email went for %d hour(s)." % model["missed"]] if model["missed"] else []) + [f("- " + x, 3) for x in model["slipped"]]
     return dict(headline=f(model["head"], 3), machine="   Mac: %s" % model["mach"], critical="\n".join(model["critical"]), needs="\n".join(needs) or "(none)", tree="\n".join(model["tree"]),
                 tasks="\n".join(tasks) or "(plan missing)", goals="\n".join(goals) or "(none)", merged="\n".join(merged), unknown="\n".join(l for u in model["unknown"] for l in fit("- " + u, 3)),

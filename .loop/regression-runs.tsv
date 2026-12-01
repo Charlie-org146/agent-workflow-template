@@ -349,7 +349,7 @@ held-time-owner-wait	PASS	2026-11-14
 held-time-pr-queue	PASS	2026-11-27	
 held-time-session-hold	PASS	2026-11-27	
 held-time-stopped	PASS	2026-11-14	
-hem-attachment	PASS	2026-12-01			44e437001e83
+hem-attachment	PASS	2026-12-01			418c783dcaf8
 hem-hold-and-hash	PASS	2026-12-01			44e437001e83
 hem-hourly-structure	PASS	2026-12-01			44e437001e83
 hem-page-structure	PASS	2026-12-01			44e437001e83

@@ -147,6 +147,22 @@ with tempfile.TemporaryDirectory() as tmp:
     many = CHECKIN % "".join("| background | tpl | Goal %d (g-%d) | running | build 3/8 | 1h, ETA 15:00 | s |\n" % (i, i) for i in range(300))
     s3, b3, h3, v3 = body_and_html(many)
     check(b3.count("\n") < 400 and "... 262 more" in b3 and len(h3) < 262144, "a long list is cut to 40 rows with a '... N more' row, and the HTML stays under 256 KB")
+    check("<p>... 262 more</p>" in h3 and h3.count("(g-") == 38, "the attached HTML writes the same '... N more' row as the body under a cut goals list")
+    m5 = em.build(CHECKIN % "", T0, repo, True)
+    m5["merged"], m5["merged_more"], m5["later_more"] = m5["merged"][:1] or [dict(pr="#1", goal="g — t", repo="r")], 7, 3
+    h5 = mh.render("hourly", m5)
+    check("<p>... 7 more</p>" in h5 and "<p>... 3 more</p>" in h5, "the attached HTML writes a '... N more' row under a cut merged list and a cut later list")
+    plan_file = os.path.join(repo, ".loop", "plan.md")
+    keep_plan = open(plan_file).read()
+    open(plan_file, "w").write("".join("%d. Task %d | Gives %d | v1.1.0\n" % (i, i, i) for i in range(1, 61)))
+    s6, b6, h6, v6 = body_and_html()
+    open(plan_file, "w").write(keep_plan)
+    check("... 20 more" in b6 and "<p>... 20 more</p>" in h6 and b6.count("🔥") <= 45, "a release with 60 open tasks lists 40 and says '... 20 more' in the body and the attachment")
+    capl = em.capped(["x%d" % i for i in range(100)])
+    check(len(capl) == 41 and capl[-1] == "... 60 more" and em.capped(["a", "b"]) == ["a", "b"], "a long critical path, tree, unknown or no-task list is cut at 40 with '... N more'")
+    big = dict(m5, goals=[dict(m5["goals"][0] if m5["goals"] else dict(st="🟢", goal="g", repo="r", mw="m", step="s", bar="b", eta="e", by="—"), goal="G" * 400)] * 3000)
+    hb = mh.render("hourly", big)
+    check(len(hb.encode("utf-8")) <= 262144 and hb.endswith("</html>") and "cut at 256 KB" in hb, "an attachment over 256 KB is cut at a row boundary, says so, and is still a closed HTML page")
     # --- the hash
     views = [body_and_html(now=T0 + d)[3] for d in (0, H, 24 * H, 30 * 24 * H)]
     check(len(set(views)) == 1, "the hash input holds an hour, a day and 30 days later on the same check-in")

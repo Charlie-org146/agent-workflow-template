@@ -6,6 +6,7 @@ import re
 HERE = os.path.dirname(os.path.abspath(__file__))
 STRUCTURE = os.path.join(HERE, "..", "templates", "structure.txt")
 STYLE = "body{font-family:sans-serif;max-width:900px;margin:1em auto}table{border-collapse:collapse;margin:.5em 0}td,th{border:1px solid #bbb;padding:2px 6px;text-align:left;font-size:14px}pre{white-space:pre-wrap}"
+MAX_BYTES = 262144
 esc = lambda v: html.escape(str(v), quote=True)
 
 
@@ -51,12 +52,12 @@ def hourly(model, parts):
         elif key == "TASKS":
             for rel in model["releases"]:
                 out.append("<h3>%s · %s</h3>" % (esc(rel["rel"]), esc(rel["bar"])))
-                out.append(table(cols, [(t["rank"], t["name"], t["what"], t["repo"], t["goals"], t["bar"], t["by"], t["blocks"], t["status"]) for t in rel["rows"]]))
+                out.append(table(cols, [(t["rank"], t["name"], t["what"], t["repo"], t["goals"], t["bar"], t["by"], t["blocks"], t["status"]) for t in rel["rows"]]) + ("<p>... %d more</p>" % rel.get("more") if rel.get("more") else ""))
                 out.append("<p>✅ %d done: %s</p>" % (len(rel["done"]), esc(", ".join(rel["done"]))) if rel["done"] else "")
         elif key == "GOALS":
-            out.append(table(cols, [(g["st"], g["goal"], g["repo"], g["mw"], g["step"], g["bar"], g["eta"], g["by"]) for g in model["goals"]]))
+            out.append(table(cols, [(g["st"], g["goal"], g["repo"], g["mw"], g["step"], g["bar"], g["eta"], g["by"]) for g in model["goals"]]) + ("<p>... %d more</p>" % model.get("n_more") if model.get("n_more") else ""))
         elif key == "MERGED TODAY":
-            out.append(table(cols, [(m["pr"], m["goal"], m["repo"]) for m in model["merged"]]))
+            out.append(table(cols, [(m["pr"], m["goal"], m["repo"]) for m in model["merged"]]) + ("<p>... %d more</p>" % model.get("merged_more") if model.get("merged_more") else ""))
         elif key == "UNKNOWN RIGHT NOW":
             out.append("<ul>%s</ul>" % "".join("<li>%s</li>" % esc(u) for u in model["unknown"]))
         elif key == "TODAY YOU ASKED FOR":
@@ -64,7 +65,7 @@ def hourly(model, parts):
         elif key == "MISSED AND SLIPPED":
             out.append("<ul>%s</ul>" % "".join("<li>%s</li>" % esc(u) for u in model["slipped"]))
         elif key == "LATER (v1.2.0)":
-            out.append(table(cols, [(t["rank"], t["name"], t["what"], t["repo"], t["goals"], t["bar"], t["by"], t["blocks"], t["status"]) for t in model["later"]]))
+            out.append(table(cols, [(t["rank"], t["name"], t["what"], t["repo"], t["goals"], t["bar"], t["by"], t["blocks"], t["status"]) for t in model["later"]]) + ("<p>... %d more</p>" % model.get("later_more") if model.get("later_more") else ""))
         elif key == "NO TASK NUMBER YET":
             out.append("<ul>%s</ul>" % "".join("<li>%s</li>" % esc(u) for u in model["untasked"]))
         elif key == "RELEASES AND COMING UP":
@@ -88,4 +89,8 @@ def render(kind, model, path=None):
     """The full HTML page of the `hourly` or `page` email from its model."""
     parts = structure(path)[kind]
     body = (hourly if kind == "hourly" else page)(model, parts)
-    return "<!doctype html><html><head><meta charset=\"utf-8\"><title>%s</title><style>%s</style></head><body>%s</body></html>" % (esc(parts["head"]), STYLE, "".join(body))
+    page_html = "<!doctype html><html><head><meta charset=\"utf-8\"><title>%s</title><style>%s</style></head><body>%s</body></html>" % (esc(parts["head"]), STYLE, "".join(body))
+    if len(page_html.encode("utf-8")) <= MAX_BYTES:
+        return page_html
+    cut = page_html.encode("utf-8")[:MAX_BYTES - 200].decode("utf-8", "ignore")
+    return cut[:max(cut.rfind("</tr>"), cut.rfind("</li>"), cut.rfind("</p>"), cut.rfind("</pre>"))] + "<p>... more rows are cut at 256 KB</p></body></html>"
