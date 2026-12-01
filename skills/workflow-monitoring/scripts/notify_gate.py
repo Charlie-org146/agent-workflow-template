@@ -131,6 +131,7 @@ def save(path, state):
 def drop_pending(folder, qid):
     """A refused mail's question entry is removed from mailbox.json: text the scan refused is not kept there."""
     try:
-        __import__("page_text").pending_change(folder, lambda m: m.pop(qid, None))  # under the pending file's lock
+        import page_text  # a plain local import: page_text imports this module
+        page_text.pending_change(folder, lambda m: m.pop(qid, None))  # under the pending file's lock
     except (OSError, ValueError, AttributeError):
         pass

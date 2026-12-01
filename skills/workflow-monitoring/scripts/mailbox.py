@@ -87,7 +87,8 @@ def compose(folder, key, kind, slug, action, repo):
     words, rec = options(kind, action)
     qa = qid(key)
     record = {"slug": slug, "kind": kind, "options": words, "recommended": rec, "risky": bool(RISKY.search(action)), "action": action[:300]}
-    __import__("page_text").pending_change(folder, lambda m: m.__setitem__(qa, record))  # under the pending file's lock
+    import page_text  # a plain local import: page_text imports this module, so not at the top
+    page_text.pending_change(folder, lambda m: m.__setitem__(qa, record))  # under the pending file's lock
     rows = ["%d. %s%s" % (i, w, " (recommended)" if i - 1 == rec else "") for i, w in enumerate(words, 1)]
     return "\n".join([action, "", "Repo: %s. Goal: %s. Event: %s." % (repo, slug, kind), "", "Reply with a number:"] + rows + [
         "", 'Reply "1", "1 recommended" or "approve" to take an option. A step that deletes, spends money or touches security or '
@@ -249,8 +250,10 @@ def cmd_reply(args):
     if done.returncode:
         say("FAILED: %s" % (done.stdout + done.stderr).strip()[-200:])
         return 1
-    kept = not __import__("page").answered(args.root, read_json(os.path.join(folder, "mailbox.json")).get(args.id) or {})  # a marker that cannot be written is queued
-    gone = kept or __import__("page_text").pending_change(folder, lambda m: m.pop(args.id, None))  # neither written nor queued: it stays pending
+    import page
+    import page_text
+    kept = not page.answered(args.root, read_json(os.path.join(folder, "mailbox.json")).get(args.id) or {})  # a marker that cannot be written is queued
+    gone = kept or page_text.pending_change(folder, lambda m: m.pop(args.id, None))  # neither written nor queued: it stays pending
     gone or say("the pending file was locked, so %s stays listed; the owner's words were delivered once" % args.id)
     say("RECORDED %s as the owner's words (%s) and sent them to %s" % (args.id, "own words" if text not in words else text, slug))
     return 0
