@@ -55,6 +55,14 @@ Second-read folds (read of head 895a052d9, plan blob 13cfe21fe: B1 to B5):
 - B4: `unplaced` reads exactly what `dlf.settle` reads: the `runs/<slug>.json` `one_review` (a missing or unreadable file means not one-review, no state fallback), and calls `classify("choice", item, paths=state touches, diff=g.fit.branch_diff(g))`, the inputs `choices` passes.
 - B5: `unplaced` runs only on the deliver-first-on path (after `setting(...)[0]` is true), where `choices` would run; with deliver-first off, `auto_approve` true or `plan_ahead` it is not applied, so those PENDINGs behave as today. The owner-word rule still applies on every path (done line 1). The toy adds a one-review, empty-touches, deliver-first-off, `auto_approve` true plain PENDING that is still taken.
 
+Third-read folds (read of head 67d0f159b, plan blob 93221627d: findings 1 to 6; these supersede every earlier line where they differ, including step 4):
+- 1 HIGH: after the past-act phrase is removed from an item, the item is held if ANY owner word remains (the forward-word list is dropped). So `the owner approved A; the owner wants B first`, `... owner to sign off on B` and `... ask the owner about B` are held. The toy pins all three and `to be decided by the owner`.
+- 2 MED: the joined-text test is the same full per-item rule (owner word, then the past-act exception that removes the phrase and holds if an owner word remains) applied to the joined string; it never excuses an item the per-item test held, and a past-act item joined with an owner-decides item is held because an owner word remains. A lone `the owner approved this earlier` is taken both alone and joined.
+- 3 MED: `unplaced` treats a `branch_diff` of None as NOT unplaced (an unreadable diff must not hold a plain one-review PENDING; today outcomes.settle never asks classify). It calls `classify` with the diff only when `branch_diff` returned text. The toy's throwaway repo has an `origin/main` so the diff reads, and one case has none: still taken.
+- 4 LOW (named build rule BR-1): step 4 now reads: add `OWNER`, `owner_call(items)` and `unplaced(g, state, items)` in dlf.py; `autoapprove` first builds `items = pending + [why] * (result == "pending")`, returns False when `owner_call(items)` (any path); then, only where deliver-first is on, returns False when `unplaced(...)`; the rest is unchanged. The build edits step 4's text to match.
+- 5 LOW (BR-2): the toy pins `to be decided by the owner` and the mixed past-act items, as above.
+- 6 LOW (BR-3): the goal_steps call is at goal_steps.py:52; the build uses that line in its notes.
+
 ## What could break
 
 - A too-wide phrase holds a plain PENDING: the done line 3 toy cases and the existing test-dlf-wire.py cases catch it.
