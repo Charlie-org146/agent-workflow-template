@@ -186,10 +186,10 @@ def main():
     viewer(root, env, "write")
     say("clean-files-have-no-private-name", not any(p.search(read(f)) for f in (md, ht) for _, p in found))
     # (i) html and table escaping
-    spec_edit(root, "spec-BOARD.md", "Every item is a card", "Every item a|b & card")
+    spec_edit(root, "spec-BOARD.md", "Every item is a card", "Every item a|b & c < d card")
     viewer(root, env, "write")
-    say("escaping", "a\\|b" in read(md) and "item a|b &amp; card" in read(ht) and "<script" not in read(ht))
-    spec_edit(root, "spec-BOARD.md", "Every item a|b & card", "Every <b>item</b> is a card")
+    say("escaping", "a\\|b" in read(md) and "item a|b &amp; c &lt; d card" in read(ht) and "<script" not in read(ht))
+    spec_edit(root, "spec-BOARD.md", "Every item a|b & c < d card", "Every <b>item</b> is a card")
     bad = viewer(root, env, "write")
     say("raw-tag-in-text-refused", bad.returncode == 2 and "VIEWER_INPUT" in bad.stdout)
     spec_edit(root, "spec-BOARD.md", "Every <b>item</b> is a card", "Every item is a card")

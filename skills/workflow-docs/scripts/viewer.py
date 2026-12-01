@@ -127,7 +127,7 @@ def build(root):
             back.setdefault(t, []).append(o)
     flows = [f[:-4] for f in sorted(os.listdir(os.path.join(root, folder, "flows"))) if f.endswith(".svg")] \
         if os.path.isdir(os.path.join(root, folder, "flows")) else []
-    if not all(NAME.match(f) or f.startswith("v2.0") for f in flows) or [f for f in flows if BAD.search(f)]:
+    if not all(NAME.match(f) for f in flows) or [f for f in flows if BAD.search(f)]:
         raise Bad("a flowchart file name outside [A-Za-z0-9._-] or holding a link or a repository name")
     pics = {f: f[:-4] for f in sorted(os.listdir(os.path.join(root, folder))) if re.match(r"principle-.*\.svg$", f)}
     used, usedpic = set(), set()
@@ -205,6 +205,8 @@ def refresh(root):
             write(root)
         except (Bad, OSError, ValueError, IndexError) as e:
             print("VIEWER_INPUT Viewer: %s" % e)
+            return False
+    return True
 
 
 def main():

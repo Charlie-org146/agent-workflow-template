@@ -170,8 +170,7 @@ def cmd_render(args):
     import render
     import viewer
     code = render.render(args)
-    getattr(args, "check", False) or viewer.refresh(git("rev-parse", "--show-toplevel"))
-    return code
+    return code or (0 if getattr(args, "check", False) or viewer.refresh(git("rev-parse", "--show-toplevel")) else 1)
 
 
 def criteria_of(lines):
