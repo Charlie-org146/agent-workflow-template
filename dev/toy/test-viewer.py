@@ -321,12 +321,16 @@ def main():
         say("text-refused:" + planted[:12], bad.returncode == 2 and "VIEWER_INPUT" in bad.stdout and (read(md), read(ht)) == before)
         spec_edit(root, "spec-BOARD.md", "One board " + planted.replace("now", "") + ", a private GitHub Project", "One board, a private GitHub Project")
     viewer(root, env, "write")
-    for line_old, line_new, label in (("# Board and check-in:", "# Board github.com and check-in:", "title"), ("Principle: 8 Autonomous", "Principle: 8 Autonomous github.com", "principle-name")):
-        spec_edit(root, "spec-BOARD.md", line_old, line_new)
+    wikidir = os.path.join(root, "docs/wiki")
+    eight = [n for n in sorted(os.listdir(wikidir)) if n.startswith("spec-") and n.endswith(".md") and "\nPrinciple: 8 Autonomous" in read(os.path.join(wikidir, n))]
+    for line_old, line_new, label, pages_ in (("# Board and check-in:", "# Board github.com and check-in:", "title", ["spec-BOARD.md"]), ("Principle: 8 Autonomous", "Principle: 8 Autonomous github.com", "principle-name", eight)):
+        for pg in pages_:
+            spec_edit(root, pg, line_old, line_new)
         before = (read(md), read(ht))
         bad = viewer(root, env, "write")
-        say("bad-" + label + "-refused", bad.returncode == 2 and "VIEWER_INPUT" in bad.stdout and (read(md), read(ht)) == before)
-        spec_edit(root, "spec-BOARD.md", line_new, line_old)
+        say("bad-" + label + "-refused", len(pages_) > 0 and bad.returncode == 2 and "VIEWER_INPUT" in bad.stdout and "two names" not in bad.stdout and (read(md), read(ht)) == before)
+        for pg in pages_:
+            spec_edit(root, pg, line_new, line_old)
     viewer(root, env, "write")
     say("some-shown-text-is-near-the-160-cut", any(len(re.sub(r"^\([^)]*\) ", "", c)) > 140 for c in rows.values()))
     say("no-shown-text-over-160-characters", all(len(re.sub(r"^\([^)]*\) ", "", c)) <= 163 for c in rows.values()))
