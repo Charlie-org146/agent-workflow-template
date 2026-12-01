@@ -174,8 +174,8 @@ check(S[3] not in found(diff("a.py", added=["key = '" + "AKIA" + "A" * 16 + "'"]
 check(S[0] in found(diff("tools/x.sh", added=['rm -rf "$HOME/backups"'])), "an added destructive command is found")
 check(S[4] not in found(diff("tools/x.py", added=['run(["gh", "pr", "merge", "--admin"])'])), "retire-safe: an added admin merge is no longer a class of the diff scan")
 check(found(diff("docs/wiki/Page.md", added=["plain words"])) == {}, "a wiki path alone is no promise change")
-check(found(diff("docs/wiki/Page.md", added=["x"]), units=[("docs/wiki/Page.md", "AB-1")]) == {},
-      "retire-safe: a changed Reviewed unit raises no class here (start_answer.unapproved() still blocks it)")
+check(found(diff("docs/wiki/Page.md", added=["x"]), units=[("docs/wiki/Page.md", "AB-1")]) == {S[5]: ["docs/wiki/Page.md"]},
+      "a changed Reviewed unit is a promise change (the page-review class stays raised; retire-safe G2)")
 base = "- AB-1: **Reviewed 2026-11-24** One <!-- reviewed 2069271e -->\n  - sub line [AB-1]\n\n- AB-2: **Unreviewed** Two\n"
 check(sc.reviewed_units(base) == {"AB-1": "One\n  - sub line [AB-1]"}, "a Reviewed unit, in the pages' own form, holds its heading and sub-bullets: %s" % sc.reviewed_units(base))
 real = open(os.path.join(root, "docs", "wiki", "Deliver-first.md"), encoding="utf-8").read()

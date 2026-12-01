@@ -49,6 +49,17 @@ check(sc.diff_classes("diff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +
 # a class that left is `other`, never unclassifiable; the page-review item class stays accepted
 for gone in RETIRED:
     check(dlf.classify("break", "a break", paths=["x.py"], cls=gone) == "other", "a recorded retired class is other: %s" % gone)
+# plan G2: the page-review class (PROMISE) is NOT aliased: a requirement-change item keeps its class and still approves
+PROMISE = dlf.ALL_SAFETY[5] if hasattr(dlf, "ALL_SAFETY") else "a change to what a feature promises"
+check(PROMISE not in RETIRED and PROMISE not in getattr(dlf, "ALIAS", {}), "G2: the page-review class is not a retired name and has no alias")
+try:
+    import start_answer as sa  # noqa: E402
+    kept = sa.checked(home, [{"class": PROMISE, "action": "change AB-1", "files": [], "recommend": "refuse",
+                              "page": "docs/wiki/F.md", "id": "AB-1", "text": "new text"}])
+except BaseException as err:  # an old or broken build must fail this check, never crash the toy
+    kept = [{"class": "crashed: %s" % type(err).__name__}]
+check(kept[0]["class"] == PROMISE and kept[0].get("id") == "AB-1", "G2: a requirement-change item keeps its page-review class: %s" % kept[0]["class"])
+check(dlf.classify("break", "a break", paths=["x.py"], cls=PROMISE) == "other", "G2: the page-review class as a stop's label is other, never a wait")
 # the private-name refusal stays: text withheld, a wait that names no text
 tmp = os.path.join(home, "repo")
 os.makedirs(os.path.join(tmp, ".loop"))
