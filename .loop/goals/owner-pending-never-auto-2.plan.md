@@ -48,6 +48,13 @@ Folded fixes:
 - B5: done line 2 is the one place today's code takes an unplaceable PENDING as "other": a one-review goal (outcomes.settle never asks classify), so `unplaced` is for one-review goals only and is red on today's code there; it deliberately holds what such a goal took before, as the done line says. It reads one_review the same way `dlf.settle` does (the runs/<slug>.json copy, falling back to the state), so both copies agree; the toy sets both.
 - B6: toy cases add deliver-first off with `auto_approve` true, and `plan_ahead` (step plan), each held for an owner item and still taken for `approve it` (test-dlf-wire.py:141 stays true).
 
+Second-read folds (read of head 895a052d9, plan blob 13cfe21fe: B1 to B5):
+- B1: the owner word is excluded only when a `.` is followed by a word character (`owner.py`) or `_` follows; `:` and a sentence-final `.` do NOT exclude (`Ask the owner: ...`, `needs the owner.` are held). The toy pins both trailing-period and colon forms.
+- B2: the past-act exception drops the `(approved|decided|confirmed) by the owner` form; only `owner (approved|said|decided|confirmed|answered|chose)` stays, and it applies only to an item with no forward word (`to be`, `must`, `needs`, `should`, `whether`, `decides`, `call`, `pick`, `choose`, `confirm`) left over once the past-act phrase is removed. A mixed item (`the owner approved A; the owner decides B`) is held; `to be decided by the owner` is held.
+- B3: the exception is evaluated per item. The joined text is tested only for the forward match, never excused by the exception; one past-act item cannot excuse another item.
+- B4: `unplaced` reads exactly what `dlf.settle` reads: the `runs/<slug>.json` `one_review` (a missing or unreadable file means not one-review, no state fallback), and calls `classify("choice", item, paths=state touches, diff=g.fit.branch_diff(g))`, the inputs `choices` passes.
+- B5: `unplaced` runs only on the deliver-first-on path (after `setting(...)[0]` is true), where `choices` would run; with deliver-first off, `auto_approve` true or `plan_ahead` it is not applied, so those PENDINGs behave as today. The owner-word rule still applies on every path (done line 1). The toy adds a one-review, empty-touches, deliver-first-off, `auto_approve` true plain PENDING that is still taken.
+
 ## What could break
 
 - A too-wide phrase holds a plain PENDING: the done line 3 toy cases and the existing test-dlf-wire.py cases catch it.
