@@ -1,9 +1,6 @@
 # Plan: v110-release-free-tag
 
-Files:
-- skills/workflow-release/scripts/release.py
-- skills/workflow-release/scripts/autorelease.py
-- dev/toy/test-release-free-tag.sh
+Files: skills/workflow-release/scripts/release.py, skills/workflow-release/scripts/autorelease.py, dev/toy/test-release-free-tag.sh
 Lines: 90
 Gates: none
 Classes: none
