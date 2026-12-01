@@ -28,7 +28,7 @@ C. Wrap `tick` (rename the body, log from a thin outer function from its return 
 
 One small function in hourly.py, called once per exit, writing one UTC line `YYYY-MM-DDTHH:MM:SSZ hourly <outcome> <CODE>` with an O_APPEND single write (mode 0600) to a file beside `hourly.json` in the private loop folder (`hourly-ticks.log`). Everything on the line is a constant from a fixed table (a send result is mapped through a whitelist of the known words and anything else becomes `OTHER`), so no name, address, subject, text or path can reach it. A failed write is swallowed (the email never depends on the log).
 
-Outcome and code table (draft): quiet: QUIET_OFF (notify off), QUIET_NO_CHECKIN, QUIET_ALREADY_SENT, QUIET_LEDGER_HAS_HOUR, QUIET_RETRIES_DONE; held: HELD_NO_MAIL_ENV, HELD_LEDGER_UNREADABLE, HELD_TEMPLATE, HELD_PRIVATE_NAME, HELD_STAGE_FOLDER, HELD_BARE_REFUSED (when the held line itself is the email sent, the outcome is held and the code is the reason); sent: SENT_OK, SENT_UNCHANGED (the "nothing changed" email), SENT_ELSEWHERE (another machine's claim); failed: SEND_ERROR_<kind> with kind one of STOP, BUDGET, STUCK, TIMEOUT, OTHER.
+Outcome and code table (draft): quiet: QUIET_OFF (notify off), QUIET_NO_CHECKIN, QUIET_ALREADY_SENT, QUIET_LEDGER_HAS_HOUR, QUIET_RETRIES_DONE; held: HELD_NO_MAIL_ENV, HELD_LEDGER_UNREADABLE, HELD_TEMPLATE, HELD_PRIVATE_SCAN, HELD_STAGE_FOLDER, HELD_BARE_REFUSED (when the held line itself is the email sent, the outcome is held and the code is the reason); sent: SENT_OK, SENT_UNCHANGED (the "nothing changed" email), SENT_ELSEWHERE (another machine's claim); failed: SEND_ERROR_<kind> with kind one of STOP, BUDGET, STUCK, TIMEOUT, OTHER; a killed send that took its claim logs `failed SEND_UNKNOWN` (operation ruling), never as sent; an exception out of the run logs `failed TICK_EXCEPTION`.
 
 ## What each done line needs
 
@@ -41,5 +41,6 @@ Outcome and code table (draft): quiet: QUIET_OFF (notify off), QUIET_NO_CHECKIN,
 ## Open questions (builder decisions for the plan review, none for the owner)
 
 - "The tick log" is read here as a new file in the loop folder. The schedule's existing `tick.log` (launchd stdout under `LOOP_SCHEDULE_HOME/log`) is written by the operating system's job and by other code on other machines; mixing the line into it would need that folder to exist and be writable from the slow pass. Recommend the new file; if the owner meant `tick.log`, it is a one-word path change in the helper.
-- What `unknown` (a killed send that took its claim) logs as: recommend `sent`/`SENT_UNKNOWN`, since hourly.py treats it as sent.
+- Settled (operation): `unknown` logs `failed SEND_UNKNOWN`, never as sent.
+- Settled by the plan reads: the helper is still inside hourly.py, but `tick` becomes a thin wrapper over the old body so a raising run still leaves its line; the file is opened no-follow, non-blocking, regular files only.
 - Wait for #6034 (it also changes hourly.py): the plan fixes the exit list after it merges.

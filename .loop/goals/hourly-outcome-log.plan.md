@@ -3,7 +3,7 @@
 Design: `.loop/goals/hourly-outcome-log.design.md`, approach A (a helper inside hourly.py, no new package file), with the operation's two builder answers (below). Nothing in hourly's files is built until PR #6034 (hourly-email-match-example) merges: after it merges the build step re-reads `hourly.py` and re-lists the exits before any edit.
 
 Files: skills/workflow-monitoring/scripts/hourly.py, dev/toy/test-hourly-outcome.py, .loop/regression.tsv, .loop/regression-relevel.tsv
-Lines: 420
+Lines: 480
 Gates: none
 Classes: private data (the new line is written beside the private-name scan's own output: it holds constants only, never a name, address, subject, text or path, so the scan itself is untouched)
 
@@ -12,56 +12,73 @@ Classes: private data (the new line is written beside the private-name scan's ow
 1. "The tick log" is a NEW file `hourly-ticks.log` in the loop folder (`lb.loop_dir(root)`, beside `hourly.json`), not launchd's `tick.log`.
 2. A send killed after it took its claim (`result == "unknown"`) is logged under its own code `SEND_UNKNOWN`, never as sent: the log may not claim a send it cannot prove. Its outcome word is `failed` (the four outcome words are frozen by done line 1; "unproven" is the nearest of them). hourly.py's own state still treats `unknown` as sent for its guards, unchanged.
 
-## What was checked in the code (read, not run, at head eaa968d7b)
+## What was checked in the code (read, not run, at head eaa968d7b; four fresh readers re-checked the line numbers)
 
-- `skills/workflow-monitoring/scripts/hourly.py` (17,566 bytes) has `tick(root, text, test, now)` with eight `return 0` exits at lines 182, 191, 202, 205, 207, 234, 238 and 272, a `HELD` constant at line 24 and a command line `hourly.py tick --root R --now T --test-mail-env F` (line ~276) that `dev/toy/test-email-hourly.py` already drives with a local stub mail service.
-- `page.py` (20,469 bytes, 11 bytes under the line) calls `hourly.tick` in its slow pass inside a try/except; it is not edited.
-- `lb.loop_dir(root)` (live_board.py line 73) returns `<git common dir>/loop`, the folder `hourly.json` already lives in.
-- `page.one` returns `RESULT stop | sent | budget | stuck | ok` and hourly.py adds `unknown` and `timeout`; a held line is itself sent after the private scan or a template refusal swaps the body for `HELD`.
-- `regression.py add ID --level L --command C --goal SLUG:N --describe TEXT` adds a row; `regression.py red ID --break CMD` records seen-red; the row shape is in `.loop/regression.tsv`, and `.loop/regression-relevel.tsv` carries one entry per row.
+- `skills/workflow-monitoring/scripts/hourly.py` (17,566 bytes) has `tick(root, text, test, now)` with eight `return 0` exits (lines 182, 191, 202, 205, 207, 234, 238, 272). Line 182 holds two causes (notify off, no "Coming up"), line 207 two (key already in the ledger, failed twice). `HELD` is line 24; the command line is `hourly.py tick --root R --now T --test-mail-env F` (line ~276), already driven by `dev/toy/test-email-hourly.py` (a stub mail service with a settable status, its own HOME, `--now`, `--test-mail-env`; the loop folder of its temp repo is `<root>/.git/loop`).
+- `page.py` (20,469 bytes) calls `hourly.tick` in its slow pass inside try/except (line 292), so a raising tick leaves no trace today; it is not edited.
+- `tick` computes `folder = lb.loop_dir(root)` at line 184, after the first exit; `lb.loop_dir` runs `git rev-parse` (live_board.py:73).
+- A held body is set at two places (template refusal, line ~215; private scan, line ~228) and both set `full = False`; so does the "Nothing changed" email (line ~220). `tick` keeps no record of which. `ok = result in ("ok","unknown")` (line ~254) makes hourly's own state treat `unknown` as sent.
+- There is NO 19,000-byte guard: `dev/toy/test-package-headroom.py` says principle 5 retired it (o988). The only size line is the package check (scripts under 20,480 bytes), and `package-rows-tracked` counts shipped files.
+- `regression.py add ID --level L --command C --goal SLUG:N --describe TEXT`, `regression.py red ID --break CMD` and `regression.py relevel` exist (regression.py usage text); `.loop/regression-relevel.tsv` is filled by that tool, never by hand.
+
+## Changes from the four reads (plan review: ceo, design, engineering; red team one)
+
+All four said revise; every blocker is fixed below. Design A stays (the helper lives in hourly.py, no new file), with ONE addition the readers forced: `tick` becomes a thin wrapper over the old body, so a run that raises still leaves its one line.
 
 ## Build order (each test seen red first)
 
-1. Toy first, on today's code: `dev/toy/test-hourly-outcome.py`, copied in shape from `test-email-hourly.py` (a throwaway git repo, a made-up mail.env, a local stub mail service on 127.0.0.1, its own HOME, `hourly.py tick` through its command line; never the real mail.env, flow file or ledger). One case per outcome and code below; all fail on today's code because no line is written. Rows are added with `regression.py add` and each is seen red with `regression.py red`. No toy or row commit before the console's record (rule 7).
-2. After #6034 merges: re-read `hourly.py`, list the exits again, then add `_log(folder, outcome, code)` (about 15 lines) and one call at each exit. The line is `<UTC time as %Y-%m-%dT%H:%M:%SZ> hourly <outcome> <CODE>`, opened `O_WRONLY|O_APPEND|O_CREAT` mode 0600 and written in one `os.write`; any OSError is swallowed. The time comes from the same `now` the tick uses (a toy sets it).
-3. Codes are constants from one table in hourly.py. A send result passes through a whitelist (`ok`, `sent`, `budget`, `stop`, `stuck`, `timeout`, `unknown`) and anything else becomes `OTHER`; the free text of `result` is never copied.
-4. Size check: hourly.py stays under 19,000 bytes (the pods-size guard) and `page.py` stays byte-identical to main (a toy hashes it).
+1. Toy first, on today's code: `dev/toy/test-hourly-outcome.py`, shaped like `test-email-hourly.py` (throwaway git repo, made-up mail.env, local stub mail service on 127.0.0.1, own HOME; never the real mail.env, flow file or ledger). One case per table row and per extra case below; all red on today's code because no file is written. Rows via `regression.py add`, each seen red with `regression.py red`, and the relevel entries through `regression.py relevel`. No toy or row commit before the console's record (rule 7).
+2. After #6034 merges: re-read hourly.py and list the exits again (the table below is keyed on cause, not line number).
+3. `tick` is renamed `_tick(root, text, test, now, ran)` and a new `tick(root, text, test=None, now=None)` calls it: `ran` is a one-key dict; every exit of `_tick` is `return _end(ran, root, now, outcome, code)`; `_end` logs once (sets `ran["done"]`) and returns 0. If `_tick` raises, `tick` logs `failed TICK_EXCEPTION` when `ran` has no `done`, then re-raises (page.py's try/except still swallows it). So exactly one line per run, with an exit or an exception.
+4. `_end`'s log write: the folder is found inside the helper (`lb.loop_dir(root)` in its own try, so the early exits need no earlier git call and no reordering of `page.clean_env`); `os.open(path, O_WRONLY|O_APPEND|O_CREAT|O_NOFOLLOW|O_NONBLOCK, 0o600)`, `os.fstat` must be a regular file owned by this user, one `os.write` of the whole line, close; any OSError or other exception is swallowed. The time is `time.gmtime(now)` from the tick's own `now` (never `time.time()` inside the helper).
+5. Two local variables in `_tick`: `why` (set to HELD_TEMPLATE or HELD_PRIVATE_SCAN where the body is swapped for HELD) and `unchanged` (set where the "Nothing changed" body is built). Codes are constants in one table; a send result goes through the whitelist (`ok`, `sent`, `budget`, `stop`, `stuck`, `timeout`, `unknown`), anything else is `OTHER`; free text is never copied.
+6. Size: hourly.py must end under 20,480 bytes (the package line), budget +1,500 bytes; `page.py` stays byte-identical to main.
+7. Before the edit, grep what reads the loop folder (`lb.load`, `graph.with_held`, any glob over it) and confirm none sees a new `hourly-ticks.log`; the build review records it.
 
-## Outcome table (the build uses exactly this)
+## Outcome table (keyed on cause)
 
-| exit | outcome | code |
+Precedence for the end of a send: the SEND RESULT wins first, then the body: a result other than ok/sent is failed (SEND_UNKNOWN for `unknown`, SEND_ERROR_<STOP|BUDGET|STUCK|TIMEOUT|OTHER> otherwise) even when the body was the held line; with result ok and a held body the outcome is `held` with `why`; with result `sent` (another machine's claim) it is `sent` SENT_ELSEWHERE, which only says another machine holds the claim.
+
+| cause | outcome | code |
 |---|---|---|
-| line 182: notify off | quiet | QUIET_OFF |
-| line 182: no "Coming up" in the check-in | quiet | QUIET_NO_CHECKIN |
-| line 191: no usable mail.env | held | HELD_NO_MAIL_ENV |
-| line 202: ledger unreadable | held | HELD_LEDGER_UNREADABLE |
-| line 205: this hour already sent | quiet | QUIET_ALREADY_SENT |
-| line 207: key already in the ledger | quiet | QUIET_LEDGER_HAS_HOUR |
-| line 207: failed twice this hour | quiet | QUIET_RETRIES_DONE |
-| line 234: bare held line also refused | held | HELD_BARE_REFUSED |
-| line 238: stage folder not private | held | HELD_STAGE_FOLDER |
-| line 272 after a send, result ok, full email | sent | SENT_OK |
-| line 272, result ok, "Nothing changed" email | sent | SENT_UNCHANGED |
-| line 272, result `sent` (another machine sent it) | sent | SENT_ELSEWHERE |
-| line 272, the held line was the email and it went | held | HELD_PRIVATE_NAME or HELD_TEMPLATE (whichever swapped the body) |
-| line 272, result `unknown` | failed | SEND_UNKNOWN |
-| line 272, any other result | failed | SEND_ERROR_<STOP\|BUDGET\|STUCK\|TIMEOUT\|OTHER> |
+| notify off | quiet | QUIET_OFF |
+| no "Coming up" in the check-in | quiet | QUIET_NO_CHECKIN |
+| no usable mail.env | held | HELD_NO_MAIL_ENV |
+| shared ledger unreadable | held | HELD_LEDGER_UNREADABLE |
+| this hour already sent (own guard) | quiet | QUIET_ALREADY_SENT |
+| hour's key already in the ledger | quiet | QUIET_LEDGER_HAS_HOUR |
+| hour failed twice | quiet | QUIET_RETRIES_DONE |
+| the held line also refused by the scan | held | HELD_BARE_REFUSED |
+| page folder not private | held | HELD_STAGE_FOLDER |
+| send ok, full email | sent | SENT_OK |
+| send ok, "Nothing changed" email | sent | SENT_UNCHANGED |
+| send result `sent` | sent | SENT_ELSEWHERE |
+| send ok, body was HELD after a template refusal | held | HELD_TEMPLATE |
+| send ok, body was HELD after a private-scan refusal (a name, path, token or secret) | held | HELD_PRIVATE_SCAN |
+| send result `unknown` (killed after taking its claim) | failed | SEND_UNKNOWN |
+| any other result | failed | SEND_ERROR_<kind> |
+| an exception out of the body | failed | TICK_EXCEPTION |
+
+Ruling note, for whoever reads the log later: `failed SEND_UNKNOWN` does not mean the mail was not sent. hourly's own state counts an `unknown` as sent, so later hours read QUIET_ALREADY_SENT; the line only refuses to claim a send it cannot prove. The same note goes in a comment above the code table.
 
 ## Tests, one per done line (a regression row seen failing before and passing after)
 
-- Done line 1 (`hourly-outcome-line`): each outcome above leaves exactly one line of the form given; running a tick twice in one hour leaves two lines (quiet, then quiet), never zero or three; no field but the four.
-- Done line 2 (`hourly-outcome-module`): the helper is in hourly.py; `page.py` hashes equal main's; no new file under skills/.
-- Done line 3 (`hourly-outcome-all-four`, `hourly-outcome-no-names`): all four outcomes drive a line, red on today's code; a planted fake name in the subject and a goal name, a fake address in mail.env and a path in the check-in never appear in the file (a byte search of the whole file for each planted string).
-- Done line 4 (`hourly-outcome-unchanged`): the staged email's subject, body, the mail ledger and `hourly.json` are byte-equal with and without the helper (the toy runs the same tick on today's hourly.py from git and on the new one).
-- Done line 5: the package check and the suite line; `package-rows-tracked` stays as on main.
+How each case is driven: ordinary cases through the command line against the stub (QUIET_OFF: no `notify_email`; QUIET_NO_CHECKIN: a check-in without "Coming up"; HELD_NO_MAIL_ENV: no mail.env; QUIET_ALREADY_SENT: a second tick in the hour; QUIET_RETRIES_DONE: stub status 500 on two ticks; SEND_ERROR_*: the stub failing; HELD_PRIVATE_SCAN: a planted private name). The hard ones run `hourly._tick` in a child python with one function replaced inside that child only: HELD_LEDGER_UNREADABLE (a corrupt `mail-ledger.json`), HELD_TEMPLATE (`mail_template.render` raising Refused), HELD_BARE_REFUSED (`gate.outgoing_refusal` always non-empty), HELD_STAGE_FOLDER (`stage_dir` returning None), SEND_UNKNOWN (`subprocess.run` raising TimeoutExpired with the key in the ledger), TICK_EXCEPTION (`summary` raising ValueError).
+
+- Done line 1 (`hourly-outcome-line`): each row leaves exactly one line `<UTC %Y-%m-%dT%H:%M:%SZ> hourly <outcome> <CODE>` and nothing else; a tick that sends then a second tick in the hour leaves two lines, `sent` then `quiet` (never zero or three); the held-body-with-failing-send case leaves one `failed` line; a raising run leaves one line and still raises to its caller.
+- Done line 2 (`hourly-outcome-module`): the helper is in hourly.py, `page.py` hash equals main's, no new file under skills/.
+- Done line 3 (`hourly-outcome-all-four`, `hourly-outcome-no-names`): the four outcome words each appear, red on today's code; planted strings (a fake name in the subject and a goal name, a fake address in mail.env, a path in the check-in, and a made-up name plus a made-up home-folder path returned as the stub send's last `RESULT` word) never appear anywhere in the file, and the last becomes `OTHER`.
+- Done line 4 (`hourly-outcome-unchanged`): the staged email, the mail ledger and `hourly.json` are byte-equal between today's hourly.py (`git archive` of main into a scratch copy of the WHOLE scripts folder, so `HERE` finds its own page.py) and the new one, for the same input.
+- Safety cases (`hourly-outcome-file-safe`): the log path a symlink to `mail-ledger.json` leaves the ledger byte-equal and no line; a FIFO with no reader never blocks the tick; the path a directory; a read-only loop folder; each leaves the email and exit code unchanged.
+- Done line 5: the package check and the suite line; `package-rows-tracked` as on main (a new toy file under dev/toy is not a shipped file; the build confirms against that row).
 
 ## What could break
 
-- A missed exit (a later edit adds a `return 0`): the toy walks every table row, and a toy case greps hourly.py that every `return` in `tick` is preceded by a `_log` call.
-- #6034 renumbers or adds exits: the plan's line numbers are the head read now; the build lists the exits again.
-- Disk full or a read-only loop folder: the swallowed OSError keeps the email going; one toy case makes the file a directory.
-- A reason code written with a free word could carry a name: not possible, every code is a table constant and the result is whitelisted.
+- A later edit adds an exit that does not go through `_end`: an AST case in the toy checks that every `Return` in `_tick` is `return _end(...)`, and the per-row drive catches the rest.
+- #6034 renumbers or adds exits: the table is keyed on cause and the build re-lists the exits first.
+- Growth: one line per RUN, not per hour; the slow pass can call `tick` many times an hour, so expect up to a few dozen short lines an hour (about 60 bytes each); rotation is out of scope and named for a later goal.
+- The log's meaning of `held`/`failed` can confuse a reader: the ruling note above is the mitigation.
 
 ## Out of scope
 
-The email's content, timing, recipient and hold rules; page.py; the schedule's `tick.log`; rotating or pruning `hourly-ticks.log` (it grows one short line an hour, about 60 bytes); reading the log back anywhere.
+The email's content, timing, recipient and hold rules; page.py; the schedule's `tick.log`; rotating or pruning `hourly-ticks.log`; reading the log back anywhere.
