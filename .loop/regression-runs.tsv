@@ -218,9 +218,9 @@ docs-v2-repo-passes	FAIL	2026-11-27
 done-line-rows-128	PASS	2026-11-27	
 done-lines-warning-143	PASS	2026-11-27	
 email-hourly-failures	PASS	2026-12-01			44e437001e83
-email-hourly-merged-files	FAIL	2026-12-01			44e437001e83
-email-hourly-page-fast	FAIL	2026-12-01			44e437001e83
-email-hourly-picture	PASS	2026-12-01			44e437001e83
+email-hourly-merged-files	PASS	2026-12-01			f6bc695d0dda
+email-hourly-page-fast	PASS	2026-12-01			f6bc695d0dda
+email-hourly-picture	PASS	2026-12-01			f6bc695d0dda
 email-hourly-quiet	PASS	2026-12-01			44e437001e83
 email-hourly-wiring	PASS	2026-12-01			44e437001e83
 email-page-limits	PASS	2026-12-01			44e437001e83
@@ -228,8 +228,8 @@ email-page-parts	PASS	2026-12-01			44e437001e83
 email-page-portable	PASS	2026-12-01			44e437001e83
 email-page-private	PASS	2026-12-01			44e437001e83
 email-page-reminders	PASS	2026-12-01			44e437001e83
-email-page-rules	FAIL	2026-12-01			44e437001e83
-email-templates-asked	FAIL	2026-12-01			82299494883f
+email-page-rules	PASS	2026-12-01			f6bc695d0dda
+email-templates-asked	PASS	2026-12-01			f6bc695d0dda
 email-templates-blocks	PASS	2026-12-01			82299494883f
 email-templates-goal-task	PASS	2026-12-01			82299494883f
 email-templates-layout	PASS	2026-12-01			82299494883f
