@@ -18,3 +18,7 @@ Frozen. A wrong done line needs a new goal.
 ## Verify by hand
 
 <!-- Numbered steps for a person, each with an Expect: line. A release needs this. -->
+
+## Notes for review
+
+Owner/console C904. review.py email() at skills/workflow-release/scripts/review.py:267-278, called at :319 (promote vX only, by hand). Recipient today is DIGEST_TO (mail.py:132, :173). Text is the release state report (public release notes).
