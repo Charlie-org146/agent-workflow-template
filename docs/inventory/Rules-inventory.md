@@ -12,11 +12,11 @@ Read-only inventory (goal rules-inventory-2). No rule text was changed to make i
 
 1. **Console standing and scheduling rules (ids CH-...)**: the console charter, read only. Standing and scheduling rules by label (S and R), the labels the charter marks retired, folded or removed, and its three lists (what the console decides CH-D, what stays the owner's CH-O, its hard limits CH-L).
 2. **Printed check-in rules (ids CI-...)**: the eight rules every check-in prints, read from the console charter as a snapshot. Two of their labels (S1, S2) also exist among the console standing rules; they are told apart by the id prefix: charter S1 is CH-S1, printed S1 is CI-S1.
-3. **Operation's standing rules (ids OP-...)**: the operation memory index (a snapshot as of this build session; it is not tracked in the repo) plus the standing rules named in the operation's brief for this goal. A label that two entries share has one id.
+3. **Operation's standing rules (ids OP-...)**: the operation memory index (a snapshot taken at the build) plus the standing rules named in the operation's brief for this goal. A label that two entries share has one id.
 
 ## Limits
 
-- Neutral summaries stand in for the rules' words (console ruling): the page carries no owner text, so "words" in the goal's first done line means each rule's label and one-line summary. The console's private records are named by their rule labels only, and "the console's private records" in the goal's third done line means the console's standing rules.
+- Neutral summaries stand in for the rules' words: the page carries no rule text, so "words" in the goal's first done line means each rule's label and one-line summary. Rules are named by label only.
 - A covering requirement is graded by reading the spec pages: `(exact)` states the same obligation, `(partial)` part of it; `none` names the page a new requirement would go on; `temporary: retire` is used only for rules the charter itself marks retired, folded, removed or tied to a trial or one task.
 - Enforcement is named, not proven: `named check` means I read the check and it asserts the rule; `mentioned only` means a script or row names the rule without asserting it; `none found` means a keyword search of the scripts and the regression command column found no check; `unverified: outside the repo` means the console's own scan and timers, which I do not read.
 - The operation list omits rules that are not in the memory index or the brief; TD labels are operation's own rule labels, not console record numbers.
@@ -29,7 +29,7 @@ Read-only inventory (goal rules-inventory-2). No rule text was changed to make i
 | Printed check-in (CI) | 8 | the second table |
 | Operation (OP) | 54 | the third table |
 
-Operation memory index: 59 entries; 5 skipped as facts, not rules; the table has 54 rows: entries that share one rule have one row, and some rows come from the brief alone.
+Operation memory index: 59 entries; 54 kept as rules and 5 skipped as facts, not rules; the operation table has 54 rows: entries that share one rule have one row, and some rows come from the brief alone.
 
 `none found` share: 29 of 54 operation rows, and 0 of 7 console decision rows (CH-D).
 
@@ -132,10 +132,10 @@ Id lists:
 | OP-TD2555 | Reading pending decisions | spec-SAFE: SAFE-2 (partial) | mentioned only: rows pending-waits and pending-none-goes-on (does not assert the whole rule) | standing |
 | OP-M9 | Wording approval | spec-FEAT: FEAT-4 (partial) | none found | standing |
 | OP-M14 | Owner-typed words | spec-OPER: OPER-2 (exact) | named check: skills/workflow-delivery/scripts/start_answer.py | standing |
-| OP-M26 | Console nudges | spec-OPER: OPER-2 (exact) | none found | standing |
+| OP-M26 | Status nudges | spec-OPER: OPER-2 (exact) | none found | standing |
 | OP-TD2253 | Reporting private matches | spec-SCAN: SCAN-4 (partial) | named check: row del9-pr-refuses | standing |
-| OP-M25 | Private hook files | spec-SCAN: SCAN-4 (partial) | none found | standing |
-| OP-TD2822 | The flow settings file | spec-SCAN: SCAN-3 (partial) | none found | standing |
+| OP-M25 | Hook files | spec-SCAN: SCAN-4 (partial) | none found | standing |
+| OP-TD2822 | A settings file | spec-SCAN: SCAN-3 (partial) | none found | standing |
 | OP-M32 | Naming the service | none: a new requirement would go on spec-FEAT | none found | standing |
 | OP-TD2032 | Network access for readers | spec-REVW: REVW-2 (partial) | none found | standing |
 | OP-M21 | Leak-check passes | spec-SCAN: SCAN-1 (partial) | mentioned only: skills/workflow-delivery/scripts/private.py (does not assert the whole rule) | standing |
@@ -163,20 +163,10 @@ Id lists:
 | OP-M4 | Asking the owner | spec-OPER: OPER-3 (exact) | named check: row mon11-full-auto | standing |
 | OP-M11 | Times and claims | spec-FIND: FIND-3 (partial) | none found | standing |
 | OP-M1 | Check-in layout | spec-BOARD: BOARD-3 (partial) | mentioned only: row reply-hook-blocks (does not assert the whole rule) | standing |
-| OP-M6 | Promotion of a demo | none: a new requirement would go on spec-RLS | none found | standing |
+| OP-M6 | Promotion of an item | none: a new requirement would go on spec-RLS | none found | standing |
 | OP-M7 | Board layout | spec-BOARD: BOARD-2 (partial) | mentioned only: rows board-views-cards and board-views-lines (does not assert the whole rule) | standing |
 | OP-M8 | Board template | spec-BOARD: BOARD-1 (partial) | mentioned only: rows board-views-cards and board-views-lines | standing |
 | OP-M10 | Tool adoption | spec-FEAT: FEAT-5 (partial) | none found | standing |
-
-## Skipped memory-index entries (facts, not rules)
-
-| Entry | Reason |
-|---|---|
-| skipped-1 | a fact: public profile and link addresses |
-| skipped-2 | a fact: which accounts and sessions are current |
-| skipped-3 | a fact: which session is current |
-| skipped-4 | a fact about one watcher's name flips |
-| skipped-5 | a fact about the current state of one setting |
 
 ## Shared labels
 
