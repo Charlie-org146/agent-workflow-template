@@ -134,8 +134,7 @@ check("don't continue" in refused(lambda: decisions.unpack(there, {"slug": "a", 
 
 # the safety scan: every matching class, from a stop's text and from a diff (E7, E10, CEO B1)
 import safety_scan as sc  # noqa: E402
-S = ("deleting what cannot be restored", "money", "security and sandbox settings", "private data", "steward merges",
-     "a change to what a feature promises", "a test loosened or deleted")
+S = sc.dlf.ALL_SAFETY  # retire-safe: the text scan keeps all seven for owner_gate and board_model; the diff scan reads three
 for want, texts in ((S[0], ("delete the old release", "purge the backup folder", "this wipes the database", "run rm -rf on the worktree",
                             "force-push over the branch history", "the remote branch gets removed", "erase last week's run records")),
                     (S[1], ("buy a paid plan", "charge the card on file", "it costs $20 a month", "renew the subscription",
@@ -170,13 +169,13 @@ check(S[6] in found(diff("tests/a_test.py", removed=["x"], gone=True)), "a delet
 check(S[6] in found(diff(".loop/regression.tsv", removed=["row\tgiven"])), "a removed regression row is found")
 check(S[6] not in found(diff("dev/toy/test-a.sh", added=["check two"])), "an added test line is not")
 for path in (".claude/settings.json", ".loop/config.json", ".github/workflows/ci.yml", ".loop/permissions.tsv"):
-    check(S[2] in found(diff(path, added=["x"])), "a settings path is found: %s" % path)
-check(S[3] in found(diff("a.py", added=["key = '" + "AKIA" + "A" * 16 + "'"])), "a secret-shaped added line is private data")
+    check(S[2] not in found(diff(path, added=["x"])), "retire-safe: a settings path is no longer found by the diff scan: %s" % path)
+check(S[3] not in found(diff("a.py", added=["key = '" + "AKIA" + "A" * 16 + "'"])), "retire-safe: a secret-shaped added line is no longer a class (the private-name scan and the withheld text stay)")
 check(S[0] in found(diff("tools/x.sh", added=['rm -rf "$HOME/backups"'])), "an added destructive command is found")
-check(S[4] in found(diff("tools/x.py", added=['run(["gh", "pr", "merge", "--admin"])'])), "an added admin merge is found")
+check(S[4] not in found(diff("tools/x.py", added=['run(["gh", "pr", "merge", "--admin"])'])), "retire-safe: an added admin merge is no longer a class of the diff scan")
 check(found(diff("docs/wiki/Page.md", added=["plain words"])) == {}, "a wiki path alone is no promise change")
 check(found(diff("docs/wiki/Page.md", added=["x"]), units=[("docs/wiki/Page.md", "AB-1")]) == {S[5]: ["docs/wiki/Page.md"]},
-      "a changed Reviewed unit is a promise change")
+      "a changed Reviewed unit is a promise change (the page-review class stays raised; retire-safe G2)")
 base = "- AB-1: **Reviewed 2026-11-24** One <!-- reviewed 2069271e -->\n  - sub line [AB-1]\n\n- AB-2: **Unreviewed** Two\n"
 check(sc.reviewed_units(base) == {"AB-1": "One\n  - sub line [AB-1]"}, "a Reviewed unit, in the pages' own form, holds its heading and sub-bullets: %s" % sc.reviewed_units(base))
 real = open(os.path.join(root, "docs", "wiki", "Deliver-first.md"), encoding="utf-8").read()
@@ -213,8 +212,10 @@ g("config", "diff.mnemonicprefix", "true")
 open(os.path.join(repo, ".loop_config_probe"), "w").write("x\n")
 os.makedirs(os.path.join(repo, ".claude"), exist_ok=True)
 open(os.path.join(repo, ".claude", "settings.json"), "w").write("{}\n")
+os.makedirs(os.path.join(repo, "tools"), exist_ok=True)
+open(os.path.join(repo, "tools", "x.sh"), "w").write('rm -rf "$HOME/backups"\n')
 g("add", "-A"); g("commit", "-qm", "settings")
-check(S[2] in sc.diff_classes(sc.read_diff(repo, first, "HEAD")[0]), "R12 the scan reads a diff whatever prefixes git is set to print")
+check(S[0] in sc.diff_classes(sc.read_diff(repo, first, "HEAD")[0]), "R12 the scan reads a diff whatever prefixes git is set to print")
 check(sc.OUTSIDE not in sc.changed_units(base, base) and sc.changed_units(base, base.replace("**Reviewed 2026-11-24**", "**Unreviewed**").replace(" <!-- reviewed 2069271e -->", "")) == ["AB-1"],
       "R13 a requirement that loses its Reviewed mark counts as changed, so its text can't be rewritten in two steps")
 check("other line" in text and units == [("docs/wiki/P.md", "AB-1")], "the diff is read with external tools off: %s" % (units,))

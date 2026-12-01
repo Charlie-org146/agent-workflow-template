@@ -5,7 +5,8 @@ usage: cover.py lane SLUG STEP   rerun the local lane for only the uncovered row
 
 Per ROW: covered = only the rows the pull request really runs on the base workflow's text: the L1 rows the change reaches (tiers.plan with no
 lane record, less off_pr) for the reached-row text, every row but the skips rows for an every-row text, none for an old text; minus the base
-branch's regression-skips.tsv and regression-limits.tsv (nightly) rows; local = every other planned row. Any
+and this branch's regression-skips.tsv rows, the base's regression-limits.tsv (nightly) rows and, for the reached-row text, the rows the base's
+regression-relevel.tsv puts off L0 and L1 (an unreadable list: LIST); local = the skips and nightly rows the change reaches. Any
 unknown means NO cover and the whole lane runs. The claim is made at qa or ship, never granted at pr (a one-way ratchet), kept in
 <runs>/<slug>.cover.json. Printed reasons are codes, never repo names or URLs. Hooks: flow.py (lane), goal_steps.py (need, late,
 pr_part, refresh), lane.py (LOOP_COVER_IDS), sizing.py (rule_fix), flow_steps.py (prompt)."""
