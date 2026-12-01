@@ -26,9 +26,9 @@ import mailbox  # noqa: E402
 import notify  # noqa: E402
 import notify_gate as gate  # noqa: E402
 import proctree  # noqa: E402
-from page_text import MOST, Cut, build, cut, day_of, leak, pending_change, stage_dir, status, sweep, uncut  # noqa: E402
+from page_text import MOST, Cut, build, cut, day_of, due, leak, log_first, pending_change, stage_dir, status, sweep, uncut  # noqa: E402
 
-EVERY, HELD, TRIES, FLOOD, GONE = 7200, 1800, 3, 6, 86400
+TRIES, FLOOD, GONE = 3, 6, 86400
 SOURCE, START, KILL, LOCK, FULL = 5, 5, 20, 3, 90  # BR-TICK-300: cut at SOURCE+START+KILL+3*LOCK = 39 s of 40
 ADDR = re.compile(r"[^\s,;<>@]+@[^\s,;<>@]+")
 
@@ -83,20 +83,6 @@ def answered(root, asked):
             notify.say("the answered marker is queued; the next tick writes it" if queued else "the answered marker could not be written or queued; reply again")
     key and update(os.path.join(folder, "notified.json"), lambda s: s.get("page", {}).get(key, {}).update(state="answered"))
     return queued
-
-
-def log_first(s, now, isq):
-    s["page_log"] = [x for x in s.get("page_log", []) if isinstance(x, list) and now - x[0] < 3600] + [[now, int(isq)]]
-
-
-def due(entry, now):
-    if entry is None:
-        return "first"
-    if entry.get("state") == "answered":
-        return None
-    if entry.get("state") == "held":
-        return "held" if now - entry.get("last", 0) >= HELD else None
-    return "again" if entry.get("count", 0) < MOST and now - entry.get("last", 0) >= EVERY and entry.get("state") != "mailing" else None
 
 
 def run(root, text, now=None, test=None, full=True):
