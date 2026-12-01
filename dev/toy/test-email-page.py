@@ -375,6 +375,14 @@ with tempfile.TemporaryDirectory() as tmp:
     write(ledger, json.dumps(led))
     again = subprocess.run(one_cmd, cwd=root, env=env, capture_output=True, text=True)
     check("RESULT ok" in again.stdout and stub["oks"] == ok0 + 1, "an unsent claim of this machine is reclaimed and the page still goes out")
+    bad = json.dumps({"subject": "s", "text": "t", "html": "h", "attachment": {"name": "evil.exe", "type": "text/html", "text": "x"}}).encode()
+    bpath = os.path.join(tmp, "badatt.json")
+    with open(bpath, "wb") as f:
+        f.write(bad)
+    ok1, posts1 = stub["oks"], len(posts)
+    badrun = subprocess.run([sys.executable, PAGE, "one", "--root", root, "--file", bpath, "--sha", hashlib.sha256(bad).hexdigest(), "--to-sha", hashlib.sha256(ADDR.encode()).hexdigest(),
+                             "--lkey", "hatt@1#1", "--ans", "ans:att@1", "--test-mail-env", env_file], cwd=root, env=env, capture_output=True, text=True)
+    check("RESULT stop" in badrun.stdout and stub["oks"] == ok1 and len(posts) == posts1, "a staged page with an invalid attachment answers stop and sends nothing")
     code = ("import mailbox, tempfile, json, os\nd = tempfile.mkdtemp()\nmailbox.claim(d, 'a', '/nonexistent', None, free=True)\nmailbox.claim(d, 'b', '/nonexistent', None)\n"
             "led = json.load(open(os.path.join(d, 'mail-ledger.json')))\nprint('VAL', led['sent']['a'], led['sent']['b'], len(led['times']))")
     done = py(code)

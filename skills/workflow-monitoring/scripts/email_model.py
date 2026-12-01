@@ -117,7 +117,9 @@ def check_tasks(text):
     for line in section(text, "Tasks"):
         m = re.match(r"- (.*): (\w[\w ]*), (\d+) of (\d+) goals finished, ETA (.*)", line)
         if m:
-            out.append((m.group(1), "%s: %s/%s, %s" % (m.group(1), m.group(3), m.group(4), m.group(2)), m.group(5)))
+            eta = m.group(5).strip()
+            eta = "counting down" if re.match(r"[<~≈]?\s*\d+\s*[dhms]", eta) else eta
+            out.append((m.group(1), "%s: %s/%s, %s" % (m.group(1), m.group(3), m.group(4), m.group(2)) + (", ETA " + eta if eta not in ("", "-", "?") else ""), m.group(5)))
         elif line.startswith("- "):
             out.append((line[2:], line[2:], ""))
     return out

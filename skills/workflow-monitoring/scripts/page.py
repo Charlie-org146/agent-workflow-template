@@ -241,6 +241,8 @@ def one(args):
             pass
         return out("answered")
     page = json.loads(data)
+    if page.get("attachment") is not None and valid(page.get("attachment")) is None:
+        return free("stop")
     try:
         outcome, _, _ = mail.deliver(mode, keys, page["subject"], page["text"], page["html"], (host, port, wait, api), valid(page.get("attachment")))
     except Exception:

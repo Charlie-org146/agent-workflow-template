@@ -118,14 +118,14 @@ with tempfile.TemporaryDirectory() as tmp:
     order = [body.find(x) for x in ("📊 2 running", "🔥 CRITICAL PATH", "⚠️ NEEDS YOU", "🔗 WHAT BLOCKS WHAT", "📋 TASKS", "🎯 GOALS", "✅ MERGED TODAY", "❓ UNKNOWN RIGHT NOW")]
     check(all(i >= 0 for i in order) and order == sorted(order), "the email lists the headline, critical path, needs you, what blocks what, tasks, goals, merged and unknown, in the example's order")
     flat = " ".join(body.split())
-    check(all(x in flat for x in ("fix-flag", "build ▓▓▓", "ETA 14:30", "0/2", "late-one", "#6001 merged-one — The old task", "keep the old flag?")), "progress bars, ETA, task goal counts and merged pull requests are named")
+    check(all(x in flat for x in ("fix-flag", "build ▓▓▓▓░░░░░░ 38% · ETA 14:30", "0/2 ░░░░░░░░░░ 0%", "late-one", "#6001 merged-one — The old task · toyrepo", "keep the old flag?")), "progress bars, ETA, task goal counts and merged pull requests are named")
     check("late-one" in body.split("🎯 GOALS")[1].split("✅ MERGED")[0] and "🔴 A late goal" in body, "a goal past its ETA is marked 🔴 in GOALS")
     rel = body.split("📋 TASKS")[1].split("🎯 GOALS")[0]
     later = body.split("🗓️ LATER (v1.2.0)")[1].split("🚧")[0]
     check("v1.1.0" in rel and "The old task" in rel and "The flag task" not in rel and "The flag task" in later and "0/2" in later,
           "tasks are grouped under their release, each with its goals done of planned; a v1.2.0 task sits under Later; none is invented")
     rels = body.split("📦 RELEASES AND COMING UP")[1]
-    check("v1.1.0:" in rels and "v1.2.0:" in rels and rels.find("v1.1.0:") < rels.find("The old task") < rels.find("v1.2.0:") < rels.find("The flag task") and "- The flag task: 0/2, running" in rels and "coming up: Release v1.2" in rels,
+    check("v1.1.0:" in rels and "v1.2.0:" in rels and rels.find("v1.1.0:") < rels.find("The old task") < rels.find("v1.2.0:") < rels.find("The flag task") and "- The flag task: 0/2, running, ETA awaiting merge" in rels and "coming up: Release v1.2" in rels,
           "the checked-in tasks are grouped under the release of their task file, with their goals; the coming-up lines follow")
     check("late-one" in body.split("⏰ MISSED AND SLIPPED")[1].split("🗓️")[0] and "(ETA passed)" in body.split("⏰ MISSED AND SLIPPED")[1], "a goal past its ETA is named under Missed and slipped")
     open(os.path.join(root, ".loop", "tasks", "c.md"), "w").write("# Other\n\n- Release: v9.9.9\n")
@@ -239,7 +239,7 @@ with tempfile.TemporaryDirectory() as tmp:
     ghjson([])
     hourly(checkin(eta="ETA 21:00", span="1h10m"), T0 + 26 * H)
     hourly(checkin(eta="ETA 21:00", span="0h10m"), T0 + 27 * H)
-    check(len(posts) == 2 and posts[-1]["subject"].endswith("nothing changed"), "a task's shrinking time-left ETA does not make the hour a change")
+    check(len(posts) == 2 and posts[-1]["subject"] == "📊 [toyrepo] %s · nothing changed" % time.strftime("%H:00", time.localtime(T0 + 27 * H)), "a task's shrinking time-left ETA does not make the hour a change")
     posts.clear()
 
     # --- no mail without the owner's switches
@@ -310,10 +310,10 @@ print('OPENED', len(bad), bad)
 
     branches = {}
     out, n = audited(checkin(eta="ETA 23:00"), T0 + 31 * H)
-    branches["sent"] = (out, n == 1 and not posts[-1]["subject"].endswith("nothing changed") and "Hourly summary held" not in posts[-1]["subject"])
+    branches["sent"] = (out, n == 1 and posts[-1]["subject"] != "📊 [toyrepo] %s · nothing changed" % time.strftime("%H:00", time.localtime(T0 + 31 * H)) and "Hourly summary held" not in posts[-1]["subject"])
     first = out
     out, n = audited(checkin(eta="ETA 23:00"), T0 + 32 * H)
-    branches["quiet"] = (out, n == 1 and posts[-1]["subject"].endswith("nothing changed"))
+    branches["quiet"] = (out, n == 1 and posts[-1]["subject"] == "📊 [toyrepo] %s · nothing changed" % time.strftime("%H:00", time.localtime(T0 + 32 * H)))
     write(names, "zorblax\n")
     out, n = audited(checkin(eta="ETA 23:30", extra_goal="| background | tpl | zorblax thing (z) | running | build 3/8 | 1h, ETA 15:00 | s |\n"), T0 + 33 * H)
     branches["held"] = (out, n == 1 and posts[-1]["subject"] == "Hourly summary held")
