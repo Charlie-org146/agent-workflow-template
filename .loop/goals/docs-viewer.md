@@ -2,7 +2,7 @@
 
 - Slug: docs-viewer
 - Review: one
-- Touches: docs/wiki, skills/workflow-docs, dev/toy, .loop/regression.tsv
+- Touches: docs/wiki, skills/workflow-docs, dev/toy, .loop/regression.tsv, .loop/regression-relevel.tsv
 - ETA: 510 active minutes (estimate 407m plus a 25% margin)
 
 ## Done lines

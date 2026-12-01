@@ -168,7 +168,10 @@ def table(root, ids, linked):
 
 def cmd_render(args):
     import render
-    return render.render(args)
+    import viewer
+    code = render.render(args)
+    getattr(args, "check", False) or viewer.refresh(git("rev-parse", "--show-toplevel"))
+    return code
 
 
 def criteria_of(lines):

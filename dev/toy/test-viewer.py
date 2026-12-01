@@ -62,6 +62,13 @@ def spec_edit(root, page, old, new):
     put(path, text.replace(old, new, 1))
 
 
+def mod_problems(root):
+    sys.path.insert(0, os.path.join(root, SCR))
+    sys.modules.pop("viewer", None)
+    import viewer as m
+    return m.problems(root)
+
+
 def main():
     tmp = tempfile.mkdtemp(prefix="viewer-toy-")
     root, env = fixture(tmp)
@@ -179,15 +186,53 @@ def main():
     viewer(root, env, "write")
     say("clean-files-have-no-private-name", not any(p.search(read(f)) for f in (md, ht) for _, p in found))
     # (i) html and table escaping
-    spec_edit(root, "spec-BOARD.md", "Every item is a card", "Every <b>item</b> a|b & card")
+    spec_edit(root, "spec-BOARD.md", "Every item is a card", "Every item a|b & card")
     viewer(root, env, "write")
-    say("escaping", "a\\|b" in read(md) and "&lt;b&gt;item&lt;/b&gt; a|b &amp; card" in read(ht) and "<script" not in read(ht))
+    say("escaping", "a\\|b" in read(md) and "item a|b &amp; card" in read(ht) and "<script" not in read(ht))
+    spec_edit(root, "spec-BOARD.md", "Every item a|b & card", "Every <b>item</b> is a card")
+    bad = viewer(root, env, "write")
+    say("raw-tag-in-text-refused", bad.returncode == 2 and "VIEWER_INPUT" in bad.stdout)
+    spec_edit(root, "spec-BOARD.md", "Every <b>item</b> is a card", "Every item is a card")
+    viewer(root, env, "write")
     # level-3 picture link
     pics = os.path.join(root, "docs/wiki/pictures")
     os.makedirs(pics)
     put(os.path.join(pics, "board-and-check-in.svg"), "<svg/>")
     viewer(root, env, "write")
     say("feature-picture-links", "(pictures/board-and-check-in.svg)" in read(md))
+    # input gaps: each refuses with a VIEWER_INPUT line and nothing written
+    data_path = os.path.join(root, SCR, "spec_data.tsv")
+    data_text = read(data_path)
+    before = (read(md), read(ht))
+    put(data_path, "".join(l for l in data_text.splitlines(True) if not l.startswith("page\tspec-BOARD.md\t")))
+    bad = viewer(root, env, "write")
+    say("page-row-missing-refused", bad.returncode == 2 and "VIEWER_INPUT" in bad.stdout and (read(md), read(ht)) == before)
+    put(data_path, data_text)
+    spec_edit(root, "spec-BOARD.md", "Principle: 8 ", "Principle: 7 ")
+    say("principle-number-disagrees-refused", viewer(root, env, "write").returncode == 2)
+    spec_edit(root, "spec-BOARD.md", "Principle: 7 ", "Principle: 8 ")
+    spec_path = os.path.join(root, "docs/wiki/spec-BOARD.md")
+    spec_text = read(spec_path)
+    open(spec_path, "wb").write(spec_text.encode("utf-8") + b"\xff\xfe")
+    say("undecodable-spec-page-refused", viewer(root, env, "check").returncode == 2 and viewer(root, env, "write").returncode == 2)
+    put(spec_path, spec_text)
+    os.rename(data_path, data_path + ".gone")
+    stale_data = viewer(root, env, "check")
+    say("spec-data-gone-with-page-present-refused", stale_data.returncode == 2 and "VIEWER_INPUT" in stale_data.stdout)
+    os.rename(data_path + ".gone", data_path)
+    os.rename(os.path.join(root, "docs/wiki/flows"), os.path.join(root, "docs/wiki/flows.gone"))
+    os.rename(os.path.join(root, "docs/wiki"), os.path.join(root, "wiki.gone"))
+    say("missing-wiki-folder-no-traceback", "Traceback" not in viewer(root, env, "check").stderr)
+    os.rename(os.path.join(root, "wiki.gone"), os.path.join(root, "docs/wiki"))
+    os.rename(os.path.join(root, "docs/wiki/flows.gone"), os.path.join(root, "docs/wiki/flows"))
+    os.remove(ht)
+    say("missing-html-fails", "Viewer.html" in " ".join(d for _, _, d in mod_problems(root)))
+    viewer(root, env, "write")
+    # a planted principle picture and an old-ID flow both link
+    put(os.path.join(root, "docs/wiki/principle-08-autonomous-and-human-friendly.svg"), "<svg/>")
+    put(os.path.join(root, "docs/wiki/flows/CBS-1.svg"), "<svg/>")
+    viewer(root, env, "write")
+    say("principle-picture-and-old-id-flow-link", "(principle-08-autonomous-and-human-friendly.svg)" in read(md) and "(flows/CBS-1.svg)" in read(md))
     # fixture repos without spec_data.tsv get no Viewer finding
     bare = os.path.join(tmp, "bare")
     os.makedirs(bare)
