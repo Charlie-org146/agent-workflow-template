@@ -278,6 +278,18 @@ Every requirement with its complete text, grouped by the spec page that holds it
 | [BOARD-4 Text is plain and reads on a phone](https://github.com/Charlie-org146/agent-workflow-template/wiki/spec-BOARD) | Text is plain and reads on a phone. One email stream carries the check-ins, and I answer by reply. |
 | [BOARD-5 No state on the board is older than `5 minutes`, and each card says when it was read](https://github.com/Charlie-org146/agent-workflow-template/wiki/spec-BOARD) | No state on the board is older than `5 minutes`, and each card says when it was read. |
 
+#### Pictures
+
+| Requirement | Complete text |
+|---|---|
+| [PIC-1 Level 1 shows the whole system: its principles as regions, the features inside each, their b](https://github.com/Charlie-org146/agent-workflow-template/wiki/spec-PIC) | Level 1 shows the whole system: its principles as regions, the features inside each, their boundaries, and the data that crosses them. |
+| [PIC-2 Level 2, one per principle, shows the features that support it, how each one serves it, and ](https://github.com/Charlie-org146/agent-workflow-template/wiki/spec-PIC) | Level 2, one per principle, shows the features that support it, how each one serves it, and their boundaries. |
+| [PIC-3 Level 3, one per feature, shows its problem and success metrics, then its flow, with the par](https://github.com/Charlie-org146/agent-workflow-template/wiki/spec-PIC) | Level 3, one per feature, shows its problem and success metrics, then its flow, with the parts as boxes, the data named on the arrows and no file or code names. Every requirement sits on the part it governs, grouped as an ID, a short label and a count, coloured functional or non-functional, and built or missing, with missing drawn red and dashed. Each setting appears by name with its value. The flow comes first, and the requirements must not drown it. |
+| [PIC-4 Every requirement's exact text is findable on its picture, in a strip or a legend, and a che](https://github.com/Charlie-org146/agent-workflow-template/wiki/spec-PIC) | Every requirement's exact text is findable on its picture, in a strip or a legend, and a check proves that every ID on the feature's page is on the picture, with none missing and none invented. |
+| [PIC-5 Text is short, a few words a box](https://github.com/Charlie-org146/agent-workflow-template/wiki/spec-PIC) | Text is short, a few words a box. Colours go by kind, with a legend, and anything not in the spec is drawn grey as context. |
+| [PIC-6 Each component box carries one short, concrete example where one exists, taken from the spec](https://github.com/Charlie-org146/agent-workflow-template/wiki/spec-PIC) | Each component box carries one short, concrete example where one exists, taken from the spec or the repository's own data and never invented. Where none exists, the box shows none. |
+| [PIC-7 Every picture draws a clear wall around what it is about, the system, the principle or the f](https://github.com/Charlie-org146/agent-workflow-template/wiki/spec-PIC) | Every picture draws a clear wall around what it is about, the system, the principle or the feature. Things outside it may appear only outside the wall, few and small, and only where they cross it: what comes in and what goes out. |
+
 #### Deliver first
 
 [How to use Deliver first](https://github.com/Charlie-org146/agent-workflow-template/wiki/How-to-use-Deliver-first)

@@ -87,3 +87,5 @@ flow	by-feature	spec-OPER	spec-DLVR	the operation starts a goal
 flow	by-feature	spec-BOARD	spec-OPER	the board shows the operation
 flow	by-feature	spec-QUICK	spec-QUEUE	checks wait their turn
 flow	by-feature	spec-HLTH	spec-FIND	health files findings
+box	by-principle	spec-PIC	
+box	by-feature	spec-PIC	The operation
