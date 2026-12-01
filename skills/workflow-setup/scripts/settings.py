@@ -9,7 +9,7 @@ import re
 import subprocess
 import sys
 sys.path.append(os.path.dirname(__file__))
-from update import DEPTHS, check_depth
+from update import DEPTHS, check_depth, splice
 
 os.environ.update(GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1", GIT_EDITOR="true", GIT_ASKPASS="true", SSH_ASKPASS="true")
 
@@ -312,9 +312,8 @@ def main():
     if args.command == "reference":
         text = reference()
         if args.write:
-            path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "references", "settings.md")
-            with open(path, "w") as handle:
-                handle.write(text)
+            path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "loop-files.md")
+            splice(path, text)
             print("WROTE " + os.path.normpath(path))
         else:
             print(text, end="")

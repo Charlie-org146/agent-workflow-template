@@ -895,4 +895,6 @@ review-mail-scan-hold	land	L1	none				default
 review-mail-scan-planted	land	L1	none				default	
 review-mail-scan-recipient	land	L1	none				default	
 review-mail-scan-nothing-else	land	L1	none				default	
+lanes-trace-nightly	land	L1	none				default	
 r3-task-files	land	L1	none				default	
+settings-write-reference	land	L1	none				default	
