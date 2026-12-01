@@ -38,7 +38,7 @@ def fixture(tmp):
     root = os.path.join(tmp, "repo")
     for rel in ("skills/workflow-docs", "docs/wiki", ".loop"):
         shutil.copytree(os.path.join(TOP, rel), os.path.join(root, rel), ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-    env = dict(os.environ, HOME=tmp, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t",
+    env = dict(os.environ, HOME=tmp, USERPROFILE=tmp, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t",
                PYTHONDONTWRITEBYTECODE="1", LOOP_PRIVATE_NAMES=os.path.join(tmp, "names"))
     put(os.path.join(tmp, "names"), TOKEN + "\n")
     for cmd in (["init", "-q"], ["add", "-A"], ["commit", "-q", "-m", "x"]):
