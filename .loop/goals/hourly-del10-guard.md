@@ -2,7 +2,7 @@
 
 - Slug: hourly-del10-guard
 - Review: one
-- Touches: skills/workflow-monitoring/scripts/hourly.py, dev/toy, .loop/regression.tsv
+- Touches: skills/workflow-monitoring/scripts/hourly.py, dev/toy, .loop/regression.tsv, skills/workflow-monitoring/scripts/page.py, skills/workflow-monitoring/scripts/page_text.py
 - ETA: 335 active minutes (estimate 266m plus a 25% margin)
 
 ## Done lines
@@ -16,3 +16,9 @@ Frozen. A wrong done line needs a new goal.
 ## Verify by hand
 
 <!-- Numbered steps for a person, each with an Expect: line. A release needs this. -->
+
+## PR notes
+- One DEL-10 guard line (`os.environ.update(GIT_TERMINAL_PROMPT=...)`, 126 B, no trailing comment) in each of skills/workflow-monitoring/scripts/hourly.py, page.py and page_text.py, one commit per file. DEL-10's scan covers every skills/*/scripts/*.py, so all three were needed; page.py and page_text.py were added to Touches by operation-mac (top confirmed).
+- Red first on main's content (throwaway worktree, own HOME): `bash dev/toy/test-rows.sh DEL-10` fails with "hourly.py starts processes without the guard" and the row no-done-line-refused fails (RESULT 0 passed, 1 failed). Green on this branch: DEL-10 PASS, no-done-line-refused PASS, dev/toy/test-email-hourly.py rc 0.
+- Size check (dev/toy/test-email-hourly.py:355, at most 20,480 B each): hourly.py 13,307, page.py 20,148, page_text.py 7,048, notify.py 20,354, mailbox.py 19,857. page.py is 20,343 B on #6015's branch, so 20,469 B after this line there: 11 B of margin.
+- Overlap: #6015 and email-templates also edit page.py and page_text.py. Merge order: #6015 first, then this PR (ordinary merge of main if pr asks, no rebase). A same-spot insertion may conflict textually; a duplicated guard line would be harmless.
