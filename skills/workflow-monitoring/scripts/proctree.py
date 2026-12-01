@@ -126,7 +126,7 @@ FLOW = ("idea", "plan", "review", "qa", "ship")
 TEMPLATE = """# {goal}
 
 - Slug: {slug}
-- Touches: {touches}
+{task}- Touches: {touches}
 - ETA: {eta}
 
 ## Done lines

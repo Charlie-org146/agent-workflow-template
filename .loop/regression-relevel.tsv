@@ -868,3 +868,11 @@ email-page-rules	land	L1	none				default
 email-page-portable	land	L1	none				default	
 email-hourly-page-fast	land	L1	none				default	
 email-hourly-merged-files	land	L1	none				default	
+email-templates-layout	land	L1	none				default	
+email-templates-tasks	land	L1	none				default	
+email-templates-blocks	land	L1	none				default	
+email-templates-goal-task	land	L1	none				default	
+email-templates-marks	land	L1	none				default	
+email-templates-asked	land	L1	none				default	
+email-templates-scan	land	L1	none				default	
+email-templates-plan	land	L1	none				default	
