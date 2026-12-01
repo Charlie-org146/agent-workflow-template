@@ -35,13 +35,13 @@ How the loop sits between its owner, its parts and the outside systems it uses; 
 
 **by-principle, 7 Reproducible, portable and adoptable:** [MACH](spec-MACH), [ADAPT](spec-ADAPT), [CNFG](spec-CNFG), [PACK](spec-PACK), [ADOPT](spec-ADOPT)
 
-**by-principle, 8 Autonomous and human-friendly:** [DLVR](spec-DLVR), [ASK](spec-ASK), [OPER](spec-OPER), [FIRST](spec-FIRST), [BOARD](spec-BOARD)
+**by-principle, 8 Autonomous and human-friendly:** [DLVR](spec-DLVR), [ASK](spec-ASK), [OPER](spec-OPER), [FIRST](spec-FIRST), [BOARD](spec-BOARD), [PIC](spec-PIC)
 
 **by-principle, 9 Self-improving:** [RED](spec-RED), [FIND](spec-FIND), [DCID](spec-DCID)
 
 **by-feature, The goal's steps:** [GOAL](spec-GOAL), [TASK](spec-TASK), [DLVR](spec-DLVR), [ASK](spec-ASK), [SIZE](spec-SIZE), [REVW](spec-REVW), [BDGT](spec-BDGT), [CLOCK](spec-CLOCK)
 
-**by-feature, The operation:** [OPER](spec-OPER), [FIRST](spec-FIRST), [MACH](spec-MACH), [BOARD](spec-BOARD), [ACCS](spec-ACCS), [ADAPT](spec-ADAPT), [RED](spec-RED), [GUARD](spec-GUARD)
+**by-feature, The operation:** [OPER](spec-OPER), [FIRST](spec-FIRST), [MACH](spec-MACH), [BOARD](spec-BOARD), [ACCS](spec-ACCS), [ADAPT](spec-ADAPT), [RED](spec-RED), [GUARD](spec-GUARD), [PIC](spec-PIC)
 
 **by-feature, The checks:** [QUICK](spec-QUICK), [PRTS](spec-PRTS), [QUEUE](spec-QUEUE), [HLTH](spec-HLTH), [SCAN](spec-SCAN), [MEANS](spec-MEANS), [FIND](spec-FIND), [COST](spec-COST)
 
@@ -308,6 +308,18 @@ Every requirement with its complete text, grouped by the spec page that holds it
 | [BOARD-3 A check-in follows the board's order and opens with what slipped](spec-BOARD) | A check-in follows the board's order and opens with what slipped. A hook blocks a check-in reply in any other layout. |
 | [BOARD-4 Text is plain and reads on a phone](spec-BOARD) | Text is plain and reads on a phone. One email stream carries the check-ins: a page within 5 minutes for anything waiting on me, naming the goal, task, background, question and what to type where; and every hour the whole picture of releases, tasks and goals with progress and ETAs. I answer by reply. |
 | [BOARD-5 No state on the board is older than `5 minutes`, and each card says when it was read](spec-BOARD) | No state on the board is older than `5 minutes`, and each card says when it was read. |
+
+#### Pictures
+
+| Requirement | Complete text |
+|---|---|
+| [PIC-1 Level 1 shows the whole system: its principles as regions, the features inside each, their b](spec-PIC) | Level 1 shows the whole system: its principles as regions, the features inside each, their boundaries, and the data that crosses them. |
+| [PIC-2 Level 2, one per principle, shows the features that support it, how each one serves it, and ](spec-PIC) | Level 2, one per principle, shows the features that support it, how each one serves it, and their boundaries. |
+| [PIC-3 Level 3, one per feature, shows its problem and success metrics, then its flow, with the par](spec-PIC) | Level 3, one per feature, shows its problem and success metrics, then its flow, with the parts as boxes, the data named on the arrows and no file or code names. Every requirement sits on the part it governs, grouped as an ID, a short label and a count, coloured functional or non-functional, and built or missing, with missing drawn red and dashed. Each setting appears by name with its value. The flow comes first, and the requirements must not drown it. |
+| [PIC-4 Every requirement's exact text is findable on its picture, in a strip or a legend, and a che](spec-PIC) | Every requirement's exact text is findable on its picture, in a strip or a legend, and a check proves that every ID on the feature's page is on the picture, with none missing and none invented. |
+| [PIC-5 Text is short, a few words a box](spec-PIC) | Text is short, a few words a box. Colours go by kind, with a legend, and anything not in the spec is drawn grey as context. |
+| [PIC-6 Each component box carries one short, concrete example where one exists, taken from the spec](spec-PIC) | Each component box carries one short, concrete example where one exists, taken from the spec or the repository's own data and never invented. Where none exists, the box shows none. |
+| [PIC-7 Every picture draws a clear wall around what it is about, the system, the principle or the f](spec-PIC) | Every picture draws a clear wall around what it is about, the system, the principle or the feature. Things outside it may appear only outside the wall, few and small, and only where they cross it: what comes in and what goes out. |
 
 #### Deliver first
 
