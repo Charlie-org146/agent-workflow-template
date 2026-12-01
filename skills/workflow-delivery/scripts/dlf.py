@@ -9,6 +9,10 @@ import urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import private  # noqa: E402
+try:
+    import owner_gate
+except Exception:
+    owner_gate = None
 
 LABEL, ISSUE = "deliver-first", "repos/{owner}/{repo}/issues"
 KEY = re.compile(r"<!-- dlf key=(\S+) id=(\S+) -->")
@@ -318,9 +322,29 @@ def choices(g, state, pending, step):
                       )[0] == "continue" for i, p in enumerate(pending, 1))
 
 
+def owner_call(g, items):
+    try:
+        return owner_gate.owner_call(g, items) is not False  # only a real False goes on
+    except Exception:  # no helper, or it raised: hold
+        return True
+
+
+def safety_named(items):
+    try:
+        return owner_gate.safety_named(items) is not False  # only a real False goes on
+    except Exception:  # no helper, or it raised: hold
+        return True
+
+
+def unplaced(g, state, items):
+    diff = g.fit.branch_diff(g) if items else ""
+    return any(classify("choice", i, state.get("touches") or (), diff) == "unclassifiable" for i in items)
+
+
 def autoapprove(g, state, pending, step, cfg, result="", why=""):
-    if result == "pending" and not (pending or why) and setting(g.root(), state["slug"])[0]:
-        return False  # no decision text: fails closed, files no placeholder line
+    items = [i for i in list(pending or []) + [why] * (result == "pending") if i]
+    if result == "pending" and not items or items and (owner_call(g, items) or safety_named(items) or unplaced(g, state, items)):
+        return False
     held = choices(g, state, pending or [why] * (result == "pending"), step)
     return cfg.get("auto_approve") is True or ahead_ok(g, state, step, pending, why) if held is None else held
 
