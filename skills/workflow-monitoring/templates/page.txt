@@ -17,5 +17,5 @@ Reminder  {{reminder_n}} of 3
 
 👉 Type in the operation session:
 {{typed}}
-— reply to this email, or answer in the session
+— reply to this mail, or answer in the session
 Question id: {{qid}}

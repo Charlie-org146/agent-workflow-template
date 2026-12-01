@@ -1,4 +1,4 @@
-# Structure of the two emails: section headings, table columns and marks, in order. No row text. Read by mail_html.py and the toy.
+# Structure of the two emails: section headings, table columns and marks, in order. No row text. `extra:` sections are the owner's ruling (C1041): they follow the example's sections. Read by mail_html.py and the toy.
 [hourly]
 subject: 📊
 head: 📊
@@ -13,6 +13,12 @@ columns: St | Goal — what it does | Repo | Machine · worker | Step | Progress
 section: ✅ MERGED TODAY
 columns: PR | Goal — what it does | Repo
 section: ❓ UNKNOWN RIGHT NOW
+extra: 🗣️ TODAY YOU ASKED FOR
+extra: ⏰ MISSED AND SLIPPED
+extra: 🗓️ LATER (v1.2.0)
+columns: 🔥 | Task | What it is | Repo | Goals | Progress | Blocked by | Blocks | Status
+extra: 🚧 NO TASK NUMBER YET
+extra: 📦 RELEASES AND COMING UP
 [page]
 subject: 🔔
 head: 🔔

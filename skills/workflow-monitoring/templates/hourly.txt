@@ -22,4 +22,19 @@
 ❓ UNKNOWN RIGHT NOW
 {{unknown}}
 
+🗣️ TODAY YOU ASKED FOR
+{{asked}}
+
+⏰ MISSED AND SLIPPED
+{{slipped}}
+
+🗓️ LATER (v1.2.0)
+{{later}}
+
+🚧 NO TASK NUMBER YET
+{{untasked}}
+
+📦 RELEASES AND COMING UP
+{{releases}}
+
 — {{repo}} operation · next hourly at {{next}}

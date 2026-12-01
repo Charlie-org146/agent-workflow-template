@@ -85,7 +85,7 @@ def text(m):
 def plain(m, slots):
     """The safety net: a missing or broken page.txt sends the same page built in code (a second copy of the layout, named in the PR notes)."""
     return "\n".join(([slots["reminder"]] if slots["reminder"] else []) + ["🔔 %s needs a decision" % m["repo"], ""] + ["%-10s%s" % (k, v) for k, v in zip(("Goal", "Task", "Repo", "Waiting", "Blocks", "Reminder"), (slots["goal"], slots["task"], m["repo"], slots["waiting"], slots["blocks"], "%s of %d" % (m["count"], MOST)))]
-                      + ["", "📝 " + slots["background"], "", "❓ " + slots["question"], "", "# Option", slots["options"], "", "👉 Type in the operation session:", slots["typed"], "— reply to this email, or answer in the session", "Question id: " + m["qid"]]) + "\n"
+                      + ["", "📝 " + slots["background"], "", "❓ " + slots["question"], "", "# Option", slots["options"], "", "👉 Type in the operation session:", slots["typed"], "— reply to this mail, or answer in the session", "Question id: " + m["qid"]]) + "\n"
 
 
 def build(root, slug, action, qa, repo, count, bare=False):

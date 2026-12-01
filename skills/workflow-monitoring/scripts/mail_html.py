@@ -21,8 +21,9 @@ def structure(path=None):
                 cur = out.setdefault(line.strip("[]"), {"parts": []})
                 continue
             key, _, value = line.partition(": ")
-            if key == "section":
+            if key in ("section", "extra"):
                 cur["parts"].append((value, None))
+                key == "extra" and cur.setdefault("extras", []).append(value)
             elif key == "columns":
                 cur["parts"][-1] = (cur["parts"][-1][0], [c.strip() for c in value.split("|")])
             else:
@@ -58,6 +59,16 @@ def hourly(model, parts):
             out.append(table(cols, [(m["pr"], m["goal"], m["repo"]) for m in model["merged"]]))
         elif key == "UNKNOWN RIGHT NOW":
             out.append("<ul>%s</ul>" % "".join("<li>%s</li>" % esc(u) for u in model["unknown"]))
+        elif key == "TODAY YOU ASKED FOR":
+            out.append("<ul>%s</ul>" % "".join("<li>%s</li>" % esc(u) for u in model["asked"]))
+        elif key == "MISSED AND SLIPPED":
+            out.append("<ul>%s</ul>" % "".join("<li>%s</li>" % esc(u) for u in model["slipped"]))
+        elif key == "LATER (v1.2.0)":
+            out.append(table(cols, [(t["rank"], t["name"], t["what"], t["repo"], t["goals"], t["bar"], t["by"], t["blocks"], t["status"]) for t in model["later"]]))
+        elif key == "NO TASK NUMBER YET":
+            out.append("<ul>%s</ul>" % "".join("<li>%s</li>" % esc(u) for u in model["untasked"]))
+        elif key == "RELEASES AND COMING UP":
+            out.append("<ul>%s</ul>" % "".join("<li>%s</li>" % esc(u) for u in model["rel_lines"] + model["coming"]))
     out.append("<p>— %s operation · next hourly at %s</p>" % (esc(model["repo"]), esc(model["next"])))
     return out
 
@@ -69,7 +80,7 @@ def page(model, parts):
         text = {"📝": model["background"], "❓": model["question"], "👉": "Type in the operation session: " + model["type"]}.get(heading, "")
         out.append("<h2>%s</h2><p>%s</p>" % (esc(heading), esc(text)))
         out.append(table(cols, [(n, t, r) for n, t, r in model["options"]]) if cols else "")
-    out.append("<p>— reply to this email, or answer in the session<br>Question id: %s</p>" % esc(model["qid"]))
+    out.append("<p>— reply to this mail, or answer in the session<br>Question id: %s</p>" % esc(model["qid"]))
     return out
 
 

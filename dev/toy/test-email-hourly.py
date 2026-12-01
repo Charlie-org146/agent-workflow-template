@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # windows: skip
-# reads: skills/workflow-monitoring/scripts/hourly.py skills/workflow-monitoring/scripts/page.py skills/workflow-monitoring/scripts/page_text.py skills/workflow-monitoring/scripts/mailbox.py skills/workflow-monitoring/scripts/notify.py
+# reads: skills/workflow-monitoring/scripts/hourly.py skills/workflow-monitoring/scripts/page.py skills/workflow-monitoring/scripts/page_text.py skills/workflow-monitoring/scripts/mailbox.py skills/workflow-monitoring/scripts/notify.py skills/workflow-monitoring/scripts/email_model.py skills/workflow-monitoring/scripts/mail_html.py skills/workflow-monitoring/scripts/page_send.py skills/workflow-monitoring/templates/structure.txt skills/workflow-monitoring/templates/hourly.txt skills/workflow-monitoring/templates/page.txt
 """email-hourly: once per hour one plain-text email lists every goal, task and release with progress and ETA, what slipped, what
 waits on the owner and what merged, in the check-in's order and within 60 columns; an hour with no change is one line; a failed
 send is recorded and retried once; a missed hour is named; a private name or no list holds it; it goes only to mail.env's
@@ -121,8 +121,13 @@ with tempfile.TemporaryDirectory() as tmp:
     check(all(x in flat for x in ("fix-flag", "build ▓▓▓", "ETA 14:30", "0/2", "late-one", "#6001 merged-one — The old task", "keep the old flag?")), "progress bars, ETA, task goal counts and merged pull requests are named")
     check("late-one" in body.split("🎯 GOALS")[1].split("✅ MERGED")[0] and "🔴 A late goal" in body, "a goal past its ETA is marked 🔴 in GOALS")
     rel = body.split("📋 TASKS")[1].split("🎯 GOALS")[0]
-    check("v1.1.0" in rel and "v1.2.0" in rel and rel.find("v1.1.0") < rel.find("The old task") < rel.find("v1.2.0") < rel.find("The flag task"),
-          "tasks are grouped under their release, each with its goals done of planned; none is invented")
+    later = body.split("🗓️ LATER (v1.2.0)")[1].split("🚧")[0]
+    check("v1.1.0" in rel and "The old task" in rel and "The flag task" not in rel and "The flag task" in later and "0/2" in later,
+          "tasks are grouped under their release, each with its goals done of planned; a v1.2.0 task sits under Later; none is invented")
+    rels = body.split("📦 RELEASES AND COMING UP")[1]
+    check("v1.1.0:" in rels and "v1.2.0:" in rels and rels.find("v1.1.0:") < rels.find("The old task") < rels.find("v1.2.0:") < rels.find("The flag task") and "- The flag task: 0/2, running" in rels and "coming up: Release v1.2" in rels,
+          "the checked-in tasks are grouped under the release of their task file, with their goals; the coming-up lines follow")
+    check("late-one" in body.split("⏰ MISSED AND SLIPPED")[1].split("🗓️")[0] and "(ETA passed)" in body.split("⏰ MISSED AND SLIPPED")[1], "a goal past its ETA is named under Missed and slipped")
     open(os.path.join(root, ".loop", "tasks", "c.md"), "w").write("# Other\n\n- Release: v9.9.9\n")
     check("v9.9.9" not in body and "milestone" not in body.lower(), "a release is never invented: only releases of listed tasks appear")
     check(body.count("Mac: ") == 1 and body.count("pool") == 1, "the machine line appears once under the headline and the check-in's pool text nowhere else")

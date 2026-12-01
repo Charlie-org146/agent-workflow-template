@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # windows: skip
-# reads: skills/workflow-monitoring/scripts/hourly.py skills/workflow-monitoring/scripts/plan_view.py skills/workflow-monitoring/scripts/mail_template.py skills/workflow-monitoring/templates/hourly.txt skills/workflow-monitoring/templates/page.txt skills/workflow-monitoring/scripts/page_text.py skills/workflow-delivery/scripts/goal.py .loop/plan.md
+# reads: skills/workflow-monitoring/scripts/hourly.py skills/workflow-monitoring/scripts/plan_view.py skills/workflow-monitoring/scripts/mail_template.py skills/workflow-monitoring/templates/hourly.txt skills/workflow-monitoring/templates/page.txt skills/workflow-monitoring/scripts/page_text.py skills/workflow-delivery/scripts/goal.py .loop/plan.md skills/workflow-monitoring/scripts/email_model.py skills/workflow-monitoring/scripts/mail_html.py skills/workflow-monitoring/scripts/page_send.py skills/workflow-monitoring/templates/structure.txt
 """email-templates: each email's layout lives in one template file (templates/hourly.txt, page.txt); the hourly email lists every planned task of
 .loop/plan.md in plan order with its goals and status, what blocks what, each goal's task, repo, machine and worker, the marks for a pull request
 found only by text (≈) or not found (❓), and the owner's asks of the day; it passes the private-name scan before it is sent. A copy of the
@@ -177,7 +177,7 @@ with tempfile.TemporaryDirectory() as tmp:
     check(all(i >= 0 for i in order) and order == sorted(order), "DONE2 five plan tasks are listed in plan order (the Order line first, then the file order)")
     check(sect.count("⏳") >= 3 and "not tracked" not in body and "1/2" in sect and "0/0" in sect,
           "DONE2 a task with no goals shows not started (never not tracked); a task with goals shows goals done of planned")
-    check(sect.find("v1.1.0") < sect.find("3. Task Three") < sect.find("v1.2.0") < sect.find("9. Task Nine"), "a v1.2.0 task is listed under its own release heading, after the v1.1.0 tasks")
+    check(sect.find("v1.1.0") < sect.find("3. Task Three") and "9. Task Nine" not in sect and "9. Task Nine" in part(body, "🗓️ LATER (v1.2.0)", "🚧 NO TASK NUMBER YET"), "a v1.2.0 task is listed under its own Later section, after the v1.1.0 tasks")
     write(os.path.join(repo, ".loop", "tasks", "task-1.md"), "# Task One\n\n- Release: v1.1.0\n- Goals: g-one, g-two\n- Priority: 1\n")
     write(os.path.join(repo, ".loop", "tasks", "task-2.md"), "# Task Two\n\n- Depends on: 1\n")
     write(os.path.join(repo, ".loop", "tasks", "task-3.md"), "# Task Three\n\n- Goals: g-three\n- Depends on: task-2\n")
@@ -252,9 +252,9 @@ with tempfile.TemporaryDirectory() as tmp:
     run_record("lone", step="build")
     body = summ(checkin([("Demo goal", "demo"), ("Lone goal", "lone")]))
     goals = part(body, "🎯 GOALS", "✅ MERGED TODAY")
-    unk4 = " ".join(part(body, "❓ UNKNOWN RIGHT NOW", "— repo operation").split())
+    unk4 = " ".join(part(body, "🚧 NO TASK NUMBER YET", "📦 RELEASES AND COMING UP").split())
     check("tpl · " in goals and "·" in goals.split("Lone goal")[1], "DONE4 the goals table shows each goal's repo, machine and worker, a dash where there is none")
-    check("no task number yet:" in unk4 and "lone" in unk4 and "demo" not in unk4, "DONE4 a goal with no task is named under unknown as having no task number yet")
+    check("lone" in unk4 and "demo" not in unk4, "DONE4 a goal with no task is listed under no task number yet")
     check(max(len(x) for x in body.splitlines()) <= 60 and "tpl" in goals and "background" in goals, "each goal row's second line names repo, machine and worker within 60 columns")
     git("worktree", "remove", "--force", tree_dir)
     clear_runs()
@@ -302,7 +302,11 @@ with tempfile.TemporaryDirectory() as tmp:
     os.remove(nothing)
     ask("an older ask", stamp_back=3 * 86400)
     check(asks_now() == [], "DONE6 owner records with no ask today read as none today")
+    ask("an email-level ask today")
+    asked_sec = " ".join(part(summ(checkin()), "🗣️ TODAY YOU ASKED FOR", "⏰ MISSED AND SLIPPED").split())
+    check("an email-level ask today" in asked_sec and "an older ask" not in asked_sec, "DONE6 the email's Today you asked for section lists today's own ask and not an older day's")
     os.remove(nothing)
+    check("unknown here" in " ".join(part(summ(checkin()), "🗣️ TODAY YOU ASKED FOR", "⏰ MISSED AND SLIPPED").split()), "DONE6 with no owner records on this machine the section says unknown here, never an empty list")
 
     # --- done line 7: the private-name scan
     write(names, "zebrafoo\n")

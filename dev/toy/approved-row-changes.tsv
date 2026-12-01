@@ -119,3 +119,10 @@ mem-start-line-held	C805, C599	criterion and third grep reworded to the new held
 spec-pages-listed	C834, C844	page count 34 to 35 in the criterion and grep; same greps, none dropped	changed	9edb8cf4747e	309761a4a655
 spec-sections-and-cap	C834, C841, C844	sixth-page grep replaced by two (a 6th page passes the cap, a 7th is refused); stricter	changed	57fd3ed93234	30258d316edf
 restart-tick-agent	TD3425 (tick 300 to 40 s to meet BOARD-4 5 minutes; operation ruling)	description and assert: the 40-second tick (was 300) and the tick no longer prints the check-in (it runs the fast page pass; the full check-in runs apart), command unchanged	changed	43b00ad46c7b	f0d607367aae
+email-hourly-merged-files	hourly-email-match-example	its grep strings follow the assert text rewritten to the owner's approved email structure, same checks	changed	8085d3237ab8	731af1b3d991
+email-hourly-picture	hourly-email-match-example	its grep strings follow the assert text rewritten to the owner's approved email structure, same checks	changed	5cd239527911	4c95995a3737
+email-page-parts	hourly-email-match-example	its grep strings follow the assert text rewritten to the owner's approved email structure, same checks	changed	9794afa34c0f	7e5d6fdd2f83
+email-templates-asked	hourly-email-match-example	its grep strings follow the assert text rewritten to the owner's approved email structure, same checks	changed	abcb523ba9f1	fbd989a63612
+email-templates-goal-task	hourly-email-match-example	its grep strings follow the assert text rewritten to the owner's approved email structure, same checks	changed	a15331dc6a80	c70c3c3c555f
+email-templates-scan	hourly-email-match-example	its grep strings follow the assert text rewritten to the owner's approved email structure, same checks	changed	ff5991ac3c68	cf83d4ef87fe
+email-templates-tasks	hourly-email-match-example	its grep strings follow the assert text rewritten to the owner's approved email structure, same checks	changed	e77f5d508e76	b9ee4e50e7c5

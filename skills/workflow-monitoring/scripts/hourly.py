@@ -25,7 +25,7 @@ HELD = "Hourly summary held: read the check-in in the operation session."
 
 def summary(text, since, now, root=".", test=None, missed=0, units=None):
     """(subject, body) of the hourly email; `units` is filled with each section's text for the private-name scan."""
-    return email_model.hourly(text, now, root, test, units)[:2]
+    return email_model.hourly(text, now, root, test, units, missed)[:2]
 
 
 def tick(root, text, test=None, now=None):
@@ -63,7 +63,7 @@ def tick(root, text, test=None, now=None):
     since = state.get("sent_at", 0)
     units, attach = {}, ""
     try:
-        subject, body, attach, view = email_model.hourly(text, now, root, test, units)
+        subject, body, attach, view = email_model.hourly(text, now, root, test, units, missed)
         digest, full = page.sha(view), True  # the hash is over the model's data fields only: no clock-derived value, no layout word
     except Exception as err:  # noqa: BLE001 - a template that disagrees (Refused) or any compose error: the bare held line, no hash stored, only the class name is printed
         notify.say("hourly email held: %s" % (err if isinstance(err, mail_template.Refused) else type(err).__name__))
@@ -71,9 +71,6 @@ def tick(root, text, test=None, now=None):
     if full and state.get("hash") == digest and not missed:
         stamp = time.strftime("%H:%M", time.localtime(since))
         subject, body, full, attach = "📊 [%s] %s · nothing changed" % (os.path.basename(os.path.abspath(root)), time.strftime("%H:00", time.localtime(now))), "Nothing changed since %s.\n" % stamp, False, ""
-    if full and missed:
-        head, _, rest = body.partition("\n\n")
-        body = "%s\n\nNo email went for %d hour(s).\n\n%s" % (head, missed, rest)
     mail = notify.mailer()
     values = list(secrets.values()) + [to.partition("@")[0]]
     html = mail.rounds.to_html(body)

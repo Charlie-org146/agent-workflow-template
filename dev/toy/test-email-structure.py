@@ -1,0 +1,236 @@
+#!/usr/bin/env python3
+# windows: skip
+# reads: skills/workflow-monitoring/scripts/email_model.py skills/workflow-monitoring/scripts/mail_html.py skills/workflow-monitoring/scripts/page_send.py skills/workflow-monitoring/scripts/page_text.py skills/workflow-monitoring/scripts/hourly.py skills/workflow-monitoring/scripts/page.py skills/workflow-monitoring/templates/structure.txt skills/workflow-monitoring/templates/hourly.txt skills/workflow-monitoring/templates/page.txt skills/workflow-health/scripts/mail.py
+"""hourly-email-match-example: both emails in the approved structure. A fixture check-in is rendered into the plain-text body and the attached HTML page and every
+heading, column and mark is checked against templates/structure.txt, in order, with a distinct sentinel in each column; the attachment rides the SMTP message and the
+Cloudflare JSON and nothing changes for a caller that sends none; a name only in the attachment holds the mail; the hash holds an hour, a day and 30 days later and moves with
+every real change. Fixtures, a local stub for the sender and a temp HOME only: no real mail, no private example."""
+import base64
+import email as emaillib
+import http.server
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+
+here = os.path.dirname(os.path.abspath(__file__))
+top = os.path.abspath(os.path.join(here, "..", ".."))
+MON = os.path.join(top, "skills", "workflow-monitoring", "scripts")
+HEALTH = os.path.join(top, "skills", "workflow-health", "scripts")
+failed, posts, stub = [], [], {"status": 200, "codes": []}
+ADDR, FAKE, H = "owner.fixture@example.test", "zebrafoo", 3600
+
+
+def check(ok, text):
+    print(("PASS: " if ok else "FAIL: ") + text)
+    if not ok:
+        failed.append(text)
+
+
+class Stub(http.server.BaseHTTPRequestHandler):
+    def do_POST(self):
+        posts.append(json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}"))
+        code = stub["codes"].pop(0) if stub["codes"] else stub["status"]
+        body = (b'{"success": true, "result": {}}' if code == 200 else json.dumps({"success": False, "errors": [{"code": 1, "message": "echo " + FAKE + json.dumps(posts[-1])[:40]}]}).encode())
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
+
+
+server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Stub)
+threading.Thread(target=server.serve_forever, daemon=True).start()
+CHECKIN = ("2 running, 1 waiting on you, 3 queued; pool: 45 free, 29 busy\nMachine: RAM 4.7 GB\n  goals\n\nAll sessions\n| session | repo | for | status | progress | left | latest |\n|---|---|---|---|---|---|---|\n"
+           "| background | tpl | Fix the flag (fix-flag) | running | build 3/8 | 1h10m, ETA 14:30 | step build |\n| background | tpl | A late goal (late-one) | holding | plan 2/8 | 2h, ETA passed | held |\n%s"
+           "\nTasks\n\nNeeds you\n1. fix-flag asks: keep the old flag?; options: \"keep\" / \"drop\"; recommended: keep [blocks nothing]\n\nComing up\n- Release v1.2: finish pr, then release\n")
+
+with tempfile.TemporaryDirectory() as tmp:
+    tmp = os.path.realpath(tmp)
+    repo, names, env_file, gh = (os.path.join(tmp, n) for n in ("repo", "names.txt", "mail.env", "gh"))
+    subprocess.run(["git", "init", "-q", "-b", "main", repo], check=True)
+    os.makedirs(os.path.join(repo, ".loop", "tasks"))
+    os.makedirs(os.path.join(repo, ".git", "loop", "runs"))
+    open(os.path.join(repo, ".loop", "plan.md"), "w").write("## Group: G\n1. Task One | Gives one | v1.1.0\n2. Task Two | Gives two | v1.1.0\n3. Task Three | Gives three | v1.2.0\nOrder: 1, 2, 3\n")
+    open(os.path.join(repo, ".loop", "tasks", "task-1.md"), "w").write("# Task One\n\n- Goals: fix-flag\n- Priority: 1\n")
+    open(os.path.join(repo, ".loop", "tasks", "task-2.md"), "w").write("# Task Two\n\n- Depends on: 1\n")
+    open(names, "w").write("# none\n")
+    open(env_file, "w").write("DIGEST_TO=%s\nDIGEST_FROM=loop@mail.example.test\nCLOUDFLARE_ACCOUNT_ID=acct-fixture\nCLOUDFLARE_EMAIL_TOKEN=cf-token-fixture-7Q2\n" % ADDR)
+    os.chmod(env_file, 0o600)
+    open(os.path.join(tmp, "flow.json"), "w").write(json.dumps({"notify_email": True}))
+    open(gh, "w").write("#!/bin/sh\necho '[]'\n")
+    os.chmod(gh, 0o755)
+    env = dict(os.environ, HOME=tmp, USERPROFILE=tmp, LOOP_FLOW=os.path.join(tmp, "flow.json"), LOOP_PRIVATE_NAMES=names, LOOP_HOURLY_GH=gh, DIGEST_MAIL_RETRY_SECONDS="0", DIGEST_MAIL_API="http://127.0.0.1:%d" % server.server_address[1])
+    for key in ("DIGEST_TO", "DIGEST_FROM", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_EMAIL_TOKEN", "LOOP_ROLE", "LOOP_MAIL_ENV", "GIT_DIR"):
+        env.pop(key, None)
+    os.environ.update(env)
+    sys.path.insert(0, MON)
+    sys.path.insert(0, HEALTH)
+    import email_model as em  # noqa: E402
+    import mail_html as mh  # noqa: E402
+    import mail as mailmod  # noqa: E402
+    T0 = 1_800_000_000 // H * H + 120
+
+    def body_and_html(text=None, now=T0, root=repo):
+        subject, body, html, view = em.hourly(text or CHECKIN % "", now, root, True)
+        return subject, body, html, view
+
+    st = mh.structure()
+    heads = [h for h, _ in st["hourly"]["parts"]]
+    subject, body, html, view = body_and_html()
+    # --- structure: headings, columns, marks, in order
+    pos = [body.find(h) for h in heads]
+    check(all(i >= 0 for i in pos) and pos == sorted(pos) and body.startswith(st["hourly"]["head"] + " ") and heads[-5:] == st["hourly"]["extras"], "the hourly body holds every heading of structure.txt, in its order, under the head mark, the five ruled extra sections after the example's")
+    hp = [html.find("<h2>%s</h2>" % h) for h in heads]
+    check(all(i >= 0 for i in hp) and hp == sorted(hp), "the attached HTML holds every heading of structure.txt, in its order")
+    for heading, cols in st["hourly"]["parts"]:
+        if cols:
+            ths = re.findall(r"<th>([^<]*)</th>", html[html.find("<h2>%s</h2>" % heading):])[:len(cols)]
+            check([t.replace("&#x27;", "'") for t in ths] == cols, "the HTML table under %s has its columns in order" % heading.split(" ", 1)[1])
+    check(subject.startswith(st["hourly"]["subject"] + " [") and "<table>" in html and "<script" not in html and "http" not in html.replace("http://www", ""), "the subject starts with its mark; the HTML has real tables, no script and no link")
+    # --- sentinels: a distinct value in each column lands in that column in the body and the HTML
+    sent = {"head": "HEADSENT", "mach": "MACHSENT", "critical": ["CRITSENT"], "tree": ["TREESENT"], "repo": "REPOSENT", "next": "NEXTSENT",
+            "needs": [dict(rank="R1", decision="DECSENT", repo="NREPO", blocks="NBLK", waited="NWAIT")],
+            "releases": [dict(rel="RELSENT", bar="RBAR", done=["DONESENT"], rows=[dict(rank="TRANK", name="TNAME", what="TWHAT", repo="TREPO", goals="TGOALS", bar="TBAR", by="TBY", blocks="TBLOCKS", status="TSTAT")])],
+            "goals": [dict(st="GST", goal="GGOAL", repo="GREPO", mw="GMW", step="GSTEP", bar="GBAR", eta="GETA", by="GBY", status="running", slug="s")], "n_more": 0,
+            "merged": [dict(pr="MPR", goal="MGOAL", repo="MREPO")], "merged_ok": True, "merged_more": 0, "unknown": ["UNKSENT"], "missed": 3, "asked": ["ASKSENT"], "slipped": ["SLIPSENT"], "later": [dict(rank="LRANK", name="LNAME", what="LWHAT", repo="LREPO", goals="LGOALS", bar="LBAR", by="LBY", blocks="LBLOCKS", status="LSTAT")], "untasked": ["UNTASKSENT"], "rel_lines": ["RELLINE"], "coming": ["COMINGSENT"]}
+    hh = mh.render("hourly", sent)
+    cells = lambda sec, n: re.findall(r"<td>([^<]*)</td>", hh[hh.find("<h2>%s</h2>" % sec):])[:n]
+    check(cells(heads[1], 5) == ["R1", "DECSENT", "NREPO", "NBLK", "⏱️ NWAIT"] and cells(heads[3], 9) == ["TRANK", "TNAME", "TWHAT", "TREPO", "TGOALS", "TBAR", "TBY", "TBLOCKS", "TSTAT"]
+          and cells(heads[4], 8) == ["GST", "GGOAL", "GREPO", "GMW", "GSTEP", "GBAR", "GETA", "GBY"] and cells(heads[5], 3) == ["MPR", "MGOAL", "MREPO"] and cells(heads[8], 9) == ["LRANK", "LNAME", "LWHAT", "LREPO", "LGOALS", "LBAR", "LBY", "LBLOCKS", "LSTAT"] and all(x in hh for x in ("ASKSENT", "SLIPSENT", "UNTASKSENT", "RELLINE", "COMINGSENT")), "a distinct sentinel in each column of each table, and in each of the five ruled extra sections, lands in its place in the HTML")
+    txt = em.lines(sent)
+    check("DECSENT" in txt["needs"] and "TNAME" in txt["tasks"] and "TWHAT" in txt["tasks"] and "GGOAL" in txt["goals"] and "GMW" in txt["goals"] and "GETA" in txt["goals"] and "MGOAL" in txt["merged"] and "UNKSENT" in txt["unknown"] and "ASKSENT" in txt["asked"] and "SLIPSENT" in txt["slipped"] and "3 hour(s)" in txt["slipped"] and "LNAME" in txt["later"] and "LWHAT" in txt["later"] and "UNTASKSENT" in txt["untasked"] and "RELLINE" in txt["releases"] and "COMINGSENT" in txt["releases"],
+          "the same sentinels land in the matching sections of the plain-text body")
+    # --- marks, bars, widths
+    check(em.bar(3, 10).startswith("▓▓▓░░░░░░░ 30%") and em.bar(0, 0) == "—" and len(em.bar(1, 3).split(" ")[0]) == 10, "a progress bar is 10 blocks of ▓ and ░ with its percentage, a dash with nothing to count")
+    check(all(m in st["marks"]["status"] for m in ("🟢", "🔴", "🟡")) and "🔴" in body and "🟢" in body and st["marks"]["rank"] in body, "the status marks and the rank mark of structure.txt are the ones the body uses")
+    check(max(em.cols(x) for x in body.splitlines()) <= 60 and em.cols("🔥") == 2 and em.cols("⚠️") == 2 and em.cols("⏸️") == 2, "every body line is at most 60 display columns (an emoji counts 2, a variation selector 0)")
+    hostile = CHECKIN % ("| background | tpl | Pi|pe 🔥🔥 " + "N" * 90 + ' <script>alert(1)</script> " (hos-1) | running | build 1/8 | 1h, ETA 15:00 | s |\n')
+    s2, b2, h2, v2 = body_and_html(hostile)
+    check(max(em.cols(x) for x in b2.splitlines()) <= 60 and "<script>alert" not in h2 and "&lt;script&gt;" in h2 and "&quot;" in h2, "a hostile goal name stays within 60 columns, and its tag and quote are escaped in the HTML")
+    many = CHECKIN % "".join("| background | tpl | Goal %d (g-%d) | running | build 3/8 | 1h, ETA 15:00 | s |\n" % (i, i) for i in range(300))
+    s3, b3, h3, v3 = body_and_html(many)
+    check(b3.count("\n") < 400 and "... 262 more" in b3 and len(h3) < 262144, "a long list is cut to 40 rows with a `... N more` row, and the HTML stays under 256 KB")
+    # --- the hash
+    views = [body_and_html(now=T0 + d)[3] for d in (0, H, 24 * H, 30 * 24 * H)]
+    check(len(set(v[:] for v in views if True)) <= 2, "the hash input holds an hour, a day and 30 days later on the same check-in (the merged-today day roll-over aside)")
+    check(len({body_and_html(now=T0 + d)[3] for d in (0, H, 2 * H)}) == 1, "the hash input holds an hour and two hours later on an unchanged board")
+    base_v = body_and_html()[3]
+    changed = {"an absolute ETA edit": CHECKIN.replace("ETA 14:30", "ETA 15:00") % "", "a step count": CHECKIN.replace("build 3/8", "build 4/8") % "", "a goal appearing": CHECKIN % "| background | tpl | New (new-1) | running | build 1/8 | 1h, ETA 16:00 | s |\n",
+               "a new need": CHECKIN.replace("Coming up", "2. x asks: ok?; options: \"go\"\n\nComing up") % ""}
+    for what, text in changed.items():
+        check(body_and_html(text)[3] != base_v, "the hash input changes with %s" % what)
+    check(body_and_html(CHECKIN.replace("1h10m, ETA 14:30", "0h10m, ETA 14:30") % "")[3] == base_v and body_and_html(CHECKIN.replace("1h10m, ETA 14:30", "3d 2h, ETA 14:30") % "")[3] == base_v,
+          "a time left that shrinks or grows (0h10m, 3d 2h) leaves the hash input alone")
+    # --- mail.py: the attachment
+    att = {"name": "hourly-email.html", "type": "text/html", "text": "<p>ATTBODY é</p>"}
+    keys = {"DIGEST_TO": ADDR, "DIGEST_FROM": "loop@mail.example.test", "CLOUDFLARE_ACCOUNT_ID": "acct-fixture", "CLOUDFLARE_EMAIL_TOKEN": "tok", "DIGEST_SMTP_USER": "u", "DIGEST_SMTP_PASSWORD": "p"}
+    opts = ("localhost", 465, 0, "http://127.0.0.1:%d" % server.server_address[1])
+    posts.clear()
+    mailmod.deliver("cloudflare", keys, "S", "T", "<p>H</p>", opts)
+    plain_post = dict(posts[-1])
+    mailmod.deliver("cloudflare", keys, "S", "T", "<p>H</p>", opts, att)
+    withp = posts[-1]
+    got = withp.get("attachments", [{}])[0]
+    check("attachments" not in plain_post and {k: v for k, v in withp.items() if k != "attachments"} == plain_post and got.get("filename") == "hourly-email.html"
+          and base64.b64decode(got.get("content", "")).decode() == att["text"] and got.get("type") == "text/html", "a Cloudflare send without an attachment is unchanged; with one it carries filename, type and base64 content (shape unverified against the real API)")
+    sent_msgs = []
+
+    class FakeSMTP:
+        def __init__(self, *a, **k):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def login(self, *a):
+            pass
+
+        def starttls(self, **k):
+            pass
+
+        def send_message(self, m):
+            sent_msgs.append(m)
+    real_ssl, mailmod.smtplib.SMTP_SSL = mailmod.smtplib.SMTP_SSL, lambda *a, **k: FakeSMTP()
+    mailmod.deliver("smtp", keys, "S", "T", "<p>H</p>", opts)
+    mailmod.deliver("smtp", keys, "S", "T", "<p>H</p>", opts, att)
+    mailmod.smtplib.SMTP_SSL = real_ssl
+    m0, m1 = sent_msgs
+    check(m0.get_content_type() == "multipart/alternative" and not list(m0.iter_attachments()) and m1.get_content_type() == "multipart/mixed" and [a.get_filename() for a in m1.iter_attachments()] == ["hourly-email.html"]
+          and m1.get_body(("html",)).get_content().strip() == "<p>H</p>" and "ATTBODY" in list(m1.iter_attachments())[0].get_content(), "an SMTP send without an attachment is unchanged; with one it is multipart/mixed: the text, the HTML part and the attached file")
+    orig = mailmod.attached
+    mailmod.attached = lambda a: 1 / 0
+    r1, r2 = mailmod.send_cloudflare(keys, "S", "T", "H", opts[3], att), mailmod.send_smtp(keys, "S", "T", "H", "h", 465, att)
+    mailmod.attached = orig
+    check(r1[0] == "refused" and r2[0] == "refused" and "attachment" in r1[1], "an error while building the attachment returns refused (never unknown), on both routes")
+    posts.clear()
+    stub["codes"] = [422]
+    res = mailmod.deliver("cloudflare", keys, "S", "T", "<p>H</p>", opts, att)
+    check(res[0] == "refused" and len(posts) == 1 and posts[0].get("attachments"), "a 422 on the attachments field posts exactly once, with the attachment, and is refused (no body-only retry)")
+    posts.clear()
+    stub["codes"] = [429, 200]
+    res = mailmod.deliver("cloudflare", keys, "S", "T", "<p>H</p>", opts, att)
+    check(res[0] == "ok" and len(posts) == 2 and all(p.get("attachments") for p in posts), "deliver's one retry on a 429 carries the attachment again, never drops it")
+    posts.clear()
+    # --- the hold: a name only in the attachment
+    def tick(text, patch="", now=T0 + 40 * H):
+        code = ("import sys,time; sys.path.insert(0, %r); import mail_html, hourly\n%s\nhourly.tick(%r, sys.stdin.read(), %r, %d)" % (MON, patch, repo, env_file, now))
+        done = subprocess.run([sys.executable, "-c", code], input=text, cwd=repo, env=env, capture_output=True, text=True)
+        for f in ("hourly.json", "mail-ledger.json"):
+            pass
+        return done.stdout + done.stderr
+
+    held_only = lambda: bool(posts) and all(p["text"].startswith("Hourly summary held") and not p.get("attachments") for p in posts) and FAKE not in json.dumps(posts)
+
+    def reset():
+        for f in ("hourly.json", "mail-ledger.json"):
+            os.path.exists(os.path.join(repo, ".git", "loop", f)) and os.remove(os.path.join(repo, ".git", "loop", f))
+        posts.clear()
+    reset()
+    open(names, "w").write(FAKE + "\n")
+    out = tick(CHECKIN % "", "_o = mail_html.render\nmail_html.render = lambda *a, **k: _o(*a, **k) + '<p>%s</p>'" % FAKE)
+    check(held_only() and "hourly email held" in out and FAKE not in out and "attachment" in out, "a fake name only in the attachment holds the mail: only the bare held line is posted, no attachment, and the notice names the place, not the word")
+    reset()
+    open(names, "w").write("O'Brien\n")
+    out = tick(CHECKIN % "", "_o = mail_html.render\nmail_html.render = lambda *a, **k: _o(*a, **k) + '<p>Sir O\\'Brien</p>'")
+    check(held_only() and "hourly email held" in out and "Brien" not in out, "a name with an apostrophe, escaped as an entity in the attachment, is still held")
+    reset()
+    open(names, "w").write("# none\n")
+    out = tick(CHECKIN % "", "_o = mail_html.render\nmail_html.render = lambda *a, **k: _o(*a, **k) + '<p>see /Us' + 'ers/x/y</p>'")
+    check(held_only() and "hourly email held" in out, "a home path only in the attachment holds the mail (leak() covers the attachment)")
+    reset()
+    out = tick(CHECKIN % "", "import email_model\nemail_model.build = lambda *a, **k: 1 / 0")
+    check(held_only() and "hourly email held" in out and "ZeroDivisionError" in out and "hash" not in (json.load(open(os.path.join(repo, ".git", "loop", "hourly.json"))) if os.path.exists(os.path.join(repo, ".git", "loop", "hourly.json")) else {}), "an error while composing holds the mail, prints only the class name and stores no hash")
+    reset()
+    out = tick(CHECKIN % "")
+    check(len(posts) == 1 and posts[0].get("to") == ADDR and posts[0].get("attachments") and posts[0]["attachments"][0]["filename"] == "hourly-email.html" and posts[0]["subject"].startswith("📊 ["),
+          "a clean hourly mail goes once, to mail.env's address, with the HTML attached")
+    reset()
+    stub["codes"] = [422, 422, 422]
+    out = tick(CHECKIN % "")
+    state = json.load(open(os.path.join(repo, ".git", "loop", "hourly.json"))) if os.path.exists(os.path.join(repo, ".git", "loop", "hourly.json")) else {}
+    check(len(posts) == 1 and "hash" not in state and state.get("failed", {}).get("tries") == 1 and FAKE not in out and FAKE not in json.dumps(state), "a refused attachment send is one post, recorded as failed with no hash, and the echo in the reply reaches no printed line or record")
+    stub["codes"] = []
+    reset()
+    # --- the page email
+    pm = {"fields": ["GOALF", "TASKF", "REPOF", "⏱️ WAITF", "BLOCKF", "1 of 3"], "background": "BACKSENT", "question": "QUESTSENT", "type": "TYPESENT", "options": [(1, "OPTSENT", "⭐ recommended")], "repo": "REPOF", "qid": "q-1"}
+    ph = mh.render("page", pm)
+    cells = re.findall(r"<td>([^<]*)</td>", ph)
+    check(re.findall(r"<th>([^<]*)</th>", ph)[2:5] == ["#", "Option", ""] or re.findall(r"<th>([^<]*)</th>", ph)[2:4] == ["#", "Option"], "the page HTML's options table has the structure's columns")
+    check(cells[:12:2] == st["page"]["fields"] and cells[1:12:2] == pm["fields"], "the page HTML's field table has the structure's six fields in order with their values")
+    import page_text  # noqa: E402
+    _, pb = page_text.build(repo, "ask-goal", 'ask-goal asks: keep the old flag?. Background words; options: "keep" / "drop"; recommended: keep', "q-9", "repo", 1)
+    check(all(pb.find(x) >= 0 for x in ("🔔", "Goal      ", "Reminder  2 of 3", "📝", "❓", "# Option", "1 keep ⭐ recommended", "👉")) and max(em.cols(x) for x in pb.splitlines()) <= 60, "the page body has the structure's marks, its field rows, the recommended mark and 60-column lines")
+server.shutdown()
+print("ALL PASS" if not failed else "FAILED: %d" % len(failed))
+sys.exit(1 if failed else 0)

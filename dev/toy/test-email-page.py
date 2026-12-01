@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # windows: ok
-# reads: skills/workflow-monitoring/scripts/page.py skills/workflow-monitoring/scripts/notify.py skills/workflow-monitoring/scripts/notify_gate.py skills/workflow-monitoring/scripts/mailbox.py skills/workflow-health/scripts/mail.py docs/wiki/spec-BOARD.md
+# reads: skills/workflow-monitoring/scripts/page.py skills/workflow-monitoring/scripts/notify.py skills/workflow-monitoring/scripts/notify_gate.py skills/workflow-monitoring/scripts/mailbox.py skills/workflow-health/scripts/mail.py docs/wiki/spec-BOARD.md skills/workflow-monitoring/scripts/email_model.py skills/workflow-monitoring/scripts/mail_html.py skills/workflow-monitoring/scripts/page_send.py skills/workflow-monitoring/templates/structure.txt skills/workflow-monitoring/templates/hourly.txt skills/workflow-monitoring/templates/page.txt
 """email-page: an item that waits on the owner is paged as one mail with the goal, task, question, options with a
 recommendation, the line to type and its background (at most 5 lines), within one tick; a reminder follows after 2 hours,
 at most 3 mails per item, none once answered; the mail goes only to mail.env's address; a page the private scan or a leak

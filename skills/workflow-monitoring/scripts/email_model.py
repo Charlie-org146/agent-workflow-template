@@ -79,7 +79,7 @@ def table(text):
     for row in rows:
         cells = [c.strip() for c in row.strip("| ").split(" | ")]
         if len(cells) >= 6:
-            out.append((cells[2], cells[3], cells[4], re.sub(r"^[<\dhm]+, ?", "", cells[5]), cells[1], cells[0]))  # the time left is relative: only the ETA stays
+            out.append((cells[2], cells[3], cells[4], re.sub(r"^(?:[<~≈]?\s*\d+\s*[dhms]\s*)+,\s*|^\?,\s*", "", cells[5]), cells[1], cells[0]))  # the time left is relative: only the ETA stays
     return list({r[:4]: r for r in out}.values())
 
 
@@ -111,6 +111,35 @@ def merged(root, now, test=None):
     return sorted(got, reverse=True)
 
 
+def check_tasks(text):
+    """[(task name, 'name: d/t, state', its ETA text)] of the check-in's Tasks section."""
+    out = []
+    for line in section(text, "Tasks"):
+        m = re.match(r"- (.*): (\w[\w ]*), (\d+) of (\d+) goals finished, ETA (.*)", line)
+        if m:
+            out.append((m.group(1), "%s: %s/%s, %s" % (m.group(1), m.group(3), m.group(4), m.group(2)), m.group(5)))
+        elif line.startswith("- "):
+            out.append((line[2:], line[2:], ""))
+    return out
+
+
+def release_lines(root, tasks):
+    """The check-in's tasks grouped under the Release line of their brief (none is No release), one line per task, no clock value."""
+    import board_tasks
+    rel = {}
+    for row in board_tasks.task_rows(root):
+        try:
+            found = re.search(r"^- +Release *: *(.*)$", open(os.path.join(root, ".loop", "tasks", row["slug"] + ".md"), encoding="utf-8").read(), re.M | re.I)
+        except OSError:
+            found = None
+        value = found.group(1).strip() if found else ""
+        rel[row["name"]] = "No release" if not value or value.lower().startswith("none") else value
+    by = {}
+    for name, line, _ in tasks:
+        by.setdefault(rel.get(name, "No release"), []).append(line)
+    return [x for r in sorted(by, key=lambda r: (r == "No release", r))[:12] for x in [r + ":"] + ["- " + l for l in by[r][:ROWS]]]
+
+
 def status_mark(status, eta):
     return "🔴" if "ETA passed" in eta else STATUS.get(status, "⏳")
 
@@ -136,7 +165,8 @@ def view(model):
     """The hash input: the data fields only, canonical JSON, with every clock-derived value (time left, waiting, ages, countdowns, sums) left out."""
     keep = dict(needs=[n["decision"] for n in model["needs"]], tasks=[[t["name"], t["goals"], t["by"], t["blocks"], t["status"], t["rank"]] for rel in model["releases"] for t in rel["rows"]],
                 done=[rel["done"] for rel in model["releases"]], goals=[[g["slug"] or g["goal"], g["status"], g["step"], g["bar"], g["eta"], g["repo"]] for g in model["goals"]],
-                merged=[m["pr"] for m in model["merged"]], unknown=model["unknown"], head=model["head"])
+                merged=[m["pr"] for m in model["merged"]], unknown=model["unknown"], head=model["head"], asked=model["ask_ids"],
+                slipped=model["slipped"], later=[[t["name"], t["goals"], t["by"], t["blocks"], t["status"], t["rank"]] for t in model["later"]], untasked=model["untasked"], rel_lines=model["rel_lines"], coming=model["coming"])
     return json.dumps(keep, sort_keys=True, ensure_ascii=False)
 
 
@@ -162,14 +192,21 @@ def build(text, now, root, test=None):
                      bar=bar(i["done"], i["planned"]), by=", ".join(str(b) for b in i["by"]) or DASH, blocks=", ".join(str(b) for b in i["blocks"][:6]) or DASH,
                      status=TASK.get(i["state"], "⏳")) for i in its if i["open"]]
         releases.append(dict(rel=rel, bar=bar(sum(not i["open"] for i in its), len(its)), rows=rows, done=[i["name"] for i in its if not i["open"]]))
+    ctasks = check_tasks(text)
+    later = [r for rel in releases if rel["rel"] == "v1.2.0" for r in rel["rows"]]
+    releases = [rel for rel in releases if rel["rel"] != "v1.2.0"]
+    asks = plan_view.asks(root, now)
     unknown = list(pv["unknown"]) + ["≈ matched to a merged pull request by text search only: " + ", ".join(marks["≈"][:8])] * bool(marks["≈"]) \
         + ["❓ no pull request found for: " + ", ".join(marks["❓"][:8])] * bool(marks["❓"]) + ["gh did not answer, so no goal could be matched to a pull request"] * (pulls is None) \
-        + ["no task number yet: " + ", ".join(untasked[:8])] * bool(untasked)
+       
     owner = int((re.search(r"(\d+) waiting on you", head) or [0, len(need)])[1])
     return dict(repo=repo, head=head, mach=" · ".join(x for x in (("pool " + pool.group(1)) if pool else "", ram.group(1) if ram else "") if x) or DASH, critical=pv["critical"], tree=pv["tree"],
                 needs=[dict(rank="🔥%d" % (i + 1), decision=re.sub(r"^\d+\.\s*", "", n)[:160], repo=repo, blocks=DASH, waited=DASH) for i, n in enumerate(need[:12])], n_need=owner, releases=releases, goals=goals[:ROWS],
                 n_more=max(0, len(goals) - ROWS), merged=[dict(pr="#%d" % n, goal="%s — %s" % (g, names.get(g, DASH)), repo=repo) for _, n, g in (pulls or [])[:MERGED_MAX]], merged_ok=pulls is not None, merged_more=max(0, len(pulls or []) - MERGED_MAX),
-                moving=sum(g["status"] == "running" for g in goals), unknown=unknown or ["(none)"], hour=time.strftime("%H:00", time.localtime(now)), next=time.strftime("%H:00", time.localtime(now + 3600)))
+                moving=sum(g["status"] == "running" for g in goals), unknown=unknown or ["(none)"], later=later, untasked=untasked[:ROWS],
+                asked=["Today: unknown here (the owner records sit on the operation machine)"] if asks is None else ["%s: %s" % a for a in asks[:15]] or ["(none today)"], ask_ids=[a[0] for a in asks or []],
+                slipped=["%s (ETA passed)" % g["goal"][:60] for g in goals if "ETA passed" in g["eta"]] + ["%s (ETA passed)" % n[:60] for n, _, e in ctasks if "ETA passed" in e] or ["(none)"],
+                rel_lines=release_lines(root, ctasks) or ["(none)"], coming=[re.sub(r"^- ", "", " ".join(c.split())) for c in re.split(r"\n(?=- )", "\n".join(section(text, "Coming up"))) if c.strip()][:15], missed=0, hour=time.strftime("%H:00", time.localtime(now)), next=time.strftime("%H:00", time.localtime(now + 3600)))
 
 
 def lines(model):
@@ -189,15 +226,19 @@ def lines(model):
     goals += ["... %d more" % model["n_more"]] * bool(model["n_more"])
     merged = [f("%s %s · %s" % (m["pr"], m["goal"], m["repo"]), 2) for m in model["merged"]] or ["(none)" if model["merged_ok"] else "(not read: gh did not answer)"]
     merged += ["... %d more" % model["merged_more"]] * bool(model["merged_more"])
+    later = [two("%s %s — %s" % (t["rank"], t["name"], t["what"]), "%s · %s %s · by %s · blocks %s · %s" % (t["repo"], t["goals"], t["bar"], t["by"], t["blocks"], t["status"])) for t in model["later"]]
+    slipped = (["No email went for %d hour(s)." % model["missed"]] if model["missed"] else []) + [f("- " + x, 3) for x in model["slipped"]]
     return dict(headline=f(model["head"], 3), machine="   Mac: %s" % model["mach"], critical="\n".join(model["critical"]), needs="\n".join(needs) or "(none)", tree="\n".join(model["tree"]),
                 tasks="\n".join(tasks) or "(plan missing)", goals="\n".join(goals) or "(none)", merged="\n".join(merged), unknown="\n".join(l for u in model["unknown"] for l in fit("- " + u, 3)),
-                repo=model["repo"], next=model["next"])
+                asked="\n".join(f("- " + a, 3) for a in model["asked"]), slipped="\n".join(slipped), later="\n".join(later) or "(none)", untasked="\n".join("- " + u for u in model["untasked"]) or "(none)",
+                releases="\n".join([f(r, 2) for r in model["rel_lines"]] + [f("coming up: " + c, 3) for c in model["coming"]]), repo=model["repo"], next=model["next"])
 
 
-def hourly(text, now, root=".", test=None, units=None):
+def hourly(text, now, root=".", test=None, units=None, missed=0):
     """(subject, body, html, hash view) of the hourly email; `units` is filled with each section's text for the private-name scan."""
     import mail_html
     model = build(text, now, root, test)
+    model["missed"] = missed
     slots = lines(model)
     body = mail_template.render("hourly", slots, test)
     units is not None and units.update({k: v for k, v in slots.items() if k not in ("repo", "next")})
