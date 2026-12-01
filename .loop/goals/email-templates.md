@@ -2,7 +2,7 @@
 
 - Slug: email-templates
 - Review: one
-- Touches: .loop/plan.md, .loop/tasks, skills/workflow-monitoring, skills/workflow-delivery, docs/wiki, dev/toy, .loop/regression.tsv
+- Touches: .loop/plan.md, .loop/tasks, skills/workflow-monitoring, skills/workflow-delivery, docs/wiki, dev/toy, .loop/regression.tsv, skills/workflow-regression/scripts/proctree.py, .loop/regression-relevel.tsv
 - ETA: 1075 active minutes (estimate 857m plus a 25% margin)
 
 ## Done lines
