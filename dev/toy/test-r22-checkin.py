@@ -218,5 +218,12 @@ if r22 and r22_lines:
     os.mkdir(LEDGER)
     check("R22 ledger unreadable" in "\n".join(r22_lines.lines(".", now="2099-01-01T12:00:00Z")), "an unreadable ledger says so")
     os.rmdir(LEDGER)
+# the full check-in render with a sessions registry present: the R22 lines must not take over a name the render later uses for the registry
+# (checkin.py once rebound `found`, the registry dict, to the R22 lines and the pool lines then called .items() on a list)
+json.dump({"s1": {"state": "free", "name": "worker free one", "since": "2099-01-01T00:00:00Z"}}, open(os.path.join(LOOP, "session-pool.json"), "w"))
+done = subprocess.run([sys.executable, os.path.join(top, "skills", "workflow-monitoring", "scripts", "checkin.py")], cwd=tmp, capture_output=True, text=True,
+                      env=dict(os.environ, HOME=tmp, USERPROFILE=tmp, LOOP_PRIVATE_NAMES=os.devnull))
+check(done.returncode == 0 and "Traceback" not in done.stderr, "the full check-in render runs with a sessions registry present (rc %d)" % done.returncode)
+check("pool: " in done.stdout, "the full check-in prints the pool line from the registry")
 print("ALL PASS" if not failed else "FAILED: %d" % len(failed))
 sys.exit(1 if failed else 0)
