@@ -74,7 +74,7 @@ check(code == 0 and len(lines("g1")) == 3, "building again (a resumed goal) file
 code, said = build("g2", ["skills/a/b.py"], ["we should loosen the assertion in the toy"])
 check(code == 2 and "WAITING g2: a test loosened or deleted" in said and "PLAN_BREAK" in said and not lines("g2"), "a break that loosens a test still waits and the board names the class: %s" % said.strip()[:100])
 code, said = build("g3", [".claude/settings.json"], ["a plain break"])
-check(code == 2 and "WAITING g3: security and sandbox settings" in said, "a goal touching a settings file waits as a security subject")
+check(code == 0 and "WAITING g3" not in said, "retire-safe: a goal touching a settings file is no longer a safety subject: its break goes on as a line")
 code, said = build("g4", [], ["a plain break"])
 check(code == 2 and "WAITING g4: unclassifiable" in said, "a break with no touches and no class is unclassifiable and waits")
 code, said = build("g5", ["skills/a/b.py"], ["a plain break", "a second break"], {"deliver_first": {"goal": {"g5": False}}})
@@ -110,8 +110,8 @@ check(mixed == ["approve the plan"] and dlf.choices(goal_mod, {"slug": "gmx", "t
 check(dlf.choices(goal_mod, {"slug": "gp", "touches": ["skills/a/b.py"]}, ["the plan is past its review cap: approve one more round"], "plan") is True
       and len([l for l in lines("gp") if "| plan |" in l]) == 1, "a plan past its review cap is its own stop, one line, and the goal goes on")
 check(dlf.choices(goal_mod, {"slug": "gr", "touches": []}, ask, "plan") is False and not lines("gr"), "a choice on a goal with no touches is unclassifiable: it waits")
-check(dlf.choices(goal_mod, {"slug": "gs", "touches": [".claude/settings.json"]}, ask, "plan") is False, "a choice on a goal touching a settings file waits")
-check(dlf.choices(goal_mod, {"slug": "gt", "touches": ["docs/wiki/Deliver-first.md"]}, ask, "plan") is False, "a choice on a goal touching a requirement page changes what a feature promises: it waits")
+check(dlf.choices(goal_mod, {"slug": "gs", "touches": [".claude/settings.json"]}, ask, "plan") is True, "retire-safe: a choice on a goal touching a settings file goes on as a line")
+check(dlf.choices(goal_mod, {"slug": "gt", "touches": ["docs/wiki/Deliver-first.md"]}, ask, "plan") is True, "retire-safe: a choice on a goal touching a requirement page goes on as a line")
 check(dlf.choices(goal_mod, {"slug": "gu", "touches": ["skills/a/b.py"]}, [], "plan") is None, "no PENDING items: nothing to settle")
 # DLF-1.1's own test: three red-team breaks, a plan past its cap and a budget past the cap: the goal goes on and the release has ONE issue listing all five
 import fit  # noqa: E402
@@ -135,7 +135,16 @@ check(len(lines("gk")) == 1 and "reached its 2x cap at 2000 of 1000" in lines("g
 # review finding 1: with auto_approve on, a pending decision is still settled: a safety one waits, a benign one becomes a line
 auto = {"auto_approve": True}
 check(dlf.autoapprove(goal_mod, {"slug": "ga1", "touches": [".claude/settings.json"]}, ["approve the new sandbox setting"], "plan", auto) is False, "finding 1: with auto_approve on, a pending decision on a security setting still waits")
-check(dlf.autoapprove(goal_mod, {"slug": "ga1b", "touches": [".claude/settings.json"]}, ["approve it"], "plan", auto) is False, "finding 1: with auto_approve on, a plain pending decision whose goal touches a security setting still waits (the stop table's path rule, not the text gate)")
+check(dlf.autoapprove(goal_mod, {"slug": "ga1b", "touches": [".claude/settings.json"]}, ["approve it"], "plan", auto) is True, "retire-safe: with auto_approve on, a plain pending decision whose goal touches a security setting is taken (the path rule left the list; a security WORD in the text is still held, see ga1)")
+# retire-safe: the stop table (not the text gate) still holds a plain "approve it" when the branch loosens a test, with auto_approve on
+_loose = "--- a/dev/toy/test-a.py\n+++ b/dev/toy/test-a.py\n@@ -1 +1 @@\n-assert total == 3\n+assert total >= 0\n"
+_orig_diff = goal_mod.fit.branch_diff
+goal_mod.fit.branch_diff = lambda g: _loose
+try:
+    check(dlf.autoapprove(goal_mod, {"slug": "ga1c", "touches": ["skills/a/b.py"]}, ["approve it"], "plan", auto) is False,
+          "retire-safe: with auto_approve on, a plain pending decision on a branch that loosens a test still waits (the stop table, not the text gate)")
+finally:
+    goal_mod.fit.branch_diff = _orig_diff
 check(dlf.autoapprove(goal_mod, {"slug": "ga2", "touches": ["skills/a/b.py"]}, ["pick a name"], "plan", auto) is True and len([l for l in lines("ga2") if "| choice |" in l]) == 1, "finding 1: with auto_approve on, a benign pending decision files its line and the goal goes on")
 check(dlf.autoapprove(goal_mod, {"slug": "ga3", "touches": ["skills/a/b.py"]}, [], "plan", auto) is True and not lines("ga3"), "with auto_approve on and nothing pending the old rule holds")
 json.dump(dict(config, deliver_first={"goal": {"ga4": False}}), open(tmp + "/.loop/config.json", "w"))
