@@ -1,46 +1,49 @@
-# v1.1.0 plan (owner's approved plan r2, C910, sha256 5f9ca8219a06)
+# Draft, for the owner's approval: the v1.1.0 plan, r3 (the trim and the middle-path release gate)
 
-v1.1.0 means: finish what is already building, add one way to see the whole system, retire principle 6, then a minimal release cut. Everything else moves to v1.2.0.
+Written by operation-top on 2026-12-01 for C972 ("the trimmed plan … the middle path … add it as a requirement first"). It builds on plan r2 (approved C910, sha 5f9ca8219a06) and on the release-gate count (owner-console/v110-release-gate-count-2026-12-01.md, sha e40f4998dea2). Nothing is frozen or started. **This plan waits for your approval of RLS-5's new wording**, which the console is drafting because spec-RLS is at its 5-functional cap. None of the three gate goals is frozen or built before that.
 
-Order: 26, 25, 21, 23, docs-viewer, principle-6-inventory, 22, cut-v110
+## What changes from r2
+### Trimmed from v1.1.0 (moved to v1.2.0, each named on the v1.2.0 milestone)
+- Task 21: paused-status, 2e and ruled-test-close (o359).
+- Task 25: template-pictures (item 306) and picture-levels (the downstream repo).
+- Principle 6: the least-access (ACCS), guards (GUARD) and private-name-scan (SCAN) retirements. **retire-safe stays in v1.1.0**, and its draft (sha 324d5d02f9e9) still needs your answers.
 
-## Group: See it
-18. The whole picture | One board, one map and one spec view for each repo, filled by a script. | v1.1.0
-19. The console | One session answers for the owner from written rules; its spec page (CNSL-1 to 10) is still to land. | v1.1.0
-25. The picture capability | Pictures at three linked levels, drawn by adopted skills; the drawing is the PRD. | v1.1.0
-26. The full-picture hourly email | The hourly email shows every planned task, its goals and what blocks what, from one template file per email. | v1.1.0
-- goal docs-viewer | One generated page in the template repo linking every principle and feature page, built or missing, with its pictures. | See it
+### Kept in v1.1.0 (unchanged from r2 unless noted)
+- Group 1, See it: task 26 email-templates (#6020, being fixed), docs-viewer (started, o1264), task 19's CNSL spec page.
+- Group 2, Steer it: #6011 row-approval (at compare), owner-pending-never-auto-2 (waits for your morning answers), review-mail-scan (started, paused for #6020), rules-inventory (started, o1265), retire-safe.
+- Group 3, Fast and cheap: done (task 23 merged #6002; task 24 done).
+- Group 4, Less friction: task 22's docs-regen-template and the newsletter research (the downstream repo).
+- **Group 5, the cut, is replaced by the middle-path gate below.** It's still minimal: a draft release you publish.
 
-## Group: Steer it
-21. After untested merges | The checks are cleaned up after untested merges; an approval excuses only the change it names. | v1.1.0
-- goal principle-6-inventory | The inventory of principle 6, then the goals the owner approves after reading it. | Steer it
+## Group 5 (new): the middle-path release gate, three goals in order, then the cut
+1. **`main-green`**: main passes the full test set on GitHub.
+   - Fix the 5 red families: L1 cover (cover-lane, lvl-l1-cover, lvl-l1-select, lvl-table-refused, plus cover-claim and lvl-l1-pin), settings docs (3), generated tables (publish-tables-regen), the cut gate (cut-fails-checks, cut-complete, plus task-first-4's time) and the slow email-page-rules.
+   - Close each stale "Regression:" issue whose row now passes, naming the passing run.
+   - No row is loosened or waived to get green. Each fix shows its row red first.
+   - Size: M to L.
+2. **`findings-clear`**: v1.1.0's own findings are settled.
+   - Each open goal-record finding (31 in the Mac's ledgers, with 6 merged goals among them, plus the PC's, counted in full first) is either closed by a ruling (yours or the console's under its rules) or moved, by name, to the v1.2.0 milestone.
+   - The 14 "Deferred red-team breaks" issues are ruled or fixed.
+   - Every other v1.1.0 milestone issue, carry row and PR known gap goes by name to v1.2.0.
+   - The rulings are your and the console's time. The code part is M.
+3. **`promote-minor`**: the gate and promote handle a minor release, strictly.
+   - `review.py gate` and `promote` work for v1.1.0 (minor milestones and tags, not major only).
+   - The gate refuses on any red test (no waivers), on any open goal-record finding, and on open milestone issues.
+   - promote writes release notes from the merged goals.
+   - VERSION and the tags agree (#5883).
+   - Size: M.
+4. **`cut-v110`** (r2's goal, now its last step): run `review.py promote` for v1.1.0 once 1 to 3 have merged. That makes the version, the changelog and a draft GitHub release, which **you publish**.
 
-## Group: Fast and cheap
-1. Fast routine | Every goal sizes itself, asks the owner once at its start, and runs only the checks its size needs. | v1.1.0
-2. The spec is in | The 33 approved pages are the spec; old pages point at the new ones. | v1.1.0
-3. Side by side | Several goals run at once without the machine running out of memory. | v1.1.0
-23. PR-reached rows | A pull request's test record covers exactly the rows it reaches. | v1.1.0
-24. Every session has a token budget | Each session's model, context and tokens are read every 15 minutes; governors are capped. | v1.1.0
+Moved to v1.2.0: the production branch merged by a GitHub Actions workflow (RLS-4's branch part), RLS-6 (cut within 10 minutes) and RLS-7 (ETA by due date).
 
-## Group: Less friction
-20. Tests on GitHub | With GitHub available, a goal's full test run happens there, not on the Mac. | v1.1.0
-22. A second repo adopts the template | A second repo adopts today's template now. | v1.1.0
+## Requirement first
+RLS-5's new wording is approved (C973, your "approve RLS-5 as drafted"). It lands in spec-RLS.md byte for byte, with its spec hash row, as promote-minor's first done line. The three gate goals' done lines quote it, and they come to you once you approve this plan.
 
-## Group: The cut
-- goal cut-v110 | When groups 1 to 4 are merged: the version moves to 1.1.0, the changelog lists every merged goal, and a draft release is created. | 16
+## Order
+#6011 → #6020 (task 26) → owner-pending-never-auto-2 (your answers) → docs-viewer, rules-inventory, review-mail-scan → retire-safe (your answers) → the downstream repo's docs-regen and research → main-green → findings-clear → promote-minor → cut-v110.
 
-## Group: Moving to v1.2.0
-4. Quick checks | A slip is caught on the machine in a minute, before it costs a pull request. | v1.2.0
-5. On GitHub | A goal is an issue and a pull request, a task is an issue, and a release is a milestone. | v1.2.0
-6. Settings | Every number is one setting with a default and a reason. | v1.2.0
-7. Timed and costed | You can see what each step took and cost. | v1.2.0
-8. Pull request tests and the queue | A pull request runs only what it reaches, and merges without waiting. | v1.2.0
-9. Identity and guards | The loop works as its own app, and approval is a GitHub review. | v1.2.0
-10. Tests on pytest | Every test runs through pytest, marked with what it proves. | v1.2.0
-11. Health, reviewer and red team | The loop checks its own rules, and a fresh reviewer gates plans and done reports. | v1.2.0
-12. Board and questions | One board shows everything, and a question is one item on it. | v1.2.0
-13. Machines and the package | A machine sets up the same way and the package installs from a release. | v1.2.0
-14. Adapters | An outside system plugs in without changing the loop. | v1.2.0
-15. Adoption | Another repo adopts the template with one command. | v1.2.0
-16. Staging, production and the cut | Production holds only what is released. | v1.2.0
-17. Decisions | Every choice the spec did not settle is recorded and waits as one issue. | v1.2.0
+## Size
+Gate goals about L in total (5 to 8 goal-days). The kept group 1 and 2 goals are already under way.
+
+## Your answer
+- "approve plan r3", after you approve RLS-5's wording. Or change any line.

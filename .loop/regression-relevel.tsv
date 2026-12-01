@@ -892,3 +892,10 @@ hem-page-structure	land	L1	none				default
 hem-attachment	land	L1	none				default	
 hem-hold-and-hash	land	L1	none				default	
 hem-structure-check	land	L1	none				default	
+docs-viewer-fresh	land	L1	none				default	
+docs-viewer-stale-red	land	L1	none				default	
+review-mail-scan-hold	land	L1	none				default	
+review-mail-scan-planted	land	L1	none				default	
+review-mail-scan-recipient	land	L1	none				default	
+review-mail-scan-nothing-else	land	L1	none				default	
+r3-task-files	land	L1	none				default	
