@@ -56,6 +56,14 @@ with tempfile.TemporaryDirectory() as tmp:
     open(os.path.join(repo, ".git", "loop", "operation.id"), "w").write("ops-session\n")
     env["CLAUDE_SESSION_ID"] = "ops-session"
 
+    flow = os.path.join(tmp, "flow.json")  # the fast page pass speaks only with notify_email on: a waiting goal and no mail.env here
+    with open(flow, "w") as handle:
+        handle.write('{"notify_email": true}')
+    env["LOOP_FLOW"] = flow
+    os.makedirs(os.path.join(repo, ".git", "loop", "runs"), exist_ok=True)
+    with open(os.path.join(repo, ".git", "loop", "runs", "fastchk.json"), "w") as handle:
+        json.dump({"slug": "fastchk", "goal": "g", "status": "waiting", "step": "build", "waiting": {"ask": "fast?", "words": ["a", "b"], "recommend": "a"}}, handle)
+
     def run(*argv, **extra):
         return subprocess.run([sys.executable, mailbox, *argv, "--root", repo], capture_output=True, text=True, cwd=repo, env=dict(env, **extra), timeout=120)
 
@@ -121,7 +129,8 @@ with tempfile.TemporaryDirectory() as tmp:
     tickw()
     check(len(called_again := [c for c in open(os.path.join(tmp, "merge.log")).read().splitlines() if c.split()[0] in ("green", "gg-ok", "failgoal")]) == 3,
           "a second tick calls merge.py for none of them again (%d calls in all)" % len(called_again))
-    check(first.returncode == 0, "the tick ends cleanly: its fast page pass runs here, the jobs, board and full check-in run apart")
+    check(first.returncode == 0 and "item(s) wait, not paged" in first.stdout + first.stderr,
+          "the tick ends cleanly and its fast page pass speaks (a waiting goal, no mail.env: not paged); the jobs, board and full check-in run apart")
     sys.path.insert(0, os.path.dirname(mailbox))
     import inspect
     import importlib.util
