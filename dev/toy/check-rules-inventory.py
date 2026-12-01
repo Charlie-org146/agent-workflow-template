@@ -12,6 +12,9 @@ ROW = re.compile(r"^\| ((?:CH|CI|OP)-[A-Za-z0-9]+) \|(.*)\|\s*$")
 BAD = [("path", re.compile("|".join(["/" + "Us" + "ers/", "~" + "/", "Docu" + "ments", "/ho" + "me/"]))),
        ("date", re.compile(r"\b20\d\d-\d\d-\d\d\b")),
        ("record number", re.compile(r"\b[Oo]\d{3,5}\b|\brecord \d+")),
+       ("console record number", re.compile(r"\bC\d{3,5}\b")),
+       ("worker name", re.compile(r"\bw-[a-z]+[a-z0-9-]*\d\b")),
+       ("month-day date", re.compile(r"\b\d{2}-\d{2}\b")),
        ("session id", re.compile(r"local_[0-9a-f]{6}"))]
 
 
@@ -50,6 +53,10 @@ def check(text):
         if len(fields) != 4 or not all(fields):
             out.append("line %d: %s needs four non-empty fields after the id" % (n, rid))
             continue
+        if not re.search(r"\((?:exact|partial)\)|^none\b|^temporary: retire", fields[1]):
+            out.append("line %d: %s covering field has no grade, none or temporary: retire" % (n, rid))
+        if not re.match(r"(named check|mentioned only|unverified|none found)", fields[2]):
+            out.append("line %d: %s enforcement is not one of the four kinds" % (n, rid))
         ids_tab.setdefault(rid[:2], []).append(rid)
         if not fields[3] in ("standing", "retired", "removed", "folded", "retired or folded", "removed or folded") and not re.match(r"^[a-z][a-z ,-]*$", fields[3]):
             out.append("line %d: %s status looks wrong" % (n, rid))
@@ -90,6 +97,8 @@ def selftest():
         "empty field": page.replace(row, "| CH-S2 | x | spec-DOC: DOC-1 (exact) |  | standing |", 1),
         "id missing from list": page.replace(", CH-S2,", ",", 1),
         "wrong family": page.replace(row, row.replace("(partial)", "(partial) spec-GUARD: ACCS-1", 1) if "(partial)" in row else row + "\n| XX-1 | x | y | z | standing |", 1),
+        "record number": page + "\n| CH-ZZ3 | x | y | z | see C998 |\n",
+        "bad enforcement": page.replace(row, "| CH-S2 | x | spec-DOC: DOC-1 (exact) | bar | standing |", 1),
         "date": page + "\n| CH-ZZ2 | x | y | z | on 2026-01-02 |\n",
         "path": page + "\nsee " + "/" + "Us" + "ers/x\n",
     }

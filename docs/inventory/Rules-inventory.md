@@ -29,7 +29,7 @@ Read-only inventory (goal rules-inventory-2). No rule text was changed to make i
 | Printed check-in (CI) | 8 | the second table |
 | Operation (OP) | 54 | the third table |
 
-Operation memory index: 59 entries; 5 skipped as facts, not rules; the table has 54 rows, where entries that share one rule have one row and 4 rows come from the brief.
+Operation memory index: 59 entries; 5 skipped as facts, not rules; the table has 54 rows: entries that share one rule have one row, and some rows come from the brief alone.
 
 `none found` share: 29 of 54 operation rows, and 0 of 7 console decision rows (CH-D).
 
@@ -135,7 +135,7 @@ Id lists:
 | OP-TD2596 | Tell the operation before freezing any new goal on the second machine; never hand a goal over from the worker. | spec-MACH: MACH-2 (partial) | none found | standing |
 | OP-TD2652 | One report per step to the operation, no side digs, to save tokens. | none: a new requirement would go on spec-OPER | none found | standing |
 | OP-TD2822 | The flow settings file is the owner's: never read, quote or edit it; ask the operation first. | spec-SCAN: SCAN-3 (partial) | none found | standing |
-| OP-M1 | A check-in always prints the full layout, never a one-line no-change note. | spec-BOARD: BOARD-3 (exact) | named check: row reply-hook-blocks | standing |
+| OP-M1 | A check-in always prints the full layout, never a one-line no-change note. | spec-BOARD: BOARD-3 (partial) | mentioned only: row reply-hook-blocks (asserts layout, not the no-one-line rule) | standing |
 | OP-M2 | Agent steps run in a session; the headless fallback is used only when no session exists. | spec-OPER: OPER-1 (partial) | named check: row app-refuses-headless-4184 | standing |
 | OP-M3 | A worker never reports waiting or merged with the pr step when auto merge is on. | none: a new requirement would go on spec-GOAL | none found | standing |
 | OP-M4 | Take the recommendation yourself; ask only what only the owner can do. | spec-OPER: OPER-3 (exact) | named check: row mon11-full-auto | standing |
@@ -144,14 +144,14 @@ Id lists:
 | OP-M7 | Board layout rule: cards only, no repo filter chips and no per-repo main block; newest layout rules apply. | spec-BOARD: BOARD-2 (partial) | mentioned only: rows board-views-cards and board-views-lines (they assert cards and views, not the no-chips half) | standing |
 | OP-M8 | The board's exact layout is frozen in a template; reuse it line for line. | spec-BOARD: BOARD-1 (partial) | mentioned only: rows board-views-cards and board-views-lines | standing |
 | OP-M9 | The operation session approves requirement wording when delegated; the machine session never does; safety classes go to the owner. | spec-FEAT: FEAT-4 (partial) | none found | standing |
-| OP-M10 | Adopt named industry tools by default instead of building them. | spec-FEAT: FEAT-5 (exact) | none found | standing |
+| OP-M10 | Adopt named industry tools by default instead of building them. | spec-FEAT: FEAT-5 (partial) | none found | standing |
 | OP-M11 | Times only from the clock command, claims only when checked, and a passed ETA is said as missed. | spec-FIND: FIND-3 (partial) | none found | standing |
 | OP-M12 | Never hand the owner a session chore; prevent the send cap from being hit, never route around it through another session, and ask the owner once. | spec-OPER: OPER-6 (exact) | mentioned only: skills/workflow-monitoring/scripts/unattended.py (it warns when the send cap is near) | standing |
 | OP-M13 | Archive merged workers and keep one spare on the first machine; new sessions need the owner. | spec-OPER: OPER-4 (partial) | mentioned only: row hands-off-archive (archiving is asserted, the spare is not) | standing |
 | OP-M14 | The owner's own typed words in this session count for the safety classes with the owner flag; a relay from another session does not. | spec-OPER: OPER-2 (exact) | named check: skills/workflow-delivery/scripts/start_answer.py | standing |
 | OP-M15 | Before accepting a plan record, check that each review read the head: its input sha and VERDICT lines, not only the red-team sha. | spec-REVW: REVW-2 (partial) | mentioned only: skills/workflow-delivery/scripts/reads.py | standing |
 | OP-M16 | Workers run on the lowest-cost model at low effort; weaker steps are flagged to the operation. | spec-MEANS: MEANS-2 (partial) | none found | standing |
-| OP-M17 | The heavy-job cap is dropped: only free memory at or above the start line rules a heavy job start. | spec-MACH: MACH-5 (exact) | named check: row mem-start-line-held | standing |
+| OP-M17 | The heavy-job cap is dropped: only free memory at or above the start line rules a heavy job start. | spec-MACH: MACH-5 (partial) | named check: row mem-start-line-held | standing |
 | OP-M18 | Kill per process id and verify with ps; a silent failed kill once left a heavy run going. | none: a new requirement would go on spec-MACH | none found | standing |
 | OP-M19 | Ask the operation before any outward action, such as closing a pull request, without a go, even one a standing rule names. | spec-ACCS: ACCS-5 (partial) | none found | standing |
 | OP-M20 | Read every idle worker's last event: a worker's question can end its turn unseen. | none: a new requirement would go on spec-OPER | none found | standing |
