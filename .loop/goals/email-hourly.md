@@ -28,3 +28,5 @@ BOARD-4 (on spec-BOARD), verbatim from the owner-approved page (C846, r2):
 Choices: 1a dedicated sender account, 2a no quiet hours, 4a after task 25 and the two newsletter tasks, before the cleanup.
 
 The owner's setup (sender account, app password, notify_email) is theirs; the goal never reads or writes the secrets or flow file.
+
+Progress includes a 'Merged' section: every pull request merged today and since the last email, newest first, each with its PR, goal and task (C860). Line 1's layout toy shows this section.
