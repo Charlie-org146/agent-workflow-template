@@ -139,6 +139,9 @@ if r22 and r22_lines:
         "a start then an end": ([("operation", "start overnight mode", S), ("operation", "end overnight mode", A)], False),
         "a start then a relayed end": ([("operation", "start overnight mode", S), ("operation-top", "end overnight mode", A)], False),
         "a start then a mail-style end from another who": ([("operation", "start overnight mode", S), ("operation", "please, end overnight mode", A)], False),
+        "a start then an end written as overnightmode": ([("operation", "start overnight mode", S), ("operation", "end overnightmode", A)], False),
+        "a start then an end with a hyphen": ([("operation", "start overnight mode", S), ("operation", "end overnight-mode", A)], False),
+        "a start then an end with a zero-width space": ([("operation", "start overnight mode", S), ("operation", "end over\u200bnight mode", A)], False),
         "a start then other words": ([("operation", "start overnight mode", S), ("operation", "thanks", A)], True),
         "a relayed start": ([("operation-top", "start overnight mode", S)], False),
         "a start from another session name": ([("operation-other", "start overnight mode", S)], False),
@@ -153,13 +156,20 @@ if r22 and r22_lines:
     check(r22.switch(WORDS) is None and r22_lines.switch(WORDS) is None, "a torn line that mentions overnight mode ends R22 in both")
 
     # BR-RECHECK: the switch is read again when the answer is accepted
-    put([("operation", "start overnight mode", S)])
+    MARK = ("operation-top:delegated:TD5:DOC-2:r9", "approve start g5 abc123 via R22", B)
+    put([("operation", "start overnight mode", S), MARK])
     items = [{"approved": True}, {"approved": False}]
-    r22.record(LOOP, "g5", "abc123", "o9", items, B)
-    check(open(LEDGER).read() == "g5\tabc123\to9\t1/2\t%s\n" % B, "r22.record writes the ledger line (approved of total) while R22 is on")
-    put([("operation", "start overnight mode", S), ("operation", "end overnight mode", A)])
+    r22.record(LOOP, "g5", "abc123", "o2", items, B)
+    check(open(LEDGER).read() == "g5\tabc123\to2\t1/2\t%s\n" % B, "r22.record writes the ledger line (approved of total) while R22 is on")
+    put([MARK, ("operation", "start overnight mode", S)])  # the record's row now comes BEFORE the (re)start row, though its time is later
     try:
-        r22.record(LOOP, "g6", "abc123", "o10", items, B)
+        r22.record(LOOP, "g7", "abc123", "o1", items, B)
+        check(False, "r22.record refuses a record whose row is older than the current start row")
+    except ValueError:
+        check("g7" not in open(LEDGER).read(), "r22.record refuses a record whose row is older than the current start row, whatever its time says")
+    put([("operation", "start overnight mode", S), MARK, ("operation", "end overnight mode", A)])
+    try:
+        r22.record(LOOP, "g6", "abc123", "o2", items, B)
         check(False, "r22.record refuses once the owner has ended R22")
     except ValueError:
         check("g6" not in open(LEDGER).read(), "r22.record refuses once the owner has ended R22 and writes nothing")
@@ -178,12 +188,28 @@ if r22 and r22_lines:
     put([("operation", "start overnight mode", S), ("operation", "end overnight mode", "2099-01-01T00:00:50Z")])
     out = "\n".join(r22_lines.lines(".", now="2099-01-01T12:00:00Z"))
     check("R22 ON" not in out and "g1" in out and "g2" in out, "after the end switch the ON line is gone and the uses are still listed")
+    put([("operation", "start overnight mode", S), ("operation-other", "start overnight mode", "2099-01-01T00:00:11Z")])
+    check("R22: a start switch row from another session name was ignored" in "\n".join(r22_lines.lines(".", now="2099-01-01T12:00:00Z")), "a start typed under another session name is called out as ignored")
+    put([("operation", "start overnight mode", S), ("operation", "end overnight mode", "2099-01-01T00:00:50Z")])
+    open(LEDGER, "a").write("junk line with three\tfields\tonly\n")
+    out = "\n".join(r22_lines.lines(".", now="2099-01-01T12:00:00Z"))
+    check("R22 ledger line unreadable: line 3" in out and "g1" in out and "g2" in out, "one junk ledger line is named and the valid uses are still listed")
+    open(LEDGER, "w").write("g1\tabc123\to5\t1/2\t%s\ng2\tdef456\to6\t2/2\t%s\n" % (A, B))
+    out = "\n".join(r22_lines.lines(".", now="2099-01-02T12:00:00Z", since="2099-01-01T00:00:00Z"))
+    check("g1" in out.split("this ON period")[-1] and "g2" in out.split("this ON period")[-1], "everything since the last check-in is listed even after the 24-hour window")
+    out = "\n".join(r22_lines.lines(".", now="2099-01-03T12:00:00Z", since="2099-01-03T00:00:00Z"))
+    check("g1" not in out, "uses older than the last check-in and than 24 hours are left to the ledger")
     put([])
     os.remove(LEDGER)
     check(r22_lines.lines(".", now="2099-01-01T12:00:00Z") == [], "R22 off and no ledger prints nothing")
-    open(os.path.join(LOOP, "runs", "g9.json"), "w").write(json.dumps({"slug": "g9", "start_answer": {"record": "o9", "text": "approve start g9 abc123 via R22", "r22": True, "at": A}}))
+    open(os.path.join(LOOP, "runs", "g9.json"), "w").write(json.dumps({"slug": "g9", "start_answer": {"record": "o9", "code": "abc123", "text": "approve start g9 abc123 via R22", "r22": True, "at": A}}))
     out = "\n".join(r22_lines.lines(".", now="2099-01-01T12:00:00Z"))
     check("R22 use missing from the ledger: g9" in out, "a run record of an R22 answer with no ledger line is called out")
+    open(LEDGER, "w").write("g9\tabc123\to9\t0/0\t%s\n" % A)
+    check("missing from the ledger" not in "\n".join(r22_lines.lines(".", now="2099-01-01T12:00:00Z")), "a run record whose goal, code, record, time and approved count match a ledger line is not called out")
+    open(LEDGER, "w").write("g9\tabc123\to9\t0/0\t%s\n" % B)
+    check("R22 use missing from the ledger: g9" in "\n".join(r22_lines.lines(".", now="2099-01-01T12:00:00Z")), "an edited ledger time makes the use read as missing")
+    os.remove(LEDGER)
     os.remove(os.path.join(LOOP, "runs", "g9.json"))
     os.mkdir(LEDGER)
     check("R22 ledger unreadable" in "\n".join(r22_lines.lines(".", now="2099-01-01T12:00:00Z")), "an unreadable ledger says so")

@@ -40,12 +40,12 @@ def switch(path):
         except ValueError:
             words = cols[3]
         text = words if isinstance(words, str) else str(words)
-        said = " ".join(unicodedata.normalize("NFKC", text).casefold().split())
+        said = re.sub(r"[\s\-_]+", "", "".join(c for c in unicodedata.normalize("NFKC", text).casefold() if unicodedata.category(c) != "Cf"))
         strict = re.sub(r" +", " ", text).strip(" ").lower()
         strict = strict[:-1] if strict.endswith(".") else strict
         if cols[2] == me() and ":" not in cols[2] and not cols[2].startswith("operation-top") and strict == "start overnight mode" and SHAPE.fullmatch(cols[1]):
             on = (index, cols[1])
-        elif "overnight mode" in said:
+        elif "overnightmode" in said:
             on = None
     return on
 
@@ -105,6 +105,13 @@ def ledger_add(loop, goal, code, rid, approved, total, at):
 
 def record(loop, goal, code, rid, items, at):
     """Called after the mark is pushed: the switch must still be on; then the ledger line."""
-    if switch(os.path.join(loop, "owner-words.tsv")) is None:
-        raise ValueError("R22 was ended while the answer was being accepted; nothing was accepted")
+    path = os.path.join(loop, "owner-words.tsv")
+    on = switch(path)
+    try:
+        with open(path, encoding="utf-8") as handle:
+            mine = [(i, line.rstrip("\n").split("\t")) for i, line in enumerate(handle) if line.split("\t")[0] == rid]
+    except (OSError, UnicodeError):
+        mine = []
+    if on is None or len(mine) != 1 or len(mine[0][1]) != 5 or mine[0][0] <= on[0] or not mine[0][1][1] > on[1]:
+        raise ValueError("R22 was ended or restarted while the answer was being accepted; nothing was accepted")
     ledger_add(loop, goal, code, rid, sum(1 for item in items if item["approved"]), len(items), at)

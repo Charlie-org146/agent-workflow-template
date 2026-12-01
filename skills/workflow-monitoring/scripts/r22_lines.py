@@ -37,55 +37,62 @@ def switch(path):
         except ValueError:
             words = cols[3]
         text = words if isinstance(words, str) else str(words)
-        said = " ".join(unicodedata.normalize("NFKC", text).casefold().split())
+        said = re.sub(r"[\s\-_]+", "", "".join(c for c in unicodedata.normalize("NFKC", text).casefold() if unicodedata.category(c) != "Cf"))
         strict = re.sub(r" +", " ", text).strip(" ").lower()
         strict = strict[:-1] if strict.endswith(".") else strict
         if cols[2] == me() and ":" not in cols[2] and not cols[2].startswith("operation-top") and strict == "start overnight mode" and SHAPE.fullmatch(cols[1]):
             on = (index, cols[1])
-        elif "overnight mode" in said:
+        elif "overnightmode" in said:
             on = None
     return on
 
 
 def ledger(path):
-    """[(goal, code, record, approved/total, time)] ; [] when there is no ledger; None when it cannot be read."""
+    """([(goal, code, record, approved/total, time)], [bad line numbers]); ([], []) when there is no ledger; None when it cannot be read.
+    A line that is not five fields or has no valid time is a bad line, still shown, never dropped."""
     try:
         with open(path, encoding="utf-8") as handle:
             rows = [line.rstrip("\n").split("\t") for line in handle]
     except FileNotFoundError:
-        return []
+        return [], []
     except (OSError, UnicodeError):
         return None
-    return [r for r in rows if r != [""]] if all(len(r) == 5 or r == [""] for r in rows) else None
+    good = [r for r in rows if len(r) == 5 and SHAPE.fullmatch(r[4])]
+    return good, [n for n, r in enumerate(rows, 1) if r != [""] and not (len(r) == 5 and SHAPE.fullmatch(r[4]))]
 
 
 def line(row):
     return "- %s (%s) by %s, %s items approved, %s" % (row[0], row[1], row[2], row[3], row[4])
 
 
-def lines(root, now=None):
+def lines(root, now=None, since=""):
     try:
         import auto
         folder = auto.loop_dir(root)
         words = os.path.join(folder, "owner-words.tsv")
         now = now or auto.stamp()
-        on, used = switch(words), ledger(os.path.join(folder, "r22-starts.tsv"))
+        on, found = switch(words), ledger(os.path.join(folder, "r22-starts.tsv"))
         out = ["R22 ON since %s" % on[1]] if on else []
-        if used is None:
+        if found is None:
             return out + ["R22 ledger unreadable"]
+        used, bad = found
         typed = ""
         try:
             with open(words, encoding="utf-8") as handle:
                 for raw in handle:
                     cols = raw.rstrip("\n").split("\t")
-                    if len(cols) == 5 and cols[2] == me():
-                        typed = max(typed, cols[1])
-        except (OSError, UnicodeError):
+                    if len(cols) == 5:
+                        if cols[2] == me():
+                            typed = max(typed, cols[1])
+                        elif ":" not in cols[2] and not cols[2].startswith("operation-top") and re.sub(r"[\s.]+", " ", str(json.loads(cols[3]) if cols[3][:1] == '"' else cols[3])).strip().lower() == "start overnight mode":
+                            out.append("R22: a start switch row from another session name was ignored") if "R22: a start switch row from another session name was ignored" not in out else None
+        except (OSError, UnicodeError, ValueError):
             typed = ""
         day = (datetime.datetime.strptime(now, "%Y-%m-%dT%H:%M:%SZ") - datetime.timedelta(hours=24)).strftime("%Y-%m-%dT%H:%M:%SZ")
-        edge = min(on[1], day) if on else day
+        edge = min([t for t in (on[1] if on else "", day, since if SHAPE.fullmatch(since or "") else "") if t] or [day])
         for head, rows in ((HEAD1, [r for r in used if r[4] >= typed]), (HEAD2, [r for r in used if r[4] >= edge])):
             (on or rows) and out.extend([head] + ([line(r) for r in rows] or ["- none"]))
+        out += ["R22 ledger line unreadable: line %d" % n for n in bad]
         runs = os.path.join(folder, "runs")
         for name in sorted(os.listdir(runs)) if os.path.isdir(runs) else []:
             try:
@@ -93,7 +100,9 @@ def lines(root, now=None):
             except (OSError, ValueError, AttributeError):
                 continue
             if isinstance(answer, dict) and (answer.get("r22") or str(answer.get("text", "")).endswith(" via R22")):
-                if not any(r[0] == name[:-5] and r[2] == answer.get("record") for r in used):
+                done = sum(1 for i in answer.get("items") or [] if isinstance(i, dict) and i.get("approved"))
+                total = len(answer.get("items") or [])
+                if not any(r[0] == name[:-5] and r[1] == answer.get("code") and r[2] == answer.get("record") and r[4] == answer.get("at") and r[3] == "%d/%d" % (done, total) for r in used):
                     out.append("R22 use missing from the ledger: %s" % name[:-5])
         return out
     except Exception:  # noqa: BLE001 - a fault here must show, never hide the section

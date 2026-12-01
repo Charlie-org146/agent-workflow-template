@@ -165,6 +165,16 @@ for label, rows, kw in (
         ("a record another goal already used", [START, REC()], {"held": {"other": {"start_answer": {"record": "o2"}}}})):
     out = run(rows, "o%d" % len(rows), **kw)
     check(out[0] == "no", "R22 on, but %s: refused (%s)" % (label, out[1][:80] if out[0] == "no" else "ACCEPTED"))
+out = run([REC(), START], "o1")
+check(out[0] == "no", "R22 on, but the record's row comes before the start row though its time is later: refused")
+for label, words in (("a vertical tab", marked(C) + ""), ):
+    pass
+out = run([START, ("operation", "x", "2099-01-01T00:00:12Z")], "o2", raw='o3\t%s\t%s\t"approve\\u0020start %s %s via R22"\task\n' % (RECORD_AT, DELEGATED, SLUG, C))
+check(out[0] == "no", "R22 on, but the raw row is not in the canonical JSON form (a \\u escape inside the words): refused")
+for label, words in (("a vertical tab", marked(C).replace("approve", "approve\x0b", 1)), ("U+0085", marked(C) + "\u0085")):
+    check(run([START, REC(words=words)], "o2")[0] == "no", "R22 on, but %s in the words: refused" % label)
+for label, end in (("end overnightmode", "end overnightmode"), ("end overnight-mode", "end overnight-mode"), ("a zero-width space", "end over\u200bnight mode")):
+    check(run([START, ("operation", end, "2099-01-01T00:00:12Z"), REC()], "o3")[0] == "no", "an end typed as '%s' ends R22" % label)
 out = run([START, REC(at="2099-01-01T00:00:05Z")], "o2")
 check(out[0] == "no" and "R22 is on but" in out[1] and "(ONE_REVIEW_ANSWER)" in out[1], "an R22 refusal says 'R22 is on but ...' and keeps today's ending (%s)" % out[1][:110])
 
