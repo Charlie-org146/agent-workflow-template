@@ -306,6 +306,22 @@ def main():
     say("private-name-in-picture-file-name-is-on-the-page", all(any(pt.search(read(f)) for _, pt in found) for f in (md, ht)))
     os.remove(os.path.join(root, "docs/wiki", named))
     viewer(root, env, "write")
+    # flow file names get the same refusal; bare hosts, handles and paths in text are refused; the cut is at most 160
+    for flow_name in ("x y).svg", "github.com-x.svg", "example.test-x.svg"):
+        fp = os.path.join(root, "docs/wiki/flows", flow_name)
+        put(fp, "<svg/>")
+        before = (read(md), read(ht))
+        bad = viewer(root, env, "write")
+        say("flow-name-refused:" + flow_name[:8], bad.returncode == 2 and "VIEWER_INPUT" in bad.stdout and (read(md), read(ht)) == before)
+        os.remove(fp)
+    for planted in ("see example.com now", "ask @someone now", "at /" + "Users/foo/bar now", "host gitlab.com/x/y"):
+        spec_edit(root, "spec-BOARD.md", "One board, a private GitHub Project", "One board " + planted.replace("now", "") + ", a private GitHub Project")
+        before = (read(md), read(ht))
+        bad = viewer(root, env, "write")
+        say("text-refused:" + planted[:12], bad.returncode == 2 and "VIEWER_INPUT" in bad.stdout and (read(md), read(ht)) == before)
+        spec_edit(root, "spec-BOARD.md", "One board " + planted.replace("now", "") + ", a private GitHub Project", "One board, a private GitHub Project")
+    viewer(root, env, "write")
+    say("no-shown-text-over-160-characters", all(len(re.sub(r"^\([^)]*\) ", "", c)) <= 163 for c in rows.values()))
     # fixture repos without spec_data.tsv get no Viewer finding
     bare = os.path.join(tmp, "bare")
     os.makedirs(bare)
