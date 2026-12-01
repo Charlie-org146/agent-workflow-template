@@ -21,3 +21,5 @@ Frozen. A wrong done line needs a new goal.
 ## PR notes
 
 B2 (plan red team, enforced not asked) is fixed in the build: dev/toy/check-rules-inventory.py checks the page against the spec pages (cited ids exist, four fields per row, no duplicate id, no path, date, record number or session id) and plants each fault first; regression row rules-inventory-page-checks runs it. The private-name scan stays with private.py. B7 (rebuild from outside inputs) was accepted by the owner; a generator is a later carry.
+
+Two things stated plainly: (1) the page's label sequence, the memory-index counts and the skipped-entries table are the inventory the done lines require, accepted as inherent by operation; (2) the goal and plan files are in every goal's pull request by the tool's design and are frozen (no history rewrite), accepted. The console may want to look at (1) before merge.

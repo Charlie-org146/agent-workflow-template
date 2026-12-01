@@ -45,7 +45,7 @@ Id lists:
 |---|---|---|---|---|
 | CH-S1 | Priority of the first task | temporary: retire (folded into CH-R2) | unverified: outside the repo | folded |
 | CH-S2 | Scope of work while one task runs | temporary: retire (bound to the first task); partial cover spec-FIRST: FIRST-1 (partial) | unverified: outside the repo | standing |
-| CH-S3 | Setup of goals on the second machine | temporary: retire (retired by the charter) | unverified: outside the repo | retired |
+| CH-S3 | Setup of goals on a secondary host | temporary: retire (retired by the charter) | unverified: outside the repo | retired |
 | CH-S4 | Resuming a paused goal | temporary: retire (retired by the charter) | unverified: outside the repo | retired |
 | CH-S5 | Restart of a stopped goal | temporary: retire (folded into CH-S2) | unverified: outside the repo | folded |
 | CH-S6 | Order of owner-task goals against fixes | spec-FIRST: FIRST-1 (exact) | named check: row task-first | standing |
@@ -55,10 +55,10 @@ Id lists:
 | CH-R2 | Priority tasks and their consolidation | spec-FIRST: FIRST-1 (partial) | unverified: outside the repo | standing |
 | CH-R3 | A one-off progress question | temporary: retire (retired by the charter) | unverified: outside the repo | retired |
 | CH-R4 | Keeping workers busy | spec-MACH: MACH-6 (partial) | mentioned only: row mem-start-line-held (does not assert the whole rule) | standing |
-| CH-R5 | Use of the second machine | spec-MACH: MACH-2 (partial) | unverified: outside the repo | standing |
+| CH-R5 | Use of a secondary host | spec-MACH: MACH-2 (partial) | unverified: outside the repo | standing |
 | CH-R6 | Work taken when priority goals wait | spec-MACH: MACH-6 (partial) | unverified: outside the repo | standing |
-| CH-R7 | Priority of the service backend task | none: a new requirement would go on spec-FIRST | unverified: outside the repo | standing |
-| CH-R8 | Case writing and case priority | none: a new requirement would go on spec-FIRST | unverified: outside the repo | standing |
+| CH-R7 | Priority of a named task | none: a new requirement would go on spec-FIRST | unverified: outside the repo | standing |
+| CH-R8 | Priority of a kind of work item | none: a new requirement would go on spec-FIRST | unverified: outside the repo | standing |
 | CH-R9 | Model for helper sessions | none: a new requirement would go on spec-MEANS | unverified: outside the repo | standing |
 | CH-R10 | Model for worker sessions | spec-MEANS: MEANS-2 (partial) | unverified: outside the repo | standing |
 | CH-R11 | Parallel work | spec-MACH: MACH-6 (partial) | mentioned only: row mem-start-line-held (does not assert the whole rule) | standing |
@@ -72,8 +72,8 @@ Id lists:
 | CH-R19 | Merge word for green pull requests | spec-SAFE: SAFE-2 (partial) | unverified: outside the repo | standing |
 | CH-R20 | Pushes that bring in main | none: a new requirement would go on spec-QUEUE | unverified: outside the repo | standing |
 | CH-R21 | Reassigning idle workers | spec-OPER: OPER-4 (partial) | mentioned only: row session-assign | standing |
-| CH-R22 | Overnight mode | none: a new requirement would go on spec-SAFE | named check: rows r22-judge and r22-checkin | standing |
-| CH-R23 | Qa lane on the second machine | spec-MACH: MACH-5 (partial) | unverified: outside the repo | standing |
+| CH-R22 | Overnight setting | none: a new requirement would go on spec-SAFE | named check: rows r22-judge and r22-checkin | standing |
+| CH-R23 | Qa lane on a secondary host | spec-MACH: MACH-5 (partial) | unverified: outside the repo | standing |
 | CH-D1 | Goals the owner did not name | none: a new requirement would go on spec-GOAL | unverified: outside the repo | standing |
 | CH-D2 | Fix goals with a workaround | spec-FIRST: FIRST-2 (exact) | named check: row task-first | standing |
 | CH-D3 | Reading a priority line | none: a new requirement would go on spec-FIRST | unverified: outside the repo | standing |
@@ -153,7 +153,7 @@ Id lists:
 | OP-TD1965 | Where toys run | none: a new requirement would go on spec-TEST | none found | standing |
 | OP-M24 | Bulk fetch limits | spec-OPER: OPER-6 (partial) | mentioned only: skills/workflow-regression/scripts/actions.py (does not assert the whole rule) | standing |
 | OP-TD2295 | Resuming stopped goals | spec-ACCS: ACCS-3 (exact) | mentioned only: row guards-resume | standing |
-| OP-TD2596 | Freezing goals on the second machine | spec-MACH: MACH-2 (partial) | none found | standing |
+| OP-TD2596 | Freezing goals on a secondary host | spec-MACH: MACH-2 (partial) | none found | standing |
 | OP-M13 | Archiving workers | spec-OPER: OPER-4 (partial) | mentioned only: row hands-off-archive (does not assert the whole rule) | standing |
 | OP-M12 | Session chores and sending caps | spec-OPER: OPER-6 (exact) | mentioned only: skills/workflow-monitoring/scripts/unattended.py (does not assert the whole rule) | standing |
 | OP-M16 | Worker model and effort | spec-MEANS: MEANS-2 (partial) | none found | standing |
@@ -163,7 +163,7 @@ Id lists:
 | OP-M4 | Asking the owner | spec-OPER: OPER-3 (exact) | named check: row mon11-full-auto | standing |
 | OP-M11 | Times and claims | spec-FIND: FIND-3 (partial) | none found | standing |
 | OP-M1 | Check-in layout | spec-BOARD: BOARD-3 (partial) | mentioned only: row reply-hook-blocks (does not assert the whole rule) | standing |
-| OP-M6 | Demo promotion | none: a new requirement would go on spec-RLS | none found | standing |
+| OP-M6 | Promotion of a demo | none: a new requirement would go on spec-RLS | none found | standing |
 | OP-M7 | Board layout | spec-BOARD: BOARD-2 (partial) | mentioned only: rows board-views-cards and board-views-lines (does not assert the whole rule) | standing |
 | OP-M8 | Board template | spec-BOARD: BOARD-1 (partial) | mentioned only: rows board-views-cards and board-views-lines | standing |
 | OP-M10 | Tool adoption | spec-FEAT: FEAT-5 (partial) | none found | standing |
