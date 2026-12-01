@@ -48,7 +48,7 @@ def hourly(model, parts):
         elif key == "WHAT BLOCKS WHAT":
             out.append("<pre>%s</pre>" % esc("\n".join(model["tree"])))
         elif key == "NEEDS YOU":
-            out.append(table(cols, [(n["rank"], n["decision"], n["repo"], n["blocks"], "⏱️ " + n["waited"]) for n in model["needs"]]))
+            out.append(table(cols, [(n["rank"], n["decision"], n["repo"], n["blocks"], "⏱️ " + n["waited"]) for n in model["needs"]]) + ("<p>... %d more in the check-in</p>" % model.get("needs_more") if model.get("needs_more") else ""))
         elif key == "TASKS":
             for rel in model["releases"]:
                 out.append("<h3>%s · %s</h3>" % (esc(rel["rel"]), esc(rel["bar"])))

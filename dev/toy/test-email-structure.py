@@ -163,6 +163,14 @@ with tempfile.TemporaryDirectory() as tmp:
     big = dict(m5, goals=[dict(m5["goals"][0] if m5["goals"] else dict(st="🟢", goal="g", repo="r", mw="m", step="s", bar="b", eta="e", by="—"), goal="G" * 400)] * 3000)
     hb = mh.render("hourly", big)
     check(len(hb.encode("utf-8")) <= 262144 and hb.endswith("</html>") and "cut at 256 KB" in hb, "an attachment over 256 KB is cut at a row boundary, says so, and is still a closed HTML page")
+    needs15 = CHECKIN.replace("1. fix-flag asks:", "".join("%d. need-%d asks: pick %d?; options: \"a\" / \"b\"; recommended: a [blocks nothing]\n" % (i, i, i) for i in range(1, 15)) + "15. fix-flag asks:")
+    s7, b7, h7, v7 = body_and_html(needs15)
+    need_sec = b7.split("⚠️ NEEDS YOU")[1].split("🔗 WHAT")[0]
+    check("... 3 more in the check-in" in need_sec and need_sec.count("asks:") == 12 and "<p>... 3 more in the check-in</p>" in h7, "a check-in with 15 owner items shows 12 and says '... 3 more in the check-in' in the body and the attachment")
+    check(body_and_html(needs15.replace("need-14 asks: pick 14?", "need-14 asks: pick 99?"))[3] != v7, "a change in an owner item past the cut changes the hash input, so it is mailed")
+    g_a = body_and_html(many)[3]
+    g_b = body_and_html(many.replace("| Goal 250 (g-250) | running", "| Goal 250 (g-250) | holding"))[3]
+    check(g_a != g_b and g_a == body_and_html(many)[3], "a goal past the 40-row cut that changes state changes the hash input, and the same check-in hashes the same")
     # --- the hash
     views = [body_and_html(now=T0 + d)[3] for d in (0, H, 24 * H, 30 * 24 * H)]
     check(len(set(views)) == 1, "the hash input holds an hour, a day and 30 days later on the same check-in")

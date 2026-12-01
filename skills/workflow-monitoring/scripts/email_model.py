@@ -187,9 +187,9 @@ def needs_rows(need, goals, pv, ahead, late_tasks, repo):
 
 def view(model):
     """The hash input: the data fields only, canonical JSON, with every clock-derived value (time left, waiting, ages, countdowns, sums) left out."""
-    keep = dict(needs=[n["decision"] for n in model["needs"]], tasks=[[t["name"], t["goals"], t["by"], t["blocks"], t["status"], t["rank"]] for rel in model["releases"] for t in rel["rows"]],
-                done=[rel["done"] for rel in model["releases"]], goals=[[g["slug"] or g["goal"], g["status"], g["step"], g["bar"], g["eta"], g["repo"]] for g in model["goals"]],
-                merged=[m["pr"] for m in model["merged"]], unknown=model["unknown"], head=model["head"], asked=model["ask_ids"],
+    keep = dict(needs=[n["decision"] for n in model["needs"]], need_all=model.get("all_need", []), tasks=[[t["name"], t["goals"], t["by"], t["blocks"], t["status"], t["rank"]] for rel in model["releases"] for t in rel.get("all", rel["rows"])],
+                done=[rel["done"] for rel in model["releases"]], goals=[[g["slug"] or g["goal"], g["status"], g["step"], g["bar"], g["eta"], g["repo"]] for g in model.get("all_goals", model["goals"])],
+                merged=[m["pr"] for m in model["merged"]], merged_all=model.get("all_merged", []), unknown=model["unknown"], head=model["head"], asked=model["ask_ids"],
                 slipped=model["slipped"], later=[[t["name"], t["goals"], t["by"], t["blocks"], t["status"], t["rank"]] for t in model["later"]], untasked=model["untasked"], rel_lines=model["rel_lines"], coming=model["coming"])
     return json.dumps(keep, sort_keys=True, ensure_ascii=False)
 
@@ -219,7 +219,7 @@ def build(text, now, root, test=None, since=0):
         rows = [dict(rank=rank.get(i["n"], DASH), name="%d. %s%s" % (i["n"], i["name"], " (cycle)" if i.get("cycle") else ""), what=i["what"], repo=repo, goals="%d/%d" % (i["done"], i["planned"]),
                      bar=bar(i["done"], i["planned"]), by=", ".join(str(b) for b in i["by"]) or DASH, blocks=", ".join(str(b) for b in i["blocks"][:6]) or DASH,
                      status=TASK.get(i["state"], "⏳")) for i in its if i["open"]]
-        releases.append(dict(rel=rel, bar=bar(sum(not i["open"] for i in its), len(its)), rows=rows[:ROWS], more=max(0, len(rows) - ROWS), done=[i["name"] for i in its if not i["open"]]))
+        releases.append(dict(rel=rel, bar=bar(sum(not i["open"] for i in its), len(its)), rows=rows[:ROWS], more=max(0, len(rows) - ROWS), all=rows, done=[i["name"] for i in its if not i["open"]]))
     ctasks = check_tasks(text)
     later = [r for rel in releases if rel["rel"] == "v1.2.0" for r in rel["rows"]]
     later_more = sum(rel.get("more") for rel in releases if rel["rel"] == "v1.2.0")
@@ -230,7 +230,7 @@ def build(text, now, root, test=None, since=0):
 
     owner = int((re.search(r"(\d+) waiting on you", head) or [0, len(need)])[1])
     return dict(repo=repo, head=head, mach=" · ".join(x for x in (("pool " + pool.group(1)) if pool else "", ram.group(1) if ram else "") if x) or DASH, critical=capped(pv["critical"]), tree=capped(pv["tree"]),
-                needs=needs_rows(need[:12], goals, pv, ahead, late_tasks, repo), n_need=owner, releases=releases, goals=goals[:ROWS],
+                needs=needs_rows(need[:12], goals, pv, ahead, late_tasks, repo), needs_more=max(0, len(need) - 12), all_need=need, all_goals=goals, all_merged=[n for _, n, _ in (pulls or [])], n_need=owner, releases=releases, goals=goals[:ROWS],
                 n_more=max(0, len(goals) - ROWS), merged=[dict(pr="#%d" % n, goal="%s — %s" % (g, names.get(g, DASH)), repo=repo) for _, n, g in (pulls or [])[:MERGED_MAX]], merged_ok=pulls is not None, merged_more=max(0, len(pulls or []) - MERGED_MAX),
                 n_merged=len(pulls or []), moving=sum(g["status"] == "running" for g in goals), unknown=capped(unknown) or ["(none)"], later=later, later_more=later_more, untasked=capped(untasked),
                 asked=["Today: unknown here (the owner records sit on the operation machine)"] if asks is None else ["%s: %s" % a for a in asks[:15]] or ["(none today)"], ask_ids=[a[0] for a in asks or []],
@@ -250,6 +250,7 @@ def lines(model):
             tasks.append(two("%s %s — %s" % (t["rank"], t["name"], t["what"]), "%s · %s %s · by %s · blocks %s · %s" % (t["repo"], t["goals"], t["bar"], t["by"], t["blocks"], t["status"])))
         tasks += ["... %d more" % (rel.get("more") or 0)] * bool(rel.get("more"))
         tasks += [f("  ✅ %d done: %s" % (len(rel["done"]), ", ".join(rel["done"][:8])), 2)] * bool(rel["done"])
+    needs += ["... %d more in the check-in" % (model.get("needs_more") or 0)] * bool(model.get("needs_more"))
     goals = []
     for g in model["goals"]:
         goals.append(two("%s %s" % (g["st"], g["goal"]), "%s · %s · %s %s · %s" % (g["repo"], g["mw"], g["step"], g["bar"], g["eta"])))
