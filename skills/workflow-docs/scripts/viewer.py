@@ -37,7 +37,9 @@ def slug(text):
 def wiki(root):
     try:
         import json
-        return json.load(open(os.path.join(root, ".loop", "config.json"))).get("wiki_dir") or "docs/wiki"
+        got = json.load(open(os.path.join(root, ".loop", "config.json")))
+        got = got.get("wiki_dir") if isinstance(got, dict) else None
+        return got if isinstance(got, str) and got else "docs/wiki"
     except (OSError, ValueError):
         return "docs/wiki"
 
@@ -111,6 +113,8 @@ def pages(root, folder, d):
                 reqs.append(m.groups())
                 found[m.group(1)] = name
         out[name] = (int(head.group(1)), head.group(2), title, reqs)
+    if len({n for n, _, _, _ in out.values()}) != len({(n, pn) for n, pn, _, _ in out.values()}):
+        raise Bad("one principle number carries two names")
     if set(found) != set(d["id"]):
         raise Bad("the spec pages and the id rows of spec_data.tsv hold different IDs: %s" % sorted(set(found) ^ set(d["id"]))[:5])
     return out
@@ -130,6 +134,8 @@ def build(root):
     if not all(NAME.match(f) for f in flows) or [f for f in flows if BAD.search(f)]:
         raise Bad("a flowchart file name outside [A-Za-z0-9._-] or holding a link or a repository name")
     pics = {f: f[:-4] for f in sorted(os.listdir(os.path.join(root, folder))) if re.match(r"principle-.*\.svg$", f)}
+    if not all(NAME.match(f[:-4]) and not BAD.search(f) for f in pics):
+        raise Bad("a picture file name outside [A-Za-z0-9._-] or holding a link or a repository name")
     used, usedpic = set(), set()
     md, ht = list(MARK), ["<!-- workflow-docs -->", "<!-- viewer: generated, do not edit -->"]
     md += ["# Viewer", "", ABOUT]

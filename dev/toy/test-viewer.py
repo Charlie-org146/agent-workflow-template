@@ -233,6 +233,19 @@ def main():
     put(os.path.join(root, "docs/wiki/flows/CBS-1.svg"), "<svg/>")
     viewer(root, env, "write")
     say("principle-picture-and-old-id-flow-link", "(principle-08-autonomous-and-human-friendly.svg)" in read(md) and "(flows/CBS-1.svg)" in read(md))
+    # picture file names get the same refusal as flow names, and show up where the private scan reads them
+    for bad_name in ("principle-01-github.com-x.svg", "principle-01-x y).svg"):
+        put(os.path.join(root, "docs/wiki", bad_name), "<svg/>")
+        before = (read(md), read(ht))
+        bad = viewer(root, env, "write")
+        say("picture-name-refused:" + bad_name.split("-", 2)[2][:10], bad.returncode == 2 and "VIEWER_INPUT" in bad.stdout and (read(md), read(ht)) == before)
+        os.remove(os.path.join(root, "docs/wiki", bad_name))
+    named = "principle-01-%s.svg" % TOKEN
+    put(os.path.join(root, "docs/wiki", named), "<svg/>")
+    viewer(root, env, "write")
+    say("private-name-in-picture-file-name-is-on-the-page", all(any(pt.search(read(f)) for _, pt in found) for f in (md, ht)))
+    os.remove(os.path.join(root, "docs/wiki", named))
+    viewer(root, env, "write")
     # fixture repos without spec_data.tsv get no Viewer finding
     bare = os.path.join(tmp, "bare")
     os.makedirs(bare)
