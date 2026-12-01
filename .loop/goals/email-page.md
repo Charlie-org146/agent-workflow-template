@@ -37,5 +37,19 @@ The owner's setup (sender account, app password, notify_email) is theirs; the go
 - Not built here (named follow-up for operation): a "N pages held" line in the check-in and the board (checkin.py, graph.py and board.py have no room).
 - A new script, `page_fast.py` (the fast item source), is added beside `page.py` (BR-TWO-SOURCES); `page.py` alone would not fit its 20,480-byte cap.
 - Two `test-automation-email.sh` checks ("codes documented", "schedule") also fail on a clean main; not from this change.
-- Named build rules checked by name in the review: BR-TICK-300, BR-REPLY-ROUTE, BR-FLOOD-PRIORITY, BR-REST-LIVENESS, BR-CLAIM-VALUE, BR-BARE-NO-QID, BR-EMPTY-BACKGROUND, BR-CLAIM-LATE, BR-IDENTITY, BR-RELEASE-RESULT, BR-ANSWER-WRITE, BR-ANS-HASH.
-
+- Rules checked (each by name, by the review reader and the adversarial reader of the final pair, with its toy seen red first; the per-rule line is in the review record):
+  - BR-TICK-300: the tick is cut at 39 s by a SIGALRM cap; the toy sums SOURCE+START+KILL+3*LOCK and shows the first page within 300 s with one skipped fire at the 40 s interval (114 s); red with a larger child kill (344 s) and with the cap removed.
+  - BR-TWO-SOURCES: page_fast.py (run records) and the full check-in (rendered apart every 5 minutes) feed the same page.run: one key, one scan, one hold, one DIGEST_TO path; a question seen by both is paged once; a flagged name from the fast source goes out as a bare page; red with the scan removed.
+  - BR-ANS-HASH: the answered ledger key is `ans:<hmac>@<day>`; the ledger never holds sha1 of an item key.
+  - BR-RELEASE-RESULT: a failed release prints stuck, and the same machine reclaims its own unsent claim; a sent page marks its claim with `!` so a lost state file cannot resend.
+  - BR-ANSWER-WRITE: a marker that cannot be written is queued and the next tick writes it; the answer is delivered once.
+  - BR-REPLY-ROUTE: a housekeeping page has no numbered answer and its reply goes to the operation session, even for a real goal.
+  - BR-FLOOD-PRIORITY: questions are served first and housekeeping lines hold at most 4 of the 6 first pages an hour.
+  - BR-REST-LIVENESS: one old tick work at a time; a pid file older than 10 minutes does not block it.
+  - BR-CLAIM-VALUE: a free claim keeps its time in the value and not in the budget list; a plain claim is unchanged.
+  - BR-BARE-NO-QID: the bare page has no question id and no pending record.
+  - BR-EMPTY-BACKGROUND: `Background: none` on one line.
+  - BR-CLAIM-LATE: a send killed at its limit keeps its slot and is not repeated before the reminder time.
+  - BR-IDENTITY: a growing number in an item is one item; goals whose names differ in digits are two.
+  - Guards: a page value that is not a map, an older page log, an unreadable pending file, the gate save keeping page.py state, a persistent stop backing off, the tick cap not swallowable, answered ending the item, the pending file read again at reply.
+- Scripts added beside page.py (it would not fit its 20,480-byte cap): page_fast.py (the fast item source) and page_text.py (the page words and the leak check).
