@@ -30,3 +30,23 @@ Choices: 1a dedicated sender account, 2a no quiet hours, 4a after task 25 and th
 The owner's setup (sender account, app password, notify_email) is theirs; the goal never reads or writes the secrets or flow file.
 
 Progress includes a 'Merged' section: every pull request merged today and since the last email, newest first, each with its PR, goal and task (C860). Line 1's layout toy shows this section.
+
+## PR notes
+
+- Builds on email-page (PR #6012): the branch holds an ordinary merge of its head; `hourly.py` imports page.py's address, env, hash, update, scan and send code (BR-DEPEND), no copies. Merge #6012 first.
+- A pure move, named: page.py's `status` helper moved unchanged into page_text.py to free bytes (page.py would not fit its 20,480-byte cap otherwise). The toy still runs `page.py status`.
+- Mail stays off until the owner turns on `notify_email` in their own flow file and loads the tick agent; the goal never read or wrote the flow file or the secrets. The hourly email rides the slow pass of the page tick (apart from the 40 s tick), at most one per UTC hour, to the one address in mail.env, after the private-name scan on the exact bytes (a refused email becomes one bare line; no list means nothing is sent).
+- The hourly email lists, in this order: headline, Slipped past ETA, Waiting on you, Goals (progress and ETA), Releases with their tasks and goals, Coming up, and a Merged section (every pull request merged today and since the last email, each with its PR, goal branch and task, cut at 30 lines; only number, branch and merge time are read from GitHub, never titles) (C860). Plain text, at most 60 columns.
+- BR-RELEASES (operation TD3477): tasks are grouped by the "- Release:" line of their task file, with their goals, progress and ETA; a task with none (or "none ...") goes under "No release"; nothing is invented; no GitHub milestones.
+- An hour with nothing changed is one line. The no-change hash covers progress, ETAs, counts, items and merged pull requests; the clock, the machine and pool lines, a shrinking time-left countdown (goal rows and task ETAs) and the missed-hours line are not in it.
+- A failed send is recorded (`hourly.json`, reason word only) and retried once on the next pass, then left; a killed send that took its claim counts as sent-unknown; a missed hour is named in the next email; none of it runs inside the page tick or blocks a goal.
+- Rules checked, each with its toy seen red under a break (the review record names them): BR-SOURCE, BR-DETACH, BR-NOCHANGE-HASH, BR-MISSED, BR-MERGED-GH, BR-DEPEND, BR-PRUNE, BR-LEDGER-FAIL, BR-DRYRUN (a dry render on the real check-in found an 87-column merged line and goals listed twice; both fixed), BR-HOURLY-TICK (its toy stays green under its break: the ledger claim in page.py one also stops a second send, so the early return is defense in depth), BR-HOURLY-RETRY, BR-MERGED-LIMITS, BR-QUIET, BR-ORDER, BR-RELEASES.
+- Named follow-ups (found by the readers, not protected-class, no done line broken, not fixed here):
+  - a second email in one hour is possible if the local ledger file is deleted or reset between two passes of that hour (hourly.json's sent bucket is not checked);
+  - a release beginning with "none" (for example "nonexistent-fix") is shown as No release;
+  - a change only in Goal sizes or Dependencies does not reach the email, so a "nothing changed" line can overclaim;
+  - a goal-row time-left cell with no trailing comma still counts in the hash;
+  - an item's options text is cut at 200 characters and items past 12 are only counted; two tasks with the same title collide; a goal title containing " | " shifts table columns; two goals with the same title, status, progress and ETA merge;
+  - `summary()` keeps a `missed` parameter that `tick` no longer passes;
+  - the toy has no case for the first-email today-only rule or a send killed after its claim;
+  - the commit author is a GitHub noreply address that shows a first name and a login (decide before a public repo).
