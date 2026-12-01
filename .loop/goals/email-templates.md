@@ -25,7 +25,7 @@ Frozen. A wrong done line needs a new goal.
 
 ## Notes for review
 
-Owner C905 approved task 26 as drafted (page ~/Documents/task-26-email-templates-DRAFT-2026-11-30.md, sha256 baaf284d27ad3c6899167640d67c290a5e1de0757f0004dea5ad4eb011f63130), first priority, on the Mac (R5, TD3380).
+Owner C905 approved task 26 as drafted (the owner's approved draft, sha256 baaf284d27ad3c6899167640d67c290a5e1de0757f0004dea5ad4eb011f63130), first priority, on the Mac (R5, TD3380).
 
 B: HTML plus a plain part; BOARD-4's new wording and its spec hash row come back to the owner for approval BEFORE BOARD-4 changes (as C846). Until then the email stays plain text.
 
@@ -43,3 +43,4 @@ Not in it: send timing, the flood guard, the SMTP route, BOARD-4's text. Never r
 - The private-name scan runs per section; the notice names the section (its slot), never the word. leak() still holds the whole email on a home path, token or secret value.
 - The email stays plain text; option B (HTML) is held for the owner and BOARD-4's wording is unchanged. page.py is not edited (20,343 bytes).
 - The goal's Touches also name the three proctree.py copies and `.loop/regression-relevel.tsv`. No GitHub-run PASS is claimed: the lane passed locally (AFFECTED 37/37) because the base's pull request workflow is not a reviewed text.
+- A path in an earlier commit's notes was replaced (history is not rewritten).
