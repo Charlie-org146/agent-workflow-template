@@ -16,6 +16,7 @@ import os
 import re
 import subprocess
 import sys
+os.environ.update(GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1", GIT_EDITOR="true", GIT_ASKPASS="true", SSH_ASKPASS="true")  # no prompt ever blocks (DEL-10)
 
 QUICK_CHECKS = "quick-checks"  # the one required check on main: the job name AND the workflow name (a row asserts the yml says it)
 FULL_RUN_SHA = "213bc8b62db7cb8b151ed1f052bb7ad735504e9a"  # sha1 of the generated .github/workflows/regression.yml (`pin` prints it; set by the tool, never typed)
