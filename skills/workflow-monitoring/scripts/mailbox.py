@@ -110,7 +110,7 @@ def budget_of(flow):
         return 20
 
 
-def claim(folder, key, flow, cwd=None, release=False, free=False):
+def claim(folder, key, flow, cwd=None, release=False, free=False, mark=False):
     """Take one event and a send from the shared ledger: True when ours, "sent" when another machine mailed it, "budget"
     when the budget is spent (the event stays unsent; a later check-in tries again)."""
     for _ in range(4):
@@ -118,6 +118,8 @@ def claim(folder, key, flow, cwd=None, release=False, free=False):
         sent, times = data.setdefault("sent", {}), [t for t in data.get("times", []) if time.time() - t < 86400]
         if release:
             sent.pop(key, None)
+        elif mark:  # the page was sent: a later claim of this key is not ours to reclaim
+            sent[key] = str(sent.get(key, "")) + "!"
         elif key in sent:
             return "sent"
         elif not free and len(times) >= budget_of(flow):
@@ -249,9 +251,7 @@ def cmd_reply(args):
         say("FAILED: %s" % (done.stdout + done.stderr).strip()[-200:])
         return 1
     pending = read_json(os.path.join(folder, "mailbox.json"))
-    if not __import__("page").answered(args.root, pending.get(args.id) or {}):
-        say("RECORDED %s as the owner's words and sent them to %s, but the shared answered marker was not written; the question stays open" % (args.id, slug))
-        return 0
+    __import__("page").answered(args.root, pending.get(args.id) or {})  # a marker that cannot be written is queued for the next tick
     pending.pop(args.id, None)
     write_json(os.path.join(folder, "mailbox.json"), pending)
     say("RECORDED %s as the owner's words (%s) and sent them to %s" % (args.id, "own words" if text not in words else text, slug))

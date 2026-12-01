@@ -15,6 +15,7 @@ import hmac
 import json
 import os
 import re
+import signal
 import stat
 import subprocess
 import sys
@@ -27,12 +28,10 @@ import live_board as lb  # noqa: E402
 import mailbox  # noqa: E402
 import notify  # noqa: E402
 import notify_gate as gate  # noqa: E402
+from page_text import MOST, build, leak  # noqa: E402
 
-EVERY, MOST, HELD, TRIES, FLOOD, GONE = 7200, 3, 1800, 3, 6, 86400
-SOURCE, START, KILL, LOCK, FULL = 5, 5, 20, 3, 90  # BR-TICK-300 sums the first four: tick <= 36 s in a 40 s interval
-HOME = re.compile(r"/(?:Users|home)/\S+|[A-Za-z]:\\(?:Users)\\\S+|flow\.json")
-TOKEN = re.compile(r"\b(?:ghp_|github_pat_|sk-|xox[a-z]-|AKIA)\w+|Bearer\s+\S+|\b(?=[A-Za-z0-9]*\d)(?=[A-Za-z0-9]*[a-z])(?=[A-Za-z0-9]*[A-Z])[A-Za-z0-9]{32,}\b")
-HEX = re.compile(r"\b[0-9a-fA-F]{32,}\b")
+EVERY, HELD, TRIES, FLOOD, GONE = 7200, 1800, 3, 6, 86400
+SOURCE, START, KILL, LOCK, FULL = 5, 5, 20, 3, 90  # BR-TICK-300: the tick is cut at SOURCE+START+KILL+3*LOCK = 39 s in a 40 s interval
 ADDR = re.compile(r"[^\s,;<>@]+@[^\s,;<>@]+")
 
 
@@ -47,44 +46,12 @@ def clean_env(test=None):
         os.environ["DIGEST_MAIL_RETRY_SECONDS"] = "2"
 
 
-def leak(text, values=(), root="."):
-    low = text.lower()
-    for hexrun in HEX.findall(text):
-        known = len(hexrun) == 40 and hexrun == hexrun.lower() and subprocess.run(
-            ["git", "cat-file", "-e", hexrun + "^{commit}"], cwd=root, capture_output=True).returncode == 0
-        if not known:
-            return "a hex string"
-    hit = HOME.search(text) or TOKEN.search(text) or next((v for v in values if len(v) >= 8 and v.lower() in low), None)
-    return "a path, token or secret value" if hit else ""
-
-
-def wrap(label, text, lines=None):
-    rows = textwrap.wrap(("%s %s" % (label, text)).strip(), 60, subsequent_indent="  ") or [label]
-    return rows if lines is None or len(rows) <= lines else rows[:lines - 1] + [rows[lines - 1][:56] + " ..."]
-
-
 def hkey(secret, key):
     return hmac.new(secret.encode(), key.encode(), hashlib.sha256).hexdigest()[:16]
 
 
 def sha(data):
     return hashlib.sha256(data if isinstance(data, bytes) else data.encode()).hexdigest()
-
-
-def parts(action):
-    head = re.split(r"\s*(?:;\s*)?(?:options?|recommended):", re.sub(r"\s*\[[^\[\]]*\]\s*$", "", action), maxsplit=1, flags=re.I)[0]
-    first, _, rest = head.partition(". ")
-    return first.strip() or action[:120], rest.strip()
-
-
-def goal_note(root, slug):
-    try:
-        with open(os.path.join(root, ".loop", "goals", slug + ".md"), encoding="utf-8") as handle:
-            rows = [x.strip() for x in handle.read().split("\n")]
-    except OSError:
-        return "", ""
-    body = [x for x in rows if x and not x.startswith(("#", "-", "<!--"))]
-    return next((x.lstrip("# ") for x in rows if x.startswith("#")), ""), body[0] if body else ""
 
 
 def items_of(root, text):
@@ -96,31 +63,12 @@ def items_of(root, text):
     return out
 
 
-def build(root, slug, action, qa, repo, count, bare=False):
-    if bare:
-        return "Page: an item needs you", "An item waits on you. Read the check-in in the operation session.\n"
-    words, rec = mailbox.options("needs you", action) if re.search(r"options?:", action, re.I) else ([], 0)
-    question, extra = parts(action)
-    title, note = goal_note(root, slug)
-    risky = bool(mailbox.RISKY.search(action))
-    safe = lambda s: re.sub(r"[\"'`$]", "", s)
-    opts = [x for i, w in enumerate(words, 1) for x in wrap("%d." % i, w[:100] + (" (recommended)" if i - 1 == rec else ""))] or ["none, this one is an action for you"]
-    if not words:
-        typed = wrap("", "Do this in the operation session, then reply done or later in your own words.")
-    else:
-        reply = "Reply to this mail with your own words (a number is refused here): <what you want>" if risky else "Reply to this mail with: %d. The operation session records it." % (rec + 1)
-        typed = wrap("", reply) + wrap("", "Or tell the operation session: %s: %s" % (slug, safe(words[rec])[:60]))
-    back = wrap("", " ".join(t for t in (extra, note) if t), 5) if extra or note else ["none"]
-    head = ["Reminder %d of %d: this item still waits." % (count + 1, MOST) + (" Last reminder." if count + 1 == MOST else "")] if count else []
-    body = head + ["Goal: %s" % slug] + wrap("Task:", title or question) + wrap("Question:", question) + ["Options:"] + opts + ["Type:"] + typed + ["Background:"] + back + ["", "Repo: %s. Question id: %s" % (repo, qa)]
-    return ("Reminder %d of %d: " % (count + 1, MOST) if count else "") + "Page: %s needs you [%s]" % (slug, qa), "\n".join(body) + "\n"
-
-
 def update(path, change, wait=LOCK):
     if not gate.lock(path, float(os.environ.get("LOOP_LOCK_WAIT") or wait)):
         return False
     try:
         state = notify.read_json(path)
+        isinstance(state.get("page"), dict) or state.pop("page", None)
         change(state)
         gate.write(path, state)
     finally:
@@ -129,13 +77,14 @@ def update(path, change, wait=LOCK):
 
 
 def answered(root, asked):
-    folder = lb.loop_dir(root)
-    ok = True
+    folder, key = lb.loop_dir(root), asked.get("key")
     if asked.get("hash") is not None and asked.get("day") is not None:
-        ok = any(mailbox.claim(folder, "ans:%s@%d" % (asked["hash"], asked["day"]), notify.flow_path(), root, free=True) in (True, "sent") for _ in range(3))
-    key = asked.get("key")
+        item = [asked["hash"], asked["day"]]
+        if not any(mailbox.claim(folder, "ans:%s@%d" % tuple(item), notify.flow_path(), root, free=True) in (True, "sent") for _ in range(3)):
+            update(os.path.join(folder, "notified.json"), lambda s: s.setdefault("ans_queue", []).append(item))  # the next tick writes it
+            notify.say("the answered marker is queued; the next tick writes it")
     key and update(os.path.join(folder, "notified.json"), lambda s: s.get("page", {}).get(key, {}).update(state="answered"))
-    return ok
+    return True
 
 
 def due(entry, now):
@@ -152,7 +101,7 @@ def day_of(ledger, hk, now):
     best = None
     for name, value in ledger.items():
         m = re.fullmatch(r"h%s@(\d+)#1" % hk, name)
-        stamp = str(value).rpartition("@")[2]
+        stamp = str(value).rstrip("!").rpartition("@")[2]
         if m and stamp.isdigit() and now - int(stamp) < GONE and (best is None or int(m.group(1)) > best):
             best = int(m.group(1))
     return best if best is not None else int(now // 86400)
@@ -226,8 +175,9 @@ def run(root, text, now=None, test=None, full=True):
             break
         slug, action = items[key]
         hk, qa, entry = hkey(secret, key), mailbox.qid(key), page.get(key)
-        recent = [t for t in notify.read_json(path).get("page_log", []) if now - t < 3600]
-        if entry is None and len(recent) >= FLOOD:
+        recent = [t for t in notify.read_json(path).get("page_log", []) if now - t[0] < 3600]
+        isq = "options:" in action
+        if entry is None and (len(recent) >= FLOOD or not isq and sum(1 for t in recent if not t[1]) >= FLOOD - 2):
             notify.say("held a new item (%s): more than %d first pages in an hour" % (qa, FLOOD))
             continue
         day = entry["day"] if entry and "day" in entry else day_of(ledger, hk, now)
@@ -243,7 +193,10 @@ def run(root, text, now=None, test=None, full=True):
                 continue
         else:
             words, rec = mailbox.options("needs you", action) if re.search(r"options?:", action, re.I) else ([], 0)
-            pending = mailbox.read_json(os.path.join(folder, "mailbox.json"))
+            mpath = os.path.join(folder, "mailbox.json")
+            pending = mailbox.read_json(mpath)
+            if not pending and os.path.exists(mpath) and os.path.getsize(mpath) > 2:  # unreadable: keep it aside, never wipe the other questions
+                os.replace(mpath, mpath + ".bad")
             pending[qa] = {"slug": slug, "kind": "needs you", "options": words, "recommended": rec, "risky": bool(mailbox.RISKY.search(action)),
                            "action": action[:300], "key": key, "hash": hk, "day": day}
             mailbox.write_json(os.path.join(folder, "mailbox.json"), pending)
@@ -257,12 +210,12 @@ def run(root, text, now=None, test=None, full=True):
 
         won = []
 
-        def reserve(s, k=key, r=reserved, first=entry is None):
+        def reserve(s, k=key, r=reserved, first=entry is None, action=action):
             cur = s.setdefault("page", {}).get(k)
             if cur is not None and not due(cur, now):  # the other pass got it first
                 return
             s["page"][k] = dict(cur or {}, **r)
-            first and s.setdefault("page_log", []).append(now)
+            first and s.setdefault("page_log", []).append([now, int("options:" in action)])
             won.append(1)
         if not update(path, reserve) or not won:
             continue
@@ -285,7 +238,9 @@ def run(root, text, now=None, test=None, full=True):
             result = "unknown" if lk in mailbox.ledger(folder, root)[0].get("sent", {}) else "budget"
 
         def settle_one(s, k=key, r=result, p=prev):
-            e = s["page"][k]
+            e = s.get("page", {}).get(k)
+            if e is None:
+                return
             if r in ("ok", "unknown", "sent"):
                 e.update(state="open", tries=0, **({"ok_at": now} if r == "ok" else {}))
             elif r == "answered":
@@ -317,6 +272,9 @@ def one(args):
         return out("stop")
     folder, flow = lb.loop_dir(args.root), notify.flow_path()
     got = mailbox.claim(folder, args.lkey, flow, args.root, free=True)
+    own = str(mailbox.ledger(folder, args.root)[0].get("sent", {}).get(args.lkey))
+    if got == "sent" and own.partition("@")[0] == mailbox.machines.me() and not own.endswith("!"):
+        got = True  # our own claim that never reached a send (refused and not released): reclaim it
     if got != True:  # noqa: E712 - True, "sent" or "budget"
         return out("sent" if got == "sent" else "budget")
     def free(word):
@@ -332,27 +290,51 @@ def one(args):
         outcome, _, _ = mail.deliver(mode, keys, page["subject"], page["text"], page["html"], (host, port, wait, api))
     except Exception:
         outcome = "unknown"
-    return free("refused") if outcome == "refused" else out("ok" if outcome == "ok" else "unknown")
+    if outcome == "refused":
+        return free("refused")
+    try:
+        mailbox.claim(folder, args.lkey, flow, args.root, mark=True)
+    except Exception:  # noqa: BLE001 - the mark is a courtesy to a later reclaim
+        pass
+    return out("ok" if outcome == "ok" else "unknown")
+
+
+def cut(seconds, what):
+    """Cut the process after `seconds` (SIGALRM) so no step can run past its interval."""
+    def handler(*_):
+        raise TimeoutError(what)
+    signal.signal(signal.SIGALRM, handler)
+    signal.alarm(int(seconds))
 
 
 def rest(root, test=None):
     """The slow work, run apart: watcher jobs, the board page, then the full check-in for the lines the fast source cannot see."""
     folder, jobs = lb.loop_dir(root), mailbox.jobs_dir(root)
     try:
+        cut(FULL + 150, "the slow pass")
         for name in sorted(os.listdir(jobs)) if os.path.isdir(jobs) else []:
             name.endswith(".json") and mailbox.resume(root, os.path.join(jobs, name))
-        subprocess.run([sys.executable, os.path.join(HERE, "board_page.py"), "checkin"], cwd=root)
-        try:
-            run(root, subprocess.run([sys.executable, os.path.join(HERE, "checkin.py")], cwd=root, capture_output=True, text=True, timeout=FULL).stdout, test=test)
-        except subprocess.TimeoutExpired:
-            notify.say("the full check-in timed out; the housekeeping lines wait for the next one")
+        subprocess.run([sys.executable, os.path.join(HERE, "board_page.py"), "checkin"], cwd=root, timeout=60)
+        run(root, subprocess.run([sys.executable, os.path.join(HERE, "checkin.py")], cwd=root, capture_output=True, text=True, timeout=FULL).stdout, test=test)
+    except (subprocess.TimeoutExpired, TimeoutError):
+        notify.say("the slow pass timed out; the housekeeping lines wait for the next one")
     finally:
+        signal.alarm(0)
         try:
             pidf = os.path.join(folder, "tick-rest.pid")
             open(pidf).read() == str(os.getpid()) and os.remove(pidf)
         except OSError:
             pass
     return 0
+
+
+def flush(root):
+    """Answered markers that could not be written when the owner replied: write them now."""
+    folder = lb.loop_dir(root)
+    path = os.path.join(folder, "notified.json")
+    for item in notify.read_json(path).get("ans_queue", []):
+        if mailbox.claim(folder, "ans:%s@%d" % (item[0], item[1]), notify.flow_path(), root, free=True) in (True, "sent"):
+            update(path, lambda s, i=item: s.__setitem__("ans_queue", [x for x in s.get("ans_queue", []) if x != i]))
 
 
 def tick(root, test=None, now=None):
@@ -362,15 +344,25 @@ def tick(root, test=None, now=None):
     sweep(folder)
     pidf = os.path.join(folder, "tick-rest.pid")
     try:
+        if time.time() - os.path.getmtime(pidf) > 600:  # a pid file that old is a hung or recycled one
+            raise ValueError
         os.kill(int(open(pidf).read()), 0)
     except (OSError, ValueError):  # no live earlier one
         if not os.path.exists(pidf + ".at") or time.time() - os.path.getmtime(pidf + ".at") >= 300:
-            proc = subprocess.Popen([sys.executable, os.path.abspath(__file__), "rest", "--root", root] + (["--test-mail-env", test] if test else []), cwd=root, stdin=subprocess.DEVNULL,
-                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            proc = subprocess.Popen([sys.executable, os.path.abspath(__file__), "rest", "--root", root] + (["--test-mail-env", test] if test else []), cwd=root,
+                                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
             for name in (pidf, pidf + ".at"):
                 with open(name, "w") as handle:
                     handle.write(str(proc.pid))
-    return run(root, page_fast.text(root, now), now=now, test=test, full=False)
+    try:
+        cut(float(os.environ.get("LOOP_TICK_CAP") or SOURCE + START + KILL + 3 * LOCK), "the tick")
+        flush(root)
+        return run(root, page_fast.text(root, now), now=now, test=test, full=False)
+    except Exception as err:  # noqa: BLE001 - a page pass that fails never stops the tick
+        notify.say("the page pass stopped: %s" % type(err).__name__)
+        return 0
+    finally:
+        signal.alarm(0)
 
 
 def status(args):

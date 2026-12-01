@@ -150,7 +150,7 @@ with tempfile.TemporaryDirectory() as tmp:
     page(checkin(ASK, POOL), T0)
     pb = posts[0]["text"] if posts else ""
     check(len(posts) == 1 and "Goal: operation" in pb and "Options:\nnone, this one is an action for you" in pb, "an item with no goal slug is paged as operation, with no numbered answer")
-    check("Background:\nnone" in pb, "a housekeeping page with nothing left for Background prints none")
+    check("Background: none" in pb, "a housekeeping page with nothing left for Background prints none")
     posts.clear()
     page(checkin(ASK, POOL, HK1, HK2), T0)
     check(len(posts) == 2 and all("g-1" in p["subject"] for p in posts), "two housekeeping lines of one goal are two items")
@@ -215,7 +215,10 @@ with tempfile.TemporaryDirectory() as tmp:
             "subprocess.run = fake\n"
             "mailbox.cmd_reply(type('A', (), {'id': %r, 'text': '1', 'root': %r})())" % (aq, root))
     done = py(code)
-    check(aq in pending() and "marker was not written" in done.stdout, "when the shared answered marker cannot be written the question stays open")
+    queued = json.load(open(state)).get("ans_queue", [])
+    check(aq not in pending() and len(queued) == 1 and "queued" in done.stdout, "when the shared answered marker cannot be written it is queued and the answer is delivered once")
+    subprocess.run([sys.executable, PAGE, "tick", "--root", root, "--now", str(T0 + 304 * H), "--test-mail-env", env_file], cwd=root, env=env, capture_output=True, text=True, timeout=120)
+    check(not json.load(open(state)).get("ans_queue") and re.search(r'"ans:[0-9a-f]{16}@\d+"', open(ledger).read()) is not None, "a queued answered marker is written by the next tick")
 
     # --- the ledger holds hashes only (BR-ANS-HASH)
     led = open(ledger).read() if os.path.exists(ledger) else ""
@@ -306,9 +309,15 @@ with tempfile.TemporaryDirectory() as tmp:
     check(len(posts) == 1, "two passes at once send one page (%d)" % len(posts))
     check(not os.path.exists(state + ".lock"), "the lock on notified.json is released")
     posts.clear()
+    real = time.time()
+    obj = json.load(open(state))
+    obj["page_log"] = []  # the fixture's earlier first pages carry made-up times; this case runs on the real clock
+    write(state, json.dumps(obj))
+    page(checkin(ask("lost-goal")), real)
     saved = open(state).read()
+    posts.clear()
     os.remove(state)
-    page(checkin(ask("race-goal")), T0 + 440 * H + 60)
+    page(checkin(ask("lost-goal")), real + 60)
     check(not posts, "a lost notified.json does not re-page the same day, and a second machine sends nothing for a paged slot")
     write(state, saved)
     page(checkin(*[ask("flood-%d" % i) for i in range(1, 8)]), T0 + 450 * H, extra={"LOOP_PAGE_START": "100"})
@@ -337,7 +346,7 @@ with tempfile.TemporaryDirectory() as tmp:
     posts.clear()
     hks = ["hk-%d: its worker has sent nothing for 5m; look at its session" % i for i in range(1, 7)]
     page(checkin(*hks, ask("prio-goal")), T0 + 500 * H, extra={"LOOP_PAGE_START": "100"})
-    check(len(posts) == 6 and any("prio-goal" in p["subject"] for p in posts), "a question is served before housekeeping lines when the flood guard holds some")
+    check(len(posts) == 5 and any("prio-goal" in p["subject"] for p in posts), "a question is served before housekeeping lines when the flood guard holds some")
     data = json.dumps({"subject": "s", "text": "t", "html": "h"}).encode()
     fpath = os.path.join(tmp, "rel.json")
     with open(fpath, "wb") as f:
@@ -351,6 +360,10 @@ with tempfile.TemporaryDirectory() as tmp:
     done = py(code)
     stub["status"] = 200
     check("RESULT stuck" in done.stdout, "a claim that cannot be released after a refusal is reported stuck and the item stays due")
+    ok0 = stub["oks"]
+    again = subprocess.run([sys.executable, PAGE, "one", "--root", root, "--file", fpath, "--sha", hashlib.sha256(data).hexdigest(), "--to-sha", hashlib.sha256(ADDR.encode()).hexdigest(),
+                            "--lkey", "hrel@1#1", "--ans", "ans:rel@1", "--test-mail-env", env_file], cwd=root, env=env, capture_output=True, text=True)
+    check("RESULT ok" in again.stdout and stub["oks"] == ok0 + 1, "an unsent claim of this machine is reclaimed and the page still goes out")
     code = ("import mailbox, tempfile, json, os\nd = tempfile.mkdtemp()\nmailbox.claim(d, 'a', '/nonexistent', None, free=True)\nmailbox.claim(d, 'b', '/nonexistent', None)\n"
             "led = json.load(open(os.path.join(d, 'mail-ledger.json')))\nprint('VAL', led['sent']['a'], led['sent']['b'], len(led['times']))")
     done = py(code)
@@ -363,6 +376,7 @@ with tempfile.TemporaryDirectory() as tmp:
     check(open(pidf).read() == str(sleeper.pid), "a second tick does not start the old tick work while the first is alive")
     sleeper.kill()
     sleeper.wait()
+    os.path.exists(pidf + ".at") and os.remove(pidf + ".at")
     subprocess.run([sys.executable, PAGE, "tick", "--root", root], cwd=root, env=env, capture_output=True, text=True, timeout=120)
     for _ in range(100):
         if not os.path.exists(pidf):
@@ -394,13 +408,48 @@ with tempfile.TemporaryDirectory() as tmp:
     check(not any("held-fast" in p["subject"] for p in posts) and "held a page" in out.stdout + out.stderr, "with no private-name list a fast-source item is held and nothing is sent")
     write(names, "# no names\n")
 
+    # --- the tick is cut at its cap, the page pass never stops the tick, odd state files, a hung old tick work
+    write(os.path.join(loopdir, "runs", "cap-goal.json"), json.dumps({"slug": "cap-goal", "goal": "g", "status": "waiting", "step": "build", "waiting": {"ask": "cap?", "words": ["a", "b"], "recommend": "a"}}))
+    stub["delay"] = 6
+    began = time.time()
+    out = subprocess.run([sys.executable, PAGE, "tick", "--root", root, "--now", str(T0 + 700 * H), "--test-mail-env", env_file], cwd=root, env=dict(env, LOOP_TICK_CAP="2"), capture_output=True, text=True, timeout=120)
+    check(time.time() - began < 25 and "the page pass stopped" in out.stdout + out.stderr, "the tick is cut at its cap and says so")
+    stub["delay"] = 0
+    time.sleep(7)
+    os.remove(os.path.join(loopdir, "runs", "cap-goal.json"))
+    saved = open(state).read()
+    obj = json.loads(saved)
+    obj["page"] = ["not", "a", "map"]
+    write(state, json.dumps(obj))
+    out = page(checkin(ask("odd-goal")), T0 + 710 * H)
+    check(len(posts) >= 1 and "Traceback" not in out, "a page value that is not a map does not stop the page pass")
+    posts.clear()
+    mpath = os.path.join(loopdir, "mailbox.json")
+    write(mpath, "{not json")
+    page(checkin(ask("bad-goal")), T0 + 711 * H)
+    check(os.path.exists(mpath + ".bad") and any(v.get("slug") == "bad-goal" for v in pending().values()), "an unreadable pending file is kept aside and not wiped")
+    pidf = os.path.join(loopdir, "tick-rest.pid")
+    hung = subprocess.Popen(["sleep", "30"])
+    write(pidf, str(hung.pid))
+    os.utime(pidf, (1_000_000_000, 1_000_000_000))
+    if os.path.exists(pidf + ".at"):
+        os.remove(pidf + ".at")
+    subprocess.run([sys.executable, PAGE, "tick", "--root", root, "--test-mail-env", env_file], cwd=root, env=env, capture_output=True, text=True, timeout=120)
+    check(os.path.exists(pidf + ".at") and open(pidf + ".at").read() != str(hung.pid), "a pid file older than 10 minutes is a hung or recycled one and does not block the old tick work")
+    hung.kill()
+    hung.wait()
+    for _ in range(100):
+        if not os.path.exists(pidf):
+            break
+        time.sleep(0.2)
+
     # --- the tick limits (BR-TICK-300)
     src = open(PAGE).read()
     consts = dict(zip(("SOURCE", "START", "KILL", "LOCK"), map(int, re.search(r"SOURCE, START, KILL, LOCK, FULL = (\d+), (\d+), (\d+), (\d+), (\d+)", src).groups()[:4])))
-    tick = consts["SOURCE"] + consts["START"] + consts["KILL"] + 2 * consts["LOCK"]
+    tick = consts["SOURCE"] + consts["START"] + consts["KILL"] + 3 * consts["LOCK"]
     interval = int(re.search(r'"StartInterval": (\d+)', open(MAILBOX).read()).group(1))
     check(tick <= interval, "the tick ends inside its interval (%d s of %d)" % (tick, interval))
-    skipped = 2 * interval + consts["SOURCE"] + consts["KILL"] + 2 * consts["LOCK"]
+    skipped = 2 * interval + consts["SOURCE"] + consts["KILL"] + 3 * consts["LOCK"]
     check(skipped <= 300, "the first page is out within 300 s even if one fire is skipped (%d s)" % skipped)
     agents = os.path.join(tmp, "agents")
     ie = dict(env, LOOP_AGENTS_DIR=agents, LOOP_SCHEDULE_HOME=os.path.join(tmp, "sched"))

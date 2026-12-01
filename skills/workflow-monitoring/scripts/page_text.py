@@ -1,0 +1,67 @@
+"""The words of a page (page.py): the page text, the question and background split, and the leak check on what goes out."""
+import os
+import re
+import subprocess
+import sys
+import textwrap
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import mailbox  # noqa: E402
+
+MOST = 3
+HOME = re.compile(r"/(?:Users|home)/\S+|[A-Za-z]:\\(?:Users)\\\S+|flow\.json")
+TOKEN = re.compile(r"\b(?:ghp_|github_pat_|sk-|xox[a-z]-|AKIA)\w+|Bearer\s+\S+|\b(?=[A-Za-z0-9]*\d)(?=[A-Za-z0-9]*[a-z])(?=[A-Za-z0-9]*[A-Z])[A-Za-z0-9]{32,}\b")
+HEX = re.compile(r"\b[0-9a-fA-F]{32,}\b")
+
+
+def leak(text, values=(), root="."):
+    low = text.lower()
+    for hexrun in HEX.findall(text):
+        known = len(hexrun) == 40 and hexrun == hexrun.lower() and subprocess.run(
+            ["git", "cat-file", "-e", hexrun + "^{commit}"], cwd=root, capture_output=True).returncode == 0
+        if not known:
+            return "a hex string"
+    hit = HOME.search(text) or TOKEN.search(text) or next((v for v in values if len(v) >= 8 and v.lower() in low), None)
+    return "a path, token or secret value" if hit else ""
+
+
+def wrap(label, text, lines=None):
+    rows = textwrap.wrap(("%s %s" % (label, text)).strip(), 60, subsequent_indent="  ") or [label]
+    return rows if lines is None or len(rows) <= lines else rows[:lines - 1] + [rows[lines - 1][:56] + " ..."]
+
+
+def parts(action):
+    head = re.split(r"\s*(?:;\s*)?(?:options?|recommended):", re.sub(r"\s*\[[^\[\]]*\]\s*$", "", action), maxsplit=1, flags=re.I)[0]
+    first, _, rest = head.partition(". ")
+    return first.strip() or action[:120], rest.strip()
+
+
+def goal_note(root, slug):
+    try:
+        with open(os.path.join(root, ".loop", "goals", slug + ".md"), encoding="utf-8") as handle:
+            rows = [x.strip() for x in handle.read().split("\n")]
+    except OSError:
+        return "", ""
+    body = [x for x in rows if x and not x.startswith(("#", "-", "<!--"))]
+    return next((x.lstrip("# ") for x in rows if x.startswith("#")), ""), body[0] if body else ""
+
+
+def build(root, slug, action, qa, repo, count, bare=False):
+    if bare:
+        return "Page: an item needs you", "An item waits on you. Read the check-in in the operation session.\n"
+    words, rec = mailbox.options("needs you", action) if re.search(r"options?:", action, re.I) else ([], 0)
+    question, extra = parts(action)
+    title, note = goal_note(root, slug)
+    risky = bool(mailbox.RISKY.search(action))
+    safe = lambda s: re.sub(r"[\"'`$]", "", s)
+    opts = [x for i, w in enumerate(words, 1) for x in wrap("%d." % i, w[:100] + (" (recommended)" if i - 1 == rec else ""))] or ["none, this one is an action for you"]
+    if not words:
+        typed = wrap("", "Do this in the operation session, then reply done or later in your own words.")
+    else:
+        reply = "Reply to this mail with your own words (a number is refused here): <what you want>" if risky else "Reply to this mail with: %d. The operation session records it." % (rec + 1)
+        typed = wrap("", reply) + wrap("", "Or tell the operation session: %s: %s" % (slug, safe(words[rec])[:60]))
+    back = wrap("", " ".join(t for t in (extra, note) if t), 5)
+    head = ["Reminder %d of %d: this item still waits." % (count + 1, MOST) + (" Last reminder." if count + 1 == MOST else "")] if count else []
+    body = head + ["Goal: %s" % slug] + wrap("Task:", title or question) + wrap("Question:", question) + ["Options:"] + opts + ["Type:"] + typed + (["Background:"] + back if extra or note else ["Background: none"]) + ["", "Repo: %s. Question id: %s" % (repo, qa)]
+    return ("Reminder %d of %d: " % (count + 1, MOST) if count else "") + "Page: %s needs you [%s]" % (slug, qa), "\n".join(body) + "\n"
