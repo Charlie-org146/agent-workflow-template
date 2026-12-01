@@ -175,7 +175,7 @@ with tempfile.TemporaryDirectory() as tmp:
     sect = part(body, "📋 TASKS", "🎯 GOALS")
     order = [sect.find(x) for x in ("3. Task Three", "1. Task One", "2. Task Two", "4. Task Four", "5. Task Five")]
     check(all(i >= 0 for i in order) and order == sorted(order), "DONE2 five plan tasks are listed in plan order (the Order line first, then the file order)")
-    check(sect.count("⏳") >= 3 and "not tracked" not in body and "🔥1 1. Task One — Gives one\n   repo · 1/2 ▓▓▓▓▓░░░░░ 50% · by — · blocks — · 🟢" in sect and "🔥3 2. Task Two — Gives two\n   repo · 0/0 — · by — · blocks — · ⏳" in sect,
+    check(sect.count("⏳") >= 3 and "not tracked" not in body and "🔥1 1. Task One — Gives one\n   repo · 1/2 ▓▓▓▓▓░░░░░ 50% · by — · blocks — · 🟢" in sect and "🔥3 2. Task Two — Gives two\n   repo · 0/0 — · by — · blocks — · ⏳" in sect and "🔥2 3. Task Three — Gives three\n   repo · 0/1 ░░░░░░░░░░ 0% · by — · blocks — · ⏸️" in sect,
           "DONE2 a task with no goals shows not started (never not tracked); a task with goals shows goals done of planned")
     check(sect.find("v1.1.0") < sect.find("3. Task Three") and "9. Task Nine" not in sect and "9. Task Nine" in part(body, "🗓️ LATER (v1.2.0)", "🚧 NO TASK NUMBER YET"), "a v1.2.0 task is listed under its own Later section, after the v1.1.0 tasks")
     write(os.path.join(repo, ".loop", "tasks", "task-1.md"), "# Task One\n\n- Release: v1.1.0\n- Goals: g-one, g-two\n- Priority: 1\n")
@@ -253,10 +253,12 @@ with tempfile.TemporaryDirectory() as tmp:
         formatted = "KeyError %s" % err
     check("- Slug: x\n- Touches: t" in formatted and "Task" not in formatted, "DONE4 the goal-file TEMPLATE still formats with the five fields it always had (no required task key)")
     run_record("lone", step="build")
+    write(os.path.join(repo, ".loop", "tasks", "task-2.md"), "# Task Two\n\n- Goals: demo\n")
     body = summ(checkin([("Demo goal", "demo"), ("Lone goal", "lone")]))
     goals = part(body, "🎯 GOALS", "✅ MERGED TODAY")
     unk4 = " ".join(part(body, "🚧 NO TASK NUMBER YET", "📦 RELEASES AND COMING UP").split())
     check(goals == "\n🟢 Demo goal (demo)\n   tpl · — · background · build ▓▓▓▓░░░░░░ 38% · ETA 15:00\n🟢 Lone goal (lone)\n   tpl · — · session worker · lone · build ▓▓▓▓░░░░░░ 38% ·\n   ETA 15:00\n\n", "DONE4 the goals table shows each goal's repo, machine and worker, a dash where there is none")
+    check("🔥2 2. Task Two — Gives two\n   repo · 0/1 ░░░░░░░░░░ 0% · by — · blocks — · 🟢" in part(body, "📋 TASKS", "🎯 GOALS") and "lone" not in part(body, "📋 TASKS", "🎯 GOALS"), "DONE4 a goal's task is checked through the task's Goals count: task 2 counts demo, and lone counts under no task")
     check(unk4 == "- lone", "DONE4 a goal with no task is listed under no task number yet, and a goal with a task is not")
     check(max(len(x) for x in body.splitlines()) <= 60 and "tpl · — · background" in goals and "tpl · — · session worker · lone" in goals, "each goal row's second line names repo, machine and worker within 60 columns")
     git("worktree", "remove", "--force", tree_dir)
@@ -291,7 +293,7 @@ with tempfile.TemporaryDirectory() as tmp:
     def asks_now():
         code = "import sys,json,time; sys.path.insert(0, %r); import plan_view; print(json.dumps(plan_view.asks(%r, time.time())))" % (MON, repo)
         return json.loads(subprocess.run([sys.executable, "-c", code], cwd=repo, env=env, capture_output=True, text=True).stdout or "0")
-    check(asks_now() is None, "DONE6 with no owner records on this machine the owner-asks reader answers unknown (not an empty list); the hourly layout no longer carries the section")
+    check(asks_now() is None, "DONE6 with no owner records on this machine the owner-asks reader answers unknown (not an empty list)")
     ask("build the email templates first")
     ask("relayed by the console", via="top")
     ask("a delegated ruling", via="top", delegated="TD1")

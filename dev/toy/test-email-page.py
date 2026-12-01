@@ -149,7 +149,7 @@ with tempfile.TemporaryDirectory() as tmp:
     posts.clear()
     page(checkin(ASK, POOL), T0)
     pb = posts[0]["text"] if posts else ""
-    check(len(posts) == 1 and "Goal      operation" in pb and pb.find("❓") < pb.find("- none, this one is an action for you") < pb.find("👉"), "an item with no goal slug is paged as operation, with no numbered answer")
+    check(len(posts) == 1 and "Goal      operation" in pb and 0 <= pb.find("❓") < pb.find("# Option") < pb.find("- none, this one is an action for you") < pb.find("👉"), "an item with no goal slug is paged as operation, with no numbered answer")
     check("📝 none" in pb, "a housekeeping page with nothing left for Background prints none")
     posts.clear()
     page(checkin(ASK, POOL, HK1, HK2), T0)
@@ -240,6 +240,13 @@ with tempfile.TemporaryDirectory() as tmp:
     os.remove(names)
     out = page(checkin(ask("held-goal")), T0 + 401 * H)
     check(not posts and "held a page" in out and any(v.get("state") == "held" for v in entries().values()), "with no private-name list nothing is sent and the item is held")
+    write(names, "zorblax\n")
+    posts.clear()
+    tail = 'cut-goal asks: ok?. ' + "filler words here " * 80 + "zorblax tail" + '; options: "go" / "stop"; recommended: go [none]'
+    out = page(checkin(tail), T0 + 402 * H)
+    check(len(posts) == 1 and "zorblax" not in json.dumps(posts) and "An item waits on you" in posts[0]["text"] and not posts[0].get("attachments") and not posts[0].get("attachment"), "a private name only in the cut tail of the background, which only the attachment carries in full, holds the full page and sends the bare page")
+    posts.clear()
+    os.remove(names)
     write(names, "# no names\n")
     page(checkin(ask("held-goal")), T0 + 401 * H + 1800)
     check(len(posts) == 1 and "held-goal" in posts[0]["subject"], "a held item is retried after 30 minutes and goes out once it is clean")

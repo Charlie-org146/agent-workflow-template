@@ -138,3 +138,6 @@ email-templates-asked	hourly-email-match-example	row re-stamped seen red; nothin
 email-templates-goal-task	hourly-email-match-example	row re-stamped seen red; nothing removed or relaxed	changed	79b78448ea17	c70c3c3c555f
 email-templates-tasks	hourly-email-match-example	row re-stamped seen red; nothing removed or relaxed	changed	e77f5d508e76	b9ee4e50e7c5
 email-templates-scan	hourly-email-match-example	row re-stamped seen red; nothing removed or relaxed	changed	5745dadd40a4	cf83d4ef87fe
+email-templates-goal-task	hourly-email-match-example	adds PASS clauses and a describe that matches the toy; nothing removed or relaxed	changed	e50218dacf90	c70c3c3c555f
+email-hourly-picture	hourly-email-match-example	adds PASS clauses and a describe that matches the toy; nothing removed or relaxed	changed	294595658765	4c95995a3737
+email-page-private	hourly-email-match-example	adds PASS clauses and a describe that matches the toy; nothing removed or relaxed	changed	74ea5ba27cd6	03a4721828b4

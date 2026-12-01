@@ -19,7 +19,7 @@ ROWS, GH, MERGED_MAX, DASH = 40, 10, 30, "—"
 BRANCHES = None  # every merged pull request branch of the last read (None: gh did not answer); reset on every read
 WIDE = set("⚠⏱⏸⏳✅❓⭐")
 STATUS = {"running": "🟢", "waiting": "🟡", "holding": "⏸️", "queued": "⏸️", "silent": "⏸️", "stuck": "🔴", "awaiting merge": "✅"}
-TASK = {"done": "✅", "running": "🟢", "waiting": "🟡", "queued": "⏳", "not started": "⏳", "replaced": "🅿️"}
+TASK = {"done": "✅", "running": "🟢", "waiting": "🟡", "queued": "⏸️", "not started": "⏳", "replaced": "🅿️"}
 
 
 def cols(text):
@@ -142,7 +142,7 @@ def release_lines(root, tasks):
     by = {}
     for name, line, _ in tasks:
         by.setdefault(rel.get(name, "No release"), []).append(line)
-    return [x for r in sorted(by, key=lambda r: (r == "No release", r))[:12] for x in [r + ":"] + ["- " + l for l in by[r][:ROWS]]]
+    return [x for r in sorted(by, key=lambda r: (r == "No release", r))[:12] for x in [r + ":"] + [y for l in by[r][:ROWS] for y in ["- " + l.split("\n")[0]] + l.split("\n")[1:]]]
 
 
 def status_mark(status, eta):

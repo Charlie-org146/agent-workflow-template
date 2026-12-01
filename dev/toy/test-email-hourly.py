@@ -123,10 +123,10 @@ with tempfile.TemporaryDirectory() as tmp:
     check("late-one" in body.split("🎯 GOALS")[1].split("✅ MERGED")[0] and "🔴 A late goal" in body, "a goal past its ETA is marked 🔴 in GOALS")
     rel = body.split("📋 TASKS")[1].split("🎯 GOALS")[0]
     later = body.split("🗓️ LATER (v1.2.0)")[1].split("🚧")[0]
-    check("v1.1.0" in rel and "The old task" in rel and "The flag task" not in rel and "🔥2 1. The flag task — Gives a flag\n   toyrepo · 0/2 ░░░░░░░░░░ 0% · by — · blocks — · ⏳" in later,
+    check("v1.1.0" in rel and "The old task" in rel and "The flag task" not in rel and "🔥2 1. The flag task — Gives a flag\n   toyrepo · 0/2 ░░░░░░░░░░ 0% · by — · blocks — · ⏸️" in later,
           "tasks are grouped under their release, each with its goals done of planned; a v1.2.0 task sits under Later; none is invented")
     rels = body.split("📦 RELEASES AND COMING UP")[1]
-    check("v1.2.0:" in rels and "No release:" in rels and rels.find("v1.2.0:") < rels.find("The flag task") < rels.find("No release:") < rels.find("The old task") and "- The flag task: 0/2, running, ETA awaiting merge" in rels and "- The old task: 1/1, done" in rels and "* fix-flag building" in " ".join(rels.split()) and "coming up: Release v1.2" in rels,
+    check("v1.2.0:" in rels and "No release:" in rels and rels.find("v1.2.0:") < rels.find("The flag task") < rels.find("No release:") < rels.find("The old task") and "- The flag task: 0/2, running, ETA awaiting merge" in rels and "- The old task: 1/1, done" in rels and rels.find("- The flag task") < rels.find("\n* fix-flag building") < rels.find("\n* late-one planning") < rels.find("No release:") < rels.find("- The old task") < rels.find("\n* old-one finished") < rels.find("coming up:") and "coming up: Release v1.2" in rels,
           "the checked-in tasks are grouped under the release of their task file, with their goals; none is No release; the coming-up lines follow")
     miss = body.split("⏰ MISSED AND SLIPPED")[1].split("🗓️")[0]
     check(miss.count("\n- ") == 1 and rels.count("\n- The ") == 2 and rels.count("\ncoming up: ") == 2 and sum(1 for x in body.split("🎯 GOALS")[1].split("✅ MERGED")[0].split("\n") if x and not x.startswith(" ")) == 2,
