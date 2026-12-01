@@ -82,6 +82,15 @@ Fifth-read folds (read of head a3c83eb0e, plan blob a4829d68d: findings 1 to 8; 
 - 7 LOW: the goal_steps call is at goal_steps.py:52 and its held path is `if wait:` at line 76 (BR-3).
 - 8 LOW (BR-13): done line 4's suite line: the build runs `python3 dev/toy/test-owner-pending-never-auto.py`, `test-dlf-wire.py`, `test-dlf-ledger.py` and `test-one-review-findings.py`, then the package and suite line the other goals end with, and reports its result.
 
+Sixth-read folds (read of head c131b978d, plan blob f40f3ca81: findings 1 to 7; these supersede every earlier line):
+- 1 HIGH: the second-person set is: `up to you`, `up for you`, `it's for you`, `you (decide|pick|choose|confirm)`, `your (call|decision|choice|preference)`, `please decide`, `yours to`, `for you to (decide|pick|choose|confirm)` and `item for the owner`, as whole words, case-insensitive. Each is a hold in the toy; `this is for you to read` and `the file for you` stay taken controls. These count as owner words in the past-act rule.
+- 2 MED: a `branch_diff` of None is UNPLACED (classify returns "unclassifiable" for diff None, dlf.py:170), so an item whose class cannot be read is held on every path, as done line 2 says and as classify says. This supersedes third-read fold 3. The toy pins: no origin (diff None) held; touches and a readable non-empty diff taken; empty touches with a readable empty diff held. The PR notes name this fail-closed choice.
+- 3 MED: the joined-text test first drops every item that is wholly a past owner act (the per-item rule), then runs the plain owner-word match (no exception) on the join of what is left. So a past-act item never makes a plain neighbour held, and never excuses an owner item. The toy pins `the owner approved this earlier` + `pick a name` as taken, and `the owner approved A` + `your call on B` as held.
+- 4 LOW (BR-14): `or` and `whether` in the past-act blocklist are whole words; `decid`, `pick`, `choos`, `confirm` are stems. `the owner approved this before` is taken.
+- 5 LOW (BR-15): the held path `if wait:` is at goal_steps.py:79; the autoapprove call is at line 52.
+- 6 LOW: lines 35, 41, 42 and 62 are rewritten to the folded rules by the build (BR-1, BR-10).
+- 7 LOW (BR-16): `unplaced` is false for empty `items`; `ga3` and `gpd` of test-dlf-wire.py stay taken.
+
 ## What could break
 
 - A too-wide phrase holds a plain PENDING: the done line 3 toy cases and the existing test-dlf-wire.py cases catch it.
