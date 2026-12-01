@@ -48,7 +48,7 @@ BARE = re.compile(r"^\W*(?:option\s*)?(\d+)?\W*(?:recommended|approve|approved|y
 
 
 def qid(key):
-    return "q-" + hashlib.sha1(key.encode()).hexdigest()[:8]
+    return "q-" + hashlib.sha1(key.encode("utf-8", "surrogatepass")).hexdigest()[:8]
 
 
 def read_json(path):
@@ -251,9 +251,7 @@ def cmd_reply(args):
         say("FAILED: %s" % (done.stdout + done.stderr).strip()[-200:])
         return 1
     kept = not __import__("page").answered(args.root, read_json(os.path.join(folder, "mailbox.json")).get(args.id) or {})  # a marker that cannot be written is queued
-    pending = read_json(os.path.join(folder, "mailbox.json"))  # read again: a page may have added its record meanwhile
-    kept or pending.pop(args.id, None)  # neither written nor queued: the question stays pending, reply again
-    write_json(os.path.join(folder, "mailbox.json"), pending)
+    kept or __import__("page_text").pending_change(folder, lambda m: m.pop(args.id, None))  # neither written nor queued: it stays pending; read again under the lock
     say("RECORDED %s as the owner's words (%s) and sent them to %s" % (args.id, "own words" if text not in words else text, slug))
     return 0
 

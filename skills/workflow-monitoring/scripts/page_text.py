@@ -1,15 +1,18 @@
 """The words of a page (page.py): the page text, the question and background split, and the leak check on what goes out."""
 import os
 import re
+import stat
 import subprocess
 import sys
 import textwrap
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import mailbox  # noqa: E402
 
 MOST = 3
+GONE = 86400
 HOME = re.compile(r"/(?:Users|home)/\S+|[A-Za-z]:\\(?:Users)\\\S+|flow\.json")
 TOKEN = re.compile(r"\b(?:ghp_|github_pat_|sk-|xox[a-z]-|AKIA)\w+|Bearer\s+\S+|\b(?=[A-Za-z0-9]*\d)(?=[A-Za-z0-9]*[a-z])(?=[A-Za-z0-9]*[A-Z])[A-Za-z0-9]{32,}\b")
 HEX = re.compile(r"\b[0-9a-fA-F]{32,}\b")
@@ -65,3 +68,50 @@ def build(root, slug, action, qa, repo, count, bare=False):
     head = ["Reminder %d of %d: this item still waits." % (count + 1, MOST) + (" Last reminder." if count + 1 == MOST else "")] if count else []
     body = head + ["Goal: %s" % slug] + wrap("Task:", title or question) + wrap("Question:", question) + ["Options:"] + opts + ["Type:"] + typed + (["Background:"] + back if extra or note else ["Background: none"]) + ["", "Repo: %s. Question id: %s" % (repo, qa)]
     return ("Reminder %d of %d: " % (count + 1, MOST) if count else "") + "Page: %s needs you [%s]" % (slug, qa), "\n".join(body) + "\n"
+
+
+def pending_change(folder, change):
+    """mailbox.json under its own lock; an unreadable file is kept aside, never wiped. False when the lock was not got in time."""
+    import notify_gate as gate
+    path = os.path.join(folder, "mailbox.json")
+    if not gate.lock(path, 3):
+        return False
+    try:
+        data = mailbox.read_json(path)
+        if not data and os.path.exists(path) and os.path.getsize(path) > 2:
+            os.replace(path, path + ".bad")
+        change(data)
+        mailbox.write_json(path, data)
+    finally:
+        gate.unlock(path)
+    return True
+
+
+def day_of(ledger, hk, now):
+    best = None
+    for name, value in ledger.items():
+        m = re.fullmatch(r"h%s@(\d+)#1" % hk, name)
+        stamp = str(value).rstrip("!").rpartition("@")[2]
+        if m and stamp.isdigit() and now - int(stamp) < GONE and (best is None or int(m.group(1)) > best):
+            best = int(m.group(1))
+    return best if best is not None else int(now // 86400)
+
+
+def stage_dir(folder):
+    path = os.path.join(folder, "page-tmp")
+    if not os.path.lexists(path):
+        os.mkdir(path, 0o700)
+        os.chmod(path, 0o700)
+    if os.name == "nt":
+        return path
+    st = os.lstat(path)
+    return path if stat.S_ISDIR(st.st_mode) and st.st_uid == os.getuid() and stat.S_IMODE(st.st_mode) == 0o700 else None
+
+
+def sweep(folder):
+    path = os.path.join(folder, "page-tmp")
+    for name in os.listdir(path) if os.path.isdir(path) else []:
+        try:
+            os.path.getmtime(os.path.join(path, name)) < time.time() - 300 and os.remove(os.path.join(path, name))
+        except OSError:
+            pass

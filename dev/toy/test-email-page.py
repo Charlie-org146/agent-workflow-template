@@ -363,8 +363,14 @@ with tempfile.TemporaryDirectory() as tmp:
     stub["status"] = 200
     check("RESULT stuck" in done.stdout, "a claim that cannot be released after a refusal is reported stuck and the item stays due")
     ok0 = stub["oks"]
-    again = subprocess.run([sys.executable, PAGE, "one", "--root", root, "--file", fpath, "--sha", hashlib.sha256(data).hexdigest(), "--to-sha", hashlib.sha256(ADDR.encode()).hexdigest(),
-                            "--lkey", "hrel@1#1", "--ans", "ans:rel@1", "--test-mail-env", env_file], cwd=root, env=env, capture_output=True, text=True)
+    one_cmd = [sys.executable, PAGE, "one", "--root", root, "--file", fpath, "--sha", hashlib.sha256(data).hexdigest(), "--to-sha", hashlib.sha256(ADDR.encode()).hexdigest(),
+               "--lkey", "hrel@1#1", "--ans", "ans:rel@1", "--test-mail-env", env_file]
+    young = subprocess.run(one_cmd, cwd=root, env=env, capture_output=True, text=True)
+    check("RESULT sent" in young.stdout and stub["oks"] == ok0, "a claim younger than a minute is not reclaimed while another sender may be mid-send")
+    led = json.load(open(ledger))
+    led["sent"]["hrel@1#1"] = led["sent"]["hrel@1#1"].rpartition("@")[0] + "@1"
+    write(ledger, json.dumps(led))
+    again = subprocess.run(one_cmd, cwd=root, env=env, capture_output=True, text=True)
     check("RESULT ok" in again.stdout and stub["oks"] == ok0 + 1, "an unsent claim of this machine is reclaimed and the page still goes out")
     code = ("import mailbox, tempfile, json, os\nd = tempfile.mkdtemp()\nmailbox.claim(d, 'a', '/nonexistent', None, free=True)\nmailbox.claim(d, 'b', '/nonexistent', None)\n"
             "led = json.load(open(os.path.join(d, 'mail-ledger.json')))\nprint('VAL', led['sent']['a'], led['sent']['b'], len(led['times']))")
@@ -507,6 +513,32 @@ with tempfile.TemporaryDirectory() as tmp:
     page(checkin(ask("prune-goal")), T0 + 751 * H)
     log = json.load(open(state)).get("page_log", [])
     check(log and all(T0 + 751 * H - x[0] < 3600 for x in log), "the page log keeps only the last hour")
+
+    # --- from the last review: an odd item never stops the others, a held item counts against the flood guard, the pending file is locked
+    write(os.path.join(loopdir, "runs", "sur-goal.json"), json.dumps({"slug": "sur-goal", "goal": "g", "status": "waiting", "step": "build", "waiting": {"ask": "odd \ud800 text?", "words": ["a", "b"], "recommend": "a"}}))
+    write(os.path.join(loopdir, "runs", "after-goal.json"), json.dumps({"slug": "zz-after-goal", "goal": "g", "status": "waiting", "step": "build", "waiting": {"ask": "later question?", "words": ["a", "b"], "recommend": "a"}}))
+    posts.clear()
+    subprocess.run([sys.executable, PAGE, "tick", "--root", root, "--now", str(T0 + 760 * H), "--test-mail-env", env_file, "--no-rest"], cwd=root, env=env, capture_output=True, text=True, timeout=120)
+    check(any("zz-after-goal" in p["subject"] for p in posts), "a lone surrogate in one item does not stop the pages behind it")
+    os.remove(os.path.join(loopdir, "runs", "sur-goal.json"))
+    os.remove(os.path.join(loopdir, "runs", "after-goal.json"))
+    obj = json.load(open(state))
+    obj["page_log"] = []
+    write(state, json.dumps(obj))
+    os.remove(names)
+    page(checkin(*[ask("hold-%d" % i) for i in range(1, 9)]), T0 + 770 * H, extra={"LOOP_PAGE_START": "100"})
+    write(names, "# no names\n")
+    posts.clear()
+    page(checkin(*[ask("hold-%d" % i) for i in range(1, 9)]), T0 + 770 * H + 1800, extra={"LOOP_PAGE_START": "100"})
+    check(len(posts) == 6, "held items count against the flood guard, so at most 6 first pages go out an hour (%d)" % len(posts))
+    posts.clear()
+    lockdir = os.path.join(loopdir, "mailbox.json.lock")
+    os.mkdir(lockdir)
+    out = page(checkin(ask("lock-goal")), T0 + 780 * H, extra={"LOOP_LOCK_WAIT": "0.5"})
+    os.rmdir(lockdir)
+    check(not any("lock-goal" in p["subject"] for p in posts), "a locked pending file holds the page for the next tick")
+    page(checkin(ask("lock-goal")), T0 + 780 * H + 60)
+    check(any("lock-goal" in p["subject"] for p in posts), "the page goes out once the pending file is free")
 
     # --- the tick limits (BR-TICK-300)
     src = open(PAGE).read()

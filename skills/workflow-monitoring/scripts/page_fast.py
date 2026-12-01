@@ -32,6 +32,8 @@ def lines(root, now=None):
             continue  # the check-in's own filters: a goal it hides or has finished is not an item here either
         slug, ask, state = run["slug"], run.get("waiting") or {}, graph.classify(run, taken, at, cfg)
         state = "held" if state == "silent" and run.get("step") == "pr" else state
+        if state in ("retired", "merged", "done"):
+            continue
         run.get("review_wait") and out.append("%s: merge waiting on review; review.py record %s" % (slug, slug))
         if line := bs.stalled_line(run, state, at, cfg, lb.worker_of(run, taken)):
             out.append(line)
