@@ -214,8 +214,8 @@ def build(text, now, root, test=None):
     releases = [rel for rel in releases if rel["rel"] != "v1.2.0"]
     asks = plan_view.asks(root, now)
     unknown = list(pv["unknown"]) + ["≈ matched to a merged pull request by text search only: " + ", ".join(marks["≈"][:8])] * bool(marks["≈"]) \
-        + ["❓ no pull request found for: " + ", ".join(marks["❓"][:8])] * bool(marks["❓"]) + ["gh did not answer, so no goal could be matched to a pull request"] * (pulls is None) \
-       
+        + ["❓ no pull request found for: " + ", ".join(marks["❓"][:8])] * bool(marks["❓"]) + ["gh did not answer, so no goal could be matched to a pull request"] * (pulls is None) 
+
     owner = int((re.search(r"(\d+) waiting on you", head) or [0, len(need)])[1])
     return dict(repo=repo, head=head, mach=" · ".join(x for x in (("pool " + pool.group(1)) if pool else "", ram.group(1) if ram else "") if x) or DASH, critical=pv["critical"], tree=pv["tree"],
                 needs=needs_rows(need[:12], goals, pv, ahead, late_tasks, repo), n_need=owner, releases=releases, goals=goals[:ROWS],
