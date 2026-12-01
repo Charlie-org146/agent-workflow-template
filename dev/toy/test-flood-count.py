@@ -121,6 +121,23 @@ with tempfile.TemporaryDirectory() as tmp:
     sent = posts[before:]
     check(len(sent) == 1 and "h1" in sent[0].get("subject", ""), "with one slot free the page held longest goes first, not the newer one listed before it (%s)" % [p.get("subject", "")[:30] for p in sent])
 
+    # --- BR-RETRY-BOUND: with undelivered attempts uncounted, a failing send is still retried at most TRIES (3) times
+    # in a row, then waits: ten passes in a row with a refused page, and with a send killed before it reaches the mail service (budget)
+    def attempts(root, goal, extra, passes=10):
+        n = 0
+        for i in range(passes):
+            done = subprocess.run([sys.executable, PAGE, "send", "--text-stdin", "--now", str(T0 + 40 * i), "--test-mail-env", env_file], input=checkin(goal),
+                                  cwd=root, env=dict(env, **extra), capture_output=True, text=True)
+            n += (done.stdout + done.stderr).count("not sent (")
+        return n
+
+    stub["refuse"] = ("bad-",)
+    got = attempts(fresh("retry-refused"), "bad-retry", {})
+    stub["refuse"] = ()
+    check(got <= 3, "ten passes with a refused page make at most 3 attempts (%d)" % got)
+    got = attempts(fresh("retry-budget"), "slow-retry", {"LOOP_PAGE_ITEM_KILL": "0.01"})
+    check(0 < got <= 3, "ten passes with a send killed before it reaches the mail service make at most 3 attempts (%d)" % got)
+
     # --- a bad `wait` value in the state does not stop the page pass (BR-WAIT-IN-PAGE)
     root = fresh("odd")
     os.makedirs(os.path.join(root, ".git", "loop"), exist_ok=True)

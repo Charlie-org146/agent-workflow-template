@@ -212,7 +212,7 @@ def run(root, text, now=None, test=None, full=True):
                     e.update(state="answered")
                 else:
                     f and not p["count"] and e.pop("logged", None)  # counted again when it is finally delivered
-                    tries = e.get("tries", 0) + (r in ("refused", "stop", "stuck"))
+                    tries = e.get("tries", 0) + (r in ("refused", "stop", "stuck", "budget"))
                     e.update(state="open", count=p["count"], last=now if tries >= TRIES else p["last"], tries=0 if tries >= TRIES else tries)
             update(path, settle_one)
             notify.say("%s page (%s)" % ({"ok": "sent", "unknown": "may have sent", "sent": "already sent elsewhere:", "answered": "answered, no"}.get(result, "not sent (%s)" % result), qa))
