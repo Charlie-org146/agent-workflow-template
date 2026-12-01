@@ -12,6 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import decisions  # noqa: E402
 import safety_scan  # noqa: E402
 import start_review  # noqa: E402
+from start_rows import forms, message, owner_row  # noqa: E402,F401  (moved; task_start.py calls start_answer.owner_row)
 
 DELEGATED, RELAYED = "operation-top:delegated:", "operation-top"
 
@@ -70,27 +71,6 @@ def numbered(g, state, rows):
 
 def code_of(state, items):
     return hashlib.sha256(json.dumps([state.get("done_sha"), items], sort_keys=True).encode()).hexdigest()[:6]
-
-
-def forms(slug, code, items):
-    out = ["approve start %s %s" % (slug, code)]
-    items and out.append("approve start %s %s except N,N" % (slug, code))
-    return out + ["reject start %s %s" % (slug, code)]
-
-
-def message(g, state):
-    review = state["start_review"]
-    out = ["START REVIEW %s: %s" % (state["slug"], state.get("goal", "")), "Done lines (frozen):"] + g.done_lines(state["slug"])
-    state.get("start_difference") and out.append(state["start_difference"])  # a task page's done lines differ from these
-    out.append("Safety items:" if review["items"] else "Safety items: none found, none added.")
-    for item in review["items"]:
-        where = ", ".join(item["files"]) or "no repository files"
-        what = "%s (%s); recommended: %s" % (item["action"], where, item["recommend"]) if item["approvable"] else "not approvable: no concrete action"
-        out.append("%d. %s: %s [%s]" % (item["n"], item["class"], what, "found by the scan" if item["by"] == "scan" else "added by operation"))
-        item.get("text") and out.append("   new text of %s on %s:\n   %s" % (item["id"], item["page"], item["text"].replace("\n", "\n   ")))
-    out += ["Answer with exactly one of:"] + ["  " + form for form in forms(state["slug"], review["code"], review["items"])]
-    out.append("Without an answer the goal can have its idea and plan, but it doesn't build. A refused item takes the safe option.")
-    return "\n".join(out)
 
 
 def final(state):
@@ -153,16 +133,6 @@ def cmd_show(g, args):
     return 0
 
 
-def owner_row(g, rid):
-    try:
-        with open(os.path.join(os.path.dirname(g.state_dir()), "owner-words.tsv"), encoding="utf-8") as handle:
-            rows = [line.rstrip("\n").split("\t") for line in handle]
-        found = [row for row in rows if len(row) == 5 and row[0] == rid]
-        return (found[0][1], found[0][2], json.loads(found[0][3])) if len(found) == 1 else None
-    except (OSError, ValueError):
-        return None
-
-
 def judge(g, state, rid):
     """(verdict, refused item numbers, words, who) of an acceptable record; any other record refuses and stays unused."""
     review, slug = state["start_review"], state["slug"]
@@ -175,12 +145,19 @@ def judge(g, state, rid):
     row = owner_row(g, rid)
     row or no("no such owner-words record")
     at, who, words = row
+    original = words
+    try:
+        import r22
+        words, ok, why = r22.unwrap(os.path.join(os.path.dirname(g.state_dir()), "owner-words.tsv"), rid, who, words, at, review, slug)
+    except Exception:  # noqa: BLE001 - an r22 fault is "not R22": every refusal below is today's
+        words, ok, why = original, False, ""
+    why and no("R22 is on but " + why)
     found = re.fullmatch(r"(approve|reject) start %s ([0-9a-f]{6})(?: except (\d+(?: ?, ?\d+)*))?" % re.escape(slug), str(words).strip())
     found and not (found.group(1) == "reject" and found.group(3)) or no("its words are not one of the answer forms")
     found.group(2) == review["code"] or no("its code is not the current one")
     at > review["at"] or no("it is not later than the message")
-    who.startswith(DELEGATED) and no("a delegated record never answers a start review")
-    review["items"] and who.startswith(RELAYED) and no("with safety items the answer is the owner's own words, not a relayed record")
+    who.startswith(DELEGATED) and not ok and no("a delegated record never answers a start review")
+    review["items"] and who.startswith(RELAYED) and not ok and no("with safety items the answer is the owner's own words, not a relayed record")
     refused = sorted({int(n) for n in found.group(3).replace(" ", "").split(",")}) if found.group(3) else []
     approvable = [item["n"] for item in review["items"] if item["approvable"]]
     set(refused) <= set(approvable) or no("except names an item that is not there or can't be approved")
@@ -189,7 +166,7 @@ def judge(g, state, rid):
         if other and other != slug:
             held = g.load(other).get("start_answer") or {}
             held.get("record") == rid and no("it already answered %s" % other)
-    return found.group(1), refused, str(words).strip()
+    return found.group(1), refused, str(original).strip(), ok
 
 
 def commit_mark(g, state):
@@ -221,13 +198,20 @@ def cmd_start(g, args):
     wanted(state)
     state.get("start_review") or refuse("%s has no start review yet. Fix: goal.py start-items %s --file ITEMS.json" % (slug, slug),
                                         "ONE_REVIEW_ANSWER")
-    verdict, refused, words = judge(g, state, rid)
+    verdict, refused, words, viar22 = judge(g, state, rid)
     commit_mark(g, state)
     runs = g.state_dir()
     state.update({} if state.get("one_review") else start_review.mark(runs, slug, "goal.py start"))
     os.path.exists(decisions.ledger(runs, slug)) or decisions.create(runs, slug, by="goal.py start")
     items = [dict(item, approved=verdict == "approve" and item["approvable"] and item["n"] not in refused)
              for item in state["start_review"]["items"]]
+    at = decisions.stamp()  # one stamp for the ledger line and the answer
+    if viar22:  # after the mark is pushed and before anything is accepted: the switch must still be on, then the ledger line
+        try:
+            import r22
+            r22.record(os.path.dirname(runs), slug, state["start_review"]["code"], rid, items, at)
+        except (ValueError, OSError) as err:
+            refuse("%s. Nothing was accepted; run this again with the same record" % err, "ONE_REVIEW_ANSWER")
     if not any(e["kind"] == "start" and e.get("record") == rid for e in decisions.entries(runs, slug)):
         decisions.add(runs, slug, "start", record=rid, verdict=verdict)
         for item in items:
@@ -235,8 +219,8 @@ def cmd_start(g, args):
                 runs, slug, "refused-item", item=item["n"], safety=item["class"], files=item["files"],
                 taken="not approved: the safe option applies to it, in the build or dropped and filed")
         verdict == "reject" and decisions.stop(runs, slug, "the start review was rejected", rid)
-    state["start_answer"] = {"record": rid, "at": decisions.stamp(), "code": state["start_review"]["code"], "verdict": verdict,
-                             "text": words, "items": items}
+    state["start_answer"] = {"record": rid, "at": at, "code": state["start_review"]["code"], "verdict": verdict,
+                             "text": words, "items": items, **({"r22": True} if viar22 else {})}
     if verdict == "reject":
         state.update(status="stopped", finding="the start review was rejected (%s)" % rid)
     g.save(state, "start review %sd by %s" % (verdict.rstrip("e") + "e", rid))
