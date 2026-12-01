@@ -147,5 +147,47 @@ for path in PATHS:
     check(got is False, "a failing safety_scan import holds on path %s (got %r)" % (path, got))
 sys.modules["safety_scan"] = safety_scan
 check(run(["pick a name"], "on") is True, "negative control: with the import restored a plain item is taken again")
+# the owner_gate helper: an import that fails, or a helper that raises, holds on every path, never approves
+import importlib  # noqa: E402
+
+
+def reload_dlf():
+    importlib.reload(dlf)
+    dlf.file_line = lambda *a, **k: ("L1", "ok")
+
+
+sys.modules["owner_gate"] = None
+reload_dlf()
+for path in PATHS:
+    try:
+        got = run(["pick a name"], path)
+    except Exception as err:
+        got = "raised: %s" % err
+    check(got is False, "a failing owner_gate import holds on path %s (got %r)" % (path, got))
+del sys.modules["owner_gate"]
+reload_dlf()
+check(run(["pick a name"], "on") is True, "negative control: with owner_gate importable a plain item is taken again")
+import owner_gate  # noqa: E402
+real_named = owner_gate.safety_named
+owner_gate.safety_named = boom
+for path in PATHS:
+    try:
+        got = run(["pick a name"], path)
+    except Exception as err:
+        got = "raised: %s" % err
+    check(got is False, "a raising owner_gate holds on path %s (got %r)" % (path, got))
+owner_gate.safety_named = real_named
+check(run(["pick a name"], "on") is True, "negative control: with owner_gate restored a plain item is taken again")
+for name in ("owner_call", "past_act"):  # a failure in any moved helper holds too
+    real_fn = getattr(owner_gate, name)
+    setattr(owner_gate, name, boom)
+    for path in PATHS:
+        try:
+            got = run(["pick a name"], path)
+        except Exception as err:
+            got = "raised: %s" % err
+        check(got is False, "a raising owner_gate.%s holds on path %s (got %r)" % (name, path, got))
+    setattr(owner_gate, name, real_fn)
+    check(run(["pick a name"], "on") is True, "negative control: with owner_gate.%s restored a plain item is taken again" % name)
 print("FAILED: %d" % len(failed) if failed else "ALL PASS")
 sys.exit(1 if failed else 0)
