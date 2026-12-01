@@ -318,9 +318,50 @@ def choices(g, state, pending, step):
                       )[0] == "continue" for i, p in enumerate(pending, 1))
 
 
+OWNER = re.compile(r"\b(owner|owners|you|your|yours|yourself|yourselves)\b", re.I)
+PAST = re.compile(r"\bowner (approved|said|decided|confirmed|answered|chose)\b", re.I)
+TAIL = {"the", "this", "a", "an", "earlier", "before", "already", "just", "now", "plan", "change", "item", "step", "choice"}
+
+
+def past_act(item):
+    return bool(PAST.search(item)) and not re.search(r"[;,]|\b(and|but)\b", item, re.I) and all(w.lower() in TAIL for w in re.findall(r"\w+", PAST.sub(" ", item, count=1)))
+
+
+def owner_token(g, tok):
+    """A --owner flag, a slug ending in a number, or an existing file path: set aside."""
+    if tok.lower().startswith("--owner"):
+        return True
+    if re.fullmatch(r"[\w-]+-\d+", tok) and not re.search(r"decid|pick|choos|confirm|call|approve", tok, re.I):
+        return True
+    parts = tok.split("/")
+    if len(parts) < 2 or tok.startswith(("/", "./", "../")) or ".." in parts or any(x.lower() in ("owner", "you") for x in parts):
+        return False
+    try:
+        full, base = os.path.realpath(os.path.join(g.root(), *parts)), os.path.realpath(g.root())
+        return os.path.isfile(full) and os.path.relpath(full, base).replace(os.sep, "/") == tok
+    except (OSError, ValueError):
+        return False
+
+
+def owner_call(g, items):
+    """OPN-1: an item naming the owner, saying 'you' or pointing at text below is the owner's."""
+    for item in items:
+        if item.rstrip().endswith(":") or re.search(r"\b(below|following)\b", item, re.I):
+            return True
+        if not past_act(item) and OWNER.search(" ".join(t for t in item.split() if not owner_token(g, t))):
+            return True
+    return False
+
+
+def unplaced(g, state, items):
+    diff = g.fit.branch_diff(g) if items else ""
+    return any(classify("choice", i, state.get("touches") or (), diff) == "unclassifiable" for i in items)
+
+
 def autoapprove(g, state, pending, step, cfg, result="", why=""):
-    if result == "pending" and not (pending or why) and setting(g.root(), state["slug"])[0]:
-        return False  # no decision text: fails closed, files no placeholder line
+    items = [i for i in list(pending or []) + [why] * (result == "pending") if i]
+    if result == "pending" and not items or items and (owner_call(g, items) or unplaced(g, state, items)):
+        return False  # OPN-1: held on every path
     held = choices(g, state, pending or [why] * (result == "pending"), step)
     return cfg.get("auto_approve") is True or g.fit.plan_ahead(state, g.state_dir(), step) if held is None else held
 

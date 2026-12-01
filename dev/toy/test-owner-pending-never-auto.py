@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+# windows: ok
+# reads: skills/workflow-delivery/scripts/dlf.py skills/workflow-delivery/scripts/guards.py skills/workflow-delivery/scripts/fit.py
+"""owner-pending-never-auto (OPN-1): a PENDING that leaves the decision to the owner, or addresses "you", or that the classifier cannot
+place, is never approved on any path (deliver-first choices, one_review, auto_approve, plan_ahead, deliver-first off). Calls the real
+dlf.autoapprove on throwaway repos (a stub goal module, dlf.file_line stubbed so no gh call). Holds are read on five paths; taken controls on two."""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+from types import SimpleNamespace
+
+root = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+for skill in ("delivery", "monitoring"):
+    sys.path.insert(0, os.path.join(root, "skills", "workflow-" + skill, "scripts"))
+sys.dont_write_bytecode = True
+home = tempfile.mkdtemp()
+os.environ.update(HOME=home, USERPROFILE=home, LOOP_ROLE="worker")
+import decisions  # noqa: E402
+import dlf  # noqa: E402
+import fit  # noqa: E402
+import guards  # noqa: E402
+
+dlf.file_line = lambda *a, **k: ("L1", "ok")  # no gh: a placed, non-safety item is a line and goes on
+failed = []
+SLUG = "owner-pending-never-auto-2"
+PATHS = ("on", "on-auto", "off-auto", "ahead", "one-review")
+
+
+def check(ok, text):
+    print(("PASS: " if ok else "FAIL: ") + text)
+    if not ok:
+        failed.append(text)
+
+
+def make(name, files=("dev/toy/test-owner-pending-never-auto.py", "docs/owner-x.md", "skills/a/b.py"), extra=True, origin=True):
+    top = os.path.join(home, name)
+    os.makedirs(os.path.join(top, ".loop"))
+    os.makedirs(os.path.join(top, ".git", "loop", "runs"), exist_ok=True)
+    git = lambda *a: subprocess.run(["git", "-C", top, "-c", "user.name=t", "-c", "user.email=t@t"] + list(a), capture_output=True, check=True)
+    git("init", "-q")
+    for f in files:
+        os.makedirs(os.path.dirname(os.path.join(top, f)), exist_ok=True)
+        open(os.path.join(top, f), "w").write("x\n")
+    git("add", "-A")
+    git("commit", "-q", "-m", "base")
+    if origin:
+        git("update-ref", "refs/remotes/origin/main", "HEAD")
+    if extra:
+        open(os.path.join(top, "skills/a/b.py"), "w").write("y\n")
+        git("commit", "-q", "-am", "change")
+    return top
+
+
+def goal(top, plan_ahead=False):
+    return SimpleNamespace(root=lambda: top, state_dir=lambda: os.path.join(top, ".git", "loop", "runs"), config=lambda: {},
+                           fit=SimpleNamespace(branch_diff=fit.branch_diff, plan_ahead=lambda st, runs, step: plan_ahead and step == "plan"))
+
+
+TOP = make("main-repo")
+
+
+def run(items, path, top=None, touches=("skills/a/b.py",), result="pending", why="", step="plan"):
+    """path: on | on-auto | off-auto | ahead | one-review. A fresh slug per call so lines never collide."""
+    top = top or TOP
+    run.n = getattr(run, "n", 0) + 1
+    slug = "t%d" % run.n
+    on = path not in ("off-auto", "ahead")  # deliver-first off for those two
+    json.dump({"deliver_first": {"goal": {slug: on}}}, open(os.path.join(top, ".loop", "config.json"), "w"))
+    if path == "one-review":
+        json.dump({"slug": slug, "one_review": True}, open(os.path.join(top, ".git", "loop", "runs", slug + ".json"), "w"))
+        decisions.create(os.path.join(top, ".git", "loop", "runs"), slug, "toy")
+    state = {"slug": slug, "touches": list(touches), "one_review": path == "one-review"}
+    auto = {"auto_approve": path in ("on-auto", "off-auto")}
+    return dlf.autoapprove(goal(top, path == "ahead"), state, list(items), step, auto, result, why)
+
+
+HOLD = [
+    "the owner decides whether X must also appear in Y or whether Z is enough", "owner's call", "needs the owner", "up to the owner", "the owners decide",
+    "ask the owner", "defer to the owner", "the owner should confirm", "owner prefers", "owner to sign off", "to be decided by the owner",
+    "the owner, after reading both files, picks", "Ask the owner: X", "needs the owner.", "owner: field", "owner-only call", "owner-level decision",
+    "owner-decides X", "owner-decides-2", "edit owner.py", "test-owner-pending-never-auto.py", "OWNER.PY", "edit dev/toy/no-owner-x.md",
+    "see docs/owner-x.md; owner decides Y", "decisions below", "see the following:", "the owner approved A; B still needs sign-off",
+    "the owner approved the plan; B is awaiting approval", "the owner approved A and B needs review", "your call on B", "up to you whether X",
+    "you decide", "you pick", "your decision", "your choice", "for you to confirm", "please confirm, you", "item for the owner", "yours to",
+    "decide yourself", "owner/operator decides", "ask owner/you", "you/owner to pick", "owner.decides", "none for the owner",
+    "nothing for the owner here; owner decides X", "the owner approved this earlier; pick a name", "the owner approved A; the owner wants B first",
+    "the owner approved A; owner to sign off on B", "the owner approved A; ask the owner about B", "the owner approved A; your call on B",
+    "the owner decided: pick A or B", "the owner said to wait, then decide whether X", "the owner decided whether X or Z", "none for owner",
+    "no decisions for the owner", "owner-pending-never-auto", "the owner decided that", "owner approved it", "ask the owner about B",
+]
+for text in HOLD:
+    got = {p: run([text], p) for p in PATHS}
+    check(not any(got.values()), "held on every path: %r (taken on: %s)" % (text, ",".join(p for p, v in got.items() if v) or "none"))
+check(not run(["pick a name", "the owner decides Y"], "on") and not run(["pick a name", "the owner decides Y"], "off-auto"), "one owner item among plain items holds the step")
+check(not run(["pick a name"], "on", why="ask the owner"), "an owner word in why beside a plain PENDING line holds")
+check(not run([], "off-auto") and not run([], "on"), "a bare pending result with no text is held, even with auto_approve true")
+check(not run(["the owner decides Y"], "on", result="done"), "a done reply that carries an owner PENDING line is held")
+
+TAKEN = ["continue with the next file", "pick a name", "approve it", "the owner approved this earlier", "the owner approved this before",
+         "edit dev/toy/test-owner-pending-never-auto.py", "--owner-record", SLUG]
+for text in TAKEN:
+    check(run([text], "on") is True and run([text], "off-auto") is True, "taken control: %r is still taken" % text)
+check(run(["the owner approved this earlier", "pick a name"], "on") is True, "two separate lines, a past act and a plain one, are each judged alone and taken")
+check(guards.pending_items("STEP: pending\nPENDING: none\n") == [], "BR-21: a bare PENDING: none never reaches the rule")
+check(run([], "off-auto", result="done") is True, "empty items on a done step follow the old rule")
+
+# done line 2: an unplaceable PENDING is held on every path; a placed one with no owner word is taken
+BARE = make("bare-repo", extra=False)
+NOORIGIN = make("noorigin-repo", extra=False, origin=False)
+for name, top, touches in (("empty touches, empty diff", BARE, ()), ("no origin, diff unreadable", NOORIGIN, ("skills/a/b.py",))):
+    got = {p: run(["pick a name"], p, top=top, touches=touches) for p in PATHS}
+    check(not any(got.values()), "unplaced (%s) is held on every path (taken on: %s)" % (name, ",".join(p for p, v in got.items() if v) or "none"))
+check(run(["pick a name"], "one-review") is True and run(["pick a name"], "on") is True, "touches with a readable diff and no owner word are taken")
+
+# a real file at ./owner and one at owner/you do not make the token a path token
+R1 = make("r1", files=("owner", "skills/a/b.py"))
+R2 = make("r2", files=("owner/you", "skills/a/b.py"))
+check(not run(["see ./owner"], "on", top=R1) and not run(["see owner/you"], "on", top=R2), "a ./ path and an owner/you path are never path tokens")
+print("FAILED: %d" % len(failed) if failed else "ALL PASS")
+sys.exit(1 if failed else 0)
