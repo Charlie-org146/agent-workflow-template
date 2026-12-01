@@ -72,6 +72,16 @@ Fourth-read folds (read of head 209457b29, plan blob 7e3eeb2b6: findings 1 to 6;
 - 6 LOW (BR-8): the toy adds an owner word in `why` beside a plain PENDING line (B4), and a `STEP: done` reply with an owner PENDING line through `goal_steps.record`, held by the `if wait:` branch.
 - BR-4 (from operation, not a read finding): the owner-word set also covers second-person asks PENDING lines use: `your call`, `you decide`, `for you`, `yours to`, `item for the owner`; so `your call on B` is held. The toy pins each, plus a control that a plain `for you` inside a path or name is not asked (the build checks it by name).
 
+Fifth-read folds (read of head a3c83eb0e, plan blob a4829d68d: findings 1 to 8; these supersede every earlier line, BR-5 included):
+- 1 HIGH: the hyphen exclusion is narrowed. `owner` is excluded only inside a flag or slug token: a `--owner...` flag, or `owner` followed by hyphen words ending in a number (`owner-pending-never-auto-2`). So `owner-only call`, `owner-level decision` and `owner-decides X` are HELD; the toy pins each hold and the two excluded forms. BR-5 reads this way.
+- 2 MED: done line 2 is applied on every path, not only the deliver-first-on one. `unplaced(g, state, items)` is true for any goal when `classify("choice", item, paths=touches, diff=branch_diff)` is "unclassifiable" (no class, no paths and an empty diff; a None diff is still NOT unplaced). `autoapprove` returns False on it before the `choices is None` branch. This supersedes second-read B5 and the toy's earlier "still taken" case: an unplaceable PENDING under deliver-first off with `auto_approve` true, or `plan_ahead`, is now held, as done line 2 says; a placeable plain PENDING stays taken on those paths. The build runs every existing dlf toy first and reports to operation any case that now holds (BR-9).
+- 3 MED: the past-act exception applies only when the item is wholly a past owner act: after the phrase is removed no owner word AND none of `whether`, `or`, `pick`, `decid`, `choose`, `confirm`, `:`, `?` remain. `the owner decided: pick A or B`, `the owner said to wait, then decide whether X` and `the owner decided whether X or Z` are held. The toy pins them. The claim that a missed past wording fails closed is now true.
+- 4 LOW (BR-10): the build rewrites plan lines 41 and 42 to the folded rules (owner word `owner(?:'s)?` case-insensitive, `owners` taken, `owner: field` held).
+- 5 LOW (BR-11): the BR-4 phrases count as owner words in the past-act rule, so `the owner approved A; your call on B` is held; the toy pins it.
+- 6 LOW (BR-12): BR-4's `for you` is tightened to `(it'?s|up) for you` and `for you to (decide|pick|choose|confirm)`, with `your call`, `you decide`, `yours to` and `item for the owner`; plain prose `this is for you to read` and `the file for you` are taken controls.
+- 7 LOW: the goal_steps call is at goal_steps.py:52 and its held path is `if wait:` at line 76 (BR-3).
+- 8 LOW (BR-13): done line 4's suite line: the build runs `python3 dev/toy/test-owner-pending-never-auto.py`, `test-dlf-wire.py`, `test-dlf-ledger.py` and `test-one-review-findings.py`, then the package and suite line the other goals end with, and reports its result.
+
 ## What could break
 
 - A too-wide phrase holds a plain PENDING: the done line 3 toy cases and the existing test-dlf-wire.py cases catch it.
