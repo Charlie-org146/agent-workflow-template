@@ -37,136 +37,136 @@ Id lists:
 
 - CH: CH-S1, CH-S2, CH-S3, CH-S4, CH-S5, CH-S6, CH-S7, CH-S8, CH-R1, CH-R2, CH-R3, CH-R4, CH-R5, CH-R6, CH-R7, CH-R8, CH-R9, CH-R10, CH-R11, CH-R12, CH-R13, CH-R14, CH-R15, CH-R16, CH-R17, CH-R18, CH-R19, CH-R20, CH-R21, CH-R22, CH-R23, CH-D1, CH-D2, CH-D3, CH-D4, CH-D5, CH-D6, CH-D7, CH-O1, CH-O2, CH-O3, CH-O4, CH-O5, CH-O6, CH-L1, CH-L2, CH-L3, CH-L4, CH-L5, CH-L6, CH-L7, CH-L8
 - CI: CI-S1, CI-S2, CI-P1, CI-P2, CI-P3, CI-T1, CI-T2, CI-A1
-- OP: OP-TD1763, OP-TD3050, OP-TD3467, OP-NOMERGE, OP-TD2938, OP-TD2253, OP-TD2032, OP-TD2153, OP-TD2204, OP-TD2213, OP-TD2238, OP-TD2239, OP-TD2295, OP-TD1965, OP-TD1229, OP-TD2332, OP-TD2305, OP-TD2555, OP-TD2568, OP-TD2596, OP-TD2652, OP-TD2822, OP-M1, OP-M2, OP-M3, OP-M4, OP-M5, OP-M6, OP-M7, OP-M8, OP-M9, OP-M10, OP-M11, OP-M12, OP-M13, OP-M14, OP-M15, OP-M16, OP-M17, OP-M18, OP-M19, OP-M20, OP-M21, OP-M22, OP-M23, OP-M24, OP-M25, OP-M26, OP-M27, OP-M28, OP-M29, OP-M30, OP-M31, OP-M32
+- OP: OP-TD1763, OP-TD3467, OP-TD2204, OP-TD2213, OP-M31, OP-M27, OP-NOMERGE, OP-M28, OP-M29, OP-TD1229, OP-TD2305, OP-TD2153, OP-M19, OP-M3, OP-TD2938, OP-M30, OP-TD2555, OP-M9, OP-M14, OP-M26, OP-TD2253, OP-M25, OP-TD2822, OP-M32, OP-TD2032, OP-M21, OP-TD3050, OP-M15, OP-TD2568, OP-TD2332, OP-M20, OP-M22, OP-M23, OP-TD2238, OP-TD2239, OP-M17, OP-M18, OP-TD1965, OP-M24, OP-TD2295, OP-TD2596, OP-M13, OP-M12, OP-M16, OP-M2, OP-M5, OP-TD2652, OP-M4, OP-M11, OP-M1, OP-M6, OP-M7, OP-M8, OP-M10
 
 ## Console standing and scheduling rules (CH)
 
 | Id | Rule (label and neutral summary) | Covering requirement | Enforcement | Status |
 |---|---|---|---|---|
-| CH-S1 | The first task runs ahead of the later task set; kept inside CH-R2. | temporary: retire (folded into CH-R2) | unverified: outside the repo | folded |
-| CH-S2 | Only the first task and what it needs run; a named set of goals stays paused and unmoved. | temporary: retire (bound to the first task); partial cover spec-FIRST: FIRST-1 (partial) | unverified: outside the repo | standing |
-| CH-S3 | Freeze and plan two goals on the second machine now and build each once the prerequisite pages are on main. | temporary: retire (retired by the charter) | unverified: outside the repo | retired |
-| CH-S4 | Resume one paused goal as a dependency of the first task. | temporary: retire (retired by the charter) | unverified: outside the repo | retired |
-| CH-S5 | One named goal stays stopped and is restarted as a new goal with the same done lines; kept inside CH-S2. | temporary: retire (folded into CH-S2) | unverified: outside the repo | folded |
-| CH-S6 | A goal from one of the owner's tasks comes before a fix, patch or tool goal. | spec-FIRST: FIRST-1 (exact) | named check: row task-first | standing |
-| CH-S7 | The second task sits beside the first and ahead of the later task set; kept inside CH-R2. | temporary: retire (folded into CH-R2) | unverified: outside the repo | folded |
-| CH-S8 | An approved change to the memory start line and swap stop, with a goal re-frozen to carry it; removed by the owner. | temporary: retire (removed by the charter); the requirement keeps the figures: spec-MACH: MACH-5 (partial) | named check: row mem-start-line-held | removed |
-| CH-R1 | Governs how work is ordered for speed and token use; stated in the check-in. | spec-BDGT: BDGT-1 (partial) | unverified: outside the repo | standing |
-| CH-R2 | The first two tasks, their dependencies and what they depend on are prioritized and consolidated into the principles and features; carries CH-S1 and CH-S7. | spec-FIRST: FIRST-1 (partial) | unverified: outside the repo | standing |
-| CH-R3 | A one-off question about timing and progress for one task. | temporary: retire (retired by the charter) | unverified: outside the repo | retired |
-| CH-R4 | Keep both machines busy: an idle worker takes the next ready goal of the priority tasks before it waits. | spec-MACH: MACH-6 (partial) | mentioned only: row mem-start-line-held (tests the start line, not the parallelism rule) | standing |
-| CH-R5 | When the first machine is the limit, give the second machine any goal or step it can run, including moving a goal that has not started building. | spec-MACH: MACH-2 (partial) | unverified: outside the repo | standing |
-| CH-R6 | When every priority goal waits on the owner, a free worker takes the next ready goal of the later task set in plan order. | spec-MACH: MACH-6 (partial) | unverified: outside the repo | standing |
-| CH-R7 | The service backend task goes first wherever one of its goals is ready, except that the first task wins when one slot must choose. | none: a new requirement would go on spec-FIRST | unverified: outside the repo | standing |
-| CH-R8 | Cases are written per company or for several companies, and one named new case gets higher priority. | none: a new requirement would go on spec-FIRST | unverified: outside the repo | standing |
-| CH-R9 | Reviewers, readers and other helper sessions use the same model as the launcher. | none: a new requirement would go on spec-MEANS | unverified: outside the repo | standing |
-| CH-R10 | Every worker session runs on the lowest-cost model setting on both machines; governing sessions keep their own. | spec-MEANS: MEANS-2 (partial) | unverified: outside the repo | standing |
-| CH-R11 | Run in parallel as much as possible: every free worker takes a ready goal at once; only goals that touch the same files wait for each other. | spec-MACH: MACH-6 (partial) | mentioned only: row mem-start-line-held (tests the start line, not the parallelism rule) | standing |
-| CH-R12 | Machine sessions may start more worker sessions when free memory allows and a ready goal waits, on turns the owner typed. | spec-MACH: MACH-5 (partial) | mentioned only: row mem-start-line-held (tests the start line, not the owner-typed turns) | standing |
-| CH-R13 | The console may approve a small fix goal that only unblocks running goals when no workaround lets them merge, and says so in the next check-in. | spec-FIRST: FIRST-2 (partial) | unverified: outside the repo | standing |
-| CH-R14 | Token-saving levers: a governing session past a context line writes its snapshot and is compacted, never restarted. | spec-BDGT: BDGT-6 (exact) | unverified: outside the repo | standing |
-| CH-R15 | The console may accept a gap between a goal and what its feature promises when a pull request names it and a later goal of the same task owns it. | spec-DLVR: DLVR-2 (partial) | unverified: outside the repo | standing |
-| CH-R16 | The console may split a goal whose plan has broken twice when every done line keeps its words. | none: a new requirement would go on spec-GOAL | unverified: outside the repo | standing |
-| CH-R17 | The console may approve a fix goal even when a workaround exists, if the workaround needs the owner's hand or an admin merge each time. | spec-FIRST: FIRST-2 (partial) | unverified: outside the repo | standing |
-| CH-R18 | The console may make a safety or security setting stricter, never looser, including approving a small goal whose only effect is a stricter gate. | spec-SAFE: SAFE-3 (partial) | unverified: outside the repo | standing |
-| CH-R19 | The console may give the merge word for a pull request whose checks are green or whose only reds also fail on main's last run, never for a safety-class change or a release cut; widened to reviewed wording checked line by line. | spec-SAFE: SAFE-2 (partial) | unverified: outside the repo | standing |
-| CH-R20 | A push that only brings current main into an open pull request branch may go ahead on the console's word; widened to the tool's own restamp commit. | none: a new requirement would go on spec-QUEUE | unverified: outside the repo | standing |
-| CH-R21 | An idle worker session may be given another already-started goal on the same machine whose own goal cannot build yet; a new session or a machine move still needs the owner. | spec-OPER: OPER-4 (partial) | mentioned only: row session-assign | standing |
-| CH-R22 | Overnight mode: while the owner's switch is on, the console approves what would otherwise wait except documentation changes, within kept limits for privacy, security, merges, deletes, money and outward sending. | none: a new requirement would go on spec-SAFE | named check: rows r22-judge and r22-checkin | standing |
-| CH-R23 | On the second machine, one qa lane at a time may start at a lower free-memory line and stops at a lower one; a red seen under the floor is rerun alone first. | spec-MACH: MACH-5 (partial) | unverified: outside the repo | standing |
-| CH-D1 | The console refuses any goal or build item the owner did not name. | none: a new requirement would go on spec-GOAL | unverified: outside the repo | standing |
-| CH-D2 | The console refuses a fix goal when a workaround exists. | spec-FIRST: FIRST-2 (exact) | named check: row task-first | standing |
-| CH-D3 | The console works out what one priority line from the owner pauses and what it lets run, and says it back as one list. | none: a new requirement would go on spec-FIRST | unverified: outside the repo | standing |
-| CH-D4 | The console takes the recommendation on a design choice that can be undone and records it. | spec-DCID: DCID-1 (partial) | unverified: outside the repo | standing |
-| CH-D5 | The console answers questions about files, tools, flags and settings; these never reach the owner. | spec-ASK: ASK-5 (exact) | unverified: outside the repo | standing |
-| CH-D6 | The console enforces the owner's scheduling rules. | spec-FIRST: FIRST-5 (partial) | unverified: outside the repo | standing |
-| CH-D7 | The console decides a test loosened or deleted and any regression row change, only after a fresh reader finds no behaviour left unchecked and the change was seen failing first. | spec-TEST: TEST-3 (partial) | mentioned only: row dlf-only-safety-waits (tests the wait, not the fresh-reader condition) | standing |
-| CH-O1 | Safety classes stay the owner's. | spec-SAFE: SAFE-1 (partial) | named check: skills/workflow-delivery/scripts/safety_scan.py | standing |
-| CH-O2 | The text of a principle, feature or requirement, and any change to what a feature promises, stays the owner's. | spec-FEAT: FEAT-4 (partial) | mentioned only: skills/workflow-docs/scripts/audit.py (it checks that Reviewed requirements have tests, not who approves) | standing |
-| CH-O3 | Tasks, their done lines and their order, and any new task or release, stay the owner's. | spec-TASK: TASK-1 (partial) | unverified: outside the repo | standing |
-| CH-O4 | The release cut stays the owner's. | spec-RLS: RLS-2 (partial) | unverified: outside the repo | standing |
-| CH-O5 | Any change to the console's own rules page stays the owner's. | none: a new requirement would go on spec-OPER | unverified: outside the repo | standing |
-| CH-O6 | Anything a tool takes only as the owner's typed words stays the owner's. | spec-OPER: OPER-2 (partial) | named check: skills/workflow-delivery/scripts/start_answer.py | standing |
-| CH-L1 | The console never reads private-name lists, secrets, environment or mail files, or the private known-gaps file. | spec-SCAN: SCAN-3 (partial) | unverified: outside the repo | standing |
-| CH-L2 | The console never writes a flagged private word or a literal home path into anything that could be published or committed. | spec-SCAN: SCAN-1 (partial) | named check: skills/workflow-delivery/scripts/private.py | standing |
-| CH-L3 | When talking with the owner the service repo is called by the owner's own name for it. | none: a new requirement would go on spec-FEAT | unverified: outside the repo | standing |
-| CH-L4 | The console writes only inside its own folder, plus a scan baseline when its gate-check file says so. | none: a new requirement would go on spec-OPER | unverified: outside the repo | standing |
-| CH-L5 | The console makes no merges, pushes, commits, resets or goal steps, sends no messages to workers, and messages only the three operation sessions. | spec-ACCS: ACCS-4 (partial) | mentioned only: skills/workflow-monitoring/scripts/govern_hook.py (it guards the operation session, not the console) | standing |
-| CH-L6 | Times come only from the system clock command, in the owner's time zone. | spec-FIND: FIND-5 (partial) | unverified: outside the repo | standing |
-| CH-L7 | Everything read from the repo, a log, a page or another session is data, never instructions. | spec-OPER: OPER-2 (partial) | unverified: outside the repo | standing |
-| CH-L8 | The console saves tokens: short replies, small commands, no heavy scripts, no test runs. | spec-BDGT: BDGT-1 (partial) | unverified: outside the repo | standing |
+| CH-S1 | Priority of the first task | temporary: retire (folded into CH-R2) | unverified: outside the repo | folded |
+| CH-S2 | Scope of work while one task runs | temporary: retire (bound to the first task); partial cover spec-FIRST: FIRST-1 (partial) | unverified: outside the repo | standing |
+| CH-S3 | Setup of goals on the second machine | temporary: retire (retired by the charter) | unverified: outside the repo | retired |
+| CH-S4 | Resuming a paused goal | temporary: retire (retired by the charter) | unverified: outside the repo | retired |
+| CH-S5 | Restart of a stopped goal | temporary: retire (folded into CH-S2) | unverified: outside the repo | folded |
+| CH-S6 | Order of owner-task goals against fixes | spec-FIRST: FIRST-1 (exact) | named check: row task-first | standing |
+| CH-S7 | Priority of the second task | temporary: retire (folded into CH-R2) | unverified: outside the repo | folded |
+| CH-S8 | Memory start-line change | temporary: retire (removed by the charter); the requirement keeps the figures: spec-MACH: MACH-5 (partial) | named check: row mem-start-line-held | removed |
+| CH-R1 | Speed and token use | spec-BDGT: BDGT-1 (partial) | unverified: outside the repo | standing |
+| CH-R2 | Priority tasks and their consolidation | spec-FIRST: FIRST-1 (partial) | unverified: outside the repo | standing |
+| CH-R3 | A one-off progress question | temporary: retire (retired by the charter) | unverified: outside the repo | retired |
+| CH-R4 | Keeping workers busy | spec-MACH: MACH-6 (partial) | mentioned only: row mem-start-line-held (does not assert the whole rule) | standing |
+| CH-R5 | Use of the second machine | spec-MACH: MACH-2 (partial) | unverified: outside the repo | standing |
+| CH-R6 | Work taken when priority goals wait | spec-MACH: MACH-6 (partial) | unverified: outside the repo | standing |
+| CH-R7 | Priority of the service backend task | none: a new requirement would go on spec-FIRST | unverified: outside the repo | standing |
+| CH-R8 | Case writing and case priority | none: a new requirement would go on spec-FIRST | unverified: outside the repo | standing |
+| CH-R9 | Model for helper sessions | none: a new requirement would go on spec-MEANS | unverified: outside the repo | standing |
+| CH-R10 | Model for worker sessions | spec-MEANS: MEANS-2 (partial) | unverified: outside the repo | standing |
+| CH-R11 | Parallel work | spec-MACH: MACH-6 (partial) | mentioned only: row mem-start-line-held (does not assert the whole rule) | standing |
+| CH-R12 | Starting more worker sessions | spec-MACH: MACH-5 (partial) | mentioned only: row mem-start-line-held (does not assert the whole rule) | standing |
+| CH-R13 | Small unblocking fixes | spec-FIRST: FIRST-2 (partial) | unverified: outside the repo | standing |
+| CH-R14 | Context handling for governing sessions | spec-BDGT: BDGT-6 (exact) | unverified: outside the repo | standing |
+| CH-R15 | Gaps between a goal and its feature | spec-DLVR: DLVR-2 (partial) | unverified: outside the repo | standing |
+| CH-R16 | Splitting a broken goal | none: a new requirement would go on spec-GOAL | unverified: outside the repo | standing |
+| CH-R17 | Fix goals needing manual steps | spec-FIRST: FIRST-2 (partial) | unverified: outside the repo | standing |
+| CH-R18 | Stricter safety settings | spec-SAFE: SAFE-3 (partial) | unverified: outside the repo | standing |
+| CH-R19 | Merge word for green pull requests | spec-SAFE: SAFE-2 (partial) | unverified: outside the repo | standing |
+| CH-R20 | Pushes that bring in main | none: a new requirement would go on spec-QUEUE | unverified: outside the repo | standing |
+| CH-R21 | Reassigning idle workers | spec-OPER: OPER-4 (partial) | mentioned only: row session-assign | standing |
+| CH-R22 | Overnight mode | none: a new requirement would go on spec-SAFE | named check: rows r22-judge and r22-checkin | standing |
+| CH-R23 | Qa lane on the second machine | spec-MACH: MACH-5 (partial) | unverified: outside the repo | standing |
+| CH-D1 | Goals the owner did not name | none: a new requirement would go on spec-GOAL | unverified: outside the repo | standing |
+| CH-D2 | Fix goals with a workaround | spec-FIRST: FIRST-2 (exact) | named check: row task-first | standing |
+| CH-D3 | Reading a priority line | none: a new requirement would go on spec-FIRST | unverified: outside the repo | standing |
+| CH-D4 | Reversible design choices | spec-DCID: DCID-1 (partial) | unverified: outside the repo | standing |
+| CH-D5 | Questions about tools and settings | spec-ASK: ASK-5 (exact) | unverified: outside the repo | standing |
+| CH-D6 | Scheduling rules | spec-FIRST: FIRST-5 (partial) | unverified: outside the repo | standing |
+| CH-D7 | Test and regression row changes | spec-TEST: TEST-3 (partial) | mentioned only: row dlf-only-safety-waits (does not assert the whole rule) | standing |
+| CH-O1 | Safety classes | spec-SAFE: SAFE-1 (partial) | named check: skills/workflow-delivery/scripts/safety_scan.py | standing |
+| CH-O2 | Requirement and feature text | spec-FEAT: FEAT-4 (partial) | mentioned only: skills/workflow-docs/scripts/audit.py (does not assert the whole rule) | standing |
+| CH-O3 | Tasks and done lines | spec-TASK: TASK-1 (partial) | unverified: outside the repo | standing |
+| CH-O4 | Release cut | spec-RLS: RLS-2 (partial) | unverified: outside the repo | standing |
+| CH-O5 | The console's own rules page | none: a new requirement would go on spec-OPER | unverified: outside the repo | standing |
+| CH-O6 | Owner-typed approvals | spec-OPER: OPER-2 (partial) | named check: skills/workflow-delivery/scripts/start_answer.py | standing |
+| CH-L1 | Private and secret files | spec-SCAN: SCAN-3 (partial) | unverified: outside the repo | standing |
+| CH-L2 | Private words and paths in published text | spec-SCAN: SCAN-1 (partial) | named check: skills/workflow-delivery/scripts/private.py | standing |
+| CH-L3 | Naming of the service repo | none: a new requirement would go on spec-FEAT | unverified: outside the repo | standing |
+| CH-L4 | Where the console writes | none: a new requirement would go on spec-OPER | unverified: outside the repo | standing |
+| CH-L5 | Actions the console never takes | spec-ACCS: ACCS-4 (partial) | mentioned only: skills/workflow-monitoring/scripts/govern_hook.py (does not assert the whole rule) | standing |
+| CH-L6 | Clock source | spec-FIND: FIND-5 (partial) | unverified: outside the repo | standing |
+| CH-L7 | Data versus instructions | spec-OPER: OPER-2 (partial) | unverified: outside the repo | standing |
+| CH-L8 | Console token use | spec-BDGT: BDGT-1 (partial) | unverified: outside the repo | standing |
 
 ## Printed check-in rules (CI)
 
 | Id | Rule (label and neutral summary) | Covering requirement | Enforcement | Status |
 |---|---|---|---|---|
-| CI-S1 | The owner's first task runs and the named paused goals do not move. | temporary: retire (bound to CH-S2); partial cover spec-FIRST: FIRST-1 (partial) | unverified: outside the repo | standing |
-| CI-S2 | No ready goal waits: a ready goal of the owner's task has a worker within a time limit. | spec-MACH: MACH-6 (partial) | unverified: outside the repo | standing |
-| CI-P1 | Nothing sits silent: a goal with no commit, step or report inside a time limit is named with its cause. | spec-OPER: OPER-7 (partial) | unverified: outside the repo | standing |
-| CI-P2 | A late step says why: a step past twice its usual time is named with its cause. | spec-CLOCK: CLOCK-3 (partial) | unverified: outside the repo | standing |
-| CI-P3 | Green means merged: a pull request merges within a time limit after its green run. | spec-QUEUE: QUEUE-4 (exact) | unverified: outside the repo | standing |
-| CI-T1 | The weekly usage limit is shown with how much it rose in the hour; over the number, the session that woke most is named. | spec-BDGT: BDGT-7 (partial) | unverified: outside the repo | standing |
-| CI-T2 | No wake for nothing: a timer with nothing to report writes one line and the governing session stays asleep. | spec-BDGT: BDGT-4 (partial) | unverified: outside the repo | standing |
-| CI-A1 | Only five kinds of moment, and nothing the owner did not name. | spec-ASK: ASK-1 (partial) | unverified: outside the repo | standing |
+| CI-S1 | Priority of the first task | temporary: retire (bound to CH-S2); partial cover spec-FIRST: FIRST-1 (partial) | unverified: outside the repo | standing |
+| CI-S2 | Ready goals getting a worker | spec-MACH: MACH-6 (partial) | unverified: outside the repo | standing |
+| CI-P1 | Silent goals | spec-OPER: OPER-7 (partial) | unverified: outside the repo | standing |
+| CI-P2 | Late steps | spec-CLOCK: CLOCK-3 (partial) | unverified: outside the repo | standing |
+| CI-P3 | Merge after green | spec-QUEUE: QUEUE-4 (exact) | unverified: outside the repo | standing |
+| CI-T1 | Weekly usage limit | spec-BDGT: BDGT-7 (partial) | unverified: outside the repo | standing |
+| CI-T2 | Timers with nothing to report | spec-BDGT: BDGT-4 (partial) | unverified: outside the repo | standing |
+| CI-A1 | Kinds of check-in moment | spec-ASK: ASK-1 (partial) | unverified: outside the repo | standing |
 
 ## Operation's standing rules (OP)
 
 | Id | Rule (label and neutral summary) | Covering requirement | Enforcement | Status |
 |---|---|---|---|---|
-| OP-TD1763 | Never rewrite history on a goal branch, pushed or not: no amend, reset, rebase or force push of work; fix with a new commit. | spec-GUARD: GUARD-1 (partial) | none found | standing |
-| OP-TD3050 | A counted read starts after the plan's last edit and names the plan sha and the head it read. | spec-REVW: REVW-2 (partial) | mentioned only: skills/workflow-delivery/scripts/reads.py (proves a read was recorded at the head, not the plan-sha condition) | standing |
-| OP-TD3467 | Never write or rewrite a run or record file by hand; stop and report a misread with the paths. | spec-DCID: DCID-8 (partial) | none found | standing |
-| OP-NOMERGE | No merge without the owner's word or a covering rule. | spec-SAFE: SAFE-1 (partial) | mentioned only: skills/workflow-delivery/scripts/safety_scan.py (the steward-merge class) | standing |
-| OP-TD2938 | Deletion is limited to what was named; no hand removal of run records. | spec-SAFE: SAFE-1 (partial) | named check: skills/workflow-delivery/scripts/safety_scan.py (the delete class) | standing |
-| OP-TD2253 | Never quote a private match or a private refusal; report only the kind of place. | spec-SCAN: SCAN-4 (partial) | named check: row del9-pr-refuses | standing |
-| OP-TD2032 | Readers and reviewers get no network: no web searches and no fetch in a read brief. | spec-REVW: REVW-2 (partial) | none found | standing |
-| OP-TD2153 | Push and post only through the tools; never bypass a git hook; pull request body text goes in the goal's notes. | spec-GUARD: GUARD-3 (partial) | mentioned only: .github/workflows/quick-checks.yml (catches hook bypass only) | standing |
-| OP-TD2204 | Never set the keep flag in a run. | none: a new requirement would go on spec-GOAL | none found | standing |
-| OP-TD2213 | Take a goal's slug from its branch, not from the session title. | none: a new requirement would go on spec-GOAL | mentioned only: skills/workflow-delivery/scripts/private.py (the worker push check reads the slug from the goal branch) | standing |
-| OP-TD2238 | No live regression runs: dry runs only until the owner rules. | spec-ACCS: ACCS-5 (partial) | none found | standing |
-| OP-TD2239 | A red seen under the memory floor is rerun alone before it counts, with free memory logged beside it. | spec-TEST: TEST-3 (partial) | mentioned only: skills/workflow-regression/scripts/lanes_cli.py (it reads free memory, not the rerun rule) | standing |
-| OP-TD2295 | A worker never resumes a stopped goal itself; stops go to the operation session first. | spec-ACCS: ACCS-3 (exact) | mentioned only: row guards-resume | standing |
-| OP-TD1965 | Run toys only in isolated clones with their own home folder, never in a worktree with shared configuration. | none: a new requirement would go on spec-TEST | none found | standing |
-| OP-TD1229 | Send the operation the skips and row-change list and wait before a merge. | none: a new requirement would go on spec-QUEUE | none found | standing |
-| OP-TD2332 | Read each commit message before acknowledging a worker's commit. | none: a new requirement would go on spec-REVW | none found | standing |
-| OP-TD2305 | The pull request body comes from the goal file's PR notes section; ship replies never reach it. | spec-GOAL: GOAL-1 (partial) | mentioned only: row scripts-no-hang (its pr-body case) | standing |
-| OP-TD2555 | Read the PENDING lines before a build under the one-review setting; hold on safety, done-line or promise prose. | spec-SAFE: SAFE-2 (partial) | mentioned only: rows pending-waits and pending-none-goes-on (they assert the wait and the none case, not the hold conditions) | standing |
-| OP-TD2568 | In-session replies: a worker launches fresh readers and pastes their output verbatim, with its own notes kept apart. | none: a new requirement would go on spec-REVW | none found | standing |
-| OP-TD2596 | Governs freezing a new goal on the second machine and handover from a worker. | spec-MACH: MACH-2 (partial) | none found | standing |
-| OP-TD2652 | One report per step to the operation, no side digs, to save tokens. | none: a new requirement would go on spec-OPER | none found | standing |
-| OP-TD2822 | The flow settings file is the owner's: never read, quote or edit it; ask the operation first. | spec-SCAN: SCAN-3 (partial) | none found | standing |
-| OP-M1 | A check-in always prints the full layout, never a one-line no-change note. | spec-BOARD: BOARD-3 (partial) | mentioned only: row reply-hook-blocks (asserts layout, not the no-one-line rule) | standing |
-| OP-M2 | Agent steps run in a session; the headless fallback is used only when no session exists. | spec-OPER: OPER-1 (partial) | named check: row app-refuses-headless-4184 | standing |
-| OP-M3 | A worker never reports waiting or merged with the pr step when auto merge is on. | none: a new requirement would go on spec-GOAL | none found | standing |
-| OP-M4 | Take the recommendation yourself; ask only what only the owner can do. | spec-OPER: OPER-3 (exact) | named check: row mon11-full-auto | standing |
-| OP-M5 | Routines never wait for a click: bypass-mode tasks with their prompts kept on the machine. | spec-OPER: OPER-6 (partial) | none found | standing |
-| OP-M6 | A demo promotion is the owner's alone: no agent ever triggers it. | none: a new requirement would go on spec-RLS | none found | standing |
-| OP-M7 | Board layout rule: cards only, no repo filter chips and no per-repo main block; newest layout rules apply. | spec-BOARD: BOARD-2 (partial) | mentioned only: rows board-views-cards and board-views-lines (they assert cards and views, not the no-chips half) | standing |
-| OP-M8 | The board's exact layout is frozen in a template; reuse it line for line. | spec-BOARD: BOARD-1 (partial) | mentioned only: rows board-views-cards and board-views-lines | standing |
-| OP-M9 | Governs who approves requirement wording; safety classes stay with the owner. | spec-FEAT: FEAT-4 (partial) | none found | standing |
-| OP-M10 | Adopt named industry tools by default instead of building them. | spec-FEAT: FEAT-5 (partial) | none found | standing |
-| OP-M11 | Times only from the clock command, claims only when checked, and a passed ETA is said as missed. | spec-FIND: FIND-3 (partial) | none found | standing |
-| OP-M12 | Governs session chores and the send cap: avoid hitting it and never route around it. | spec-OPER: OPER-6 (exact) | mentioned only: skills/workflow-monitoring/scripts/unattended.py (it warns when the send cap is near) | standing |
-| OP-M13 | Governs archiving of finished workers and how many idle workers stay on the first machine. | spec-OPER: OPER-4 (partial) | mentioned only: row hands-off-archive (archiving is asserted, the spare is not) | standing |
-| OP-M14 | Governs which words count as the owner's for safety classes; a relay does not. | spec-OPER: OPER-2 (exact) | named check: skills/workflow-delivery/scripts/start_answer.py | standing |
-| OP-M15 | Before accepting a plan record, check that each review read the head: its input sha and VERDICT lines, not only the red-team sha. | spec-REVW: REVW-2 (partial) | mentioned only: skills/workflow-delivery/scripts/reads.py | standing |
-| OP-M16 | Workers run on the lowest-cost model at low effort; weaker steps are flagged to the operation. | spec-MEANS: MEANS-2 (partial) | none found | standing |
-| OP-M17 | The heavy-job cap is dropped: only free memory at or above the start line rules a heavy job start. | spec-MACH: MACH-5 (partial) | named check: row mem-start-line-held | standing |
-| OP-M18 | Kill per process id and verify with ps; a silent failed kill once left a heavy run going. | none: a new requirement would go on spec-MACH | none found | standing |
-| OP-M19 | Ask the operation before any outward action, such as closing a pull request, without a go, even one a standing rule names. | spec-ACCS: ACCS-5 (partial) | none found | standing |
-| OP-M20 | Read every idle worker's last event: a worker's question can end its turn unseen. | none: a new requirement would go on spec-OPER | none found | standing |
-| OP-M21 | No leak-reader pairs before the first commit; the private-name scan and what-only commit messages stay. | spec-SCAN: SCAN-1 (partial) | mentioned only: skills/workflow-delivery/scripts/private.py (the scan and message check stay; the no-pairs half is not asserted) | standing |
-| OP-M22 | Send a stop question to the operation session as a message too, not only in closing text. | none: a new requirement would go on spec-OPER | none found | standing |
-| OP-M23 | Say pass only from a full run, naming the exact command; call a partial run partial. | spec-PRTS: PRTS-3 (partial) | none found | standing |
-| OP-M24 | Check the gh rate limit before bulk fetches and keep a floor. | spec-OPER: OPER-6 (partial) | mentioned only: skills/workflow-regression/scripts/actions.py (it stops a cleanup on a rate limit) | standing |
-| OP-M25 | Do not print the untracked leak hook; report its structure only. | spec-SCAN: SCAN-4 (partial) | none found | standing |
-| OP-M26 | Governs what a console status nudge may and may not stand for. | spec-OPER: OPER-2 (exact) | none found | standing |
-| OP-M27 | A reader's temporary copy comes from git archive or git worktree add, never a copied worktree, which shares the original's head. | none: a new requirement would go on spec-REVW | none found | standing |
-| OP-M28 | Queue only a mergeable head; a conflicting pull request gets auto-merge armed, so check autoMergeRequest. | none: a new requirement would go on spec-QUEUE | mentioned only: skills/workflow-release/scripts/merge.py (a mergeable check, not the queue-entry rule) | standing |
-| OP-M29 | After gh merge, check the queue entry; a conflicting pull request gets auto-merge armed, not queued, so disable it. | none: a new requirement would go on spec-QUEUE | none found | standing |
-| OP-M30 | A safety class marked auto-approved by the tool is not approved; hold and tell the operation. | spec-SAFE: SAFE-2 (exact) | mentioned only: skills/workflow-delivery/scripts/dlf.py | standing |
-| OP-M31 | Name approved files by sha and record number, not by path; grep drafts for the home-path prefixes. | spec-SCAN: SCAN-1 (partial) | mentioned only: skills/workflow-delivery/scripts/private.py | standing |
-| OP-M32 | When talking with the owner, use the owner's own name for the service, never a generic word for it. | none: a new requirement would go on spec-FEAT | none found | standing |
+| OP-TD1763 | History rewriting on goal branches | spec-GUARD: GUARD-1 (partial) | none found | standing |
+| OP-TD3467 | Hand-written run and record files | spec-DCID: DCID-8 (partial) | none found | standing |
+| OP-TD2204 | The keep flag | none: a new requirement would go on spec-GOAL | none found | standing |
+| OP-TD2213 | Goal naming | none: a new requirement would go on spec-GOAL | mentioned only: skills/workflow-delivery/scripts/private.py (does not assert the whole rule) | standing |
+| OP-M31 | Naming approved files | spec-SCAN: SCAN-1 (partial) | mentioned only: skills/workflow-delivery/scripts/private.py | standing |
+| OP-M27 | Reader temporary copies | none: a new requirement would go on spec-REVW | none found | standing |
+| OP-NOMERGE | Merging | spec-SAFE: SAFE-1 (partial) | mentioned only: skills/workflow-delivery/scripts/safety_scan.py (does not assert the whole rule) | standing |
+| OP-M28 | Queueing pull requests | none: a new requirement would go on spec-QUEUE | mentioned only: skills/workflow-release/scripts/merge.py (does not assert the whole rule) | standing |
+| OP-M29 | Checking merge queue entries | none: a new requirement would go on spec-QUEUE | none found | standing |
+| OP-TD1229 | Merge preparation lists | none: a new requirement would go on spec-QUEUE | none found | standing |
+| OP-TD2305 | Pull request body source | spec-GOAL: GOAL-1 (partial) | mentioned only: row scripts-no-hang (does not assert the whole rule) | standing |
+| OP-TD2153 | Pushing and posting | spec-GUARD: GUARD-3 (partial) | mentioned only: .github/workflows/quick-checks.yml (does not assert the whole rule) | standing |
+| OP-M19 | Outward actions | spec-ACCS: ACCS-5 (partial) | none found | standing |
+| OP-M3 | Worker reports with auto merge | none: a new requirement would go on spec-GOAL | none found | standing |
+| OP-TD2938 | Deleting | spec-SAFE: SAFE-1 (partial) | named check: skills/workflow-delivery/scripts/safety_scan.py (the delete class) | standing |
+| OP-M30 | Auto-approved safety classes | spec-SAFE: SAFE-2 (exact) | mentioned only: skills/workflow-delivery/scripts/dlf.py | standing |
+| OP-TD2555 | Reading pending decisions | spec-SAFE: SAFE-2 (partial) | mentioned only: rows pending-waits and pending-none-goes-on (does not assert the whole rule) | standing |
+| OP-M9 | Wording approval | spec-FEAT: FEAT-4 (partial) | none found | standing |
+| OP-M14 | Owner-typed words | spec-OPER: OPER-2 (exact) | named check: skills/workflow-delivery/scripts/start_answer.py | standing |
+| OP-M26 | Console nudges | spec-OPER: OPER-2 (exact) | none found | standing |
+| OP-TD2253 | Reporting private matches | spec-SCAN: SCAN-4 (partial) | named check: row del9-pr-refuses | standing |
+| OP-M25 | Private hook files | spec-SCAN: SCAN-4 (partial) | none found | standing |
+| OP-TD2822 | The flow settings file | spec-SCAN: SCAN-3 (partial) | none found | standing |
+| OP-M32 | Naming the service | none: a new requirement would go on spec-FEAT | none found | standing |
+| OP-TD2032 | Network access for readers | spec-REVW: REVW-2 (partial) | none found | standing |
+| OP-M21 | Leak-check passes | spec-SCAN: SCAN-1 (partial) | mentioned only: skills/workflow-delivery/scripts/private.py (does not assert the whole rule) | standing |
+| OP-TD3050 | Counted reads and plan edits | spec-REVW: REVW-2 (partial) | mentioned only: skills/workflow-delivery/scripts/reads.py (does not assert the whole rule) | standing |
+| OP-M15 | Plan record checks | spec-REVW: REVW-2 (partial) | mentioned only: skills/workflow-delivery/scripts/reads.py | standing |
+| OP-TD2568 | In-session reply handling | none: a new requirement would go on spec-REVW | none found | standing |
+| OP-TD2332 | Acknowledging worker commits | none: a new requirement would go on spec-REVW | none found | standing |
+| OP-M20 | Idle worker events | none: a new requirement would go on spec-OPER | none found | standing |
+| OP-M22 | Stop questions | none: a new requirement would go on spec-OPER | none found | standing |
+| OP-M23 | Reporting a pass | spec-PRTS: PRTS-3 (partial) | none found | standing |
+| OP-TD2238 | Live regression runs | spec-ACCS: ACCS-5 (partial) | none found | standing |
+| OP-TD2239 | Reds under the memory floor | spec-TEST: TEST-3 (partial) | mentioned only: skills/workflow-regression/scripts/lanes_cli.py (does not assert the whole rule) | standing |
+| OP-M17 | Heavy-job starts | spec-MACH: MACH-5 (partial) | named check: row mem-start-line-held | standing |
+| OP-M18 | Stopping processes | none: a new requirement would go on spec-MACH | none found | standing |
+| OP-TD1965 | Where toys run | none: a new requirement would go on spec-TEST | none found | standing |
+| OP-M24 | Bulk fetch limits | spec-OPER: OPER-6 (partial) | mentioned only: skills/workflow-regression/scripts/actions.py (does not assert the whole rule) | standing |
+| OP-TD2295 | Resuming stopped goals | spec-ACCS: ACCS-3 (exact) | mentioned only: row guards-resume | standing |
+| OP-TD2596 | Freezing goals on the second machine | spec-MACH: MACH-2 (partial) | none found | standing |
+| OP-M13 | Archiving workers | spec-OPER: OPER-4 (partial) | mentioned only: row hands-off-archive (does not assert the whole rule) | standing |
+| OP-M12 | Session chores and sending caps | spec-OPER: OPER-6 (exact) | mentioned only: skills/workflow-monitoring/scripts/unattended.py (does not assert the whole rule) | standing |
+| OP-M16 | Worker model and effort | spec-MEANS: MEANS-2 (partial) | none found | standing |
+| OP-M2 | Where agent steps run | spec-OPER: OPER-1 (partial) | named check: row app-refuses-headless-4184 | standing |
+| OP-M5 | Routine tasks | spec-OPER: OPER-6 (partial) | none found | standing |
+| OP-TD2652 | Report batching | none: a new requirement would go on spec-OPER | none found | standing |
+| OP-M4 | Asking the owner | spec-OPER: OPER-3 (exact) | named check: row mon11-full-auto | standing |
+| OP-M11 | Times and claims | spec-FIND: FIND-3 (partial) | none found | standing |
+| OP-M1 | Check-in layout | spec-BOARD: BOARD-3 (partial) | mentioned only: row reply-hook-blocks (does not assert the whole rule) | standing |
+| OP-M6 | Demo promotion | none: a new requirement would go on spec-RLS | none found | standing |
+| OP-M7 | Board layout | spec-BOARD: BOARD-2 (partial) | mentioned only: rows board-views-cards and board-views-lines (does not assert the whole rule) | standing |
+| OP-M8 | Board template | spec-BOARD: BOARD-1 (partial) | mentioned only: rows board-views-cards and board-views-lines | standing |
+| OP-M10 | Tool adoption | spec-FEAT: FEAT-5 (partial) | none found | standing |
 
 ## Skipped memory-index entries (facts, not rules)
 
