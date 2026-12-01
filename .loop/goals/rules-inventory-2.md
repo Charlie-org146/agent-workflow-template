@@ -17,3 +17,7 @@ Frozen. A wrong done line needs a new goal.
 ## Verify by hand
 
 <!-- Numbered steps for a person, each with an Expect: line. A release needs this. -->
+
+## PR notes
+
+B2 (plan red team, enforced not asked) is fixed in the build: dev/toy/check-rules-inventory.py checks the page against the spec pages (cited ids exist, four fields per row, no duplicate id, no path, date, record number or session id) and plants each fault first; regression row rules-inventory-page-checks runs it. The private-name scan stays with private.py. B7 (rebuild from outside inputs) was accepted by the owner; a generator is a later carry.
