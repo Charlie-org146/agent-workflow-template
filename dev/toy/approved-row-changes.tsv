@@ -126,3 +126,4 @@ email-templates-asked	hourly-email-match-example	its grep strings follow the ass
 email-templates-goal-task	hourly-email-match-example	its grep strings follow the assert text rewritten to the owner's approved email structure, same checks	changed	a15331dc6a80	c70c3c3c555f
 email-templates-scan	hourly-email-match-example	its grep strings follow the assert text rewritten to the owner's approved email structure, same checks	changed	ff5991ac3c68	cf83d4ef87fe
 email-templates-tasks	hourly-email-match-example	its grep strings follow the assert text rewritten to the owner's approved email structure, same checks	changed	e77f5d508e76	b9ee4e50e7c5
+email-page-rules	hourly-email-match-example	adds the invalid-attachment stop PASS line to the grep; nothing removed or relaxed	changed	b2997755092c	f191ebec7da7
