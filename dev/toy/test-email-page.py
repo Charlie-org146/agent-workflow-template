@@ -516,12 +516,12 @@ with tempfile.TemporaryDirectory() as tmp:
 
     # --- from the last review: an odd item never stops the others, a held item counts against the flood guard, the pending file is locked
     write(os.path.join(loopdir, "runs", "sur-goal.json"), json.dumps({"slug": "sur-goal", "goal": "g", "status": "waiting", "step": "build", "waiting": {"ask": "odd \ud800 text?", "words": ["a", "b"], "recommend": "a"}}))
-    write(os.path.join(loopdir, "runs", "after-goal.json"), json.dumps({"slug": "zz-after-goal", "goal": "g", "status": "waiting", "step": "build", "waiting": {"ask": "later question?", "words": ["a", "b"], "recommend": "a"}}))
+    write(os.path.join(loopdir, "runs", "zz-after-goal.json"), json.dumps({"slug": "zz-after-goal", "goal": "g", "status": "waiting", "step": "build", "waiting": {"ask": "later question?", "words": ["a", "b"], "recommend": "a"}}))
     posts.clear()
     subprocess.run([sys.executable, PAGE, "tick", "--root", root, "--now", str(T0 + 760 * H), "--test-mail-env", env_file, "--no-rest"], cwd=root, env=env, capture_output=True, text=True, timeout=120)
     check(any("zz-after-goal" in p["subject"] for p in posts), "a lone surrogate in one item does not stop the pages behind it")
     os.remove(os.path.join(loopdir, "runs", "sur-goal.json"))
-    os.remove(os.path.join(loopdir, "runs", "after-goal.json"))
+    os.remove(os.path.join(loopdir, "runs", "zz-after-goal.json"))
     obj = json.load(open(state))
     obj["page_log"] = []
     write(state, json.dumps(obj))
@@ -535,7 +535,7 @@ with tempfile.TemporaryDirectory() as tmp:
     lockdir = os.path.join(loopdir, "mailbox.json.lock")
     os.mkdir(lockdir)
     out = page(checkin(ask("lock-goal")), T0 + 780 * H, extra={"LOOP_LOCK_WAIT": "0.5"})
-    os.rmdir(lockdir)
+    os.path.isdir(lockdir) and os.rmdir(lockdir)
     check(not any("lock-goal" in p["subject"] for p in posts), "a locked pending file holds the page for the next tick")
     page(checkin(ask("lock-goal")), T0 + 780 * H + 60)
     check(any("lock-goal" in p["subject"] for p in posts), "the page goes out once the pending file is free")
