@@ -1,7 +1,7 @@
 # Plan: green-settings-docs
 
-Files: dev/toy/test-settings-table.sh, skills/loop-files.md
-Lines: 60
+Files: dev/toy/test-settings-table.sh, dev/toy/test-settings-write.sh, skills/loop-files.md, skills/workflow-setup/scripts/settings.py
+Lines: 90
 Gates: none
 Classes: none
 
@@ -13,11 +13,14 @@ Make three rows pass on main: settings-default-row and settings-overridden (both
 2. The default of base is now production and promote_after_goals (5) is a new setting, both from the merged task 16 change (#5966). The toy keeps base=main in its config, so two settings read as overridden, and the default-row check looks for main. The reference block and the Home and README settings blocks predate the change.
 
 ## Steps
-1. dev/toy/test-settings-table.sh: export LOOP_PRIVATE_NAMES=/dev/null near the other exports (toy only). Remove base from the kept-keys filter in the python line that rebuilds the toy config (the tuple that keeps base, wiki_dir, criteria and version_file), so base sits at its default and the comment "every other setting at its default" stays true. Change the expected default in the default-row check from main to production. Both checks stay exact: exactly one overridden setting (parallel), and an exact default row for base with the word default. Neither is removed or widened. promote_after_goals was never kept by the filter, so it is not a cause.
-2. skills/loop-files.md: its Settings reference tail (from the heading Settings reference to the end of the file) is replaced by the stdout of settings.py reference, spliced by a script, never typed: everything before the heading is kept byte for byte. settings.py reference --write is not used because it writes to a references folder that does not exist in this tree. The stale text is wider than base and promote_after_goals (several meanings were reworded), and the whole tail is regenerated. Before and after, the setting names and default values in that tail are compared with the code's settings table; no value changes, only the new default of base and the new setting.
-3. docs/wiki/Home.md and README.md hold no settings block in this tree (the toy builds its own pages), so nothing is regenerated there and neither file changes; they stay in Touches only because the goal declared them. Done line 2 is met for the blocks that exist.
-4. Seen red first: the three rows were run on main before any edit and fail; the commands and failing lines are in the build reply. After the edits each is run alone in an isolated clone with its own HOME and git, then the full suite runs on GitHub at the pull request, which also gives the package and suite line (done line 4).
-5. Known and out of scope: the toy case README settings also fails (the README lacks the block); no row greps that line; it stays.
+1. dev/toy/test-settings-table.sh, the two row cases: export LOOP_PRIVATE_NAMES=/dev/null near the other exports (toy only). Remove base from the kept-keys filter in the python line that rebuilds the toy config (the tuple that keeps base, wiki_dir, criteria and version_file), so base sits at its default and the comment "every other setting at its default" stays true. Change the expected default in the default-row check from main to production (the default became production in #5966). Both checks stay exact: exactly one overridden setting (parallel), and an exact default row for base with the word default. Neither is removed or widened.
+2. dev/toy/test-settings-table.sh, the stale README case: since commit 8bb298294 the Settings and Automation blocks live on their How-to-use pages, not on Home or in the README. The case "the README carries the Settings section too" is rewritten to the current design and stays as strict: it asserts that the Setup page holds a settings block, that docs check reports that block fresh, and that the README holds no settings block. Seen red first against the old design (the old case fails on main), and the new case is shown to fail on a README that carries a stray block.
+3. skills/workflow-setup/scripts/settings.py, B1 (the standard tool, fixed, not a home-made script): settings.py reference --write writes to a references folder that does not exist in this tree. It is pointed at the real target: the tail of skills/loop-files.md from the heading Settings reference to the end of the file is replaced by the generated text, and everything before the heading stays byte for byte. No value logic changes.
+4. dev/toy/test-settings-write.sh (new, runs only in an isolated clone with its own HOME and git, LOOP_PRIVATE_NAMES=/dev/null): in a temp copy of loop-files.md with a stale tail, reference --write updates the tail to equal reference stdout and leaves the part before the heading byte for byte. Red first (the old --write fails to touch the file).
+5. skills/loop-files.md: regenerated only by reference --write after step 3. The stale text is wider than base and promote_after_goals; the whole tail is regenerated. Before and after, setting names and default values are compared with the code's table: no value changes, only the new default of base and the new setting.
+6. Done line 2 is met as: the blocks live where 8bb298294 put them (the How-to-use pages), are regenerated by the tool, and no value changes. Home.md and README.md stay unused and unchanged; the PR notes say this plainly and name step 3 as the fix for the recorded home-made-script break.
+7. A pass is claimed only from the full GitHub run at the head, naming the exact command; the three rows run alone are progress, not the pass. This also gives the package and suite line (done line 4).
+8. Toys and probes run only in an isolated clone (git clone under a temp folder) with its own HOME and .git. Nothing runs with the real home.
 
 ## Out of scope
 Any setting's value or default, any other toy, any row, the settings code.
