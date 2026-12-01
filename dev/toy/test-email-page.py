@@ -641,10 +641,8 @@ with tempfile.TemporaryDirectory() as tmp:
     check(os.path.getsize(NOTIFY) <= 20480 and os.path.getsize(MAILBOX) <= 20480 and os.path.getsize(PAGE) <= 20480, "the scripts stay within their size cap")
 
     spec = open(os.path.join(top, "docs", "wiki", "spec-BOARD.md")).read()
-    NEW = ("Text is plain and reads on a phone. One email stream carries the check-ins: a page within 5 minutes for anything waiting on me, "
-           "naming the goal, task, background, question and what to type where; and every hour the whole picture of releases, tasks and goals "
-           "with progress and ETAs. I answer by reply.")
-    check(NEW in spec and "One email stream carries the check-ins, and I answer by reply." not in spec, "BOARD-4 holds the approved wording")
+    NEW = 'Each check-in email has a plain-text body that reads on a phone and an attached HTML version with tables; both carry the same sections, marked with the same emoji headings. One email stream carries the check-ins: a page within 5 minutes for anything waiting on me, naming the goal, task, background, question and what to type where; and every hour the whole picture of releases, tasks and goals with progress and ETAs. I answer by reply.'
+    check(NEW in spec and "Text is plain and reads on a phone. One email stream carries the check-ins: a page within 5 minutes" not in spec, "BOARD-4 holds the approved wording")
 
 server.shutdown()
 print("ALL PASS" if not failed else "FAILED: %d" % len(failed))
