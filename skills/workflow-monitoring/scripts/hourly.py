@@ -46,7 +46,7 @@ def table(text):
         cells = [c.strip() for c in row.strip("| ").split(" | ")]
         if len(cells) >= 6:
             out.append((cells[2], cells[3], cells[4], re.sub(r"^[<\dhm]+, ?", "", cells[5])))  # the time-left countdown shrinks every hour: only the ETA stays
-    return out
+    return list(dict.fromkeys(out))  # the check-in repeats a goal seen from more than one session: one line each
 
 
 def releases_of(root):
@@ -122,7 +122,7 @@ def summary(text, since, now, root=".", test=None, missed=0):
         out += wrap("", rel + ":", 2) + [x for t in byrel[rel][:ROWS] for x in wrap("-", t[1], 3) + [y for g in t[2][:6] for y in wrap("   *", g, 2)]]
     out += ["", "Coming up (%d):" % len(coming)] + [x for c in coming[:15] for x in wrap("-", c, 3)]
     pulls = merged(root, since, now, test, goals)
-    out += ["", "Merged (today and since the last email):"] + (["- " + p for p in pulls] if pulls else ["(none)"] if pulls is not None else ["(not read: gh did not answer)"])
+    out += ["", "Merged (today and since the last email):"] + ([x for p in pulls for x in wrap("-", p, 2)] if pulls else ["(none)"] if pulls is not None else ["(not read: gh did not answer)"])
     return "Hourly: %d goals, %d need you" % (len(rows), owner), "\n".join(out) + "\n"
 
 

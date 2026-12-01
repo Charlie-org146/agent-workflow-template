@@ -126,6 +126,16 @@ with tempfile.TemporaryDirectory() as tmp:
     check("pool" not in body and "RAM" not in body, "machine and pool lines are left out")
     check(max(len(x) for x in body.splitlines()) <= 60, "no line of the email is longer than 60 columns")
     check(all(p.get("to") == ADDR for p in posts), "the email goes only to mail.env's address")
+    open(os.path.join(root, ".loop", "tasks", "d.md"), "w").write("# A task with a rather long title for a phone screen\n\n- Release: v1.2.0\n- Goals: long-goal-name\n")
+    ghjson([{"number": 6002, "headRefName": "loop/long-goal-name", "mergedAt": day}])
+    got = subprocess.run([sys.executable, "-c", "import sys,time; sys.path.insert(0, %r); import hourly; print(hourly.summary(sys.stdin.read(), 0, %d, %r, True)[1])" % (MON, T0, root)],
+                         input=checkin().replace("| late-one", "| late-one") + "", cwd=root, env=env, capture_output=True, text=True).stdout
+    check(max(len(x) for x in got.splitlines()) <= 60, "a merged line with a long branch and task name is wrapped within 60 columns")
+    dup = checkin().replace("\nTasks", "| background | tpl | Fix the flag (fix-flag) | running | build 3/8 | 1h10m, ETA 14:30 | step build |\nTasks", 1)
+    got = subprocess.run([sys.executable, "-c", "import sys,time; sys.path.insert(0, %r); import hourly; print(hourly.summary(sys.stdin.read(), 0, %d, %r, True)[0])" % (MON, T0, root)], input=dup, cwd=root, env=env, capture_output=True, text=True).stdout
+    check(got.startswith("Hourly: 2 goals"), "a goal the check-in lists twice is one goal (%s)" % got.strip())
+    ghjson([{"number": 6001, "headRefName": "loop/merged-one", "mergedAt": day}])
+    os.remove(os.path.join(root, ".loop", "tasks", "d.md"))
     n = len(posts)
     hourly(checkin(), T0 + 600)
     check(len(posts) == n, "a second pass in the same hour sends nothing")
