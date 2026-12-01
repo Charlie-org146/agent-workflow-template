@@ -1,6 +1,7 @@
 """The words of a page (page.py): the page text, the question and background split, and the leak check on what goes out."""
 import os
 import re
+import signal
 import stat
 import subprocess
 import sys
@@ -97,6 +98,27 @@ def day_of(ledger, hk, now):
     return best if best is not None else int(now // 86400)
 
 
+class Cut(BaseException):
+    """The cap fired: not an Exception, so no `except OSError` or `except Exception` inside a step can swallow it."""
+
+
+def cut(seconds, what):
+    """Cut the process after `seconds` (SIGALRM) so no step can run past its interval. Windows has no SIGALRM: there is no alarm there
+    and the deadline relies on the existing time checks and kills."""
+    if not hasattr(signal, "SIGALRM"):
+        return
+
+    def handler(*_):
+        raise Cut(what)
+    signal.signal(signal.SIGALRM, handler)
+    signal.alarm(max(1, int(seconds)))
+
+
+def uncut():
+    """Disarm the alarm (nothing to disarm where there is no SIGALRM)."""
+    hasattr(signal, "SIGALRM") and signal.alarm(0)
+
+
 def stage_dir(folder):
     path = os.path.join(folder, "page-tmp")
     if not os.path.lexists(path):
@@ -105,7 +127,8 @@ def stage_dir(folder):
     if os.name == "nt":
         return path
     st = os.lstat(path)
-    return path if stat.S_ISDIR(st.st_mode) and st.st_uid == os.getuid() and stat.S_IMODE(st.st_mode) == 0o700 else None
+    # Windows returned above: no uid there and the folder sits in the user's own profile, so the uid check is skipped, not weakened on POSIX
+    return path if stat.S_ISDIR(st.st_mode) and st.st_uid == os.getuid() and stat.S_IMODE(st.st_mode) == 0o700 else None  # posix-only branch
 
 
 def sweep(folder):

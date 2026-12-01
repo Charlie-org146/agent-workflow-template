@@ -467,6 +467,15 @@ with tempfile.TemporaryDirectory() as tmp:
     check(kept.get("ans_queue") == [["abc", 1]] and kept.get("page_log") == [[T0, 1]], "a slow notify.py save keeps the answer queue and the page log that page.py wrote")
     done = py("import page; print('CUT', issubclass(page.Cut, BaseException) and not issubclass(page.Cut, Exception))")
     check("CUT True" in done.stdout, "the tick cap is not an Exception, so no handler inside a step can swallow it")
+    done = py("import page_text as t, types\nt.signal = types.SimpleNamespace()\nt.cut(5, 'x')\nt.uncut()\nprint('NOALARM ok')")
+    check("NOALARM ok" in done.stdout, "cut and uncut do nothing and do not crash where SIGALRM is absent (Windows)")
+    done = py("import page_text as t, signal\nt.cut(5, 'x')\nprint('ARMED', signal.alarm(0) > 0)")
+    check("ARMED True" in done.stdout, "cut arms the alarm where SIGALRM exists (POSIX behaviour kept)")
+    here = os.path.dirname(PAGE)
+    page_src = open(PAGE).read()
+    texts = {n: open(os.path.join(here, n)).read() for n in ("page.py", "page_text.py", "page_fast.py")}
+    check(not any(re.search(r"os\.kill\(.*,\s*0\)", line) for t in texts.values() for line in t.split("\n")) and "proctree.probe(" in page_src and "signal." not in page_src,
+          "no raw os.kill(pid, 0) is left in page.py, page_text.py or page_fast.py, and page.py makes no direct signal call")
     check("SOURCE + START + KILL + 3 * LOCK" in open(PAGE).read(), "the default tick cap is the sum of the limits")
     ansled = json.load(open(ledger)) if os.path.exists(ledger) else {"sent": {}, "times": []}
     ansled.setdefault("sent", {})["ans:zz@1"] = "mac@1"
