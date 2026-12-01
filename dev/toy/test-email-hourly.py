@@ -245,6 +245,29 @@ with tempfile.TemporaryDirectory() as tmp:
     check(not posts, "a comma list in DIGEST_TO sends nothing")
     mailenv()
 
+    # --- BR-PAGE-FAST-LIMIT: a slow GitHub cannot make the page pass overrun; mail off builds no page text; status survives odd state
+    runs = os.path.join(loopdir, "runs")
+    for i in range(8):
+        write(os.path.join(runs, "slow-%d.json" % i), json.dumps({"slug": "slow-%d" % i, "goal": "g", "status": "done", "step": "release", "pr": "https://example.test/pull/%d" % (50 + i), "review_wait": True}))
+    slowbin = os.path.join(tmp, "slowbin")
+    os.makedirs(slowbin, exist_ok=True)
+    write(os.path.join(slowbin, "gh"), "#!/bin/sh\nsleep 20\n", 0o755)
+    probe = "import time, page_fast; t = time.time(); r = page_fast.lines(%r); print('TOOK', round(time.time() - t, 1), len(r))" % root
+    began = time.time()
+    done = subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, %r); %s" % (MON, probe)], cwd=root, env=dict(env, PATH=slowbin + os.pathsep + env["PATH"]), capture_output=True, text=True, timeout=200)
+    took = float(re.search(r"TOOK ([\d.]+) (\d+)", done.stdout).group(1)) if "TOOK" in done.stdout else 999
+    check(took < 10 and re.search(r"TOOK [\d.]+ 8", done.stdout) is not None, "slow GitHub calls are cut and capped, and every item is still paged (%.1f s)" % took)
+    for i in range(8):
+        os.remove(os.path.join(runs, "slow-%d.json" % i))
+    write(flow, json.dumps({"notify_email": False}))
+    tick_probe = subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, %r); import page_fast, page; page_fast.text = lambda *a, **k: (open(%r, 'w').write('x'), '')[1]; print('RET', page.tick(%r, None, 1000, False))" % (MON, os.path.join(tmp, 'built.flag'), root)], cwd=root, env=env, capture_output=True, text=True)
+    check("RET 0" in tick_probe.stdout and not os.path.exists(os.path.join(tmp, "built.flag")), "with mail off the tick builds no page text")
+    write(flow, json.dumps({"notify_email": True}))
+    write(os.path.join(loopdir, "notified.json"), json.dumps({"page": {"k": "not a map", "j": {"state": "held"}}}))
+    st = subprocess.run([sys.executable, PAGE, "status", "--root", root], cwd=root, env=env, capture_output=True, text=True)
+    check(st.returncode == 0 and "1 page(s) held" in st.stdout, "status survives a page value that is not a map")
+    os.remove(os.path.join(loopdir, "notified.json"))
+
     # --- the hook and the caps (BR-DETACH, BR-DEPEND)
     src = open(PAGE).read()
     check("hourly.tick(root, text, test)" in src and src.index("hourly.tick") > src.index("def rest("), "the slow pass, not the page tick, runs the hourly email")

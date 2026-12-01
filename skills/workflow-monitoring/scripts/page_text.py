@@ -149,6 +149,7 @@ def status(args):
             every = plistlib.load(handle).get("StartInterval")
     except (OSError, ValueError):
         every = None
-    held = sum(1 for e in notify.read_json(os.path.join(lb.loop_dir(args.root), "notified.json")).get("page", {}).values() if e.get("state") == "held")
+    pages = notify.read_json(os.path.join(lb.loop_dir(args.root), "notified.json")).get("page")
+    held = sum(1 for e in (pages.values() if isinstance(pages, dict) else []) if isinstance(e, dict) and e.get("state") == "held")
     print("PAGE: tick every %s s%s; %d page(s) held" % (every, "" if every and every <= 120 else " (reinstall: mailbox.py install)", held))
     return 0

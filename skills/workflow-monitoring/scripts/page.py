@@ -343,7 +343,7 @@ def tick(root, test=None, now=None, rest=True):
     try:
         cut(float(os.environ.get("LOOP_TICK_CAP") or SOURCE + START + KILL + 3 * LOCK), "the tick")
         flush(root)
-        return run(root, page_fast.text(root, now), now=now, test=test, full=False)
+        return run(root, page_fast.text(root, now), now=now, test=test, full=False) if notify.enabled() else 0  # no page text is built while mail is off
     except (Exception, Cut) as err:  # noqa: BLE001 - a page pass that fails or is cut never stops the tick
         notify.say("the page pass stopped: %s" % type(err).__name__)
         return 0
