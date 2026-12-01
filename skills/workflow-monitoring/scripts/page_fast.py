@@ -28,11 +28,11 @@ def lines(root, now=None):
     found, _ = graph.read_pool(os.path.join(folder, "session-pool.json"))
     taken, out = graph.assigned(found), []
     for run in lb.load(root):
-        if graph.foreign(run) or not board_lines.shown(run) or run.get("status") in ("done", "failed") or not review_view.owners(root, run):
+        if graph.foreign(run) or not board_lines.shown(run) or run.get("status") == "failed" or (run.get("status") == "done" and not run.get("review_wait")) or not review_view.owners(root, run):
             continue  # the check-in's own filters: a goal it hides or has finished is not an item here either
         slug, ask, state = run["slug"], run.get("waiting") or {}, graph.classify(run, taken, at, cfg)
         state = "held" if state == "silent" and run.get("step") == "pr" else state
-        if state in ("retired", "merged", "done"):
+        if state in ("retired", "merged"):
             continue
         run.get("review_wait") and out.append("%s: merge waiting on review; review.py record %s" % (slug, slug))
         if line := bs.stalled_line(run, state, at, cfg, lb.worker_of(run, taken)):

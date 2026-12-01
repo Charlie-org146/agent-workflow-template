@@ -56,7 +56,7 @@ def items_of(root, text):
     out = {}
     for key, kind, slug, action in notify.events(root, text):
         if key.startswith("needs:") and kind in ("needs you", "covered"):
-            body = re.sub(r"\s*\[[^\[\]]*\]\s*$", "", action)
+            body = re.sub(r"\s*\[(?:holds up [^\]]*|blocks nothing)\]\s*$", "", action)  # only the tail the check-in appends: a [..] of the item's own stays
             out["needs:%s:%s" % (slug or "operation", re.sub(r"\d+", "#", body))] = (slug or "operation", action)
     return out
 
@@ -66,7 +66,7 @@ def update(path, change, wait=LOCK):
         return False
     try:
         state = notify.read_json(path)
-        isinstance(state.get("page"), dict) or state.pop("page", None)
+        state["page"] = {k: v for k, v in state["page"].items() if isinstance(v, dict)} if isinstance(state.get("page"), dict) else {}
         change(state)
         gate.write(path, state)
     finally:
@@ -137,7 +137,7 @@ def run(root, text, now=None, test=None, full=True):
                 else:
                     entry.update(state="open", **(entry.get("prev") or {"count": 0, "last": 0}))
     update(path, stale)
-    page = notify.read_json(path).get("page", {})
+    page = {k: v for k, v in notify.read_json(path).get("page", {}).items() if isinstance(v, dict)}
     todo = [(k, w) for k, w in ((k, due(page.get(k), now)) for k in items) if w]
     todo.sort(key=lambda kw: (kw[1] != "first", "options:" not in items[kw[0]][1], page.get(kw[0], {}).get("last", 0)))
     mail = notify.mailer()
@@ -150,7 +150,7 @@ def run(root, text, now=None, test=None, full=True):
             hk, qa, entry = hkey(secret, key), mailbox.qid(key), page.get(key)
             recent = [t if isinstance(t, list) else [t, 1] for t in notify.read_json(path).get("page_log", [])]
             recent = [t for t in recent if now - t[0] < 3600]
-            isq = "options:" in action
+            isq = bool(re.search(r"options?:", action, re.I))
             firstish = entry is None or not entry.get("logged")  # a held item was counted when it was held
             if firstish and (len(recent) >= FLOOD or not isq and sum(1 for t in recent if not t[1]) >= FLOOD - 2):
                 notify.say("held a new item (%s): more than %d first pages in an hour" % (qa, FLOOD))
@@ -250,6 +250,8 @@ def one(args):
     age = time.time() - int(own.rpartition("@")[2].rstrip("!") or 0) if own.rpartition("@")[2].rstrip("!").isdigit() else 0
     if got == "sent" and own.partition("@")[0] == mailbox.machines.me() and not own.endswith("!") and age > 60:  # not while another sender may be mid-send
         got = True  # our own claim that never reached a send (refused and not released): reclaim it
+    if got == "sent" and own.partition("@")[0] == mailbox.machines.me() and not own.endswith("!"):
+        got = "budget"  # our own claim that never reached a send, still young: the slot goes back and the next tick retries
     if got != True:  # noqa: E712 - True, "sent" or "budget"
         return out("sent" if got == "sent" else "budget")
     def free(word):
@@ -318,6 +320,8 @@ def flush(root):
     folder = lb.loop_dir(root)
     path = os.path.join(folder, "notified.json")
     for item in notify.read_json(path).get("ans_queue", []):
+        if not (isinstance(item, list) and len(item) == 2):
+            continue
         if mailbox.claim(folder, "ans:%s@%d" % (item[0], item[1]), notify.flow_path(), root, free=True) in (True, "sent"):
             update(path, lambda s, i=item: s.__setitem__("ans_queue", [x for x in s.get("ans_queue", []) if x != i]))
 

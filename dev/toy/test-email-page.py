@@ -366,7 +366,7 @@ with tempfile.TemporaryDirectory() as tmp:
     one_cmd = [sys.executable, PAGE, "one", "--root", root, "--file", fpath, "--sha", hashlib.sha256(data).hexdigest(), "--to-sha", hashlib.sha256(ADDR.encode()).hexdigest(),
                "--lkey", "hrel@1#1", "--ans", "ans:rel@1", "--test-mail-env", env_file]
     young = subprocess.run(one_cmd, cwd=root, env=env, capture_output=True, text=True)
-    check("RESULT sent" in young.stdout and stub["oks"] == ok0, "a claim younger than a minute is not reclaimed while another sender may be mid-send")
+    check("RESULT budget" in young.stdout and stub["oks"] == ok0, "a claim younger than a minute is not reclaimed while another sender may be mid-send, and its slot goes back")
     led = json.load(open(ledger))
     led["sent"]["hrel@1#1"] = led["sent"]["hrel@1#1"].rpartition("@")[0] + "@1"
     write(ledger, json.dumps(led))
@@ -539,6 +539,37 @@ with tempfile.TemporaryDirectory() as tmp:
     check(not any("lock-goal" in p["subject"] for p in posts), "a locked pending file holds the page for the next tick")
     page(checkin(ask("lock-goal")), T0 + 780 * H + 60)
     check(any("lock-goal" in p["subject"] for p in posts), "the page goes out once the pending file is free")
+
+    # --- from the merged-head pair: a done goal waiting on review, one key from both sources, odd shapes, a locked pending file at reply
+    write(os.path.join(loopdir, "runs", "dn-goal.json"), json.dumps({"slug": "dn-goal", "goal": "g", "status": "done", "step": "release", "pr": "https://example.test/pull/1", "review_wait": True}))
+    done = py("import page_fast; print('LINES', page_fast.lines(%r))" % root)
+    check("dn-goal: merge waiting on review" in done.stdout, "the fast source pages a done goal that waits on a review")
+    os.remove(os.path.join(loopdir, "runs", "dn-goal.json"))
+    write(os.path.join(loopdir, "runs", "br-goal.json"), json.dumps({"slug": "br-goal", "goal": "g", "status": "waiting", "step": "build", "waiting": {"ask": "bracket?", "words": ["a", "ship [now]"], "recommend": "ship [now]"}}))
+    posts.clear()
+    subprocess.run([sys.executable, PAGE, "tick", "--root", root, "--now", str(T0 + 790 * H), "--test-mail-env", env_file, "--no-rest"], cwd=root, env=env, capture_output=True, text=True, timeout=120)
+    n = len([p for p in posts if "br-goal" in p["subject"]])
+    page(checkin('br-goal asks: bracket?; options: "a" / "ship [now]"; recommended: ship [now] [blocks nothing]'), T0 + 790 * H + 30)
+    check(n == 1 and len([p for p in posts if "br-goal" in p["subject"]]) == 1, "a question with a bracket of its own gets one key from both sources")
+    os.remove(os.path.join(loopdir, "runs", "br-goal.json"))
+    obj = json.load(open(state))
+    obj["page"]["needs:junk:x"] = "not a dict"
+    obj["ans_queue"] = ["bad", 7, ["h", 1, 2]]
+    write(state, json.dumps(obj))
+    posts.clear()
+    out = page(checkin(ask("shape-goal")), T0 + 800 * H)
+    check(len(posts) == 1 and "Traceback" not in out, "odd shapes in the state file (an entry that is not a map, a malformed answer queue) do not stop the pass")
+    subprocess.run([sys.executable, PAGE, "tick", "--root", root, "--now", str(T0 + 801 * H), "--test-mail-env", env_file, "--no-rest"], cwd=root, env=env, capture_output=True, text=True, timeout=120)
+    page(checkin(ask("shape-q")), T0 + 802 * H)
+    sq = [k for k, v in pending().items() if v["slug"] == "shape-q"][0]
+    lockdir = os.path.join(loopdir, "mailbox.json.lock")
+    os.mkdir(lockdir)
+    code = ("import mailbox, subprocess\nreal = subprocess.run\n"
+            "def fake(cmd, **k):\n    if 'sessions.py' in str(cmd) or 'operate.py' in str(cmd):\n        return subprocess.CompletedProcess(cmd, 0, '', '')\n    return real(cmd, **k)\n"
+            "subprocess.run = fake\nmailbox.cmd_reply(type('A', (), {'id': %r, 'text': '1', 'root': %r})())" % (sq, root))
+    done = py(code)
+    os.path.isdir(lockdir) and os.rmdir(lockdir)
+    check("stays listed" in done.stdout and sq in pending(), "a reply with the pending file locked says the question stays listed")
 
     # --- the tick limits (BR-TICK-300)
     src = open(PAGE).read()

@@ -130,12 +130,7 @@ def save(path, state):
 
 def drop_pending(folder, qid):
     """A refused mail's question entry is removed from mailbox.json: text the scan refused is not kept there."""
-    path = os.path.join(folder, "mailbox.json")
     try:
-        with open(path, encoding="utf-8") as handle:
-            pending = json.load(handle)
-        if pending.pop(qid, None) is not None:
-            with open(path, "w", encoding="utf-8") as handle:
-                json.dump(pending, handle, indent=1, sort_keys=True)
+        __import__("page_text").pending_change(folder, lambda m: m.pop(qid, None))  # under the pending file's lock
     except (OSError, ValueError, AttributeError):
         pass

@@ -858,6 +858,6 @@ email-page-private	land	L1	none				default
 board4-email-wording	land	L1	none				default	
 email-page-reminders	land	L1	none				default	
 email-page-limits	land	L1	none				default	
-email-page-rules	land	L1	none				default	
 promote-openissue	land	L1	none				default	
 aut-email-push-main	land	L1	none				default	
+email-page-rules	land	L1	none				default	
