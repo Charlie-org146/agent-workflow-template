@@ -887,6 +887,8 @@ r22-checkin	land	L1	security				risk:security
 flood-count-delivered	land	L1	none				default	
 flood-count-oldest	land	L1	none				default	
 flood-count-retry	land	L1	none				default	
+docs-viewer-fresh	land	L1	none				default	
+docs-viewer-stale-red	land	L1	none				default	
 review-mail-scan-hold	land	L1	none				default	
 review-mail-scan-planted	land	L1	none				default	
 review-mail-scan-recipient	land	L1	none				default	
