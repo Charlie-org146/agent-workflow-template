@@ -35,7 +35,7 @@ person can see, proves it before the pull request.
 ### Goal steps
 
 ```text
-new SLUG --here --goal TEXT --done LINE [--touches A,B] [--release R]
+new SLUG --here --goal TEXT --done LINE [--touches A,B] [--release R] [--task N]
 queue SLUG --goal TEXT --done LINE [--touches A,B] [--depends-on A,B]
 flow SLUG STEP [--note TEXT] [--again]
 record SLUG STEP --file REPLY
