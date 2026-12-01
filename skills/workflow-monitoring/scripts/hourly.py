@@ -157,11 +157,14 @@ def tick(root, text, test=None, now=None):
     last = int(state.get("sent_bucket", bucket))
     missed = max(0, min(bucket - last - 1, 24)) if state.get("sent_bucket") else 0
     since = state.get("sent_at", 0)
-    subject, body = summary(text, since, now, root, test, missed)
-    digest, full = page.sha(subject + body), True
+    subject, body = summary(text, since, now, root, test)
+    digest, full = page.sha(subject + body), True  # the missed-hours line is not part of what changed
     if state.get("hash") == digest and not missed:
         stamp = time.strftime("%H:%M", time.localtime(since))
         subject, body, full = "Hourly: nothing changed", "Nothing changed since %s.\n" % stamp, False
+    if full and missed:
+        head, _, rest = body.partition("\n\n")
+        body = "%s\n\nNo email went for %d hour(s).\n\n%s" % (head, missed, rest)
     mail = notify.mailer()
     values = list(secrets.values()) + [to.partition("@")[0]]
     html = mail.rounds.to_html(body)
