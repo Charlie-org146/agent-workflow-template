@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """DLF-1.3 after the start. A marked goal's stop never waits on the owner: it is a recorded decision. With no safety class
-the recommendation is taken and filed; inside an approved item it goes on under that item; otherwise a finding is open at
-once and the safe option applies. pr and merge refuse while a finding is open, and open one for each class and file of the
-branch diff that no approved item or earlier finding covers. Only operation closes a finding. Imported by the delivery,
-monitoring and release scripts. Standard library only."""
+the recommendation is taken and filed; inside an approved item it goes on under it; otherwise a finding is open at once and
+the safe option applies. pr and merge refuse while a finding is open, and open one for each class and file of the branch diff
+no approved item or earlier finding covers. Only operation closes a finding. Standard library only."""
 import hashlib
 import json
 import os
@@ -30,8 +29,8 @@ def git(top, *args):
 
 
 def off(top, state):
-    """Why deliver-first is off for this goal, or "". Off wins: the committed base config, the working copy and an
-    always-ask record each turn it off, and a branch can't turn it back on (E16)."""
+    """Why deliver-first is off for this goal, or "". Off wins: the base config, the working copy and an always-ask record
+    each turn it off; a branch can't turn it back on (E16)."""
     slug = state["slug"]
     here, scope = dlf.setting(top, slug)
     if not here:
@@ -70,8 +69,8 @@ def voided(entries):
 
 
 def covering(state, kind, files, gone=()):
-    """The approved item that covers this class and every one of these files. A stop that names files is never inside an
-    item that names none, and one that names no files is inside nothing: its action can't be matched by a program."""
+    """The approved item that covers this class and all these files. A stop naming files is never inside an item that names
+    none; one naming no files is inside nothing (its action can't be matched by a program)."""
     if (state.get("start_answer") or {}).get("verdict") != "approve" or not files:
         return None
     for item in state["start_answer"].get("items") or []:
@@ -104,7 +103,7 @@ def settle(top, runs, state, stop, occ, what, words, rec, ctx):
     files = safety_scan.diff_classes(diff) if diff else {}
     label = next((ctx.get(k) for k in ("cls", "label") if ctx.get(k) in dlf.SAFETY), "")
     classes = set(safety_scan.item_classes(what, label=label)) | set(files)
-    private = dlf.safe(top, what) != what or dlf.safe(top, rec) != rec  # its text is withheld; it is no longer a class
+    private = dlf.safe(top, what) != what or dlf.safe(top, rec) != rec
     classes = [name for name in dlf.SAFETY if name in classes]
     question, advice = (WITHHELD, WITHHELD) if private else (" ".join(what.split())[:300], " ".join(rec.split())[:300])
     items = {name: covering(state, name, files.get(name) or [], voided(found)) for name in classes}
@@ -322,7 +321,7 @@ def cmd_decide(g, args):
     g.guards.operation_only(g, "record a finding of", args.slug)
     state = g.load(args.slug)
     state.get("one_review") or refuse("%s is not a one-review goal" % args.slug, "ONE_REVIEW_DECIDE")
-    if args.cls in dlf.RETIRED:  # a class that left the list opens no finding
+    if args.cls in dlf.RETIRED:
         print("%s is no longer a safety class: no finding opened" % args.cls)
         return
     args.cls in dlf.SAFETY + (safety_scan.PROMISE,) or refuse("--class is one of: %s" % "; ".join(dlf.SAFETY + (safety_scan.PROMISE,)), "ONE_REVIEW_DECIDE")
