@@ -31,6 +31,14 @@ Classes: none
 ## Out of scope
 completion.py, regression-limits.tsv, regression-known.tsv, any other row, approved-row-changes.tsv.
 
+## Folds from the counted read (plan 2dc1c448, head b5e96cbc6): 4 MED, LOW rules
+- MED (unarmed): when the plan's `pr` is None (the table is not armed here), case `pr` is RED with the line "unarmed: no PR selection to prove", never an empty list that passes.
+- MED (red run): the red run on 8cf65b35b uses a git worktree or clone of that commit (it needs .git and a merge base), with the toy copied in; it runs `pr` alone through the `ids --but-skips` branch, and the red must show "lanes-trace is in the selection", not a crash.
+- MED (`rows` base): `rows` compares the limits, relevel and known files with the base ref text `origin/main` when that ref exists (the pull request and the push run have fetch-depth 0); on a missing ref it prints SKIP (no base ref) and does not fail; both sides are newline-normalized (CRLF to LF) before comparing. After main equals the tree the case is trivially green; the red-first proof is `pr`, not `rows`.
+- MED (Touches): the goal's frozen Touches line names completion.py and regression-limits.tsv, which this plan leaves untouched, and does not name .loop/regression-relevel.tsv, which gets one line; the PR notes say so.
+- Exact sibling line for the relevel table: `lanes-trace-nightly<TAB>land<TAB>L1<TAB>none<TAB><TAB><TAB><TAB>default<TAB>`. No approved-row-changes line is needed for an added row (checked: only changed, removed, skip, known, limit and nightly entries have them); the existing lanes-trace lines there stay.
+- LOW rules: the toy has a `# windows: ok` header (git and regression.py run with sys.executable, no shell, files read in binary or newline-normalized); the row command is `python3 dev/toy/test-lanes-trace-nightly.py 2>&1 | tail -1 | grep -qx "ALL PASS"`; the shard/tree check is a sanity check over the selection, kept small; the toy's comment says the L1 text excludes lanes-trace by level alone (off_pr adds nothing for it); test-move-only.py is `# windows: skip` here, so step 4 shows a skip for it, compared with main.
+
 ## PR notes (to carry)
 #6002's level rule already met done line 1; this goal adds the proof (a toy red on 8cf65b35b and green on today's main).
 
