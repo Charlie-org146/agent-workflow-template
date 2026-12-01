@@ -65,13 +65,18 @@ def exits(call, *args):
 # 1. the memory floor
 literals = []
 for where in (("workflow-monitoring", "scripts", "replan.py"), ("workflow-monitoring", "scripts", "board_status.py"),
-              ("workflow-regression", "scripts", "lanes_cli.py"), ("workflow-health", "scripts", "file.py"), ("workflow-setup", "scripts", "settings.py")):
+              ("workflow-regression", "scripts", "memline.py"), ("workflow-health", "scripts", "file.py"), ("workflow-setup", "scripts", "settings.py")):
     body = text_of(*where)
     literals += re.findall(r"min_free_memory_gb\"?,\s*(?:REPO,\s*)?([0-9.]+)[,)]", body)
     literals += re.findall(r"^\s+need = ([0-9.]+)$", body, re.M)
 default = dict((k, d) for k, _, d, _ in settings.keys(settings.REPO)).get("min_free_memory_gb")
 check("every reader's default floor is 3 GB, as the settings table says (%s, table %s)" % (literals, default),
       default == 3 and len(literals) >= 7 and set(literals) == {"3"})
+# pin (finding 10, C701): the reader moved to memline.py, so lanes_cli.py must keep no floor of its own and only hand off to memline
+lanes_body = text_of("workflow-regression", "scripts", "lanes_cli.py")
+check("lanes_cli.py holds no floor literal and its wait_memory hands off to memline.wait_memory",
+      not re.findall(r"min_free_memory_gb\"?,\s*(?:REPO,\s*)?([0-9.]+)[,)]", lanes_body) and not re.findall(r"^\s+need = ([0-9.]+)$", lanes_body, re.M)
+      and "return memline.wait_memory(" in lanes_body)
 tmp = tempfile.mkdtemp(prefix="gap-wave1-")
 os.makedirs(os.path.join(tmp, ".loop"))
 
