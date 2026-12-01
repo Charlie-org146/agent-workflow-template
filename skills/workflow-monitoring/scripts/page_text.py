@@ -105,7 +105,8 @@ def stage_dir(folder):
     if os.name == "nt":
         return path
     st = os.lstat(path)
-    return path if stat.S_ISDIR(st.st_mode) and st.st_uid == os.getuid() and stat.S_IMODE(st.st_mode) == 0o700 else None
+    # Windows returned above: no uid there and the folder sits in the user's own profile, so the uid check is skipped, not weakened on POSIX
+    return path if stat.S_ISDIR(st.st_mode) and st.st_uid == os.getuid() and stat.S_IMODE(st.st_mode) == 0o700 else None  # posix-only branch
 
 
 def sweep(folder):
