@@ -55,3 +55,7 @@ The red team's last pass (reader af025e8e260b3f18e, READ head 192a3da5807d95cbb4
 VERDICT: red-team: block - a markdown or entity split of the dot (`**.**loop/config.json`) names the .loop folder yet passes the substring test, so `safety_named` should normalize the text before checking.
 
 (The harness neutralised the angle brackets and entities in the reader's own text; the forms above are written as intended.)
+
+## OPEN red-team BLOCK until the next pass clears it (C968, C992): dot-disguise forms. Owner ruled "keep fail-closed, normalize first".
+
+The owner (C992) accepted the 31-of-50 holds and the holds line and ruled to normalize the item text before matching. Done in this round at the head named in the plan: `safety_named` unescapes HTML entities, strips short attribute-free tags, markdown marks and zero-width characters, NFKC-folds fullwidth forms, folds four lookalike letters, then runs `safety_scan.text_classes` and the `.loop` test on the result (any exception holds). The earlier red-team lines stay above, verbatim. Each disguise it quoted has a held toy case, red first (8 FAIL, ALL PASS after). The BLOCK is cleared ONLY by a red-team pass with no BLOCK; this note is relabelled resolved after that pass and not before. Still taken, LOW: the words "dot loop", attributes inside a tag, other lookalike characters. dlf.py is 19,956 LF bytes, no helper module.

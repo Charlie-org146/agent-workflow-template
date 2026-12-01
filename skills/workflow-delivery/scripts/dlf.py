@@ -318,7 +318,7 @@ def choices(g, state, pending, step):
                       )[0] == "continue" for i, p in enumerate(pending, 1))
 
 
-OWNER = re.compile(r"\b(owner|owners|you|your|yours|yourself|yourselves|user|human)\b", re.I)
+OWNER = re.compile(r"\b(owners?|you(r(s|self|selves)?)?|user|human)\b", re.I)
 PAST = re.compile(r"\bowner (approved|said|decided|confirmed|answered|chose)\b", re.I)
 TAIL = {"the", "this", "a", "an", "earlier", "before", "already", "just", "now", "plan", "change", "item", "step", "choice"}
 
@@ -328,7 +328,6 @@ def past_act(item):
 
 
 def owner_token(g, tok):
-    """A --owner flag, a slug of a real goal (.loop/goals/<slug>.md), or an existing file path: set aside."""
     if tok.lower().startswith("--owner"):
         return True
     if re.fullmatch(r"(\w+-)*owners?(-\w+)*-\d+", tok, re.I) and not re.search(r"decid|pick|choos|confirm|call|approve", tok, re.I):
@@ -354,8 +353,9 @@ def owner_call(g, items):
 
 def safety_named(items):
     try:
-        import safety_scan
-        return any(safety_scan.text_classes(i) or ".loop" in i.lower() for i in items)
+        import html, unicodedata, safety_scan
+        n = lambda i: unicodedata.normalize("NFKC", re.sub(r"</?\w{1,6}>|[*_`\u00ad\u200b-\u200f\u2060\ufeff]", "", html.unescape(i))).translate({1086: "o", 959: "o", 1088: "p", 1231: "l"})
+        return any(safety_scan.text_classes(t) or ".loop" in t.lower() for t in map(n, items))
     except Exception:
         return True
 
@@ -368,7 +368,7 @@ def unplaced(g, state, items):
 def autoapprove(g, state, pending, step, cfg, result="", why=""):
     items = [i for i in list(pending or []) + [why] * (result == "pending") if i]
     if result == "pending" and not items or items and (owner_call(g, items) or safety_named(items) or unplaced(g, state, items)):
-        return False  # OPN-1: held on every path
+        return False
     held = choices(g, state, pending or [why] * (result == "pending"), step)
     return cfg.get("auto_approve") is True or g.fit.plan_ahead(state, g.state_dir(), step) if held is None else held
 
