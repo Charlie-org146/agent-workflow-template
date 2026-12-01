@@ -20,6 +20,11 @@ def fold(i):
     return unicodedata.normalize("NFKC", re.sub(r"</?\w{1,6}>|[*_`\u00ad\u200b-\u200f\u2060\ufeff]", "", html.unescape(i))).translate(LOOK)
 
 
+def has_cf(i):
+    """Any Unicode format character (zero-width, BOM, bidi, soft hyphen...) in the raw text: hold, whatever it hides."""
+    return any(unicodedata.category(c) == "Cf" for c in i)
+
+
 def past_act(item):
     return bool(PAST.search(item)) and not re.search(r"[;,?]|\b(and|but)\b", item, re.I) and all(w.lower() in TAIL for w in re.findall(r"\w+", PAST.sub(" ", item, count=1)))
 
@@ -40,7 +45,10 @@ def owner_token(g, tok):
 
 
 def owner_call(g, items):
-    for item in map(fold, items):
+    for raw in items:
+        if has_cf(raw):
+            return True
+        item = fold(raw)
         if item.rstrip().endswith(":") or re.search(r"\b(below|following)\b", item, re.I):
             return True
         if not past_act(item) and OWNER.search(" ".join(t for t in item.split() if not owner_token(g, t))):
@@ -51,6 +59,6 @@ def owner_call(g, items):
 def safety_named(items):
     try:
         import safety_scan
-        return any(safety_scan.text_classes(t) or ".loop" in t.lower() for t in map(fold, items))
+        return any(has_cf(r) or safety_scan.text_classes(t) or ".loop" in t.lower() for r, t in ((r, fold(r)) for r in items))
     except Exception:
         return True

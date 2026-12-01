@@ -202,5 +202,10 @@ for text in ("ow​ner decides", "ownеr decides", "the пwner decides".replace(
     for path in PATHS:
         check(run([text], path) is False, "the disguised owner text %s holds on path %s" % (ascii(text), path))
 check(run(["pick a name"], "on") is True and run(["the owner approved this earlier"], "on") is True, "negative control: a plain item and a past act are still taken")
+# any Unicode format character (category Cf) in the raw text holds, whatever it hides
+for text in ("owner​decides", "pick​ a name", "pick a n­ame", "pick a name﻿", "pick ‮a name"):
+    for path in PATHS:
+        check(run([text], path) is False, "the raw text %s holds on path %s" % (ascii(text), path))
+check(run(["pick a name"], "on") is True and run(["Edit docs/x.md"], "on") is True, "negative control: a text with no format character is still taken")
 print("FAILED: %d" % len(failed) if failed else "ALL PASS")
 sys.exit(1 if failed else 0)
