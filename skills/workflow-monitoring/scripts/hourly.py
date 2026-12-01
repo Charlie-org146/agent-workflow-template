@@ -97,7 +97,8 @@ def summary(text, since, now, root=".", test=None, missed=0):
     for line in section(text, "Tasks"):
         m = re.match(r"- (.*): (\w[\w ]*), (\d+) of (\d+) goals finished, ETA (.*)", line)
         if m:
-            tasks.append([m.group(1), "%s: %s/%s, %s, ETA %s" % (m.group(1), m.group(3), m.group(4), m.group(2), m.group(5)), []])
+            eta = "counting down" if re.fullmatch(r"[<\dhm]+", m.group(5).strip()) else m.group(5)  # a running task's time left shrinks every hour: out of the hash
+            tasks.append([m.group(1), "%s: %s/%s, %s, ETA %s" % (m.group(1), m.group(3), m.group(4), m.group(2), eta), []])
         elif line.startswith("- "):
             tasks.append([line[2:], line[2:], []])  # a task line in a wording we do not know is kept as it is, so a change in it shows
         elif line.strip() and tasks:

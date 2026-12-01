@@ -49,15 +49,15 @@ server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Stub)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 
 
-def checkin(eta="ETA 14:30", pool="45 free", extra_goal="", need="", gen="11:09"):
+def checkin(eta="ETA 14:30", pool="45 free", extra_goal="", need="", gen="11:09", span="awaiting merge"):
     return ("2 running, 1 waiting on you, 3 queued; pool: %s, 29 busy\nMachine: RAM 4.7 GB\n  goals\nOld: a, b\n\nAll sessions\n"
             "| session | repo | for | status | progress | left | latest |\n|---|---|---|---|---|---|---|\n"
             "| background | tpl | Fix the flag (fix-flag) | running | build 3/8 | 1h10m, %s | step build |\n"
             "| background | tpl | A late goal (late-one) | holding | plan 2/8 | 2h, ETA passed | held |\n%s"
-            "\nTasks\n- The flag task: running, 0 of 2 goals finished, ETA awaiting merge\n    fix-flag building\n    late-one planning\n"
+            "\nTasks\n- The flag task: running, 0 of 2 goals finished, ETA %s\n    fix-flag building\n    late-one planning\n"
             "- The old task: done, 1 of 1 goals finished, ETA -\n    old-one finished\n\nGoal sizes\nx\n\nNeeds you\n"
             "1. fix-flag asks: keep the old flag?; options: \"keep\" / \"drop\"; recommended: keep [blocks nothing]%s\n\n"
-            "Coming up\n- Release v1.2: finish pr, then release\n- late-one: finish plan, then build\n") % (pool, eta, extra_goal, need)
+            "Coming up\n- Release v1.2: finish pr, then release\n- late-one: finish plan, then build\n") % (pool, eta, extra_goal, span, need)
 
 
 def many(n):
@@ -212,6 +212,12 @@ with tempfile.TemporaryDirectory() as tmp:
     ghjson([{"number": 9, "headRefName": "loop/old-merge", "mergedAt": "2020-01-01T00:00:00Z"}])
     hourly(checkin(eta="ETA 20:00"), T0 + 24 * H)
     check("old-merge" not in (posts[0]["text"] if posts else "old-merge"), "a pull request merged on an earlier day and before the last email is not listed")
+    posts.clear()
+
+    ghjson([])
+    hourly(checkin(eta="ETA 21:00", span="1h10m"), T0 + 26 * H)
+    hourly(checkin(eta="ETA 21:00", span="0h10m"), T0 + 27 * H)
+    check(len(posts) == 2 and posts[-1]["subject"] == "Hourly: nothing changed", "a task's shrinking time-left ETA does not make the hour a change")
     posts.clear()
 
     # --- no mail without the owner's switches
