@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # windows: skip
-# reads: skills/workflow-monitoring/scripts/hourly.py skills/workflow-monitoring/scripts/plan_view.py skills/workflow-monitoring/scripts/mail_template.py skills/workflow-monitoring/templates/hourly.txt skills/workflow-monitoring/templates/page.txt skills/workflow-monitoring/scripts/page_text.py skills/workflow-delivery/scripts/goal.py .loop/plan.md
+# reads: skills/workflow-monitoring/scripts/hourly.py skills/workflow-monitoring/scripts/plan_view.py skills/workflow-monitoring/scripts/mail_template.py skills/workflow-monitoring/templates/hourly.txt skills/workflow-monitoring/templates/page.txt skills/workflow-monitoring/scripts/page_text.py skills/workflow-delivery/scripts/goal.py .loop/plan.md skills/workflow-monitoring/scripts/email_model.py skills/workflow-monitoring/scripts/mail_html.py skills/workflow-monitoring/scripts/page_send.py skills/workflow-monitoring/templates/structure.txt
 """email-templates: each email's layout lives in one template file (templates/hourly.txt, page.txt); the hourly email lists every planned task of
 .loop/plan.md in plan order with its goals and status, what blocks what, each goal's task, repo, machine and worker, the marks for a pull request
 found only by text (≈) or not found (❓), and the owner's asks of the day; it passes the private-name scan before it is sent. A copy of the
@@ -116,21 +116,21 @@ with tempfile.TemporaryDirectory() as tmp:
     prs([])
     # --- done line 1: the layout lives in the template
     base = summ(checkin([("A goal {{goals}} here", "g-one")]))
-    check("Merged (today and since the last email):" in base and "{{goals}}" in base and base.count("{{goals}}") == 1, "a body that holds {{goals}} is printed as it is, never expanded")
+    check("✅ MERGED TODAY" in base and "{{goals}}" in base and base.count("{{goals}}") == 1, "a body that holds {{goals}} is printed as it is, never expanded")
     path = os.path.join(TPL, "hourly.txt")
     text = open(path, encoding="utf-8").read()
-    open(path, "w", encoding="utf-8").write(text.replace("Merged (today and since the last email):", "Landed (today and since the last email):").replace("Coming up (", "Next up ("))
+    open(path, "w", encoding="utf-8").write(text.replace("✅ MERGED TODAY", "🏁 LANDED TODAY").replace("🎯 GOALS", "🎯 TARGETS"))
     edited = summ(checkin())
-    check("Landed (today and since the last email):" in edited and "Next up (" in edited and "Merged (today" not in edited, "DONE1 editing a section heading in templates/hourly.txt shows in the next email with no code change")
+    check("🏁 LANDED TODAY" in edited and "🎯 TARGETS" in edited and "✅ MERGED TODAY" not in edited and "🎯 GOALS" not in edited, "DONE1 editing a section heading in templates/hourly.txt shows in the next email with no code change")
     open(path, "w", encoding="utf-8").write(text)
     ptext = open(os.path.join(TPL, "page.txt"), encoding="utf-8").read()
     pcode = "import sys; sys.path.insert(0, %r); import page_text; print(page_text.build(%r, 'g-one', 'Keep it? options: \"keep\" / \"drop\"; recommended: keep', 'q1', 'toyrepo', 0)[1])" % (MON, repo)
     page1 = subprocess.run([sys.executable, "-c", pcode], cwd=repo, env=env, capture_output=True, text=True).stdout
-    write(os.path.join(TPL, "page.txt"), ptext.replace("Question:", "Ask:").replace("Repo:", "Where:"))
+    write(os.path.join(TPL, "page.txt"), ptext.replace("Goal      ", "Aim       ").replace("Repo      ", "Where     ").replace("Question id:", "Ref:"))
     page2 = subprocess.run([sys.executable, "-c", pcode], cwd=repo, env=env, capture_output=True, text=True).stdout
     write(os.path.join(TPL, "page.txt"), ptext)
-    check("Question: " in page1 and "Ask: " in page2 and "Where: toyrepo" in page2 and "Question:" not in page2, "DONE1 editing the labels and footer in templates/page.txt shows in the page with no code change")
-    for broken in (ptext + "{{nope}}\n", ptext.replace("{{type}}", "")):
+    check("Goal      " in page1 and "Repo      toyrepo" in page1 and "Question id: q1" in page1 and "Aim       " in page2 and "Where     toyrepo" in page2 and "Repo      " not in page2 and "Ref: q1" in page2 and "Goal      " not in page2 and "Question id" not in page2, "DONE1 editing the labels and footer in templates/page.txt shows in the page with no code change")
+    for broken in (ptext + "{{nope}}\n", ptext.replace("{{typed}}", "")):
         write(os.path.join(TPL, "page.txt"), broken)
         page3 = subprocess.run([sys.executable, "-c", pcode], cwd=repo, env=env, capture_output=True, text=True).stdout
         check(page3 == page1, "DONE1 a broken page.txt (an unknown slot, an omitted section) still sends today's page text unchanged")
@@ -138,14 +138,14 @@ with tempfile.TemporaryDirectory() as tmp:
     page4 = subprocess.run([sys.executable, "-c", pcode], cwd=repo, env=env, capture_output=True, text=True).stdout
     write(os.path.join(TPL, "page.txt"), ptext)
     check(page4 == page1, "DONE1 a missing page.txt still sends today's page text unchanged")
-    heads = ("Today you asked for", "Tasks in plan order", "Later, v1.2.0", "Critical path:", "What blocks what:", "No task number yet", "Unknown right now")
-    open(path, "w", encoding="utf-8").write("".join(text.replace(h, h + " ZZ", 1) for h in heads[:1]) if False else __import__("functools").reduce(lambda t, h: t.replace(h, h + " ZZ", 1), heads, text))
+    heads = ("🔥 CRITICAL PATH", "⚠️ NEEDS YOU", "🔗 WHAT BLOCKS WHAT", "📋 TASKS", "🎯 GOALS", "✅ MERGED TODAY", "❓ UNKNOWN RIGHT NOW", "🗣️ TODAY YOU ASKED FOR", "🗓️ LATER (v1.2.0)", "🚧 NO TASK NUMBER YET")
+    open(path, "w", encoding="utf-8").write(__import__("functools").reduce(lambda t, h: t.replace(h, h + " ZZ", 1), heads, text))
     edited_all = summ(checkin())
     open(path, "w", encoding="utf-8").write(text)
     check(all((h + " ZZ") in edited_all for h in heads), "DONE1 editing each new section's heading in the template shows in the email with no code change")
     elsewhere = os.path.join(tmp, "elsewhere")
     shutil.copytree(os.path.join(copy, "skills", "workflow-monitoring"), elsewhere)
-    check("Merged (today" in summ(checkin(), scripts=os.path.join(elsewhere, "scripts"), cwd=tmp), "the template folder is found from the script's own location, with no env and another working directory")
+    check("✅ MERGED TODAY" in summ(checkin(), scripts=os.path.join(elsewhere, "scripts"), cwd=tmp), "the template folder is found from the script's own location, with no env and another working directory")
     for what, change in (("an unknown slot", text.replace("{{merged}}", "{{merged}}\n{{nope}}")), ("an omitted section", text.replace("\n{{merged}}", ""))):
         open(path, "w", encoding="utf-8").write(change)
         posts.clear()
@@ -172,32 +172,34 @@ with tempfile.TemporaryDirectory() as tmp:
     run_record("g-one", status="done", step="done", release="merged")
     run_record("g-two")
     body = summ(checkin([("Goal two", "g-two")]))
-    sect = part(body, "Tasks in plan order", "Later, v1.2.0")
+    sect = part(body, "📋 TASKS", "🎯 GOALS")
     order = [sect.find(x) for x in ("3. Task Three", "1. Task One", "2. Task Two", "4. Task Four", "5. Task Five")]
     check(all(i >= 0 for i in order) and order == sorted(order), "DONE2 five plan tasks are listed in plan order (the Order line first, then the file order)")
-    check(sect.count("not started") >= 3 and "not tracked" not in body and "1 of 2 goals done" in sect and "0 of 0 goals done, not started" in sect,
+    check(sect.count("⏳") >= 3 and "not tracked" not in body and "🔥1 1. Task One — Gives one\n   repo · 1/2 ▓▓▓▓▓░░░░░ 50% · by — · blocks — · 🟢" in sect and "🔥3 2. Task Two — Gives two\n   repo · 0/0 — · by — · blocks — · ⏳" in sect and "🔥2 3. Task Three — Gives three\n   repo · 0/1 ░░░░░░░░░░ 0% · by — · blocks — · ⏸️" in sect,
           "DONE2 a task with no goals shows not started (never not tracked); a task with goals shows goals done of planned")
-    check("9. Task Nine" in part(body, "Later, v1.2.0", "Critical path") and "9. Task Nine" not in sect, "a v1.2.0 task is listed under its own heading")
+    check(sect.find("v1.1.0") < sect.find("3. Task Three") and "9. Task Nine" not in sect and "9. Task Nine" in part(body, "🗓️ LATER (v1.2.0)", "🚧 NO TASK NUMBER YET"), "a v1.2.0 task is listed under its own Later section, after the v1.1.0 tasks")
     write(os.path.join(repo, ".loop", "tasks", "task-1.md"), "# Task One\n\n- Release: v1.1.0\n- Goals: g-one, g-two\n- Priority: 1\n")
     write(os.path.join(repo, ".loop", "tasks", "task-2.md"), "# Task Two\n\n- Depends on: 1\n")
     write(os.path.join(repo, ".loop", "tasks", "task-3.md"), "# Task Three\n\n- Goals: g-three\n- Depends on: task-2\n")
     write(os.path.join(repo, ".loop", "tasks", "task-4.md"), "# Task Four\n\n- Needs: 3\n- Depends on: 1\n")
     write(os.path.join(repo, ".loop", "tasks", "task-5.md"), "# Task Five\n\n- Needs: 2\n- Priority: 2\n")
     body = summ(checkin([("Goal two", "g-two")]))
-    sect, crit, tree = part(body, "Tasks in plan order", "Later, v1.2.0"), part(body, "Critical path:", "What blocks what:"), part(body, "What blocks what:", "Goals (")
+    sect, crit, tree = part(body, "📋 TASKS", "🎯 GOALS"), part(body, "🔥 CRITICAL PATH", "⚠️ NEEDS YOU"), part(body, "🔗 WHAT BLOCKS WHAT", "📋 TASKS")
     check("1 Task One" in crit and crit.find("1 Task One") < crit.find("2 Task Two") < crit.find("3 Task Three"), "DONE3 the critical-path line is the longest chain of unfinished tasks, from Depends on")
     check("- 1 Task One" in tree and "  blocks 2 Task Two" in tree and "    blocks 3 Task Three" in tree, "DONE3 the what-blocks-what tree shows both levels of a two-deep chain")
-    check("blocked by 2 Task Two" in " ".join(sect.split()) and "blocks 2 Task Two" in " ".join(sect.split()) and "\U0001f525" in sect and "rank 1" in sect and "blocked by 1 Task One" in " ".join(sect.split()),
+    flat3 = " ".join(sect.split())
+    row = lambda name: re.search(re.escape(name) + r".*?(?=\d\. Task |$)", flat3).group(0)
+    check("by 2 " in row("3. Task Three") and "blocks 3, 5" in row("2. Task Two") and "🔥1 1. Task One" in flat3 and "by 1 " in row("4. Task Four") and "by 3" not in row("4. Task Four"),
           "DONE3 Blocked by, Blocks, the fire rank and Depends on over Needs (task 4 waits on 1, not 3) come from the task files")
-    check("rank 2" in sect and "blocked by 2 Task Two" in " ".join(sect.split()), "a task with only Needs falls back to it, and Priority sets the rank order")
+    check("🔥2 5. Task Five" in flat3 and "by 2 " in row("5. Task Five"), "a task with only Needs falls back to it, and Priority sets the rank order")
     write(os.path.join(repo, ".loop", "tasks", "task-3.md"), "# Task Three\n\n- Depends on: task-4\n- Goals: g-three\n")
     write(os.path.join(repo, ".loop", "tasks", "task-4.md"), "# Task Four\n\n- Depends on: 3, v110-fast\n")
     cyc = summ(checkin())
-    check("(cycle)" in cyc and "A cycle in Depends on" in cyc and "v110-fast, which names no plan task" in " ".join(cyc.split()), "a cycle is named and never looped on, and a dependency naming no plan task is named in Unknown right now")
+    check("(cycle)" in " ".join(part(cyc, "📋 TASKS", "🎯 GOALS").split()) and "A cycle in Depends on" in part(cyc, "🔥 CRITICAL PATH", "⚠️ NEEDS YOU") and "v110-fast, which names no plan task" in " ".join(cyc.split()), "a cycle is named and never looped on, and a dependency naming no plan task is named in Unknown right now")
     write(os.path.join(repo, ".loop", "tasks", "task-3.md"), "# Task Three\n\n- Goals: g-three\n")
     write(os.path.join(repo, ".loop", "tasks", "task-4.md"), "# Task Four\n\n" + "- Depends on: 1\n" * 3 + ("x" * 5000 + "\n"))
     big = summ(checkin())
-    check(len(part(big, "Tasks in plan order", "Later, v1.2.0").splitlines()) <= 100 and "{{" not in big and max(len(x) for x in big.splitlines()) <= 60, "the Tasks section stays within 100 lines and 60 columns with a hostile task file")
+    check(len(part(big, "📋 TASKS", "🎯 GOALS").splitlines()) <= 100 and "{{" not in big and max(len(x) for x in big.splitlines()) <= 60, "the Tasks section stays within 100 lines and 60 columns with a hostile task file")
     write(os.path.join(tmp, "leak.md"), "# Leaked task\n\n- Depends on: 1\n")
     os.symlink(os.path.join(tmp, "leak.md"), os.path.join(repo, ".loop", "tasks", "task-6.md"))
     write(os.path.join(repo, ".loop", "tasks", "task-2.md"), "# Task Two\n\n- Depends on: 1, 99\n")
@@ -252,10 +254,12 @@ with tempfile.TemporaryDirectory() as tmp:
     check("- Slug: x\n- Touches: t" in formatted and "Task" not in formatted, "DONE4 the goal-file TEMPLATE still formats with the five fields it always had (no required task key)")
     run_record("lone", step="build")
     body = summ(checkin([("Demo goal", "demo"), ("Lone goal", "lone")]))
-    goals = part(body, "Goals (", "No task number yet")
-    check("task 2, repo" in " ".join(goals.split()) and "task (—)" in goals, "DONE4 the Goals table shows each goal's task; a goal with none shows the dash")
-    check("No task number yet (1):" in body and "- lone" in part(body, "No task number yet", "Unknown right now") and "- demo" not in part(body, "No task number yet", "Unknown right now"), "DONE4 a goal with no task is listed under no task number yet")
-    check(max(len(x) for x in body.splitlines()) <= 60 and "machine" in goals and "worker" in goals, "each goal row's detail line names task, repo, machine and worker within 60 columns")
+    goals = part(body, "🎯 GOALS", "✅ MERGED TODAY")
+    unk4 = " ".join(part(body, "🚧 NO TASK NUMBER YET", "📦 RELEASES AND COMING UP").split())
+    check(goals == "\n🟢 Demo goal (demo)\n   tpl · — · background · build ▓▓▓▓░░░░░░ 38% · ETA 15:00\n🟢 Lone goal (lone)\n   tpl · — · session worker · lone · build ▓▓▓▓░░░░░░ 38% ·\n   ETA 15:00\n\n", "DONE4 the goals table shows each goal's repo, machine and worker, a dash where there is none")
+    check("🔥2 2. Task Two — Gives two\n   repo · 0/0 — · by — · blocks — · ⏳" in part(body, "📋 TASKS", "🎯 GOALS") and "demo" not in part(body, "📋 TASKS", "🎯 GOALS") and "lone" not in part(body, "📋 TASKS", "🎯 GOALS"), "DONE4 a goal's task link comes from its run state: task 2 lists no goal of its own, and neither goal row sits under a task")
+    check(unk4 == "- lone", "DONE4 a goal with no task is listed under no task number yet, and a goal with a task is not")
+    check(max(len(x) for x in body.splitlines()) <= 60 and "tpl · — · background" in goals and "tpl · — · session worker · lone" in goals, "each goal row's second line names repo, machine and worker within 60 columns")
     git("worktree", "remove", "--force", tree_dir)
     clear_runs()
 
@@ -268,15 +272,14 @@ with tempfile.TemporaryDirectory() as tmp:
     prs([{"number": 8, "headRefName": "loop/by-text", "mergedAt": "2020-01-01T00:00:00Z"}])
     gl = [("With link", "with-link"), ("By text", "by-text"), ("Nowhere", "nowhere"), ("Early", "early"), ("Merged run", "merged-run")]
     body = summ(checkin(gl))
-    flat = " ".join(part(body, "Goals (", "No task number yet").split())
-    unk = " ".join(part(body, "Unknown right now", "Releases (").split())
-    check(re.search(r"By text \(by-text\): running ≈", flat) and re.search(r"Nowhere \(nowhere\): running ❓", flat), "DONE5 a goal matched to a pull request only by text search is marked ≈; one not found is marked ❓")
-    check(re.search(r"With link \(with-link\): running,", flat) and re.search(r"Early \(early\): running,", flat) and re.search(r"Merged run \(merged-run\): running,", flat),
-          "DONE5 a goal with a linked pull request shows no mark, and neither does a goal not yet at its pr step")
-    check("≈ matched" in unk and "by-text" in unk and "❓ no pull request found" in unk and "nowhere" in unk and "with-link" not in unk, "DONE5 each kind is named in Unknown right now with its goals")
+    flat = " ".join(part(body, "🎯 GOALS", "✅ MERGED TODAY").split())
+    unk = " ".join(part(body, "❓ UNKNOWN RIGHT NOW", "🗣️ TODAY YOU ASKED FOR").split())
+    check(re.search(r"By text \(by-text\) ≈", flat) and re.search(r"Nowhere \(nowhere\) ❓", flat), "DONE5 a goal matched to a pull request only by text search is marked ≈; one not found is marked ❓")
+    check(all(re.search(n + r" tpl ·", flat) for n in (r"With link \(with-link\)", r"Early \(early\)", r"Merged run \(merged-run\)")), "DONE5 a goal with a linked pull request shows no mark, and neither does a goal not yet at its pr step")
+    check(unk == "- ≈ matched to a merged pull request by text search only: by-text - ❓ no pull request found for: nowhere" and not any(n in unk for n in ("with-link", "early", "merged-run")), "DONE5 each kind is named in Unknown right now with its goals")
     gh_fails()
     body = summ(checkin(gl))
-    check("gh did not answer" in " ".join(part(body, "Unknown right now", "Releases (").split()) and "≈" not in part(body, "Goals (", "No task number yet"), "DONE5 when gh does not answer, no text match is made and the unknown says so")
+    check("gh did not answer" in " ".join(part(body, "❓ UNKNOWN RIGHT NOW", "🗣️ TODAY YOU ASKED FOR").split()) and "≈" not in part(body, "🎯 GOALS", "✅ MERGED TODAY"), "DONE5 when gh does not answer, no text match is made and the unknown says so")
     prs([])
     clear_runs()
 
@@ -286,23 +289,30 @@ with tempfile.TemporaryDirectory() as tmp:
                 "auto.add_owner_words(types.SimpleNamespace(delegated=%r, via=%r, doc2=%r, text=%r), [])" % (MON, stamp_back, delegated, via, "r1" if delegated else None, text))
         subprocess.run([sys.executable, "-c", code], cwd=repo, env=env, check=True, capture_output=True, text=True)
 
-    body = summ(checkin())
-    check("unknown here" in " ".join(part(body, "Today you asked for", "Tasks in plan").split()), "DONE6 with no owner records on this machine the section says unknown here, never an empty list")
+    def asks_now():
+        code = "import sys,json,time; sys.path.insert(0, %r); import plan_view; print(json.dumps(plan_view.asks(%r, time.time())))" % (MON, repo)
+        return json.loads(subprocess.run([sys.executable, "-c", code], cwd=repo, env=env, capture_output=True, text=True).stdout or "0")
+    check(asks_now() is None, "DONE6 with no owner records on this machine the owner-asks reader answers unknown (not an empty list)")
     ask("build the email templates first")
     ask("relayed by the console", via="top")
     ask("a delegated ruling", via="top", delegated="TD1")
     ask("merge 6011")
     ask("Merge strategy for the plan file?")
     ask("an ask from two days ago", stamp_back=2 * 86400 + 3600)
-    body = summ(checkin())
-    asked = " ".join(part(body, "Today you asked for", "Tasks in plan").split())
-    check("(2)" in body.split("Today you asked for")[1][:6] and "o1: build the email templates first" in asked and "Merge strategy" in asked and "relayed" not in asked and "delegated" not in asked and "merge 6011" not in asked and "two days" not in asked,
-          "DONE6 today's own ask is listed; a relayed row, a delegated row, an approval and an older day's ask are not")
+    mail6 = " ".join(part(summ(checkin()), "🗣️ TODAY YOU ASKED FOR", "⏰ MISSED AND SLIPPED").split())
+    check(mail6.count("- o") == 2 and "- o1: build the email templates first" in mail6 and "- o5: Merge strategy for the plan file?" in mail6 and not any(x in mail6 for x in ("relayed", "delegated", "merge 6011", "two days")),
+          "DONE6 the email lists today's own asks, each with its record number (o1, o5); a relayed row, a delegated row, an approval and an older day's ask are not in it")
+    got6 = " | ".join(t for _, t in (asks_now() or []))
+    check(len(asks_now() or []) == 2 and "build the email templates first" in got6 and "Merge strategy" in got6 and "relayed" not in got6 and "delegated" not in got6 and "merge 6011" not in got6 and "two days" not in got6,
+          "DONE6 today's own ask is read; a relayed row, a delegated row, an approval and an older day's ask are not")
     nothing = os.path.join(repo, ".git", "loop", "owner-words.tsv")
     os.remove(nothing)
     ask("an older ask", stamp_back=3 * 86400)
-    check("none today" in " ".join(part(summ(checkin()), "Today you asked for", "Tasks in plan").split()), "DONE6 owner records with no ask today say none today")
+    check(asks_now() == [], "DONE6 owner records with no ask today read as none today")
+    none6 = " ".join(part(summ(checkin()), "🗣️ TODAY YOU ASKED FOR", "⏰ MISSED AND SLIPPED").split())
+    check("none today" in none6 and "an older ask" not in none6, "DONE6 owner records with no ask today say none today, in the email")
     os.remove(nothing)
+    check("unknown here" in " ".join(part(summ(checkin()), "🗣️ TODAY YOU ASKED FOR", "⏰ MISSED AND SLIPPED").split()), "DONE6 with no owner records on this machine the section says unknown here, never an empty list")
     ask("a secret ask about zebrafoo here")
 
     # --- done line 7: the private-name scan
@@ -310,10 +320,15 @@ with tempfile.TemporaryDirectory() as tmp:
     for f in ("hourly.json", "mail-ledger.json"):
         os.path.exists(os.path.join(repo, ".git", "loop", f)) and os.remove(os.path.join(repo, ".git", "loop", f))
     posts.clear()
-    out = tick(checkin())
+    out = tick(checkin([("zebrafoo thing", "zz")]))
     stored = "".join(open(os.path.join(repo, ".git", "loop", f), encoding="utf-8").read() for f in ("hourly.json", "mail-ledger.json") if os.path.exists(os.path.join(repo, ".git", "loop", f)))
     check("zebrafoo" not in out and "zebrafoo" not in stored and "zebrafoo" not in json.dumps(posts) and all(p["text"].startswith("Hourly summary held") for p in posts)
           and "hourly email held" in out and "asked" in out and "hash" not in stored, "DONE7 a refused word in Today you asked for sends nothing but the bare line, names the place not the word, and stores no hash")
+    for f in ("hourly.json", "mail-ledger.json"):
+        os.path.exists(os.path.join(repo, ".git", "loop", f)) and os.remove(os.path.join(repo, ".git", "loop", f))
+    posts.clear()
+    out = tick(checkin([("zebrafoo thing", "zz")]))
+    check("zebrafoo" not in out and "hourly email held" in out and "goals" in out, "DONE7 a refused word in the goals section is also held, and the place is named, not the word")
     write(names, "# none\n")
     os.remove(nothing)
 

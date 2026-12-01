@@ -54,31 +54,63 @@ def goal_note(root, slug):
     return next((x.lstrip("# ") for x in rows if x.startswith("#")), ""), body[0] if body else ""
 
 
-def build(root, slug, action, qa, repo, count, bare=False):
-    if bare:
-        return "Page: an item needs you", "An item waits on you. Answer it in the operation session; its check-in lists it.\n"
+def blocks_of(root, slug):
+    """How many tasks and goals still wait behind the goal's task (the plan view's chain), or a dash when there is no plan or no task."""
+    try:
+        import live_board
+        import plan_view
+        view = plan_view.view(root, live_board.load(root))
+        n = view["task_of"].get(slug)
+        tasks, goals = plan_view.behind(view["items"]).get(n, (None, 0))
+        return str(len(tasks) + goals) if tasks is not None else "—"
+    except Exception:  # noqa: BLE001 - a plan that does not read leaves a dash
+        return "—"
+
+
+def model(root, slug, action, qa, repo, count, first=None, now=None):
+    """The page's data: its six fields, background, question, option rows and the line to type; no new source (a cell with none is a dash)."""
+    first = first if isinstance(first, (int, float)) and not isinstance(first, bool) else None  # a bad stamp in notified.json counts as new, as main ignored the field
     words, rec = mailbox.options("needs you", action) if re.search(r"options?:", action, re.I) else ([], 0)
     question, extra = parts(action)
     title, note = goal_note(root, slug)
-    risky = bool(mailbox.RISKY.search(action))
-    safe = lambda s: re.sub(r"[\"'`$]", "", s)
-    opts = [x for i, w in enumerate(words, 1) for x in wrap("%d." % i, w[:100] + (" (recommended)" if i - 1 == rec else ""))] or ["none, this one is an action for you"]
+    safe = lambda t: re.sub(r"[\"'`$]", "", t)
     if not words:
-        typed = wrap("", "Do this in the operation session, then reply done or later in your own words.")
+        typed = "Do this in the operation session, then reply done or later in your own words."
+    elif mailbox.RISKY.search(action):
+        typed = "Reply to this mail with your own words (a number is refused here): <what you want>. Or tell the operation session: %s: %s" % (slug, safe(words[rec])[:60])
     else:
-        reply = "Reply to this mail with your own words (a number is refused here): <what you want>" if risky else "Reply to this mail with: %d. The operation session records it." % (rec + 1)
-        typed = wrap("", reply) + wrap("", "Or tell the operation session: %s: %s" % (slug, safe(words[rec])[:60]))
-    back = wrap("", " ".join(t for t in (extra, note) if t), 5)
+        typed = "Reply to this mail with: %d. Or tell the operation session: %s: %s" % (rec + 1, slug, safe(words[rec])[:60])
     head = "Reminder %d of %d: this item still waits." % (count + 1, MOST) + (" Last reminder." if count + 1 == MOST else "") if count else ""
-    fit = lambda slot, text: mail_template.fit("page", slot, text, wrap)
+    return dict(repo=repo, slug=slug, qid=qa, reminder=head, count=count + 1, fields=[slug + (" — " + note[:80] if note else ""), (title or question)[:120], repo, "⏱️ " + ("%dh" % ((now - first) // 3600) if now and first and now - first >= 3600 else "%dm" % (max(now - first, 0) // 60) if now and first else "new"), blocks_of(root, slug), "%d of %d" % (count + 1, MOST)],
+                background=" ".join(t for t in (extra, note) if t) or "none", question=question, type=typed, options=[(i, w[:100], "⭐ recommended" if i - 1 == rec else "") for i, w in enumerate(words, 1)] or [("-", "none, this one is an action for you", "")])
+
+
+def text(m):
+    """(subject, slots): the plain-text page from the model; the body is mail_template.render('page', slots)."""
+    import email_model
+    field = lambda t: ("\n" + " " * 10).join(email_model.fit(t, 3, 50, ""))
+    subject = ("Reminder %d of %d: " % (m["count"], MOST) if m["reminder"] else "") + "🔔 [%s] Needs you: %s" % (m["repo"], m["slug"])
+    slots = dict(reminder=m["reminder"], repo=m["repo"], goal=field(m["fields"][0]), task=field(m["fields"][1]), waiting=m["fields"][3], blocks=m["fields"][4], reminder_n=m["count"],
+                 background="\n".join(email_model.fit(m["background"], 5, 58, "   ")), question="\n".join(email_model.fit(m["question"], 3, 58, "   ")),
+                 options="\n".join(l for n, t, r in m["options"] for l in email_model.fit("%s %s %s" % (n, t, r), 3, 60, "   ")), typed="\n".join(email_model.fit(m["type"], 4, 60, "   ")), qid=m["qid"])
+    return subject, slots
+
+
+def plain(m, slots):
+    """The safety net: a missing or broken page.txt sends the same page built in code (a second copy of the layout, named in the PR notes)."""
+    return "\n".join(([slots["reminder"]] if slots["reminder"] else []) + ["🔔 %s needs a decision" % m["repo"], ""] + ["%-10s%s" % (k, v) for k, v in zip(("Goal", "Task", "Repo", "Waiting", "Blocks", "Reminder"), (slots["goal"], slots["task"], m["repo"], slots["waiting"], slots["blocks"], "%s of %d" % (m["count"], MOST)))]
+                      + ["", "📝 " + slots["background"], "", "❓ " + slots["question"], "", "# Option", slots["options"], "", "👉 Type in the operation session:", slots["typed"], "— reply to this mail, or answer in the session", "Question id: " + m["qid"]]) + "\n"
+
+
+def build(root, slug, action, qa, repo, count, bare=False, first=None, now=None):
+    if bare:
+        return "🔔 An item needs you", "An item waits on you. Answer it in the operation session; its check-in lists it.\n"
+    m = model(root, slug, action, qa, repo, count, first, now)
+    subject, slots = text(m)
     try:
-        slots = dict(reminder=head, slug=slug, task=fit("task", title or question), question=fit("question", question), options="\n".join(opts),
-                     type="\n".join(typed), background=("\n" + "\n".join(back)) if extra or note else " none", repo=repo, qid=qa)
-        text = mail_template.render("page", slots)
-    except mail_template.Refused:  # safety net (named in the PR notes): a missing or broken page.txt sends today's page text unchanged
-        text = "\n".join(([head] if head else []) + ["Goal: %s" % slug] + wrap("Task:", title or question) + wrap("Question:", question) + ["Options:"] + opts + ["Type:"] + typed
-                         + (["Background:"] + back if extra or note else ["Background: none"]) + ["", "Repo: %s. Question id: %s" % (repo, qa)]) + "\n"
-    return ("Reminder %d of %d: " % (count + 1, MOST) if count else "") + "Page: %s needs you [%s]" % (slug, qa), text
+        return subject, mail_template.render("page", slots)
+    except mail_template.Refused:  # safety net: the same page, built in code
+        return subject, plain(m, slots)
 
 
 def pending_change(folder, change):
