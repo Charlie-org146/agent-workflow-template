@@ -72,17 +72,17 @@ Every repo setting, its value and its one-line explanation is in the Settings ta
 | `auto_merge` | true | true lets the release step merge a goal's PR and publish. |
 | `automation` | 3 entries in config.json | Routines the Automation table lists: {name, does, cadence, runs}. |
 | `base` | main | The branch goals start from and pull requests target. |
-| `board_max_age` | 5 | Minutes after which a board card whose state has not changed shows as stale. |
+| `board_max_age` | 5 | Minutes after which an unchanged board card shows as stale. |
 | `cadence` | 30 | Minutes between operation check-ins, 1 to 60, or off. |
 | `check_slots` | 2 | Open PRs with unfinished checks allowed before a push. |
-| `checkin_every` | 10 | Minutes between mailed check-ins at the least, 5 to 10; one goes only when something changed. |
+| `checkin_every` | 10 | Least minutes between mailed check-ins, 5 to 10; sent only on a change. |
 | `checks_by_size` | {"forms": {"build-gate": {"full": {"passes": 1, "covers": "the build gate passes", "run": "", "markers": []}}, "full-test-run": {"full": {"passes": 1, "covers": "the full test run passes", "run": "python3 skills/workflow-regression/scripts/regression.py run", "markers": []}, "github": {"passes": 1, "covers": "every row but the local-only ones passes on GitHub for the exact head, and the local-only rows pass here", "run": "python3 skills/workflow-regression/scripts/regression.py run --ids <the local-only rows>", "markers": []}}, "leak-readers": {"full": {"passes": 2, "covers": "two leak readers before any push", "run": "", "markers": []}}, "safety-classes": {"full": {"passes": 1, "covers": "safety classes ask the owner", "run": "", "markers": []}}, "plan-review": {"one-round": {"passes": 1, "covers": "one round of plan review", "run": "", "markers": []}, "full": {"passes": 3, "covers": "CEO, design, engineering review", "run": "", "markers": []}}, "red-team": {"one-pass-no-rerun": {"passes": 1, "covers": "one pass, no rerun", "run": "", "markers": []}, "full": {"passes": 2, "covers": "red team and a rerun", "run": "", "markers": []}}, "review": {"normal": {"passes": 1, "covers": "one review pass", "run": "", "markers": []}, "full": {"passes": 2, "covers": "review and adversarial", "run": "", "markers": []}}}, "small": {"build-gate": "full", "full-test-run": "github", "leak-readers": "full", "safety-classes": "full", "plan-review": "one-round", "red-team": "one-pass-no-rerun", "review": "normal"}, "medium": {"build-gate": "full", "full-test-run": "github", "leak-readers": "full", "safety-classes": "full", "plan-review": "full", "red-team": "one-pass-no-rerun", "review": "normal"}, "large": {"build-gate": "full", "full-test-run": "github", "leak-readers": "full", "safety-classes": "full", "plan-review": "full", "red-team": "full", "review": "full"}} | One table of which checks each goal size runs (small, medium, large), each check in a named form. Fixed checks stay full in every row. Only the owner's words change it; it is read from the base branch. |
 | `ci_levels` | nightly | Target of scheduled and tag regression runs: nightly (every row) or land. |
 | `codex_profile` | 8 entries in config.json |  |
 | `console` | {"file": "", "ready_wait": 10, "late_factor": 2, "merge_within": 15, "gate_stale": 30} | Console: its lists file (empty = no console) and rule numbers. |
-| `criteria` | true | true makes docs check enforce the PRD page contract (Problem, Requirements, Non-goals, Success metrics, Tests). |
-| `deliver_first` | none | Deliver first, default on: {goal: {ID: false}, task: {...}, release: {...}} turns it off for a scope (most specific wins); set only with an owner reference: dlf.py set deliver_first off --scope S --id ID --owner-record R. |
-| `digest_mail` | smtp | How the round's digest is mailed: cloudflare, smtp or off; keys live only in Actions secrets. |
+| `criteria` | true | true: docs check enforces the PRD page contract (Problem, Requirements, Non-goals, Success metrics, Tests). |
+| `deliver_first` | none | Default on. {goal: {ID: false}, task: {...}, release: {...}} turns it off for a scope (most specific wins); set only with dlf.py set deliver_first off --scope S --id ID --owner-record R. |
+| `digest_mail` | smtp | How the round's digest is mailed: cloudflare, smtp or off; keys stay in Actions secrets. |
 | `digest_owner` | none | Who the digest comment mentions; empty is the repo owner (an organisation: none). |
 | `eta_margin_percent` | 25 | Percent added to a goal's estimate for its hard ETA, 0 to 300. |
 | `feature_labels` | false | true tags each health and regression issue feature:<Page>, creating the label. |
@@ -98,21 +98,22 @@ Every repo setting, its value and its one-line explanation is in the Settings ta
 | `max_merge_rounds` | 8 | Merge rounds goal.py pr may take before it waits. |
 | `max_suite_seconds` | 2800 | Longest the full suite may take (slowest of the last 3 runs); qa refuses a goal over it. |
 | `max_tries` | 3 | Failed tries a goal gets before it stops and files a finding. |
-| `memory_start_line` | 25% free |  |
-| `memory_swap_stop` | 95 |  |
+| `memory_start_line` | 25% free | Free memory to start work, 'N% free'. |
+| `memory_swap_stop` | 95 | Swap % over which a lane stops. |
 | `mend` | true | true lets watch start a fresh agent for a failed goal. |
 | `mend_wait` | 120 | Seconds a failed goal waits before a mender starts. |
 | `merge_batch` | true | true lets merge.py --batch merge 2-3 green goals as one. |
 | `merge_queue` | false | true: GitHub's merge queue checks a moved base; merge.py waits for MERGED. |
 | `milestones_source` | (empty) | Opt-in: url:<link> or mcp:<server>:<id> (mcp:notion: plus 32 hex), an outside Milestones page docs sync follows. |
 | `min_free_memory_gb` | 3.0 | Free GB below which no lane or goal starts; 0 off. |
-| `one_review` | true | true: a goal asks the owner once, at its start (DLF-1.3). Read from committed config. false: later stops wait again; open findings stay. |
+| `one_review` | true | true: a task asks the owner once, at its start, and its goals start by themselves (DLF-1.3). Read from committed config. false: later stops wait again; open findings stay. |
 | `parallel` | 0 | Workers running at once; 0 means unlimited. |
-| `plan_fix_reads` | 2 | The most reads of fixes a plan gets after its reviews, on the changes only; wording findings are build notes. |
+| `plan_fix_reads` | 2 | Most fix reads a plan gets after its reviews, on the changes only; wording findings are build notes. |
 | `plan_pause_percent` | 80 | Weekly plan % above which no goal starts; 0 is off. |
 | `pool_size` | 20 | Idle worker sessions the pool keeps; low, the operation session asks you for more. |
 | `pr_bumps_version` | false | true moves the last version number once on a goal's branch. |
 | `prep_budget_minutes` | 25 | Minutes a lane may spend before its first test row, 15 or more; past it, it stops. |
+| `promote_after_goals` | 5 | Merges ahead of production that start a promotion. |
 | `public_origins` | 55 entries in config.json |  |
 | `regression_cron` | 17 */4 * * * | Five cron fields: when the full regression runs; off is off. |
 | `regression_runs` | actions | Where the full regression runs: actions (public repo) or mac (private repo, each Mac tick); setup records it. |
@@ -122,7 +123,7 @@ Every repo setting, its value and its one-line explanation is in the Settings ta
 | `review_hold` | false | true: merge.py waits (REVIEW_HOLD) for the operation session's review.py record. |
 | `risky_paths` | 4 entries in config.json | Regexes for paths whose goals need extra care. |
 | `routines` | none | Commands the release step runs on the base before it merges. |
-| `silent_minutes` | 30 | Minutes a worker may send nothing before it shows under Needs you; LOOP_SESSION_QUIET (seconds) overrides. |
+| `silent_minutes` | 30 | Minutes of silence before a worker shows under Needs you; LOOP_SESSION_QUIET (s) overrides. |
 | `smtp_host` | smtp.gmail.com | The SMTP server digest_mail smtp uses (with the DIGEST_SMTP_* secrets). |
 | `smtp_port` | 465 | 465 (TLS) or 587 (STARTTLS) for digest_mail smtp. |
 | `stale_branch_days` | 14 | Days a local branch on no remote may sit before health lists it. |
@@ -133,8 +134,8 @@ Every repo setting, its value and its one-line explanation is in the Settings ta
 | `test_budget_minutes` | 15 | Minutes one in-loop test run may take, 15 or more; later rows wait for the full suite. |
 | `time_budget_minutes` | 240 | Active minutes before no new step starts; 0 is none. |
 | `token_budget` | 3000000 | Tokens a goal may spend before no new step starts; 0 means none. |
-| `topics` | {"Build loop": ["Delivery", "Monitoring", "Operation", "Check-in-and-board", "Deliver-first", "Checks-by-size", "Autonomous-sizing"], "Quality": ["Regression", "Health", "Guardrails", "Fast-checks", "Cheap-checks"], "Operations": ["Automation", "Setup", "Machines", "Task-first"], "Docs": ["Documentation"]} | Home's Topic column: {topic: [feature pages]} in order; unlisted pages go under Other; empty is no column. |
+| `topics` | {"Build loop": ["Delivery", "Monitoring", "Operation", "Check-in-and-board", "Deliver-first", "Checks-by-size", "Autonomous-sizing"], "Quality": ["Regression", "Health", "Guardrails", "Fast-checks", "Cheap-checks"], "Operations": ["Automation", "Setup", "Machines", "Task-first"], "Docs": ["Documentation"]} | Home's Topic column: {topic: [feature pages]} in order; unlisted pages go under Other; empty: no column. |
 | `version_file` | VERSION | The file holding the version; a release bumps it, writes the changelog. |
 | `watch_interval` | 20 | Seconds between rounds of watch. |
 | `wiki_dir` | docs/wiki | The folder of wiki pages. |
-| `workers` | app | app: no background process; a goal no session took waits for sessions.py bind. auto: a background agent when no session can start. |
+| `workers` | app | app: no background process; an untaken goal waits for sessions.py bind. auto: a background agent if no session can start. |
