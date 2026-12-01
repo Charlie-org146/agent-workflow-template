@@ -18,6 +18,7 @@ import re
 import subprocess
 import sys
 import time
+os.environ.update(GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1", GIT_EDITOR="true", GIT_ASKPASS="true", SSH_ASKPASS="true")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -26,9 +27,9 @@ import mailbox  # noqa: E402
 import notify  # noqa: E402
 import notify_gate as gate  # noqa: E402
 import proctree  # noqa: E402
-from page_text import MOST, Cut, build, cut, day_of, leak, pending_change, stage_dir, status, sweep, uncut  # noqa: E402
+from page_text import MOST, Cut, build, cut, day_of, due, leak, log_first, pending_change, stage_dir, status, sweep, uncut  # noqa: E402
 
-EVERY, HELD, TRIES, FLOOD, GONE = 7200, 1800, 3, 6, 86400
+TRIES, FLOOD, GONE = 3, 6, 86400
 SOURCE, START, KILL, LOCK, FULL = 5, 5, 20, 3, 90  # BR-TICK-300: cut at SOURCE+START+KILL+3*LOCK = 39 s of 40
 ADDR = re.compile(r"[^\s,;<>@]+@[^\s,;<>@]+")
 
@@ -85,20 +86,6 @@ def answered(root, asked):
     return queued
 
 
-def log_first(s, now, isq):
-    s["page_log"] = [x for x in s.get("page_log", []) if isinstance(x, list) and now - x[0] < 3600] + [[now, int(isq)]]
-
-
-def due(entry, now):
-    if entry is None:
-        return "first"
-    if entry.get("state") == "answered":
-        return None
-    if entry.get("state") == "held":
-        return "held" if now - entry.get("last", 0) >= HELD else None
-    return "again" if entry.get("count", 0) < MOST and now - entry.get("last", 0) >= EVERY and entry.get("state") != "mailing" else None
-
-
 def run(root, text, now=None, test=None, full=True):
     if not notify.enabled() or "Coming up" not in (text or ""):
         return 0
@@ -139,7 +126,10 @@ def run(root, text, now=None, test=None, full=True):
     update(path, stale)
     page = {k: v for k, v in notify.read_json(path).get("page", {}).items() if isinstance(v, dict)}
     todo = [(k, w) for k, w in ((k, due(page.get(k), now)) for k in items) if w]
-    todo.sort(key=lambda kw: (kw[1] != "first", "options:" not in items[kw[0]][1], page.get(kw[0], {}).get("last", 0)))
+    def waited(k):  # when a cap-held item was first held; a bad or future value counts as now
+        w = page.get(k, {}).get("wait")
+        return min(w, now) if isinstance(w, (int, float)) and not isinstance(w, bool) else now
+    todo.sort(key=lambda kw: (kw[1] != "first" and "wait" not in page.get(kw[0], {}), "options:" not in items[kw[0]][1], waited(kw[0]), page.get(kw[0], {}).get("last", 0)))
     mail = notify.mailer()
     values, repo, t0 = list(secrets.values()) + [to.partition("@")[0]], os.path.basename(os.path.abspath(root)), time.time()
     for key, why in todo:
@@ -154,6 +144,7 @@ def run(root, text, now=None, test=None, full=True):
             firstish = entry is None or not entry.get("logged")  # a held item was counted when it was held
             if firstish and (len(recent) >= FLOOD or not isq and sum(1 for t in recent if not t[1]) >= FLOOD - 2):
                 notify.say("held a new item (%s): more than %d first pages in an hour" % (qa, FLOOD))
+                entry and "wait" in entry or update(path, lambda s, k=key: s.setdefault("page", {}).setdefault(k, {}).setdefault("wait", now))
                 continue
             day = entry["day"] if entry and "day" in entry else day_of(ledger, hk, now)
             count = (entry or {}).get("count", 0)
@@ -209,7 +200,10 @@ def run(root, text, now=None, test=None, full=True):
             if result == "timeout":
                 result = "unknown" if lk in mailbox.ledger(folder, root)[0].get("sent", {}) else "budget"
 
-            def settle_one(s, k=key, r=result, p=prev):
+            def settle_one(s, k=key, r=result, p=prev, f=firstish, q=isq):
+                if f and r not in ("ok", "unknown"):  # an undelivered first attempt does not count: it takes back exactly the one row it wrote
+                    log = s.get("page_log")
+                    isinstance(log, list) and [now, int(q)] in log and log.remove([now, int(q)])
                 e = s.get("page", {}).get(k)
                 if e is None:
                     return
@@ -218,7 +212,8 @@ def run(root, text, now=None, test=None, full=True):
                 elif r == "answered":
                     e.update(state="answered")
                 else:
-                    tries = e.get("tries", 0) + (r in ("refused", "stop", "stuck"))
+                    f and not p["count"] and e.pop("logged", None)  # counted again when it is finally delivered
+                    tries = e.get("tries", 0) + (r in ("refused", "stop", "stuck", "budget"))
                     e.update(state="open", count=p["count"], last=now if tries >= TRIES else p["last"], tries=0 if tries >= TRIES else tries)
             update(path, settle_one)
             notify.say("%s page (%s)" % ({"ok": "sent", "unknown": "may have sent", "sent": "already sent elsewhere:", "answered": "answered, no"}.get(result, "not sent (%s)" % result), qa))

@@ -88,3 +88,5 @@ row	setup-both-halves	private	the private half stays outside the repository
 label	security	security	a label whose name holds this word
 label	private	private	a label whose name holds this word
 label	privacy	private	a label whose name holds this word
+given	r22-judge	security	given with --risk
+given	r22-checkin	security	given with --risk
