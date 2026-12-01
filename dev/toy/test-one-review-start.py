@@ -368,7 +368,7 @@ said = tool("start-review", "ask", role="operation")
 check("no start review yet" in said and "start-items ask" in said, "before the items are recorded the review says so: " + said.strip()[:100])
 check("no start review yet" in answer("ask", words("approve start ask abc123")), "an answer before the message is refused")
 TWO = [{"class": "a test loosened or deleted", "action": "delete one old test", "files": ["a.py"], "recommend": "approve"},
-       {"class": "security and sandbox settings", "action": "edit the loop config", "files": [".loop/config.json"], "recommend": "refuse"}]
+       {"class": "money", "action": "edit the loop config", "files": [".loop/config.json"], "recommend": "refuse"}]  # retire-safe: money, a kept class
 check("a worker can't" in items("ask", TWO, role="worker"), "a worker records no items")
 for bad, why in (([dict(TWO[0], files=["."])], "the repository"), ([dict(TWO[0], files=["skills/x/scripts"])], "a scripts folder"),
                  ([dict(TWO[0], files=["nowhere/"])], "a folder that is not there"), ([dict(TWO[0], **{"class": "made up"})], "an unknown class"),
@@ -379,7 +379,7 @@ said = items("ask", TWO)
 shown = tool("start-review", "ask", role="operation")
 code = code_of(shown)
 check(len(code) == 6 and "1. a test loosened or deleted: delete one old test (a.py); recommended: approve" in shown
-      and "2. security and sandbox settings" in shown and "1. ask works" in shown and "reject start ask " + code in shown
+      and "2. money" in shown and "1. ask works" in shown and "reject start ask " + code in shown
       and "Without an answer" in shown, "the message has the done lines, numbered items, one code and every answer form: %s" % shown[:200])
 old_code = code
 items("ask", TWO[:1] + [dict(TWO[1], action="edit two keys of the loop config")])
