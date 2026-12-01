@@ -12,6 +12,7 @@ export LOOP_PRIVATE_NAMES="$here/dev/toy/fixtures/private-names-fake.txt"
 d=$(mktemp -d)
 git clone -q "$here" "$d/c" || exit 1
 cd "$d/c" || exit 1
+for f in skills/workflow-setup/scripts/settings.py skills/workflow-setup/scripts/setup.py skills/loop-files.md; do cp "$here/$f" "$f"; done  # the clone tests the files as they stand here, committed or not
 S=skills/workflow-setup/scripts/settings.py
 L=skills/loop-files.md
 fails=0
