@@ -356,7 +356,7 @@ def owner_call(g, items):
 def safety_named(items):
     try:
         import safety_scan
-        return any(safety_scan.text_classes(i) for i in items)
+        return any(safety_scan.text_classes(i, re.findall(r"[\w./-]+", i)) for i in items)
     except Exception:
         return True
 
