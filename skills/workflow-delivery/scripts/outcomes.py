@@ -103,9 +103,8 @@ def settle(top, runs, state, stop, occ, what, words, rec, ctx):
                             "again", "ONE_REVIEW_DIFF")
     files = safety_scan.diff_classes(diff) if diff else {}
     label = next((ctx.get(k) for k in ("cls", "label") if ctx.get(k) in dlf.SAFETY), "")
-    classes = set(safety_scan.text_classes(what, label=label)) | set(files)
-    private = dlf.safe(top, what) != what or dlf.safe(top, rec) != rec
-    private and classes.add(safety_scan.PRIVATE)
+    classes = set(safety_scan.item_classes(what, label=label)) | set(files)
+    private = dlf.safe(top, what) != what or dlf.safe(top, rec) != rec  # its text is withheld; it is no longer a class
     classes = [name for name in dlf.SAFETY if name in classes]
     question, advice = (WITHHELD, WITHHELD) if private else (" ".join(what.split())[:300], " ".join(rec.split())[:300])
     items = {name: covering(state, name, files.get(name) or [], voided(found)) for name in classes}
@@ -137,11 +136,11 @@ def owners_wait(top, state):
 def answered(top, runs, slug, asked):
     """An operation hold's answer is a listed decision like any other; a safety question also leaves an open finding."""
     question = WITHHELD if dlf.safe(top, asked) != asked else " ".join(asked.split())[:300]
-    classes = safety_scan.text_classes(asked)
+    classes = safety_scan.item_classes(asked)
     classes and note(runs, slug, "hold:%s:%s" % (decisions.stamp(), question[:40]), classes=classes, files=[], question=question,
                      source="hold", head=head_of(top))
     decisions.add(runs, slug, "decision", key="hold:%s:%s" % (decisions.stamp(), question[:40]), stop="hold", question=question,
-                  taken="the operation answered it and the goal went on", safety=safety_scan.text_classes(question), inside=[], files=[])
+                  taken="the operation answered it and the goal went on", safety=safety_scan.item_classes(question), inside=[], files=[])
 
 
 def findings(entries):
@@ -323,7 +322,10 @@ def cmd_decide(g, args):
     g.guards.operation_only(g, "record a finding of", args.slug)
     state = g.load(args.slug)
     state.get("one_review") or refuse("%s is not a one-review goal" % args.slug, "ONE_REVIEW_DECIDE")
-    args.cls in dlf.SAFETY or refuse("--class is one of: %s" % "; ".join(dlf.SAFETY), "ONE_REVIEW_DECIDE")
+    if args.cls in dlf.RETIRED:  # a class that left the list opens no finding
+        print("%s is no longer a safety class: no finding opened" % args.cls)
+        return
+    args.cls in dlf.SAFETY + (safety_scan.PROMISE,) or refuse("--class is one of: %s" % "; ".join(dlf.SAFETY + (safety_scan.PROMISE,)), "ONE_REVIEW_DECIDE")
     files = [f.strip() for f in args.files.split(",") if f.strip()]
     text = WITHHELD if dlf.safe(g.root(), args.finding) != args.finding else " ".join(args.finding.split())[:300]
     number = note(g.state_dir(), args.slug, "decide:%s:%s" % (args.cls, text), classes=[args.cls], files=files, question=text,

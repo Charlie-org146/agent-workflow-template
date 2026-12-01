@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dlf  # noqa: E402
 os.environ.update(GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1", GIT_EDITOR="true", GIT_ASKPASS="true", SSH_ASKPASS="true")
 
-DELETE, MONEY, SECURITY, PRIVATE, STEWARD, PROMISE, TESTS = dlf.SAFETY
+DELETE, MONEY, SECURITY, PRIVATE, STEWARD, PROMISE, TESTS = dlf.ALL_SAFETY  # the full seven: text_classes, owner_gate and board_model read them all
 GONE = r"(delet|remov|purg|wip|truncat|eras|destroy|discard|overwrit)\w*"
 WHAT = r"(repo|repositor\w+|branch\w*|backups?|releases?|history|databases?|tables?|tags?|issues?|files?|folders?|director\w+|data|logs?|records?|worktrees?|accounts?|buckets?)"
 # beside dlf's words: the same classes in the other ways people write them
@@ -29,7 +29,7 @@ ACTS = {DELETE: r"\brm\s+-[a-z]*r|\breset\s+--hard\b|\bpush\b[^\n]*(\s-f\b|--for
         STEWARD: r"--admin\b|\bpr\b[^\n]{0,20}\bmerge\b[^\n]*--(admin|auto)\b|enqueuePullRequest",
         MONEY: r"\b(stripe|paypal|braintree)\b",
         SECURITY: r"bypass[-_ ]?permissions|dangerously[-_]skip|--no-sandbox\b|danger-full-access"}
-SETTINGS = (dlf.PATHS[SECURITY], r"^\.loop/config\.json$|^\.loop/permissions\.tsv$")
+SETTINGS = (dlf.ALL_PATHS[SECURITY], r"^\.loop/config\.json$|^\.loop/permissions\.tsv$")
 # a page's requirement line: mark (with its date), heading, and the seal comment a review leaves
 UNIT = re.compile(r"^- ([A-Z]{2,5}-\d+): \*\*(Unreviewed|Reviewed(?: \d{4}-\d\d-\d\d)?)\*\* (.*?)(?: <!-- reviewed \w+ -->)?$")
 PAGES = "docs/wiki/"
@@ -43,12 +43,18 @@ TAGGED = re.compile(r"\[[A-Z]{2,5}-\d+\]\s*$")
 def text_classes(text, paths=(), label=""):
     """Every class the words, the named files or a label point to; a label only adds."""
     words = " ".join(str(text).split())
-    hit = {name for name in dlf.SAFETY
-           if re.search(dlf.WORDS[name], words, re.I) or any(re.search(p, words, re.I) for p in MORE.get(name, ()))}
+    hit = {name for name in dlf.ALL_SAFETY
+           if re.search(dlf.ALL_WORDS[name], words, re.I) or any(re.search(p, words, re.I) for p in MORE.get(name, ()))}
     re.search(dlf.SECRET, words) and hit.add(PRIVATE)
     any(re.search(pattern, path) for pattern in SETTINGS for path in paths) and hit.add(SECURITY)
-    label in dlf.SAFETY and hit.add(label)
-    return [name for name in dlf.SAFETY if name in hit]
+    label in dlf.ALL_SAFETY and hit.add(label)
+    return [name for name in dlf.ALL_SAFETY if name in hit]
+
+
+def item_classes(text, paths=(), label=""):
+    """The classes that stop a start or open a finding: text_classes narrowed to the kept safety classes (money, deleting what
+    cannot be restored, a test loosened or deleted). text_classes itself stays full for owner_gate and board_model."""
+    return [name for name in text_classes(text, paths, label) if name in dlf.SAFETY]
 
 
 def action(text, paths=(), label=""):
@@ -110,7 +116,8 @@ def sections(diff):
 
 
 def diff_classes(diff, units=()):
-    """{class: files} for every class a diff can show; `units` are the (page, ID) pairs whose Reviewed text changed."""
+    """{class: files} for the kept classes a diff can show (money, deleting, a test loosened or deleted). `units` are the (page, ID)
+    pairs whose Reviewed text changed; start_answer.unapproved() reads them, so they raise no class here."""
     found = {}
 
     def hit(name, path):
@@ -120,13 +127,9 @@ def diff_classes(diff, units=()):
         test, page = re.search(dlf.TESTS, path), path.endswith(".md")
         if test and (deleted or any(x.strip() for x in removed) or any(re.search(dlf.SKIP, x) for x in added)):
             hit(TESTS, path)
-        any(re.search(pattern, path) for pattern in SETTINGS) and hit(SECURITY, path)
-        any(re.search(dlf.SECRET, x) for x in added) and hit(PRIVATE, path)
         if not (test or page):  # tests and pages describe these acts; scripts and workflows do them
             for name, pattern in ACTS.items():
-                any(re.search(pattern, x, re.I) for x in added) and hit(name, path)
-    for page, _ in units:
-        hit(PROMISE, page)
+                name in dlf.SAFETY and any(re.search(pattern, x, re.I) for x in added) and hit(name, path)
     if "diff --git " in diff and not list(sections(diff)):
         sys.exit("REFUSED: this diff's file headers can't be read, so it is unread. Fix: show it with a/ and b/ prefixes (ONE_REVIEW_DIFF)")
     return found
