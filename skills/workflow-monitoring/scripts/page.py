@@ -27,7 +27,8 @@ import mailbox  # noqa: E402
 import notify  # noqa: E402
 import notify_gate as gate  # noqa: E402
 import proctree  # noqa: E402
-from page_text import MOST, Cut, build, cut, day_of, due, leak, log_first, pending_change, stage_dir, status, sweep, uncut  # noqa: E402
+from page_send import compose, send, sha, valid  # noqa: E402
+from page_text import MOST, Cut, cut, day_of, due, log_first, pending_change, stage_dir, status, sweep, uncut  # noqa: E402
 
 TRIES, FLOOD, GONE = 3, 6, 86400
 SOURCE, START, KILL, LOCK, FULL = 5, 5, 20, 3, 90  # BR-TICK-300: cut at SOURCE+START+KILL+3*LOCK = 39 s of 40
@@ -47,10 +48,6 @@ def clean_env(test=None):
 
 def hkey(secret, key):
     return hmac.new(secret.encode(), key.encode("utf-8", "surrogatepass"), hashlib.sha256).hexdigest()[:16]
-
-
-def sha(data):
-    return hashlib.sha256(data if isinstance(data, bytes) else data.encode()).hexdigest()
 
 
 def items_of(root, text):
@@ -148,16 +145,12 @@ def run(root, text, now=None, test=None, full=True):
                 continue
             day = entry["day"] if entry and "day" in entry else day_of(ledger, hk, now)
             count = (entry or {}).get("count", 0)
-            subject, body = build(root, slug, action, qa, repo, count)
-            html = mail.rounds.to_html(body)
-            if gate.outgoing_refusal({"subject": subject, "body": body, "page": html}) or leak(subject + body, values, root):
-                subject, body = build(root, slug, action, qa, repo, count, bare=True)  # a bare page names no goal and no item
-                html = mail.rounds.to_html(body)
-                if gate.outgoing_refusal({"subject": subject, "body": body, "page": html}):
-                    update(path, lambda s, k=key, d=day, c=count, f=firstish, q=isq: (s.setdefault("page", {}).__setitem__(k, dict(s["page"].get(k, {}), day=d, count=c, state="held", last=now, logged=True)), f and log_first(s, now, q)))
-                    notify.say("held a page (%s): the private scan refused it and the bare page (nothing was sent)" % qa)
-                    continue
-            else:
+            parts = compose(root, slug, action, qa, repo, count, mail, values, (entry or {}).get("first"), now)
+            if not parts:
+                update(path, lambda s, k=key, d=day, c=count, f=firstish, q=isq: (s.setdefault("page", {}).__setitem__(k, dict(s["page"].get(k, {}), day=d, count=c, state="held", last=now, logged=True)), f and log_first(s, now, q)))
+                notify.say("held a page (%s): the private scan refused it and the bare page, or it could not be composed (nothing was sent)" % qa)
+                continue
+            if parts[3]:  # a bare page (no attachment) records no reply options: it names no item
                 words, rec = mailbox.options("needs you", action) if re.search(r"options?:", action, re.I) else ([], 0)
                 record = {"slug": slug, "kind": "needs you", "options": words, "recommended": rec, "risky": bool(mailbox.RISKY.search(action)),
                           "action": action[:300], "key": key, "hash": hk, "day": day}
@@ -169,7 +162,7 @@ def run(root, text, now=None, test=None, full=True):
                 continue
             lk, ans = "h%s@%d#%d" % (hk, day, count + 1), "ans:%s@%d" % (hk, day)
             prev = {"count": count, "last": (entry or {}).get("last", 0)}
-            reserved = {"day": day, "count": count + 1, "last": now, "state": "mailing", "at": now, "lk": lk, "prev": prev, "tries": (entry or {}).get("tries", 0), "logged": True}
+            reserved = {"day": day, "count": count + 1, "last": now, "state": "mailing", "at": now, "lk": lk, "prev": prev, "tries": (entry or {}).get("tries", 0), "logged": True, "first": (entry or {}).get("first", now)}
 
             won = []
 
@@ -182,21 +175,7 @@ def run(root, text, now=None, test=None, full=True):
                 won.append(1)
             if not update(path, reserve) or not won:
                 continue
-            data = json.dumps({"subject": subject, "text": body, "html": html}).encode()
-            name = os.path.join(stage, "%s-%d.json" % (qa, int(time.time() * 1000)))
-            fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-            try:
-                with os.fdopen(fd, "wb") as handle:
-                    handle.write(data)
-                cmd = [sys.executable, os.path.abspath(__file__), "one", "--root", root, "--file", name, "--sha", sha(data), "--to-sha", sha(to), "--lkey", lk, "--ans", ans]
-                test and cmd.extend(["--test-mail-env", test])
-                try:
-                    done = subprocess.run(cmd, capture_output=True, text=True, timeout=float(os.environ.get("LOOP_PAGE_ITEM_KILL") or KILL))
-                    result = (done.stdout.strip().splitlines() or ["RESULT stop"])[-1].replace("RESULT ", "")
-                except subprocess.TimeoutExpired:
-                    result = "timeout"
-            finally:
-                os.path.exists(name) and os.remove(name)
+            result = send(stage, qa, parts, root, to, lk, ans, test, os.path.abspath(__file__), float(os.environ.get("LOOP_PAGE_ITEM_KILL") or KILL))
             if result == "timeout":
                 result = "unknown" if lk in mailbox.ledger(folder, root)[0].get("sent", {}) else "budget"
 
@@ -262,8 +241,10 @@ def one(args):
             pass
         return out("answered")
     page = json.loads(data)
+    if page.get("attachment") is not None and valid(page.get("attachment")) is None:
+        return free("stop")
     try:
-        outcome, _, _ = mail.deliver(mode, keys, page["subject"], page["text"], page["html"], (host, port, wait, api))
+        outcome, _, _ = mail.deliver(mode, keys, page["subject"], page["text"], page["html"], (host, port, wait, api), valid(page.get("attachment")))
     except Exception:
         outcome = "unknown"
     if outcome == "refused":
