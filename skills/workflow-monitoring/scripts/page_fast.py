@@ -8,6 +8,7 @@ review, a stalled goal, a goal whose worker is silent, a goal held with no worke
 timer, archive, memory and plan holds, other repos) comes from the full check-in, which the background pass renders every 5 minutes;
 those may lag. Its lines go through the same scan, hold and address path as every page."""
 import datetime
+import json
 import os
 import sys
 
@@ -21,6 +22,19 @@ import review_view  # noqa: E402
 from board_tasks import quoted  # noqa: E402
 
 
+def landed(root, folder, run):
+    """True once the goal's pull request is merged on GitHub (the check-in hides such a goal); a merged answer is kept, it never changes."""
+    cache, url = os.path.join(folder, "page-merged.json"), run.get("pr")
+    seen = bs.read_json(cache) or {}
+    if not url or not isinstance(seen, dict):
+        return False
+    if url not in seen and board_lines.state(url, root) == "MERGED":
+        seen[url] = 1
+        with open(cache, "w") as handle:
+            json.dump(seen, handle)
+    return url in seen
+
+
 def lines(root, now=None):
     """The owner-waiting Needs you lines, as the check-in writes them."""
     at = datetime.datetime.fromtimestamp(now, datetime.timezone.utc) if now else datetime.datetime.now(datetime.timezone.utc)
@@ -30,6 +44,8 @@ def lines(root, now=None):
     for run in lb.load(root):
         if graph.foreign(run) or not board_lines.shown(run) or run.get("status") == "failed" or (run.get("status") == "done" and not run.get("review_wait")) or not review_view.owners(root, run):
             continue  # the check-in's own filters: a goal it hides or has finished is not an item here either
+        if run.get("status") == "done" and landed(root, folder, run):
+            continue  # merged on GitHub: the check-in hides it, so no page for it
         slug, ask, state = run["slug"], run.get("waiting") or {}, graph.classify(run, taken, at, cfg)
         state = "held" if state == "silent" and run.get("step") == "pr" else state
         if state in ("retired", "merged"):

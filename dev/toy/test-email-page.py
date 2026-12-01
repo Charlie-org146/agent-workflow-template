@@ -544,6 +544,12 @@ with tempfile.TemporaryDirectory() as tmp:
     write(os.path.join(loopdir, "runs", "dn-goal.json"), json.dumps({"slug": "dn-goal", "goal": "g", "status": "done", "step": "release", "pr": "https://example.test/pull/1", "review_wait": True}))
     done = py("import page_fast; print('LINES', page_fast.lines(%r))" % root)
     check("dn-goal: merge waiting on review" in done.stdout, "the fast source pages a done goal that waits on a review")
+    code = ("import board_lines, page_fast\ncalls = []\nboard_lines.state = lambda url, root: (calls.append(url), 'MERGED')[1]\n"
+            "print('LINES', page_fast.lines(%r))\nprint('LINES2', page_fast.lines(%r))\nprint('CALLS', len(calls))" % (root, root))
+    done = py(code)
+    lns = [x for x in done.stdout.splitlines() if x.startswith("LINES")]
+    check(len(lns) == 2 and all("dn-goal" not in x for x in lns) and "CALLS 1" in done.stdout, "a done goal whose pull request is merged on GitHub is not paged, and the merged answer is kept")
+    os.path.exists(os.path.join(loopdir, "page-merged.json")) and os.remove(os.path.join(loopdir, "page-merged.json"))
     os.remove(os.path.join(loopdir, "runs", "dn-goal.json"))
     write(os.path.join(loopdir, "runs", "br-goal.json"), json.dumps({"slug": "br-goal", "goal": "g", "status": "waiting", "step": "build", "waiting": {"ask": "bracket?", "words": ["a", "ship [now]"], "recommend": "ship [now]"}}))
     posts.clear()
