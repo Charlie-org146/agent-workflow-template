@@ -3,7 +3,7 @@
 - Slug: findings-count
 - Review: one
 - Task: 29
-- Touches: not declared
+- Touches: docs/findings-count-2026-12-01.md
 - ETA: 400 active minutes (estimate 319m plus a 25% margin, rough)
 
 ## Done lines
