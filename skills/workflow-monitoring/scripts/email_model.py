@@ -129,7 +129,8 @@ def release_lines(root, tasks):
     rel = {}
     for row in board_tasks.task_rows(root):
         try:
-            found = re.search(r"^- +Release *: *(.*)$", open(os.path.join(root, ".loop", "tasks", row["slug"] + ".md"), encoding="utf-8").read(), re.M | re.I)
+            with open(os.path.join(root, ".loop", "tasks", row["slug"] + ".md"), encoding="utf-8") as handle:
+                found = re.search(r"^- +Release *: *(.*)$", handle.read(), re.M | re.I)
         except OSError:
             found = None
         value = found.group(1).strip() if found else ""
@@ -166,7 +167,7 @@ def needs_rows(need, goals, pv, ahead, late_tasks, repo):
     rows = []
     for k, n in enumerate(need):
         text = re.sub(r"^\d+\.\s*", "", n)[:160]
-        slug = next((g["slug"] for g in goals if g["slug"] and text.startswith(g["slug"])), "")
+        slug = next((g["slug"] for g in goals if g["slug"] and text.split(" ", 1)[0] == g["slug"]), "")
         task = pv["task_of"].get(slug)
         tasks, left = ahead.get(task, (set(), 0))
         rows.append((-len(tasks) - left, -bool(tasks & late_tasks), k, text, "%d" % (len(tasks) + left) if task in ahead else DASH))
@@ -220,7 +221,7 @@ def build(text, now, root, test=None):
     return dict(repo=repo, head=head, mach=" · ".join(x for x in (("pool " + pool.group(1)) if pool else "", ram.group(1) if ram else "") if x) or DASH, critical=pv["critical"], tree=pv["tree"],
                 needs=needs_rows(need[:12], goals, pv, ahead, late_tasks, repo), n_need=owner, releases=releases, goals=goals[:ROWS],
                 n_more=max(0, len(goals) - ROWS), merged=[dict(pr="#%d" % n, goal="%s — %s" % (g, names.get(g, DASH)), repo=repo) for _, n, g in (pulls or [])[:MERGED_MAX]], merged_ok=pulls is not None, merged_more=max(0, len(pulls or []) - MERGED_MAX),
-                moving=sum(g["status"] == "running" for g in goals), unknown=unknown or ["(none)"], later=later, untasked=untasked[:ROWS],
+                n_merged=len(pulls or []), moving=sum(g["status"] == "running" for g in goals), unknown=unknown or ["(none)"], later=later, untasked=untasked[:ROWS],
                 asked=["Today: unknown here (the owner records sit on the operation machine)"] if asks is None else ["%s: %s" % a for a in asks[:15]] or ["(none today)"], ask_ids=[a[0] for a in asks or []],
                 slipped=["%s (ETA passed)" % g["goal"][:60] for g in goals if "ETA passed" in g["eta"]] + ["%s (ETA passed)" % n[:60] for n, _, e in ctasks if "ETA passed" in e] or ["(none)"],
                 rel_lines=release_lines(root, ctasks) or ["(none)"], coming=[re.sub(r"^- ", "", " ".join(c.split())) for c in re.split(r"\n(?=- )", "\n".join(section(text, "Coming up"))) if c.strip()][:15], missed=0, hour=time.strftime("%H:00", time.localtime(now)), next=time.strftime("%H:00", time.localtime(now + 3600)))
@@ -259,5 +260,5 @@ def hourly(text, now, root=".", test=None, units=None, missed=0):
     slots = lines(model)
     body = mail_template.render("hourly", slots, test)
     units is not None and units.update({k: v for k, v in slots.items() if k not in ("repo", "next")})
-    subject = "📊 [%s] %s · %d need you · %d moving · %d merged today" % (model["repo"], model["hour"], model["n_need"], model["moving"], len(model["merged"]))
+    subject = "📊 [%s] %s · %d need you · %d moving · %d merged today" % (model["repo"], model["hour"], model["n_need"], model["moving"], model["n_merged"])
     return subject, body, mail_html.render("hourly", model), view(model)

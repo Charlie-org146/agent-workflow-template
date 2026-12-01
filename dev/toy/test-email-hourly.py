@@ -164,12 +164,12 @@ with tempfile.TemporaryDirectory() as tmp:
     full = posts[-1]["text"] if posts else ""
     hourly(checkin(pool="12 free", gen="12:00"), T0 + 9 * H)
     one = posts[-1] if len(posts) > 1 else {}
-    check(len(posts) == 2 and one.get("subject", "").endswith("nothing changed") and one.get("text", "").count("\n") == 1 and one["text"].startswith("Nothing changed since "), "an hour with nothing changed is one line (%r)" % one.get("text", ""))
+    check(len(posts) == 2 and one.get("subject", "") == "📊 [toyrepo] %s · nothing changed" % time.strftime("%H:00", time.localtime(T0 + 9 * H)) and one.get("text", "").count("\n") == 1 and one["text"].startswith("Nothing changed since "), "an hour with nothing changed is one line (%r)" % one.get("text", ""))
     n2 = len(posts)
     hourly(checkin(eta="ETA 14:30").replace("1h10m, ETA", "0h10m, ETA"), T0 + 9 * H + 1800)
     check(len(posts) == n2, "a time-left countdown that shrinks does not make the hour a change")
     hourly(checkin(eta="ETA 15:45"), T0 + 10 * H)
-    check(len(posts) == 3 and posts[-1]["subject"].startswith("📊 [toyrepo]") and "ETA 15:45" in " ".join(posts[-1]["text"].split()), "a changed ETA sends the full email again")
+    check(len(posts) == 3 and posts[-1]["subject"] == "📊 [toyrepo] %s · 1 need you · 1 moving · 1 merged today" % time.strftime("%H:00", time.localtime(T0 + 10 * H)) and "ETA 15:45" in " ".join(posts[-1]["text"].split()), "a changed ETA sends the full email again")
     hourly(checkin(eta="ETA 15:45", need="\n2. new-goal asks: ok?; options: \"go\"; recommended: go [none]"), T0 + 11 * H)
     check(len(posts) == 4 and "new-goal" in posts[-1]["text"], "a new item that waits sends the full email")
     posts.clear()

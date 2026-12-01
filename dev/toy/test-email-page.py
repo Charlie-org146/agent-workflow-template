@@ -139,7 +139,7 @@ with tempfile.TemporaryDirectory() as tmp:
     check(max(len(x) for x in body.splitlines()) <= 60, "no line of the page is longer than 60 columns")
     bg = body.split("📝")[1].split("❓")[0].strip().splitlines()
     check(1 <= len(bg) <= 5, "the background is at most 5 lines (%d)" % len(bg))
-    check(subject.startswith("🔔 [") and "ask-goal" in subject and "Question id: q-" in body, "the subject names the repo and the goal, and the body carries the question id")
+    check(subject == "🔔 [toyrepo] Needs you: ask-goal" and re.search(r"^Question id: q-\S+$", body, re.M), "the subject names the repo and the goal exactly, and the body carries the question id on its own line")
     check(all(p.get("to") == ADDR for p in posts), "the page goes only to mail.env's address")
     long_bg = "x-goal asks: why?. " + " ".join("word%d" % i for i in range(120)) + '; options: "a" / "b"; recommended: a [none]'
     posts.clear()

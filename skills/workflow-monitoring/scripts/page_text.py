@@ -80,7 +80,7 @@ def model(root, slug, action, qa, repo, count, first=None, now=None):
     else:
         typed = "Reply to this mail with: %d. Or tell the operation session: %s: %s" % (rec + 1, slug, safe(words[rec])[:60])
     head = "Reminder %d of %d: this item still waits." % (count + 1, MOST) + (" Last reminder." if count + 1 == MOST else "") if count else ""
-    return dict(repo=repo, slug=slug, qid=qa, reminder=head, count=count + 1, fields=[slug + (" — " + note[:80] if note else ""), (title or question)[:120], repo, "⏱️ " + ("%dh" % ((now - first) // 3600) if now and first and now - first >= 3600 else "%dm" % ((now - first) // 60) if now and first else "new"), blocks_of(root, slug), "%d of %d" % (count + 1, MOST)],
+    return dict(repo=repo, slug=slug, qid=qa, reminder=head, count=count + 1, fields=[slug + (" — " + note[:80] if note else ""), (title or question)[:120], repo, "⏱️ " + ("%dh" % ((now - first) // 3600) if now and first and now - first >= 3600 else "%dm" % (max(now - first, 0) // 60) if now and first else "new"), blocks_of(root, slug), "%d of %d" % (count + 1, MOST)],
                 background=" ".join(t for t in (extra, note) if t) or "none", question=question, type=typed, options=[(i, w[:100], "⭐ recommended" if i - 1 == rec else "") for i, w in enumerate(words, 1)] or [("-", "none, this one is an action for you", "")])
 
 
