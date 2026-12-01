@@ -116,8 +116,8 @@ def sections(diff):
 
 
 def diff_classes(diff, units=()):
-    """{class: files} for the kept classes a diff can show (money, deleting, a test loosened or deleted). `units` are the (page, ID)
-    pairs whose Reviewed text changed; start_answer.unapproved() reads them, so they raise no class here."""
+    """{class: files} for the kept classes a diff can show (money, deleting, a test loosened or deleted), and the page-review class
+    for each (page, ID) in `units`, the Reviewed text that changed (start_answer.unapproved() reads them too)."""
     found = {}
 
     def hit(name, path):
@@ -130,6 +130,8 @@ def diff_classes(diff, units=()):
         if not (test or page):  # tests and pages describe these acts; scripts and workflows do them
             for name, pattern in ACTS.items():
                 name in dlf.SAFETY and any(re.search(pattern, x, re.I) for x in added) and hit(name, path)
+    for page, _ in units:
+        hit(PROMISE, page)
     if "diff --git " in diff and not list(sections(diff)):
         sys.exit("REFUSED: this diff's file headers can't be read, so it is unread. Fix: show it with a/ and b/ prefixes (ONE_REVIEW_DIFF)")
     return found

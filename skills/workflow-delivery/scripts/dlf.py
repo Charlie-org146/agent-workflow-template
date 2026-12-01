@@ -149,8 +149,8 @@ ALL_SAFETY = ("deleting what cannot be restored", "money", "security and sandbox
               "a change to what a feature promises", "a test loosened or deleted")
 # the classes that stop a goal (retire-safe): money, deleting what cannot be restored, and a test loosened or deleted
 SAFETY = (ALL_SAFETY[0], ALL_SAFETY[1], ALL_SAFETY[6])
-# the four that left; the page-review item class (PROMISE) stays accepted as an item class but is not a safety class
-RETIRED = (ALL_SAFETY[2], ALL_SAFETY[3], ALL_SAFETY[4], ALL_SAFETY[5])
+# the three that left; the page-review item class (PROMISE, ALL_SAFETY[5]) stays an accepted item class, not aliased, and is not a safety class
+RETIRED = (ALL_SAFETY[2], ALL_SAFETY[3], ALL_SAFETY[4])
 ALIAS = dict.fromkeys(RETIRED, "other")
 WITHHELD = ALL_SAFETY[3]  # a refused private name or key-shaped value still waits with its text withheld; no longer a class
 STOPS = ("break", "plan", "cap", "budget", "test", "choice")
