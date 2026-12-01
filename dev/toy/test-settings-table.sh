@@ -15,6 +15,7 @@ here=$(cd "$(dirname "$0")/../.." && pwd)
 . "$here/dev/toy/reap.sh"
 export HOME=$(mktemp -d)  # setup.py writes the private settings under HOME
 export USERPROFILE="$HOME"
+export LOOP_PRIVATE_NAMES="$here/dev/toy/fixtures/private-names-fake.txt"  # the scan runs with one fake name, never the real list
 export LOOP_OWNER_WORDS='"review it" (the toy owner)'  # review --user with no terminal needs the owner's words
 d=${1:-$(mktemp -d)}; rm -rf "$d"; mkdir -p "$d"
 "$here/dev/toy/make.sh" "$d" >/dev/null || exit 1
@@ -40,18 +41,20 @@ printf 'Home\tREADME.md\n' > .loop/docs.tsv
 python3 - <<'PY'
 import json
 c = json.load(open('.loop/config.json'))
-c = {k: v for k, v in c.items() if k in ('base', 'wiki_dir', 'criteria', 'version_file')}; c['parallel'] = 3  # every other setting at its default
+c = {k: v for k, v in c.items() if k in ('wiki_dir', 'criteria', 'version_file')}; c['parallel'] = 3  # every other setting at its default
 json.dump(c, open('.loop/config.json', 'w'), indent=2)
 PY
+printf '# Setup\n\n## Settings here\n\n<!-- settings:begin -->\nold\n<!-- settings:end -->\n' > docs/wiki/How-to-use-Setup.md  # the page where commit 8bb298294 put the block: only its markers are seeded
 python3 "$here/skills/workflow-docs/scripts/render.py" blocks >/dev/null 2>&1  # setup's insert: a render alone never inserts
 $cri render >/dev/null 2>&1
 H=docs/wiki/Home.md
 over=$(sed -n '/settings:begin/,/settings:end/p' $H | grep -c 'overridden')
 grep -q '^| `parallel` .*overridden:\*\* `3`' $H && [ "$over" = 1 ] && ok "one overridden setting shows exactly that one marked, with its value" || bad "overridden rows: $over: $(grep -c . $H)"
-grep -q '^| `base` | .* | set "base" in .loop/config.json | `main` | default |' $H && ok "a setting at its default shows the name, meaning, how to set it, the default and 'default'" || bad "default row missing"
+grep -q '^| `base` | .* | set "base" in .loop/config.json | `production` | default |' $H && ok "a setting at its default shows the name, meaning, how to set it, the default and 'default'" || bad "default row missing"
 grep -q '^Built with the \[[A-Za-z0-9_.-]*/[A-Za-z0-9_.-]*\](https://github.com/[A-Za-z0-9_.-]*/[A-Za-z0-9_.-]*) workflow loop\.$' README.md && ! grep -q -E '/(Users|home)/' README.md $H && ok "the README names and links the template repo and holds no local path" || bad "template line: $(sed -n 1,5p README.md)"
-sed -n '/settings:begin/,/settings:end/p' README.md | grep -q '`parallel`' && ok "the README carries the Settings section too" || bad "README settings"
 check() { $docs check 2>&1; }
+S=docs/wiki/How-to-use-Setup.md
+sed -n '/settings:begin/,/settings:end/p' $S | grep -q '`parallel`' && grep -q '^### Settings' $S && [ "$(grep -c 'settings:begin' README.md)" = 0 ] && ! check | grep -q '^STALE Settings' && ok "the Setup page carries the Settings block fresh and the README holds none" || bad "README settings"
 check | grep -q '^STALE' && bad "fresh blocks reported stale: $(check | grep STALE)" || ok "freshly rendered blocks are not stale"
 python3 -c "import json; c = json.load(open('.loop/config.json')); c['parallel'] = 5; json.dump(c, open('.loop/config.json', 'w'), indent=2)"
 check | grep -q '^STALE Settings: ' && ok "a changed setting value makes docs check say STALE Settings" || bad "no STALE after a change: $(check)"
