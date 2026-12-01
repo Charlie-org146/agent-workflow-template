@@ -57,7 +57,7 @@ check(not got, "auto_approve false, answer recorded, an unclassifiable PENDING (
 got, _ = approve(BENIGN, answered=True, step="build")
 check(not got, "negative control: another step is not approved ahead")
 got, calls = approve(OWNER, answered=False, auto=True)
-check(got is True and calls == [], "auto_approve true is its own term and is unchanged (plan_ahead is not what approves it)")
+check(got is False and calls == [], "auto_approve true no longer approves an owner-naming PENDING (owner-pending-never-auto-2); plan_ahead is still not what decides it")
 got, calls = approve(BENIGN, answered=True, auto=True)
 check(got is True, "auto_approve true with a benign PENDING is unchanged")
 print("ALL PASS" if not failed else "FAILED: %d" % len(failed))
