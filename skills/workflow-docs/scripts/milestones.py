@@ -266,6 +266,10 @@ def revise(args):
         if hit:
             break
     else:
+        import criteria_spec  # the spec-page shape (v110-tool-gaps)
+        got = criteria_spec.revise(args, cr, record)
+        if got is not None:
+            return got
         no("REV-ROW", "no live requirement " + key)
     (n, m), page, below = hit[0], os.path.basename(rel)[:-3], cr.subs(lines, hit[0][0])
     said = record(args.owner_record, slug_of(args), key, page)
@@ -354,6 +358,8 @@ def guard(args):
 
 
 def add_parsers(sub):
+    import criteria_spec
+    criteria_spec.parser(sub, lambda a: criteria_spec.add(a, cr, record))
     for name, func in (("revise", revise), ("retire", revise), ("migrate", migrate), ("guard", guard)):
         item = sub.add_parser(name)
         item.set_defaults(func=func)

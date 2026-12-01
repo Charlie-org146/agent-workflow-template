@@ -11,7 +11,7 @@ usage: mailbox.py reply QID TEXT [--root DIR]   the operation session's reply; Q
        mailbox.py watch ID --pr N [--arm --head SHA]   watcher job (TD487; ID: the goal's slug): the tick resumes it when checks end;
                                                  green at SHA with --arm runs merge.py ID --go-head SHA once, another head waits, red
                                                  records the checks (--arm: operation)
-       mailbox.py tick | install | uninstall | status   the 300 s launch agent's plist (LOOP_AGENTS_DIR); not loaded here;
+       mailbox.py tick | install | uninstall | status   the 40 s launch agent's plist (LOOP_AGENTS_DIR); not loaded here;
                                                  the tick runs the jobs, then checkin.py; no goal
 
 notify.py calls compose and claim per event (mail: workflow-health's mail.py).
@@ -48,7 +48,7 @@ BARE = re.compile(r"^\W*(?:option\s*)?(\d+)?\W*(?:recommended|approve|approved|y
 
 
 def qid(key):
-    return "q-" + hashlib.sha1(key.encode()).hexdigest()[:8]
+    return "q-" + hashlib.sha1(key.encode("utf-8", "surrogatepass")).hexdigest()[:8]
 
 
 def read_json(path):
@@ -86,9 +86,9 @@ def compose(folder, key, kind, slug, action, repo):
         return "%s\n\nRepo: %s. Goal: %s. The operation session records your answer.\n" % (action, repo, slug)
     words, rec = options(kind, action)
     qa = qid(key)
-    pending = read_json(os.path.join(folder, "mailbox.json"))
-    pending[qa] = {"slug": slug, "kind": kind, "options": words, "recommended": rec, "risky": bool(RISKY.search(action)), "action": action[:300]}
-    write_json(os.path.join(folder, "mailbox.json"), pending)
+    record = {"slug": slug, "kind": kind, "options": words, "recommended": rec, "risky": bool(RISKY.search(action)), "action": action[:300]}
+    import page_text  # a plain local import: page_text imports this module, so not at the top
+    page_text.pending_change(folder, lambda m: m.__setitem__(qa, record))  # under the pending file's lock
     rows = ["%d. %s%s" % (i, w, " (recommended)" if i - 1 == rec else "") for i, w in enumerate(words, 1)]
     return "\n".join([action, "", "Repo: %s. Goal: %s. Event: %s." % (repo, slug, kind), "", "Reply with a number:"] + rows + [
         "", 'Reply "1", "1 recommended" or "approve" to take an option. A step that deletes, spends money or touches security or '
@@ -110,7 +110,7 @@ def budget_of(flow):
         return 20
 
 
-def claim(folder, key, flow, cwd=None, release=False):
+def claim(folder, key, flow, cwd=None, release=False, free=False, mark=False):
     """Take one event and a send from the shared ledger: True when ours, "sent" when another machine mailed it, "budget"
     when the budget is spent (the event stays unsent; a later check-in tries again)."""
     for _ in range(4):
@@ -118,12 +118,15 @@ def claim(folder, key, flow, cwd=None, release=False):
         sent, times = data.setdefault("sent", {}), [t for t in data.get("times", []) if time.time() - t < 86400]
         if release:
             sent.pop(key, None)
+        elif mark:  # the page was sent: a later claim of this key is not ours to reclaim
+            sent[key] = str(sent.get(key, "")) + "!"
         elif key in sent:
             return "sent"
-        elif len(times) >= budget_of(flow):
+        elif not free and len(times) >= budget_of(flow):
             return "budget"
         else:
-            sent[key], times = machines.me(), times + [time.time()]
+            sent[key] = machines.me() + "@%d" % time.time() * free  # a page claim keeps its time in the value
+            times = times if free else times + [time.time()]
         data["times"] = times
         if machines.shared(cwd):
             if machines.write_ref(LEDGER, data, token, cwd):
@@ -224,6 +227,9 @@ def cmd_reply(args):
     found = BARE.match(text)
     if found and re.search(r"\w", text):
         index = int(found.group(1)) - 1 if found.group(1) else asked["recommended"]
+        if not words:
+            say("REFUSED: this item has no numbered answer (%s); reply in your own words. Nothing was recorded." % args.id)
+            return 2
         if asked["risky"]:
             say("REFUSED: %s is about a step that deletes, spends money or touches security or private data; reply with your own "
                 "words, not a number or approve. Nothing was recorded." % args.id)
@@ -236,7 +242,7 @@ def cmd_reply(args):
         say("REFUSED: an empty reply. Nothing was recorded.")
         return 2
     slug = asked["slug"]
-    if os.path.exists(os.path.join(folder, "runs", slug + ".json")):
+    if words and os.path.exists(os.path.join(folder, "runs", slug + ".json")):  # a housekeeping page goes to the operation session
         cmd = [sys.executable, os.path.join(HERE, "operate.py"), "send", slug, text, "--source", "owner"]
     else:
         cmd = [sys.executable, os.path.join(HERE, "sessions.py"), "owner-words", text, "--ids", args.id]
@@ -244,9 +250,11 @@ def cmd_reply(args):
     if done.returncode:
         say("FAILED: %s" % (done.stdout + done.stderr).strip()[-200:])
         return 1
-    pending = read_json(os.path.join(folder, "mailbox.json"))
-    pending.pop(args.id, None)
-    write_json(os.path.join(folder, "mailbox.json"), pending)
+    import page
+    import page_text
+    kept = not page.answered(args.root, read_json(os.path.join(folder, "mailbox.json")).get(args.id) or {})  # a marker that cannot be written is queued
+    gone = kept or page_text.pending_change(folder, lambda m: m.pop(args.id, None))  # neither written nor queued: it stays pending
+    gone or say("the pending file was locked, so %s stays listed; the owner's words were delivered once" % args.id)
     say("RECORDED %s as the owner's words (%s) and sent them to %s" % (args.id, "own words" if text not in words else text, slug))
     return 0
 
@@ -325,13 +333,8 @@ def resume(root, path):
 
 
 def cmd_tick(args):
-    folder = jobs_dir(args.root)
-    for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
-        if name.endswith(".json"):
-            resume(args.root, os.path.join(folder, name))
-    for script in ("checkin.py", "board_page.py"):  # read and print only
-        subprocess.run([sys.executable, os.path.join(HERE, script)] + ["checkin"] * (script != "checkin.py"), cwd=args.root)
-    return 0
+    import page  # the check-in, the page pass, and the old tick work apart (email-page)
+    return page.tick(args.root)
 
 
 def plist_path():
@@ -344,7 +347,7 @@ def cmd_install(args):
     os.makedirs(os.path.dirname(plist_path()), exist_ok=True)
     with open(plist_path(), "wb") as handle:
         plistlib.dump({"Label": LABEL, "ProgramArguments": [sys.executable, os.path.abspath(__file__), "tick", "--root", args.root], "WorkingDirectory": args.root,
-                       "StartInterval": 300, "StandardOutPath": logs, "StandardErrorPath": logs,
+                       "StartInterval": 40, "StandardOutPath": logs, "StandardErrorPath": logs,
                        "EnvironmentVariables": {"PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"}}, handle)
     print("WROTE %s (not loaded; the owner loads it)" % plist_path())
 

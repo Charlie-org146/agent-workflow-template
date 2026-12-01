@@ -119,7 +119,7 @@ def start_row(state, step, runs, cfg, table):
         if any(p.startswith(("..", "github:")) for p in paths):
             raise TypeError("a path outside the repo or a GitHub surface")
         tested = raw + paths + [p + "/" for p in paths]
-        small = size.get("small") is True and not sizing.classes_of(cfg, " ".join([seen.get("goal") or ""] + paths), tested + [p.lower() for p in tested])
+        small = size.get("small") is True and not sizing.classes_of(cfg, seen.get("goal") or "", tested + [p.lower() for p in tested])
     except (TypeError, AttributeError):
         small = False
     row = "small" if small else "large"
@@ -336,6 +336,7 @@ def cmd_adopt(g, args):
 
 def keep(g, state, step, text):
     state.setdefault("verdicts", {})[step] = verdicts(text)
+    reads.record(state, step, text, g.now())
     if step == "plan":
         state["plan_head"] = g.git("rev-parse", "HEAD")
 
@@ -352,6 +353,7 @@ if os.path.dirname(os.path.abspath(__file__)) not in sys.path:
 if __name__ in sys.modules:
     sys.modules.setdefault("fit", sys.modules[__name__])
 from fit_budget import regen, nag, bind_here, frozen_fields, plan_ahead, eta_line, pr_open, pr_text, verdicts, step_line, regen_warnings, pr_body, off_rows, off_line, off_reply, pr_fail, main_here, owed, cmd_show  # noqa: E402,F401
+import reads  # noqa: E402
 
 
 if __name__ == "__main__":

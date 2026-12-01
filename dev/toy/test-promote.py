@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # windows: ok
 # reads: skills/workflow-release/scripts/promote.py skills/workflow-release/scripts/promote_settings.py skills/workflow-delivery/scripts/cover.py
-"""promote (task 16 goal 1, done lines 6 to 10 and 14): usage test-promote.py CASE   (case: ok, red, skips, notmain, mismatch, health, cover, start).
+"""promote (task 16 goal 1, done lines 6 to 10 and 14): usage test-promote.py CASE   (case: ok, red, skips, notmain, mismatch, health, cover, start, openissue).
 
 The promotion gate with a fake gh (a script on PATH answering from files): no network, no live GitHub call. GH_TOY_SCRIPTS points a case at a copy of
 the skills folder (the planted break: the same toy is run red against a copy with the gate line removed, then green against the tree)."""
@@ -198,7 +198,27 @@ def case_cover():
         check(cover.ruleset(root) == want, "ruleset %s -> %r (cover)" % (sorted(contexts.items()), want))
 
 
-CASES = {"ok": case_ok, "red": case_red, "skips": case_skips, "notmain": case_notmain, "mismatch": case_mismatch, "health": case_health, "cover": case_cover, "start": case_start}
+def case_openissue():
+    """A green full run of the exact sha promotes while an open main-red issue exists: promotion reads run status only, never issues (the hold step was removed by task 16 goal 1)."""
+    here, s = repo()
+    env = fake_gh({"regression.yml": [one(s["b"])], "quick-checks.yml": [one(s["b"], rid=12)]})
+    folder = env["PATH"].split(os.pathsep)[0]
+    script = open(os.path.join(folder, "gh")).read()
+    marker = 'elif a[:1] == ["api"]:'
+    assert marker in script
+    script = script.replace(marker, 'elif a[:1] == ["issue"]:\n    open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "calls.log"), "a").write(" ".join(a) + "\\n")\n'
+                            '    print(json.dumps([{"number": 12, "title": "main red", "labels": [{"name": "main-red"}]}]))\n' + marker, 1)
+    open(os.path.join(folder, "gh"), "w").write(script)
+    rc, out = run(here, env, "gate", s["b"], "--skips-result", GREEN + s["b"])
+    check(rc == 0 and "PROMOTE_OK" in out, "a green full run of the exact sha promotes while an open main-red issue exists (openissue): %s" % out.strip()[:80])
+    log = os.path.join(folder, "calls.log")
+    check(not os.path.exists(log) or "issue" not in open(log).read(), "the promotion makes no gh issue call at all: it reads run status only (openissue)")
+    # negative control (finding 14, C692): the same fake gh does log an issue call when one is made, so the check above can fail
+    subprocess.run(["gh", "issue", "list", "--label", "main-red"], cwd=here, env=env, capture_output=True)
+    check(os.path.exists(log) and "issue list" in open(log).read(), "negative control: an issue call through the same fake gh is logged (openissue)")
+
+
+CASES = {"ok": case_ok, "red": case_red, "skips": case_skips, "notmain": case_notmain, "mismatch": case_mismatch, "health": case_health, "cover": case_cover, "start": case_start, "openissue": case_openissue}
 if len(sys.argv) < 2 or sys.argv[1] not in CASES:
     print("usage: test-promote.py %s" % "|".join(CASES))
     sys.exit(2)

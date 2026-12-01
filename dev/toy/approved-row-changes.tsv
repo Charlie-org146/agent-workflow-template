@@ -1,14 +1,14 @@
-# row id	record	what changed (v110-fast-text-2; TD1103: only these ids may differ from main in .loop/regression.tsv; each line is an approved fold or re-key)
-docs-check-speed	o797 (o752: HLT-7 retired into DEL-17)	goal key HLT-7 to DEL-17
-aut-email-rounds	o797 (o752: HLT-7 retired into DEL-17)	goal key HLT-7 to DEL-17
-hlt7-fast-check	o797 (o752: HLT-7 retired into DEL-17)	goal key HLT-7 to DEL-17
-mon9-board-fast	o797, TD1046, TD1054 (REG-4: one row per script and requirement)	folded into grd8-silent-worker; its mon9 case and ALL PASS check kept
-grd8-silent-worker	o797, TD1046, TD1054 (REG-4)	now runs mon8 and mon9 and requires ALL PASS and the MON-8 and MON-9 lines
-aut7-budget-agrees	o797, TD1036 (REG-4: one row per script and requirement)	folded into budgets-agree; its three cases kept
-budgets-agree	o797, TD1036 (REG-4)	now runs the budgets, digest and health cases with one merged description
-known-no-block	TD842 (the five split rows granted under the TD815 rule)	split into five one-run rows (known-no-block and four siblings), each seen red, no coverage lost
-tasks-rows-only-added	TD1176, TD1184	the skills-file half reads the files v110-tasks' merge added under skills/ (o788 allows board_tasks.py); the row half is unchanged; the row also requires the negative control that a fixture of that merge adding another skills file fails (TD1184)
-guards-null-report-nofiles	o863, TD1194	reads the change it was written for and v110-tasks' own merge against their first parents, board_tasks.py allowed; negative controls run in the row and are mutation-checked; the package cap (GRD-21) stays in force
+# row id	record	what changed	kind	hash	from (v110-fast-text-2; TD1103; row-approval-names-change: a plain line has six columns, kind is changed, removed or historic, hash and from are 12 hex of the row's text; each line is an approved fold or re-key)
+docs-check-speed	o797 (o752: HLT-7 retired into DEL-17)	goal key HLT-7 to DEL-17	changed	a24c0874bb27	-
+aut-email-rounds	o797 (o752: HLT-7 retired into DEL-17)	goal key HLT-7 to DEL-17	changed	744e6b652132	-
+hlt7-fast-check	o797 (o752: HLT-7 retired into DEL-17)	goal key HLT-7 to DEL-17	changed	89679718b991	-
+mon9-board-fast	o797, TD1046, TD1054 (REG-4: one row per script and requirement)	folded into grd8-silent-worker; its mon9 case and ALL PASS check kept	historic	-	-
+grd8-silent-worker	o797, TD1046, TD1054 (REG-4)	now runs mon8 and mon9 and requires ALL PASS and the MON-8 and MON-9 lines	changed	a82bd6552b1b	-
+aut7-budget-agrees	o797, TD1036 (REG-4: one row per script and requirement)	folded into budgets-agree; its three cases kept	historic	-	-
+budgets-agree	o797, TD1036 (REG-4)	now runs the budgets, digest and health cases with one merged description	changed	6ddab28eaa1f	-
+known-no-block	TD842 (the five split rows granted under the TD815 rule)	split into five one-run rows (known-no-block and four siblings), each seen red, no coverage lost	changed	d78da12dac9d	-
+tasks-rows-only-added	TD1176, TD1184	the skills-file half reads the files v110-tasks' merge added under skills/ (o788 allows board_tasks.py); the row half is unchanged; the row also requires the negative control that a fixture of that merge adding another skills file fails (TD1184)	historic	-	-
+guards-null-report-nofiles	o863, TD1194	reads the change it was written for and v110-tasks' own merge against their first parents, board_tasks.py allowed; negative controls run in the row and are mutation-checked; the package cap (GRD-21) stays in force	changed	43ad00c9cd27	-
 skip:aut-email-secrets	TD1215	by-design skip on main run 45110588623 at c2ce6460a
 skip:codex-key-commands	TD1215	by-design skip on main run 45110588623 at c2ce6460a
 skip:grd7-round-cost	TD1215	by-design skip on main run 45110588623 at c2ce6460a
@@ -22,88 +22,100 @@ skip:ls-private-tick	TD1215	by-design skip on main run 45110588623 at c2ce6460a
 skip:ls-size-budget	TD1215	by-design skip on main run 45110588623 at c2ce6460a
 skip:ls-usage-steps	TD1215	by-design skip on main run 45110588623 at c2ce6460a
 skip:package-rows-tracked	TD1215	by-design skip on main run 45110588623 at c2ce6460a
-full-auto-no-new-file	TD1225	reads full-auto-all's own merge against its first parent (o863's reasoning: GRD-21's package cap stays in force); negative controls run in the row
-rows-pr-full	o852, TD1183	the description names the 866-second budget the owner set; the command and its checks are unchanged
+full-auto-no-new-file	TD1225	reads full-auto-all's own merge against its first parent (o863's reasoning: GRD-21's package cap stays in force); negative controls run in the row	changed	8d250b2ebfaf	-
+rows-pr-full	o852, TD1183	the description names the 866-second budget the owner set; the command and its checks are unchanged	historic	-	-
 limit:tables-prep-151	o889, TD1326	the row's own limit is 300 s (its recorded GitHub time is 196.3 s and it was cut at 200 s; 50% headroom over the 200 s it reached); command and assertions unchanged
 nightly:lanes-trace	o889, TD1326	kept out of the PR shards, still runs in the nightly run (its recorded time is 200.0 s, at the row limit); command and assertions unchanged
 setup:pending-real-waits	TD1657, TD1461	dev/toy/test-goal.sh, the line before the `pnmix` step (cfg sets deliver_first off for the release default, restored with git checkout after the check): the case pins today's wait, which is what a scope with deliver-first off gets; assertions unchanged byte for byte; ON side is the mixed none and real item case in test-dlf-wire.py
 setup:pending-waits	TD1657, TD1461	dev/toy/test-rows.sh, DEL-3, the line before the first flow.py step: sets deliver_first off for the release default; the case pins today's wait; assertions unchanged; ON side is `two PENDING choices ... become two lines and the goal goes on` in test-dlf-wire.py
 setup:goal-pending-waits	TD1657, TD1461	dev/toy/test-goal.sh, the line before the `a pending decision waits` step (restored after `goal answer low`): sets deliver_first off for the release default; the `pending` and `waiting fields` checks pin today's wait; assertions unchanged; ON side is `two PENDING choices ... become two lines and the goal goes on` in test-dlf-wire.py
-pr-body-by-file	o957 (owner o1009)	moved by the make-room goal: its negative greps read "--body" text in goal.py and merge.py, now also in goal_steps.py and merge_steps.py; assert unchanged
-defect-5609-one-merge-path	o957 (owner o1009)	moved by the make-room goal: the files that contain a gh pr merge call were ['merge.py'], now ['merge.py', 'merge_steps.py'] (advance moved); assert unchanged
-pr-body-by-file	o957 (owner o1009), o962 (owner o1016)	moved by the make-room-b goal: pr_open, which holds "--body-file", moved from fit.py to fit_budget.py, so the positive grep now reads fit_budget.py (where pr_open lives, as strict as before) and the negative "--body" greps also read fit_budget.py; assert unchanged
-make-room-2-identical	o957 (owner o1009), o962 (owner o1016)	the pin rule of the make-room-b goal: the pin rule compares each move's own base with the pin; the row's command is not edited; assert unchanged
-task-first-1	TD1679 (v110-tsk-1: each TSK-1 case on its own row)	added: a row for one TSK-1 requirement; no existing row changed or removed
-task-first-2	TD1679 (v110-tsk-1: each TSK-1 case on its own row)	added: a row for one TSK-1 requirement; no existing row changed or removed
-task-first-3	TD1679 (v110-tsk-1: each TSK-1 case on its own row)	added: a row for one TSK-1 requirement; no existing row changed or removed
-task-first-4	TD1679 (v110-tsk-1: each TSK-1 case on its own row)	added: a row for one TSK-1 requirement; no existing row changed or removed
-task-first-5	TD1679 (v110-tsk-1: each TSK-1 case on its own row)	added: a row for one TSK-1 requirement; no existing row changed or removed
-setup-fit	TD1847 (v110-pkg-secret-print: the setup-fit toy edit, seen red with the base checker)	date field only, re-dated by its seen-red proof; command and text unchanged
-test-caps-controls	o988 (owner o984: the size limits end), v110-no-size-cap-a, TD1879	runs only the suite-cap control and greps that it fires; the rows-cap control is retired with the rule
-test-caps-settings	o988 (owner o984: the size limits end), v110-no-size-cap-a, TD1879	greps the max_suite_seconds setting line only; max_regression_rows is retired
-test-caps-qa-refused	o988 (owner o984: the size limits end), v110-no-size-cap-a, TD1880	rewritten: greps the max_suite_seconds refusal with the seconds and its control (suite under the cap passes); the rows half is retired
-health-live-requirements	o988 (owner o984: the size limits end), v110-no-size-cap-a, TD1879	drops the two requirements-per-page count clauses; the migration and lazy-import clauses stay
-same-lines	o988 (owner o984: the size limits end), v110-no-size-cap-a	drops the over-20 KB clause of test-health.sh (and its Windows skip group); the other five clauses stay
-page-shape	o988 (owner o984: the size limits end), v110-no-size-cap-a	drops the criteria_max clause of test-criteria.sh; the other seven clauses stay
-template-sheet	o988 (owner o984: the size limits end), v110-no-size-cap-a	drops the criteria_max clause of test-docs-command.sh; the other two clauses stay
-est-backtest-loo	o988 (owner o984: the size limits end), v110-no-size-cap-a, TD1879	module_size becomes module_names: the size half goes, the reader-name, MODEL, by-path load and lanes-split checks stay
-ls-size-budget	o988 (owner o984: the size limits end), v110-no-size-cap-a	keeps only its scheduledrule case; the size case is retired
-skill-size-116	o988 (owner o984: the size limits end), v110-no-size-cap-a	drops the skill-size case (150-line SKILL.md limit); size-139 and size-141 stay
-size-lf-crlf	o988 (owner o984: the size limits end), v110-no-size-cap-a	description only: health's size and skill-lines halves are retired, the package half stays
-docs-block-split	o988 (owner o984: the size limits end), v110-no-size-cap-a	description only: the size claims are retired; command unchanged
-plan-sizes	o988 (owner o984: the size limits end), v110-no-size-cap-a	description only: the planner size check is retired, the package file cap stays; command unchanged
-pods-size	o988 (owner o984: the size limits end), v110-no-size-cap-a	description only: our script-size caps are retired, the package rules stay; command unchanged
-package-headroom-held	o988 (owner o984: the size limits end), v110-no-size-cap-a	description only: the 19,000-byte target is retired, MAX_FILES stays; command unchanged
-trim-package-98	o988 (owner o984: the size limits end), v110-no-size-cap-a	description only: the 19,000-byte target is retired, MAX_FILES and the package gate stay; command unchanged
-machine-task-layout	o988 (owner o984: the size limits end), v110-no-size-cap-a	description only: machine-caps no longer names a byte cap; command unchanged
-machine-done-12	o988 (owner o984: the size limits end), v110-no-size-cap-a	description only: the byte cap is retired, machine.py stays out of the package; command unchanged
-tree-rules-first	o988 (owner o984: the size limits end), v110-no-size-cap-a	description only: size-check.py is no longer a whole-tree script; command unchanged
-pods-caps-3919	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (test-pods.sh's per-script caps line)
-test-caps-health	o988 (owner o984: the size limits end), v110-no-size-cap-a, TD1880, done line 4	removed with its checker (lean.rows_cap and test-test-caps.py's health half)
-repo-rules-threshold	o988 (owner o984: the size limits end), v110-no-size-cap-a, TD1880, done line 4	removed with its checker (test-health-repo-rules.py threshold, health_script_bytes)
-hands-off-size	o988 (owner o984: the size limits end), v110-no-size-cap-a, TD1880, done line 4	removed with its checker (test-hands-off.py size); off the known list
-backlog-milestones-made	o988 (owner o984: the size limits end), v110-no-size-cap-a, o1007	its health finding is the Docs group's stale page, not a size finding; it greps that PASS line; every other clause unchanged
-size-budget	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (one of our size limits only: size-check.py)
-docs-release-scripts-under-19000	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (one of our size limits only: size-check.py)
-scripts-c-regression-under-19000	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (one of our size limits only: size-check.py)
-release-scripts-under-19000	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (one of our size limits only: size-check.py)
-docs-scripts-under-19000	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (one of our size limits only: size-check.py)
-scripts-a-monitoring-under-19000	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (one of our size limits only: size-check.py)
-trim-setup-under-19000	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (one of our size limits only: size-check.py)
-size-warn-band	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (one of our size limits only: test-size-warn.py)
-trim-monitoring-4-size	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (one of our size limits only: test-trim-monitoring.py)
-dlf-done-3-sizes	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (one of our size limits only: its inline 20,480-byte find)
-sizing-done-4-sizes	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (one of our size limits only: its inline 20,480-byte find)
-make-room-5-sizes	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (one of our size limits only: its inline 20,480-byte find)
-make-room-b-5-sizes	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (one of our size limits only: its inline 20,480-byte find)
-make-room-1-room	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (one of our size limits only: its 13,000-byte room loop on pinned objects)
-make-room-b-1-room	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (one of our size limits only: its 13,000-byte room loop on pinned objects)
-skill-lines-release-4172	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (one of our size limits only: its inline 150-line SKILL.md count)
-skill-lines-docs-4171	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (one of our size limits only: its inline 150-line SKILL.md count)
-skill-lines-regression-3983	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (one of our size limits only: its inline 150-line SKILL.md count)
-skill-lines-regression-3815	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (one of our size limits only: its inline 150-line SKILL.md count)
-skill-lines-docs-1403	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (one of our size limits only: its inline 150-line SKILL.md count)
-review-findings-skill-lines	o988 (owner o984: the size limits end), v110-no-size-cap-a, plan-wrong (the step-1 sweep missed the literal 150)	drops only the 150-line SKILL.md clause; every other clause stays
-skill-criteria-in-references	o988 (owner o984: the size limits end), v110-no-size-cap-a, plan-wrong (the step-1 sweep missed the literal 150)	drops only the 150-line SKILL.md clause; every other clause stays
-skill-refusals-in-references	o988 (owner o984: the size limits end), v110-no-size-cap-a, plan-wrong (the step-1 sweep missed the literal 150)	drops only the 150-line SKILL.md clause; every other clause stays
-skill-workflow-in-references	o988 (owner o984: the size limits end), v110-no-size-cap-a, plan-wrong (the step-1 sweep missed the literal 150)	drops only the 150-line SKILL.md clause; every other clause stays
-auto-owner-words-wait	o988 (owner o984: the size limits end), v110-no-size-cap-a	description only: its question fixture names a non-size key now; command unchanged
-full-auto-all-answers	o988 (owner o984: the size limits end), v110-no-size-cap-a	description only: its question fixture names a non-size key now; command unchanged
-settings-reference	o988 (owner o984: the size limits end), v110-no-size-cap-a, gate d5a	the criteria_max clause becomes 'none of the four retired keys is listed', and the d5a case (a config carrying them loads) is added; the other clauses stay
-repo-rules-run	o988 (owner o984: the size limits end), v110-no-size-cap-a, gate d13 d23 d29 d32	adds the retired case (item 8); its four cases stay
-format-home	o988 (owner o984: the size limits end), v110-no-size-cap-a	its DOC-1 clause greps the renamed check: no requirements cap is left in criteria, setup or health; the other seven clauses stay
-every-row-described	o988 (owner o984: the size limits end), TD1943	loses only its 400-character description cap (`|| length($6) > 400`); NODESC = 0 and the non-empty, not '-' check stay
-prd-section-order	o1007, TD1943	the metrics case greps 'four Success metrics lines pass' and the new control 'an empty Success metrics section still fails'; every other clause stays
+pr-body-by-file	o957 (owner o1009)	moved by the make-room goal: its negative greps read "--body" text in goal.py and merge.py, now also in goal_steps.py and merge_steps.py; assert unchanged	historic	-	-
+defect-5609-one-merge-path	o957 (owner o1009)	moved by the make-room goal: the files that contain a gh pr merge call were ['merge.py'], now ['merge.py', 'merge_steps.py'] (advance moved); assert unchanged	changed	d1afb0dc989e	-
+pr-body-by-file	o957 (owner o1009), o962 (owner o1016)	moved by the make-room-b goal: pr_open, which holds "--body-file", moved from fit.py to fit_budget.py, so the positive grep now reads fit_budget.py (where pr_open lives, as strict as before) and the negative "--body" greps also read fit_budget.py; assert unchanged	changed	b22fa751df2b	-
+make-room-2-identical	o957 (owner o1009), o962 (owner o1016)	the pin rule of the make-room-b goal: the pin rule compares each move's own base with the pin; the row's command is not edited; assert unchanged	changed	773d97467e95	-
+task-first-1	TD1679 (v110-tsk-1: each TSK-1 case on its own row)	added: a row for one TSK-1 requirement; no existing row changed or removed	changed	44a0eb07c3c8	-
+task-first-2	TD1679 (v110-tsk-1: each TSK-1 case on its own row)	added: a row for one TSK-1 requirement; no existing row changed or removed	changed	d461c51739a8	-
+task-first-3	TD1679 (v110-tsk-1: each TSK-1 case on its own row)	added: a row for one TSK-1 requirement; no existing row changed or removed	changed	731bfe35caa5	-
+task-first-4	TD1679 (v110-tsk-1: each TSK-1 case on its own row)	added: a row for one TSK-1 requirement; no existing row changed or removed	changed	bb4e04269bb1	-
+task-first-5	TD1679 (v110-tsk-1: each TSK-1 case on its own row)	added: a row for one TSK-1 requirement; no existing row changed or removed	changed	6c82300db78a	-
+setup-fit	TD1847 (v110-pkg-secret-print: the setup-fit toy edit, seen red with the base checker)	date field only, re-dated by its seen-red proof; command and text unchanged	changed	3e95328e1bb1	-
+test-caps-controls	o988 (owner o984: the size limits end), v110-no-size-cap-a, TD1879	runs only the suite-cap control and greps that it fires; the rows-cap control is retired with the rule	changed	6cfd01d239dd	-
+test-caps-settings	o988 (owner o984: the size limits end), v110-no-size-cap-a, TD1879	greps the max_suite_seconds setting line only; max_regression_rows is retired	changed	66cd97877f40	-
+test-caps-qa-refused	o988 (owner o984: the size limits end), v110-no-size-cap-a, TD1880	rewritten: greps the max_suite_seconds refusal with the seconds and its control (suite under the cap passes); the rows half is retired	changed	b66ae631a935	-
+health-live-requirements	o988 (owner o984: the size limits end), v110-no-size-cap-a, TD1879	drops the two requirements-per-page count clauses; the migration and lazy-import clauses stay	changed	d734bfe2709b	-
+same-lines	o988 (owner o984: the size limits end), v110-no-size-cap-a	drops the over-20 KB clause of test-health.sh (and its Windows skip group); the other five clauses stay	changed	2474c71636cd	-
+page-shape	o988 (owner o984: the size limits end), v110-no-size-cap-a	drops the criteria_max clause of test-criteria.sh; the other seven clauses stay	changed	ade9155d1983	-
+template-sheet	o988 (owner o984: the size limits end), v110-no-size-cap-a	drops the criteria_max clause of test-docs-command.sh; the other two clauses stay	changed	be3258e74390	-
+est-backtest-loo	o988 (owner o984: the size limits end), v110-no-size-cap-a, TD1879	module_size becomes module_names: the size half goes, the reader-name, MODEL, by-path load and lanes-split checks stay	changed	813be9e76cfb	-
+ls-size-budget	o988 (owner o984: the size limits end), v110-no-size-cap-a	keeps only its scheduledrule case; the size case is retired	changed	b5aba551ff08	-
+skill-size-116	o988 (owner o984: the size limits end), v110-no-size-cap-a	drops the skill-size case (150-line SKILL.md limit); size-139 and size-141 stay	changed	20ef55f6954c	-
+size-lf-crlf	o988 (owner o984: the size limits end), v110-no-size-cap-a	description only: health's size and skill-lines halves are retired, the package half stays	changed	81c336628bcc	-
+docs-block-split	o988 (owner o984: the size limits end), v110-no-size-cap-a	description only: the size claims are retired; command unchanged	changed	7da9e576dbfd	-
+plan-sizes	o988 (owner o984: the size limits end), v110-no-size-cap-a	description only: the planner size check is retired, the package file cap stays; command unchanged	changed	202edd7f35a6	-
+pods-size	o988 (owner o984: the size limits end), v110-no-size-cap-a	description only: our script-size caps are retired, the package rules stay; command unchanged	changed	427794e586ff	-
+package-headroom-held	o988 (owner o984: the size limits end), v110-no-size-cap-a	description only: the 19,000-byte target is retired, MAX_FILES stays; command unchanged	changed	23d41778d928	-
+trim-package-98	o988 (owner o984: the size limits end), v110-no-size-cap-a	description only: the 19,000-byte target is retired, MAX_FILES and the package gate stay; command unchanged	changed	a747083d18ac	-
+machine-task-layout	o988 (owner o984: the size limits end), v110-no-size-cap-a	description only: machine-caps no longer names a byte cap; command unchanged	changed	0ddffae5f44f	-
+machine-done-12	o988 (owner o984: the size limits end), v110-no-size-cap-a	description only: the byte cap is retired, machine.py stays out of the package; command unchanged	changed	bea013e27b07	-
+tree-rules-first	o988 (owner o984: the size limits end), v110-no-size-cap-a	description only: size-check.py is no longer a whole-tree script; command unchanged	changed	2f5966632f42	-
+pods-caps-3919	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (test-pods.sh's per-script caps line)	historic	-	-
+test-caps-health	o988 (owner o984: the size limits end), v110-no-size-cap-a, TD1880, done line 4	removed with its checker (lean.rows_cap and test-test-caps.py's health half)	historic	-	-
+repo-rules-threshold	o988 (owner o984: the size limits end), v110-no-size-cap-a, TD1880, done line 4	removed with its checker (test-health-repo-rules.py threshold, health_script_bytes)	historic	-	-
+hands-off-size	o988 (owner o984: the size limits end), v110-no-size-cap-a, TD1880, done line 4	removed with its checker (test-hands-off.py size); off the known list	historic	-	-
+backlog-milestones-made	o988 (owner o984: the size limits end), v110-no-size-cap-a, o1007	its health finding is the Docs group's stale page, not a size finding; it greps that PASS line; every other clause unchanged	changed	99f88d9466e4	-
+size-budget	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (one of our size limits only: size-check.py)	historic	-	-
+docs-release-scripts-under-19000	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (one of our size limits only: size-check.py)	historic	-	-
+scripts-c-regression-under-19000	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (one of our size limits only: size-check.py)	historic	-	-
+release-scripts-under-19000	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (one of our size limits only: size-check.py)	historic	-	-
+docs-scripts-under-19000	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (one of our size limits only: size-check.py)	historic	-	-
+scripts-a-monitoring-under-19000	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (one of our size limits only: size-check.py)	historic	-	-
+trim-setup-under-19000	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (one of our size limits only: size-check.py)	historic	-	-
+size-warn-band	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (one of our size limits only: test-size-warn.py)	historic	-	-
+trim-monitoring-4-size	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (one of our size limits only: test-trim-monitoring.py)	historic	-	-
+dlf-done-3-sizes	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (one of our size limits only: its inline 20,480-byte find)	historic	-	-
+sizing-done-4-sizes	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (one of our size limits only: its inline 20,480-byte find)	historic	-	-
+make-room-5-sizes	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (one of our size limits only: its inline 20,480-byte find)	historic	-	-
+make-room-b-5-sizes	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (one of our size limits only: its inline 20,480-byte find)	historic	-	-
+make-room-1-room	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (one of our size limits only: its 13,000-byte room loop on pinned objects)	historic	-	-
+make-room-b-1-room	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (one of our size limits only: its 13,000-byte room loop on pinned objects)	historic	-	-
+skill-lines-release-4172	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (one of our size limits only: its inline 150-line SKILL.md count)	historic	-	-
+skill-lines-docs-4171	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (one of our size limits only: its inline 150-line SKILL.md count)	historic	-	-
+skill-lines-regression-3983	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (one of our size limits only: its inline 150-line SKILL.md count)	historic	-	-
+skill-lines-regression-3815	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (one of our size limits only: its inline 150-line SKILL.md count)	historic	-	-
+skill-lines-docs-1403	o988 (owner o984: the size limits end), v110-no-size-cap-a, done line 4	removed with its checker (one of our size limits only: its inline 150-line SKILL.md count)	historic	-	-
+review-findings-skill-lines	o988 (owner o984: the size limits end), v110-no-size-cap-a, plan-wrong (the step-1 sweep missed the literal 150)	drops only the 150-line SKILL.md clause; every other clause stays	changed	3ebb9f3eeaef	-
+skill-criteria-in-references	o988 (owner o984: the size limits end), v110-no-size-cap-a, plan-wrong (the step-1 sweep missed the literal 150)	drops only the 150-line SKILL.md clause; every other clause stays	changed	5074cd73c614	-
+skill-refusals-in-references	o988 (owner o984: the size limits end), v110-no-size-cap-a, plan-wrong (the step-1 sweep missed the literal 150)	drops only the 150-line SKILL.md clause; every other clause stays	changed	14f35c5e9eb7	-
+skill-workflow-in-references	o988 (owner o984: the size limits end), v110-no-size-cap-a, plan-wrong (the step-1 sweep missed the literal 150)	drops only the 150-line SKILL.md clause; every other clause stays	changed	a23933f32020	-
+auto-owner-words-wait	o988 (owner o984: the size limits end), v110-no-size-cap-a	description only: its question fixture names a non-size key now; command unchanged	changed	445fcd9f20f3	-
+full-auto-all-answers	o988 (owner o984: the size limits end), v110-no-size-cap-a	description only: its question fixture names a non-size key now; command unchanged	changed	c48b42c6030a	-
+settings-reference	o988 (owner o984: the size limits end), v110-no-size-cap-a, gate d5a	the criteria_max clause becomes 'none of the four retired keys is listed', and the d5a case (a config carrying them loads) is added; the other clauses stay	historic	-	-
+repo-rules-run	o988 (owner o984: the size limits end), v110-no-size-cap-a, gate d13 d23 d29 d32	adds the retired case (item 8); its four cases stay	changed	b5f75d5aae67	-
+format-home	o988 (owner o984: the size limits end), v110-no-size-cap-a	its DOC-1 clause greps the renamed check: no requirements cap is left in criteria, setup or health; the other seven clauses stay	changed	13412be4e385	-
+every-row-described	o988 (owner o984: the size limits end), TD1943	loses only its 400-character description cap (`|| length($6) > 400`); NODESC = 0 and the non-empty, not '-' check stay	changed	24a47ff9a269	-
+prd-section-order	o1007, TD1943	the metrics case greps 'four Success metrics lines pass' and the new control 'an empty Success metrics section still fails'; every other clause stays	changed	7b8f4f8ee347	-
 known:size-140	o988, o1007, TD1958	known reason only: drops the retired size-warning cause; restates the remaining red (docs.py imports back sources, which the moved-names list doesn't name), red on base 37417a6d9 singly
 known:rel-major-refused	o988, o1007, TD1958	known reason only: drops the retired byte-cap cause; restates the remaining red (the Release page check misses REL-3, REL-12, REL-13), red on base 37417a6d9 singly
 known:ls-size-budget	o988, o1007, TD1958	known reason only: drops the retired size case; restates the remaining red (scheduledrule: a leftover health.yml is a WARN naming git rm), red on base 37417a6d9 singly; its CI skip stays
-settings-reference	o988 (done line 3), TD1962	adds the case: an adopted config with leftover retired keys gets no START.md row; its other clauses stay
-release-skill-no-size-4172	o988 (done line 5), v110-no-size-cap-a, TD2065	added: the defect row for issue 4172, which had no other once skill-lines-release-4172 went; it checks that health files no size finding on a 150-line release SKILL.md; every other row unchanged
-docs-skill-no-size-4171	o1035, o988 (done line 5), v110-no-size-cap-a	added: the defect row for issue 4171, restored as the owner ordered; it checks that health files no size finding on a docs SKILL.md of 155 lines; every other row unchanged
-regression-skill-no-size-3983	o1035, o988 (done line 5), v110-no-size-cap-a	added: the defect row for issue 3983, restored as the owner ordered; it checks that health files no size finding on a regression SKILL.md of 151 lines; every other row unchanged
-regression-skill-no-size-3815	o1035, o988 (done line 5), v110-no-size-cap-a	added: the defect row for issue 3815, restored as the owner ordered; it checks that health files no size finding on a regression SKILL.md of 151 lines; every other row unchanged
-docs-skill-no-size-1403	o1035, o988 (done line 5), v110-no-size-cap-a	added: the defect row for issue 1403, restored as the owner ordered; it checks that health files no size finding on a docs SKILL.md of 155 lines; every other row unchanged
-tasks-rows-only-added	o1074, TD1995, v110-main-red	tightened only: the row also needs its test to end cleanly, and prints the test's last lines when it doesn't; its three greps are unchanged
-rows-pr-full	o1120, TD2463, C22	tightened only: the row also needs the toy to exit 0 and to print no FAIL line; its two greps are unchanged
-toy-leak-config-keep	o1120, TD2466, C2	the hooksPath is written through cygpath -m with a fall-back to the plain folder, and no check is removed
+settings-reference	o988 (done line 3), TD1962	adds the case: an adopted config with leftover retired keys gets no START.md row; its other clauses stay	changed	63c851b5315b	-
+release-skill-no-size-4172	o988 (done line 5), v110-no-size-cap-a, TD2065	added: the defect row for issue 4172, which had no other once skill-lines-release-4172 went; it checks that health files no size finding on a 150-line release SKILL.md; every other row unchanged	changed	350234c00cc0	-
+docs-skill-no-size-4171	o1035, o988 (done line 5), v110-no-size-cap-a	added: the defect row for issue 4171, restored as the owner ordered; it checks that health files no size finding on a docs SKILL.md of 155 lines; every other row unchanged	changed	ccaa078b4c60	-
+regression-skill-no-size-3983	o1035, o988 (done line 5), v110-no-size-cap-a	added: the defect row for issue 3983, restored as the owner ordered; it checks that health files no size finding on a regression SKILL.md of 151 lines; every other row unchanged	changed	a380658b3beb	-
+regression-skill-no-size-3815	o1035, o988 (done line 5), v110-no-size-cap-a	added: the defect row for issue 3815, restored as the owner ordered; it checks that health files no size finding on a regression SKILL.md of 151 lines; every other row unchanged	changed	9f54bb7765b0	-
+docs-skill-no-size-1403	o1035, o988 (done line 5), v110-no-size-cap-a	added: the defect row for issue 1403, restored as the owner ordered; it checks that health files no size finding on a docs SKILL.md of 155 lines; every other row unchanged	changed	cf813adbccda	-
+tasks-rows-only-added	o1074, TD1995, v110-main-red	tightened only: the row also needs its test to end cleanly, and prints the test's last lines when it doesn't; its three greps are unchanged	changed	761851231ba0	-
+rows-pr-full	o1120, TD2463, C22	tightened only: the row also needs the toy to exit 0 and to print no FAIL line; its two greps are unchanged	historic	-	-
+toy-leak-config-keep	o1120, TD2466, C2	the hooksPath is written through cygpath -m with a fall-back to the plain folder, and no check is removed	changed	3d97b69eb24b	-
 limit:lanes-trace	o1197, C346	provisional 1800 s own limit (the row ran into its 200 s limit on the PR run; a local timing run was cut at 900 s), to be measured on the first full run after the merge; command and assertions unchanged
+held-all	C763	seen_red date only (held-all fixture fix)	changed	6ca74fb1d2d3	-
+release-hold-red	C607, C700, C708	retired: the hold step was removed by 14437c760; pinned by promote-openissue	historic	-	-
+release-fix-pr-releases	C607, C700, C708	retired: the hold step was removed by 14437c760; pinned by promote-openissue	historic	-	-
+gap-floor-default-3	C701, C708	tightened: also needs the lanes_cli pin; finding 10	changed	cf9289017bc0	-
+hands-off-fallback	C702, C708	tightened: also needs the memory_hold signature pin; finding 12	changed	41b5d4abf23e	-
+rows-pr-full	C707, C708	the description states the current rule (any changed file runs with no budget; QUICK-5, o1180); the command greps the toy's current line	changed	c6f83b8def25	-
+# backfilled above: lines above this one may carry from -; every line below carries a real from hash
+task-first-3	C858	tightened after the fact: the command keeps both greps and adds a third	changed	731bfe35caa5	731bfe35caa5
+mem-start-line-held	C805, C599	criterion and third grep reworded to the new held message (lane_limit, 0 is unlimited); same four greps, none dropped	changed	7d3817106b1a	a0fb903c5b86
+spec-pages-listed	C834, C844	page count 34 to 35 in the criterion and grep; same greps, none dropped	changed	9edb8cf4747e	309761a4a655
+spec-sections-and-cap	C834, C841, C844	sixth-page grep replaced by two (a 6th page passes the cap, a 7th is refused); stricter	changed	57fd3ed93234	30258d316edf
+restart-tick-agent	TD3425 (tick 300 to 40 s to meet BOARD-4 5 minutes; operation ruling)	description and assert: the 40-second tick (was 300) and the tick no longer prints the check-in (it runs the fast page pass; the full check-in runs apart), command unchanged	changed	43b00ad46c7b	f0d607367aae

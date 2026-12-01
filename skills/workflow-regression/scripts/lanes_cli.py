@@ -150,7 +150,7 @@ def chain(parent, path):
     return " -> ".join(reversed(links))
 
 
-NARROW = """# Written by workflow-regression (regression.py workflow). The rows a change reaches; the full suite runs on the schedule only.
+NARROW = """# Written by workflow-regression (regression.py workflow). A pull request runs the rows its change reaches at L0 and L1; main's full run proves every other row.
 name: regression-pr
 on:
   pull_request:
@@ -188,8 +188,7 @@ jobs:
           trap 'c=$?; echo "end $(date +%s) $c" >> "$S"' EXIT
           T=${{ runner.temp }}/t.tsv
           touch all.tsv; cat .github/workflows/row-times.tsv all.tsv 2>/dev/null | awk -F'\t' -v OFS='\t' '$3!="CUT"{$3=""}1' >$T; rm all.tsv  # o852: committed times, the cache's over them
-          IDS=$(python3 skills/workflow-regression/scripts/regression.py ids --but-skips) || exit 1  # QUICK-5: every row but the local-only ones, on every pull request
-          R="python3 skills/workflow-regression/scripts/regression.py run --ids $IDS"
+          R="python3 skills/workflow-regression/scripts/regression.py run @LEVELS@ --reuse --tier goal"  # QUICK-5: the rows the change reaches at L0 and L1
           B=-1  # no budget, nothing LEFT
           [ "${{ matrix.shard }}" != tree ] || { LOOP_ROW_TIMES=$T $R --tree --timeout 300 --budget -1 && python3 skills/workflow-regression/scripts/cutgate.py $T tree.tsv .loop/regression-skips.tsv; exit $?; }
           LOOP_ROW_TIMES=$T LOOP_PR_SHARD=${{ matrix.shard }}/8 $R --budget $B --timeout 300

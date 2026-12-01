@@ -17,6 +17,7 @@ import board as bd
 import board_status as bs
 import board_lines
 import console_rules
+import r22_lines
 from board_lines import gather, shown
 import govern_hook
 import graph
@@ -101,6 +102,11 @@ def expected(root=None, at=None):
     return [(g["name"], item["slug"]) for g in [gather(root, at, stamp)] + others(followed, root, at, stamp) for item in g["live"] + g["queue"]]
 
 
+def import_sessions(at):
+    import session_budget  # task 24: the Sessions lines (BDGT-6, BDGT-7), from goal 1's readings
+    return session_budget.lines(at=at)
+
+
 def render(root=None, at=None, stamp=None):
     root = root or bs.git("rev-parse", "--show-toplevel")
     at = at or datetime.datetime.now(datetime.timezone.utc)
@@ -168,6 +174,8 @@ def render(root=None, at=None, stamp=None):
                       bars=board_lines.progress(g["root"], r["slug"], r, lb.current(r), [])) for r in g["live"]]
         blocks.append((g["name"], items + [item(q, mark="queued", depends=q["depends"], left=bs.left_time(dict(q, status="queued"), g["runs"], at), why=held.get(q["slug"]), cell=q.get("cell", ""), bars=board_lines.progress(g["root"], q["slug"], None, 0, q["done"])) for q in g["queue"]]))
     out += (["", "Rules"] + console_rules.lines(root)) if console_rules.active(root, cfg) else []
+    r22 = r22_lines.lines(root, since=stamp)
+    out += [""] + r22 if r22 else []
     out += ["", "Dependencies"]
     spot = len(out)
     out += ["", "Needs you"]
@@ -239,7 +247,7 @@ def render(root=None, at=None, stamp=None):
     out += ["%d. %s" % (i, text) for i, text in enumerate(needs, 1)] or ["Nothing needs you"]
     out += readonly
     out += review_view.held_section(pod, lb.plain, lambda g, r: bs.stalled_line(r, g["states"].get(r["slug"]), at, g["cfg"], lb.worker_of(r, g["taken"])))
-    out += ["", "Coming up"] + ([operation] if operation else [])
+    out += import_sessions(at) + ["", "Coming up"] + ([operation] if operation else [])
     for run in live:
         if states[run["slug"]] == "done":
             out.append("- %s: its pull request waits for merge (you: review %s)" % (run["slug"], run.get("pr") or "it"))

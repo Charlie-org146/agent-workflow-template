@@ -23,11 +23,11 @@ page	spec-HLTH.md	2	e342b7180bf0b1f3a0917d2b470df4ac39f72a35ad58bdc1e332de1add4e
 page	spec-REVW.md	2	7832654f1185295aa1c69ac25aec14d24d75cb067bb05ca2843a4d9cce36f54b
 page	spec-CLOCK.md	3	7da1f73e694ac679c7e0f73ba21e40f1f6c63c2f2b4876ed9ca1aadf537aae9f
 page	spec-SIZE.md	3	52aedd8d050d09fef14188ab9570cf6ccad2a9c1cf3ae23e2e14336add96c43d
-page	spec-QUICK.md	3	87bef00ffcf1193a40f91f64d3a389b08370ece0bd02318a2b5447c26fc93b49
+page	spec-QUICK.md	3	d765210b7edc6cbd3f7a21f656a5fd281b65006599b9c04b2fa8254f8268bf4b
 page	spec-PRTS.md	3	64249e25e5ff6cc8ca0da2d0e9777603ba4f121bf3b1b1d12a97647dac157846
 page	spec-QUEUE.md	3	96d10f810b1df719b17ff208973879e6f19eba22488c87d9942484ccc19d2ba7
-page	spec-BDGT.md	4	edf0ccbd2dd0a00cad29c7cacf8ad6540a05982607ead315d80a27eb4d64b119
-page	spec-COST.md	4	c449d1ce071441184335e331a07e2293b44957bec9d6fd8b0945d57c9df84d55
+page	spec-BDGT.md	4	0cf99ecb77c34104f16eb677f56ed5caa62f73d53142aefc57d687176c351f1d
+page	spec-COST.md	4	9ea9a79d6e7383f0e6ce26592e6487399a1cabdeaf7ec80b5b8e1c2a66c754f3
 page	spec-MEANS.md	4	14322d6b8febc7080f98f4e32808a8c1c3436f8850221895971877413f3a52a4
 page	spec-LIMIT.md	5	69609d83708acaf044506fc0d562f08d6a182ac8180ccd794f73039da64e7ee4
 page	spec-SCAN.md	6	4a4dac6460ea5f61f5b8587c5b4090afb587457525826de101660b72fa35fda9
@@ -42,7 +42,7 @@ page	spec-ADAPT.md	7	22fe518d64e6903ac39a7dc448a742d9cd46516ded6b18082f33feda956
 page	spec-DLVR.md	8	41fbedd64f1c07dd6c4d59775d8a862e734af79f5050cb33512a6349cf5f0298
 page	spec-ASK.md	8	a045d1174aa91839220b65446acf0fef80c2c7654294c03597c83edbbf6e7c5e
 page	spec-FIRST.md	8	f96c2c166207e36d46b8afd0f415e1af26cadb5896e7c1663f89c5ce52dbeac6
-page	spec-BOARD.md	8	a164e1c90642d837a2a481b878d3716501ef9f7041281222440bfcb2ab7a7cc1
+page	spec-BOARD.md	8	6ede2025a7aa6aa6e368c17a3e9f082b5a8c12bb8e14775f4f8c71ffda25e8c9
 page	spec-OPER.md	8	86cd98b4f80adf4e1d4d64e9c7e98ed800a8e8f76b7f1d2355a635066a962dff
 page	spec-DCID.md	9	04568d4e27f8ce0e4b099b50a4e537715e9e65dbbd41a31a4e460d3cdb1f4851
 page	spec-RED.md	9	62531304767687cac255c982bdf4c46de8a7155abfe9922333860fb35f0ace41
@@ -133,6 +133,8 @@ id	BDGT-2	spec-BDGT.md
 id	BDGT-3	spec-BDGT.md
 id	BDGT-4	spec-BDGT.md
 id	BDGT-5	spec-BDGT.md
+id	BDGT-6	spec-BDGT.md
+id	BDGT-7	spec-BDGT.md
 id	COST-1	spec-COST.md
 id	COST-2	spec-COST.md
 id	COST-3	spec-COST.md
@@ -466,3 +468,11 @@ oldpage	Setup.md	How-to-use-Setup.md
 oldpage	Task-first.md	How-to-use-Task-first.md
 exempt	Principles.md	front door kept as it is, owner o1108
 excluded	aspect	2322	2329	763f588a3cd51d5674fa7273d9dd91a4a694394de01b2093ac50ca2b30583cb0
+page	spec-PIC.md	8	0102c3bb49dd107233a43d0adbbe935067c00bbeb323ca9e449a273a22424c4b
+id	PIC-1	spec-PIC.md
+id	PIC-2	spec-PIC.md
+id	PIC-3	spec-PIC.md
+id	PIC-4	spec-PIC.md
+id	PIC-5	spec-PIC.md
+id	PIC-6	spec-PIC.md
+id	PIC-7	spec-PIC.md

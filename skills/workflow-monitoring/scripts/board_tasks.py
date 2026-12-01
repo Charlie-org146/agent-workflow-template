@@ -27,6 +27,8 @@ def task_rows(root):  # DEL-23: one row per brief in .loop/tasks; a bad brief is
     for f in sorted(glob.glob(os.path.join(glob.escape(root), ".loop", "tasks", "*.md"))):
         slug = os.path.basename(f)[:-3]
         try:
+            if os.path.islink(f) and not os.path.realpath(f).startswith(os.path.realpath(root) + os.sep) or not os.path.isfile(f) or os.path.getsize(f) > 65536:
+                raise OSError  # a link out of the repo, a pipe or a huge file is never read
             text, err = open(f, encoding="utf-8").read(), ""
         except (OSError, ValueError):
             text, err = "", "brief unreadable: check its permissions"
