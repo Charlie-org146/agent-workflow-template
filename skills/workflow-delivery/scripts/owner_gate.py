@@ -1,12 +1,23 @@
 #!/usr/bin/env python3
 """The owner gate dlf runs on a PENDING's text (owner_call, past_act, owner_token; the C947 and C992 safety_named): normalize the text, then ask safety_scan. Moved out of dlf.py unchanged."""
+import html
 import os
 import re
+import unicodedata
 
 
 OWNER = re.compile(r"\b(owners?|you(r(s|self|selves)?)?|user|human)\b", re.I)
 PAST = re.compile(r"\bowner (approved|said|decided|confirmed|answered|chose)\b", re.I)
 TAIL = {"the", "this", "a", "an", "earlier", "before", "already", "just", "now", "plan", "change", "item", "step", "choice"}
+
+
+LOOK = {1072: "a", 1077: "e", 1086: "o", 1088: "p", 1089: "c", 1093: "x", 1091: "y", 1110: "i", 1109: "s", 1112: "j", 1231: "l",
+        945: "a", 953: "i", 957: "v", 959: "o", 961: "p"}  # Cyrillic and Greek letters that look Latin
+
+
+def fold(i):
+    """The one normalizer (C992): entities, short tags, markdown marks and zero-width characters out, NFKC, lookalikes to Latin."""
+    return unicodedata.normalize("NFKC", re.sub(r"</?\w{1,6}>|[*_`­​-‏⁠﻿]", "", html.unescape(i))).translate(LOOK)
 
 
 def past_act(item):
@@ -29,7 +40,7 @@ def owner_token(g, tok):
 
 
 def owner_call(g, items):
-    for item in items:
+    for item in map(fold, items):
         if item.rstrip().endswith(":") or re.search(r"\b(below|following)\b", item, re.I):
             return True
         if not past_act(item) and OWNER.search(" ".join(t for t in item.split() if not owner_token(g, t))):
@@ -39,8 +50,7 @@ def owner_call(g, items):
 
 def safety_named(items):
     try:
-        import html, unicodedata, safety_scan
-        n = lambda i: unicodedata.normalize("NFKC", re.sub(r"</?\w{1,6}>|[*_`\u00ad\u200b-\u200f\u2060\ufeff]", "", html.unescape(i))).translate({1086: "o", 959: "o", 1088: "p", 1231: "l"})
-        return any(safety_scan.text_classes(t) or ".loop" in t.lower() for t in map(n, items))
+        import safety_scan
+        return any(safety_scan.text_classes(t) or ".loop" in t.lower() for t in map(fold, items))
     except Exception:
         return True

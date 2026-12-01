@@ -197,5 +197,10 @@ for name in ("owner_call", "safety_named"):  # a helper that returns something o
             check(run(["pick a name"], path) is False, "owner_gate.%s returning %r holds on path %s" % (name, bad, path))
     setattr(owner_gate, name, real_fn)
     check(run(["pick a name"], "on") is True, "negative control: with owner_gate.%s restored a plain item is taken again" % name)
+# owner_call folds the same way safety_named does: a zero-width character or a lookalike letter cannot hide the owner
+for text in ("ow​ner decides", "ownеr decides", "the пwner decides".replace("п", "о"), "usеr decides", "уou decide", "humаn call", "the owner decidеs", "ownеr​ decides"):
+    for path in PATHS:
+        check(run([text], path) is False, "the disguised owner text %s holds on path %s" % (ascii(text), path))
+check(run(["pick a name"], "on") is True and run(["the owner approved this earlier"], "on") is True, "negative control: a plain item and a past act are still taken")
 print("FAILED: %d" % len(failed) if failed else "ALL PASS")
 sys.exit(1 if failed else 0)
