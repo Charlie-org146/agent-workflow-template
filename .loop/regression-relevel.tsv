@@ -869,3 +869,5 @@ email-page-portable	land	L1	none				default
 email-hourly-page-fast	land	L1	none				default	
 email-hourly-merged-files	land	L1	none				default	
 digest-smtp-route	land	L1	none				default	
+flood-count-delivered	land	L1	none				default	
+flood-count-oldest	land	L1	none				default	
