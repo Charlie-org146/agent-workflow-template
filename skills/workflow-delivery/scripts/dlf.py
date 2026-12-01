@@ -354,8 +354,11 @@ def owner_call(g, items):
 
 
 def safety_named(items):
-    import safety_scan  # lazy: it imports this module
-    return any(safety_scan.text_classes(i) for i in items)
+    try:
+        import safety_scan
+        return any(safety_scan.text_classes(i) for i in items)
+    except Exception:
+        return True
 
 
 def unplaced(g, state, items):

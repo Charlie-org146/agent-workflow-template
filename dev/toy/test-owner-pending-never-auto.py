@@ -120,5 +120,23 @@ check(run(["pick a name"], "one-review") is True and run(["pick a name"], "on") 
 R1 = make("r1", files=("owner", "skills/a/b.py"))
 R2 = make("r2", files=("owner/you", "skills/a/b.py"))
 check(not run(["see ./owner"], "on", top=R1) and not run(["see owner/you"], "on", top=R2), "a ./ path and an owner/you path are never path tokens")
+# an error inside the safety scan means HOLD on every path, never approve
+import safety_scan  # noqa: E402
+real = safety_scan.text_classes
+
+
+def boom(*a, **k):
+    raise RuntimeError("scan broke")
+
+
+safety_scan.text_classes = boom
+for path in PATHS:
+    try:
+        got = run(["pick a name"], path)
+    except Exception as err:  # the old gate lets the error escape
+        got = "raised: %s" % err
+    check(got is False, "a raising safety scan holds on path %s (got %r)" % (path, got))
+safety_scan.text_classes = real
+check(run(["pick a name"], "on") is True, "negative control: with the scan restored a plain item is taken again")
 print("FAILED: %d" % len(failed) if failed else "ALL PASS")
 sys.exit(1 if failed else 0)
