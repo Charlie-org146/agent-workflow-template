@@ -218,7 +218,10 @@ with tempfile.TemporaryDirectory() as tmp:
     check("plan missing" in " ".join(link_body.split()) and "Task One" not in link_body, "DONE8 a .loop/plan.md symlinked to a file outside the repo is not read")
     os.remove(os.path.join(repo, ".loop", "plan.md"))
     real_plan = open(os.path.join(top, ".loop", "plan.md"), encoding="utf-8").read()
-    check(re.search(r"^26\. .* \| v1\.1\.0$", real_plan, re.M) and re.search(r"^Order: 26, ", real_plan, re.M) and "sha256 5f9ca8219a06" in real_plan and "- goal docs-viewer |" in real_plan and "- goal cut-v110 |" in real_plan,
+    order = real_plan.split("## Order", 1)[-1].split("\n## ", 1)[0]
+    check(__import__("hashlib").sha256(open(os.path.join(top, ".loop", "plan.md"), "rb").read()).hexdigest() == "6167e6c121394256cfae7f5c6400213bcdc864f593db77222caa3c234d1fe501"
+          and all(g in real_plan for g in ("- Group 1, See it:", "- Group 2, Steer it:", "- Group 3, Fast and cheap:", "- Group 4, Less friction:", "## Group 5 (new)"))
+          and "## Order" in real_plan and "docs-viewer" in order and "cut-v110" in order,
           "DONE8 the repo's own .loop/plan.md holds the approved v1.1.0 plan: its groups, order line, tasks and planned goals")
     srcs = [open(os.path.join(MON, n), encoding="utf-8").read() for n in ("plan_view.py", "hourly.py")]
     check(not re.search(r"Documents|\.claude|expanduser|\bHOME\b", srcs[0]) and "owner_rows" in srcs[0], "DONE8 plan_view reads only the repo (no home or Documents path) and its owner records through auto.owner_rows")
