@@ -2,7 +2,7 @@
 
 - Slug: email-page
 - Review: one
-- Touches: not declared
+- Touches: docs/wiki/How-to-use-Autonomous-sizing.md, docs/wiki/How-to-use-Cheap-checks.md, docs/wiki/How-to-use-Check-in-and-board.md, docs/wiki/How-to-use-Checks-by-size.md, docs/wiki/How-to-use-Deliver-first.md, docs/wiki/How-to-use-Documentation.md, docs/wiki/How-to-use-Monitoring.md, docs/wiki/How-to-use-Operation.md, docs/wiki/How-to-use-Task-first.md
 - ETA: 410 active minutes (estimate 325m plus a 25% margin, rough)
 
 ## Done lines
