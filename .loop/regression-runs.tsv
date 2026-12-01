@@ -35,6 +35,7 @@ aut-email-file	PASS	2026-11-27			dd00f2364c17
 aut-email-mail	PASS	2026-11-27			dd00f2364c17
 aut-email-rounds	PASS	2026-11-27			dd00f2364c17
 aut-email-secrets	PASS	2026-12-01			f6185b1b79bb
+aut-email-secrets	PASS	2026-12-01			1dd3d0bf9dbf
 aut-email-upgrade	PASS	2026-11-12	
 aut-foreign-workflow	PASS	2026-11-12	
 aut-health-off	PASS	2026-11-12	
@@ -430,6 +431,14 @@ ls-private-no-workflow	PASS	2026-12-01			f6185b1b79bb
 ls-private-tick	PASS	2026-12-01			f6185b1b79bb
 ls-size-budget	FAIL	2026-11-27	
 ls-usage-steps	PASS	2026-12-01			f6185b1b79bb
+ls-log-bounded	PASS	2026-12-01			1dd3d0bf9dbf
+ls-narrow-triggers	PASS	2026-12-01			1dd3d0bf9dbf
+ls-nothing-in-repo	PASS	2026-12-01			1dd3d0bf9dbf
+ls-plist	PASS	2026-12-01			1dd3d0bf9dbf
+ls-private-no-workflow	PASS	2026-12-01			1dd3d0bf9dbf
+ls-private-tick	PASS	2026-12-01			1dd3d0bf9dbf
+ls-size-budget	FAIL	2026-11-27	
+ls-usage-steps	PASS	2026-12-01			1dd3d0bf9dbf
 lvl-armed	PASS	2026-11-27	
 lvl-l1-cover	PASS	2026-11-27	
 lvl-l1-flaky	PASS	2026-11-27	
@@ -576,6 +585,7 @@ package-headroom-held	PASS	2026-11-27
 package-passes	PASS	2026-11-27	
 package-passes-3800	PASS	2026-11-27	
 package-rows-tracked	PASS	2026-12-01			f6185b1b79bb
+package-rows-tracked	PASS	2026-12-01			1dd3d0bf9dbf
 package-static-toy	PASS	2026-11-27	
 package-win-parity-1397	PASS	2026-11-27	
 package-win-stdin-1397	PASS	2026-11-27	
