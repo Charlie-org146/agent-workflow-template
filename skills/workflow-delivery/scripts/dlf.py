@@ -331,7 +331,7 @@ def owner_token(g, tok):
     """A --owner flag, a slug ending in a number, or an existing file path: set aside."""
     if tok.lower().startswith("--owner"):
         return True
-    if re.fullmatch(r"[\w-]+-\d+", tok) and not re.search(r"decid|pick|choos|confirm|call|approve", tok, re.I):
+    if re.fullmatch(r"(\w+-)*owners?(-\w+)*-\d+", tok, re.I) and not re.search(r"decid|pick|choos|confirm|call|approve", tok, re.I):
         return True
     parts = tok.split("/")
     if len(parts) < 2 or tok.startswith(("/", "./", "../")) or ".." in parts or any(x.lower() in ("owner", "you") for x in parts):
