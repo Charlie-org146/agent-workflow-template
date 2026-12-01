@@ -324,7 +324,7 @@ TAIL = {"the", "this", "a", "an", "earlier", "before", "already", "just", "now",
 
 
 def past_act(item):
-    return bool(PAST.search(item)) and not re.search(r"[;,]|\b(and|but)\b", item, re.I) and all(w.lower() in TAIL for w in re.findall(r"\w+", PAST.sub(" ", item, count=1)))
+    return bool(PAST.search(item)) and not re.search(r"[;,?]|\b(and|but)\b", item, re.I) and all(w.lower() in TAIL for w in re.findall(r"\w+", PAST.sub(" ", item, count=1)))
 
 
 def owner_token(g, tok):
