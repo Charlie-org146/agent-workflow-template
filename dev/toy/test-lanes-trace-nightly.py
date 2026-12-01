@@ -173,6 +173,7 @@ def case_rows():
                 check("rows", path + " has a base ref to compare with", False)
             else:
                 print("SKIP: rows/%s (no base ref)" % path)
+                RAN.append("rows")
             continue
         mine = lines_of(read(os.path.join(ROOT, path)))
         gone = [x for x in mine if drop and x.split(TAB)[0] == drop]
