@@ -860,6 +860,7 @@ email-page-reminders	land	L1	none				default
 email-page-limits	land	L1	none				default	
 promote-openissue	land	L1	none				default	
 aut-email-push-main	land	L1	none				default	
+owner-pending-never-auto	land	L1	none				default	
 row-approval-stale-line	land	L1	none				default	
 row-approval-removed-line	land	L1	none				default	
 row-approval-no-hand-hash	land	L1	none				default	
@@ -892,10 +893,13 @@ hem-page-structure	land	L1	none				default
 hem-attachment	land	L1	none				default	
 hem-hold-and-hash	land	L1	none				default	
 hem-structure-check	land	L1	none				default	
+rules-inventory-page-checks	land	L1	none				default	
 docs-viewer-fresh	land	L1	none				default	
 docs-viewer-stale-red	land	L1	none				default	
 review-mail-scan-hold	land	L1	none				default	
 review-mail-scan-planted	land	L1	none				default	
 review-mail-scan-recipient	land	L1	none				default	
 review-mail-scan-nothing-else	land	L1	none				default	
+lanes-trace-nightly	land	L1	none				default	
 r3-task-files	land	L1	none				default	
+settings-write-reference	land	L1	none				default	

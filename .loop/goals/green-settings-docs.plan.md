@@ -1,0 +1,30 @@
+# Plan: green-settings-docs
+
+Files: dev/toy/test-settings-table.sh, dev/toy/test-settings-write.sh, dev/toy/fixtures/private-names-fake.txt, skills/loop-files.md, skills/workflow-setup/scripts/settings.py, .loop/regression.tsv, .loop/regression-relevel.tsv
+Lines: 120
+Gates: none
+Classes: none
+
+## Scope
+Make three rows pass on main: settings-default-row and settings-overridden (both run dev/toy/test-settings-table.sh) and settings-reference-fresh (the Settings reference block in skills/loop-files.md must equal settings.py reference). Each was run on today's main first and fails. No setting's value changes, no row is loosened, deleted, waived, moved or given a longer limit. One regression row is added (step 4) so the new toy is enforced; nothing else is added to the regression table.
+
+## Why they are red
+1. The toy runs setup.py with a throwaway home and no private-name list, so setup refuses and the setup branch never merges. The toy sets LOOP_PRIVATE_NAMES to a fake-name fixture file (step 1), so the scan runs and setup proceeds.
+2. The default of base is now production and promote_after_goals (5) is a new setting, both from the merged task 16 change (#5966). The toy keeps base=main in its config, so two settings read as overridden, and the default-row check looks for main. The reference block and the Home and README settings blocks predate the change.
+
+## Steps
+1. dev/toy/test-settings-table.sh, the two row cases: export LOOP_PRIVATE_NAMES pointing at a fixture names file, dev/toy/fixtures/private-names-fake.txt (one obviously synthetic fake name, never a real person or place), near the other exports (toy only), so setup.py's private-name scan still runs.
+   The planted-name proof is in the new toy (step 4). Remove base from the kept-keys filter in the python line that rebuilds the toy config (the tuple that keeps base, wiki_dir, criteria and version_file), so base sits at its default and the comment "every other setting at its default" stays true. Change the expected default in the default-row check from main to production (the default became production in #5966). Both checks stay exact: exactly one overridden setting (parallel), and an exact default row for base with the word default. Neither is removed or widened.
+2. dev/toy/test-settings-table.sh, the stale README case: since commit 8bb298294 the Settings and Automation blocks live on their How-to-use pages, not on Home or in the README. The case "the README carries the Settings section too" is rewritten to the current design and stays as strict: the toy seeds docs/wiki/How-to-use-Setup.md with the settings markers and lists it in its docs.tsv by exact name, renders, and asserts that the page holds the block with its Settings heading, that docs check prints no STALE Settings line, and that the README holds no settings:begin marker (a plain grep). Seen red first: the old case fails on main; the new case is shown to fail on a scratch README with a stray block and on a stale block (scratch copies only). If the toy cannot render a Setup page, I stop and tell the operation before changing the case's shape.
+3. skills/workflow-setup/scripts/settings.py, B1 (the standard tool, fixed, not a home-made script): settings.py reference --write writes to a references folder that does not exist in this tree. It is pointed at the real target: the tail of skills/loop-files.md from the heading Settings reference to the end of the file is replaced by the generated text, and everything before the heading stays byte for byte. The splice anchors on the line-start heading, fails loudly if the heading is missing or appears twice, and is idempotent (a second --write changes nothing). No value logic changes.
+4. dev/toy/test-settings-write.sh (new, runs only in an isolated clone with its own HOME and git, LOOP_PRIVATE_NAMES at the fake-name fixture), enforced by one new regression row, settings-write-reference (level land, one scenario description, a level entry from regression.py levels --fill). Cases: (a) in a clone with a stale tail, reference --write updates the tail to equal reference stdout, leaves the part before the heading byte for byte, and a second --write changes nothing; the case is red first against the old --write (it does not touch the real file) and against a missing heading (fails loudly); (b) the fake name planted in an added line of a file that setup stages (named from setup.py's staged list during the build), in a clean second repo, makes setup refuse with SETUP_PRIVATE_NAME and write nothing; red first with the empty-list setting, where the plant goes uncaught. The fixture holds one obviously synthetic name and is read only as the toy's names file.
+5. skills/loop-files.md: regenerated only by reference --write after step 3. The stale text is wider than base and promote_after_goals; the whole tail is regenerated. Before and after, setting names and default values are compared with the code's table: no value changes, only the new default of base and the new setting.
+6. Done line 2 is met as: the blocks live where 8bb298294 put them (the How-to-use pages), are regenerated by the tool, and no value changes. Home.md and README.md stay unused and unchanged; the PR notes say this plainly and name step 3 as the fix for the recorded home-made-script break.
+7. A pass is claimed only from the full GitHub run at the head, naming the exact command; the three rows run alone are progress, not the pass. This also gives the package and suite line (done line 4).
+8. Toys and probes run only in an isolated clone (git clone under a temp folder) with its own HOME and .git; a toy sets LOOP_PRIVATE_NAMES to the fake-name fixture, never to the real list and never to an empty one. Nothing runs with the real home.
+
+## Out of scope
+Any setting's value or default, any other toy, any existing row, and any settings logic other than the --write target (step 3).
+
+## Risks
+The toy may need other expectations moved off main once base is at its default; any such change moves a literal to the new default and adds or loosens no check. Review reads the diff for this.
