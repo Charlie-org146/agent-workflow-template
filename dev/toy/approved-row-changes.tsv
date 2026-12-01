@@ -119,3 +119,34 @@ mem-start-line-held	C805, C599	criterion and third grep reworded to the new held
 spec-pages-listed	C834, C844	page count 34 to 35 in the criterion and grep; same greps, none dropped	changed	9edb8cf4747e	309761a4a655
 spec-sections-and-cap	C834, C841, C844	sixth-page grep replaced by two (a 6th page passes the cap, a 7th is refused); stricter	changed	57fd3ed93234	30258d316edf
 restart-tick-agent	TD3425 (tick 300 to 40 s to meet BOARD-4 5 minutes; operation ruling)	description and assert: the 40-second tick (was 300) and the tick no longer prints the check-in (it runs the fast page pass; the full check-in runs apart), command unchanged	changed	43b00ad46c7b	f0d607367aae
+email-hourly-merged-files	hourly-email-match-example	its grep strings follow the assert text rewritten to the owner's approved email structure, same checks	changed	8085d3237ab8	731af1b3d991
+email-hourly-picture	hourly-email-match-example	its grep strings follow the assert text rewritten to the owner's approved email structure, same checks	changed	5cd239527911	4c95995a3737
+email-page-parts	hourly-email-match-example	its grep strings follow the assert text rewritten to the owner's approved email structure, same checks	changed	9794afa34c0f	7e5d6fdd2f83
+email-templates-asked	hourly-email-match-example	its grep strings follow the assert text rewritten to the owner's approved email structure, same checks	changed	abcb523ba9f1	fbd989a63612
+email-templates-goal-task	hourly-email-match-example	its grep strings follow the assert text rewritten to the owner's approved email structure, same checks	changed	a15331dc6a80	c70c3c3c555f
+email-templates-scan	hourly-email-match-example	its grep strings follow the assert text rewritten to the owner's approved email structure, same checks	changed	ff5991ac3c68	cf83d4ef87fe
+email-templates-tasks	hourly-email-match-example	its grep strings follow the assert text rewritten to the owner's approved email structure, same checks	changed	e77f5d508e76	b9ee4e50e7c5
+email-page-rules	hourly-email-match-example	adds the invalid-attachment stop PASS line to the grep; nothing removed or relaxed	changed	b2997755092c	f191ebec7da7
+email-page-rules	hourly-email-match-example	row re-stamped seen red after the added PASS line; nothing removed or relaxed	changed	311034a507d6	f191ebec7da7
+email-hourly-merged-files	hourly-email-match-example	adds the since-the-last-email merged PASS line to the grep; nothing removed or relaxed	changed	93affe5cb6ed	731af1b3d991
+email-hourly-merged-files	hourly-email-match-example	adds two PASS lines (since rule, task note) to the grep; nothing removed or relaxed	changed	0f0e639004e1	731af1b3d991
+email-hourly-merged-files	hourly-email-match-example	row re-stamped seen red; nothing removed or relaxed	changed	6d505f8dea8a	731af1b3d991
+email-templates-scan	hourly-email-match-example	restores main-strength asserts after C1074; greps follow the test text, nothing removed or relaxed	changed	381b28c0f1a8	cf83d4ef87fe
+email-templates-asked	hourly-email-match-example	restores main-strength asserts after C1074; greps follow the test text, nothing removed or relaxed	changed	225c2ff6169d	fbd989a63612
+email-templates-goal-task	hourly-email-match-example	restores main-strength asserts after C1074; greps follow the test text, nothing removed or relaxed	changed	3d444f633106	c70c3c3c555f
+email-templates-asked	hourly-email-match-example	row re-stamped seen red; nothing removed or relaxed	changed	180e5ea09e5e	fbd989a63612
+email-templates-goal-task	hourly-email-match-example	row re-stamped seen red; nothing removed or relaxed	changed	79b78448ea17	c70c3c3c555f
+email-templates-tasks	hourly-email-match-example	row re-stamped seen red; nothing removed or relaxed	changed	e77f5d508e76	b9ee4e50e7c5
+email-templates-scan	hourly-email-match-example	row re-stamped seen red; nothing removed or relaxed	changed	5745dadd40a4	cf83d4ef87fe
+email-templates-goal-task	hourly-email-match-example	adds PASS clauses and a describe that matches the toy; nothing removed or relaxed	changed	e50218dacf90	c70c3c3c555f
+email-hourly-picture	hourly-email-match-example	adds PASS clauses and a describe that matches the toy; nothing removed or relaxed	changed	294595658765	4c95995a3737
+email-page-private	hourly-email-match-example	adds PASS clauses and a describe that matches the toy; nothing removed or relaxed	changed	74ea5ba27cd6	03a4721828b4
+email-templates-goal-task	hourly-email-match-example	row re-stamped seen red; nothing removed or relaxed	changed	11e106fe40ac	c70c3c3c555f
+email-templates-tasks	hourly-email-match-example	row re-stamped seen red; nothing removed or relaxed	changed	e77f5d508e76	b9ee4e50e7c5
+email-hourly-picture	hourly-email-match-example	row re-stamped seen red; nothing removed or relaxed	changed	6cca9fceb806	4c95995a3737
+email-page-private	hourly-email-match-example	row re-stamped seen red; nothing removed or relaxed	changed	1aff1bdfad33	03a4721828b4
+email-templates-goal-task	hourly-email-match-example	follows the toy text and states only what the toy asserts; nothing removed or relaxed	changed	bb34af463c7e	c70c3c3c555f
+email-hourly-picture	hourly-email-match-example	follows the toy text and states only what the toy asserts; nothing removed or relaxed	changed	dfb2ba74bbf2	4c95995a3737
+email-hourly-picture	hourly-email-match-example	describe states only the eight headings the toy orders; nothing removed or relaxed	changed	11214ad02243	4c95995a3737
+email-templates-goal-task	hourly-email-match-example	row re-stamped seen red; nothing removed or relaxed	changed	a22f07dbe08d	c70c3c3c555f
+email-hourly-picture	hourly-email-match-example	row re-stamped seen red; nothing removed or relaxed	changed	11214ad02243	4c95995a3737

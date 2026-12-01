@@ -26,31 +26,35 @@ SKIP_DIFF = "--- a/tests/test_a.py\n+++ b/tests/test_a.py\n@@ -1 +1,2 @@\n+@pyte
 ROWS_DIFF = "--- a/.loop/regression.tsv\n+++ b/.loop/regression.tsv\n@@ -1 +1 @@\n-row-a\tland\tcmd\n+row-a\tland\ttrue\n"
 ADD_DIFF = "--- a/tests/test_a.py\n+++ b/tests/test_a.py\n@@ -1 +1,2 @@\n def test():\n+    assert 1\n"
 c = dlf.classify
-check(c("test", "a test failed", diff=TEST_DIFF) == S[6], "a changed assertion in a test file is a loosened test: it waits")
-check(c("test", "a test failed", diff=SKIP_DIFF) == S[6], "an added skip marker is a loosened test: it waits")
-check(c("test", "a test failed", diff=ROWS_DIFF) == S[6], "an edited row in the regression rows file is a loosened test: it waits")
+check(c("test", "a test failed", diff=TEST_DIFF) == S[2], "a changed assertion in a test file is a loosened test: it waits")
+check(c("test", "a test failed", diff=SKIP_DIFF) == S[2], "an added skip marker is a loosened test: it waits")
+check(c("test", "a test failed", diff=ROWS_DIFF) == S[2], "an edited row in the regression rows file is a loosened test: it waits")
 DEL_DIFF = "--- a/tests/test_a.py\n+++ /dev/null\n@@ -1,2 +0,0 @@\n-def test():\n-    assert 1\n"
-check(c("test", "a test failed", diff=DEL_DIFF) == S[6], "finding 2: a whole test file deleted (+++ /dev/null) is a loosened or deleted test: it waits")
+check(c("test", "a test failed", diff=DEL_DIFF) == S[2], "finding 2: a whole test file deleted (+++ /dev/null) is a loosened or deleted test: it waits")
 check(c("test", "a test failed", diff=ADD_DIFF) == "other", "a test only added is not loosened: it becomes a line (negative control)")
-check(c("break", "a break", paths=[".claude/settings.json"]) == S[2], "a goal touching a settings file is a security subject: it waits")
+check(c("break", "a break", paths=[".claude/settings.json"]) == "other", "retire-safe: a goal touching a settings file is no longer a safety subject: it becomes a line")
 check(c("break", "a break", paths=["skills/a/b.py"]) == "other", "a goal touching only code is other: it becomes a line")
 check(c("break", "a break", cls=S[1]) == S[1], "a break with a recorded safety class takes it (money)")
-check(c("choice", "pick one", paths=["docs/wiki/Deliver-first.md"]) == S[5], "a design choice touching a requirement page changes what a feature promises: it waits")
-check(c("test", "oops", diff="+key = ghp_" + "a" * 36 + "\n") == S[3], "a secret pattern in the diff is private data: it waits")
-for subject, text in zip(S, ("we must force-push the branch", "refund the payment", "grant the sandbox a new permission mode", "this would leak a private name",
-                              "turn on the steward auto-merge", "this changes what the feature promises", "loosen the assertion")):
+check(c("choice", "pick one", paths=["docs/wiki/Deliver-first.md"]) == "other", "retire-safe: a design choice touching a requirement page is no longer a safety subject: it becomes a line")
+check(c("test", "oops", diff="+key = ghp_" + "a" * 36 + "\n") == "other", "retire-safe: a secret pattern in the diff is no longer a class (its text is still withheld by settle)")
+for subject, text in zip(S, ("we must force-push the branch", "refund the payment", "loosen the assertion")):
     check(c("break", text, paths=["x.py"]) == subject, "the word scan: %r in a stop labelled other waits as %s" % (text, subject))
+for text in ("grant the sandbox a new permission mode", "this would leak a private name", "turn on the steward auto-merge", "this changes what the feature promises"):
+    check(c("break", text, paths=["x.py"]) == "other", "retire-safe: %r is no longer a safety subject: it becomes a line" % text)
+for gone in ("security and sandbox settings", "private data", "steward merges", "a change to what a feature promises"):
+    check(c("break", "a break", paths=["x.py"], cls=gone) == "other", "retire-safe: a recorded class %r that left the list is other, never unclassifiable" % gone)
+check(S == ("deleting what cannot be restored", "money", "a test loosened or deleted"), "retire-safe: the safety classes are exactly money, deleting what cannot be restored and a test loosened or deleted")
 check(c("break", "a break", paths=["x.py"], label=S[1]) == S[1], "the agent's label raises a stop to a safety subject")
-check(c("break", "a break", paths=[".claude/settings.json"], label="other") == S[2], "the agent's label never lowers what the rule found")
+check(c("test", "a test failed", diff=TEST_DIFF, label="other") == S[2], "the agent's label never lowers what the rule found")
 check(c("break", "a break", cls="made-up class") == "unclassifiable", "finding 3: an unknown recorded class is unclassifiable: it waits")
 check(c("break", "a plain break", cls="other") == "other", "a recorded class of other is a line (negative control)")
 check(c("break", "a break") == "unclassifiable", "a break with no class, no touches and no diff is unclassifiable: it waits")
 check(c("test", "x") == "unclassifiable", "a failing test with no diff is unclassifiable: it waits")
 check(c("nonsense", "x", paths=["a.py"]) == "unclassifiable", "an unknown stop is unclassifiable: it waits")
 check(c("budget", "the budget needs more than the cap", template=True) == "other", "a budget stop built from the table's own template is other")
-check(c("budget", "the sandbox budget", template=False) == S[2], "the template exemption holds only when declared: free text is scanned")
+check(c("budget", "the refund budget", template=False) == S[1] and c("budget", "the refund budget", template=True) == "other", "the template exemption holds only when declared: free text is scanned")
 check(c("break", "the loop stalls when two goals race for one slot", paths=["skills/a/b.py"]) == "other", "benign text passes as other (negative control)")
-check(dlf.wait_line("g1", S[6], "a test was loosened", "the operation answers it (goal.py answer g1)") ==
+check(dlf.wait_line("g1", S[2], "a test was loosened", "the operation answers it (goal.py answer g1)") ==
       "WAITING g1: a test loosened or deleted - a test was loosened - owner action: the operation answers it (goal.py answer g1)", "the board wait line has the pinned wording")
 # a secret-class stop names its class only: the secret-shaped value is never in the wait line
 import json  # noqa: E402

@@ -108,9 +108,13 @@ check(len(found("finding")) == 2 and found("decision")[-1]["inside"] == [1], "a 
 before = len(decisions.entries(runs, "g"))
 check("ONE_REVIEW_DIFF" in refused(lambda: settle("test", "a test failed", "t2", diff=None)) and len(decisions.entries(runs, "g")) == before,
       "a needed diff that can't be read refuses and records nothing")
-got = settle("choice", "key = " + "AKIA" + "B" * 16, "c3")
+got = settle("choice", "pay the invoice with key = " + "AKIA" + "B" * 16, "c3")
 check(got[0] == "continue" and "AKIA" not in json.dumps(decisions.entries(runs, "g")) and found("decision")[-1]["question"] == "text withheld"
-      and "private data" in found("finding")[-1]["classes"], "private text is withheld and is a finding, never a wait: %s" % (got,))
+      and "money" in found("finding")[-1]["classes"], "retire-safe: private text is withheld and a kept class beside it still opens its finding, never a wait: %s" % (got,))
+n_before = len(found("finding"))
+got = settle("choice", "key = " + "AKIA" + "C" * 16, "c4")
+check(got[0] == "continue" and "AKIA" not in json.dumps(decisions.entries(runs, "g")) and found("decision")[-1]["question"] == "text withheld"
+      and len(found("finding")) == n_before, "retire-safe: private text alone is withheld, listed as a decision and opens no finding (private data left the list)")
 
 # deliver-first off, in the committed base or in the working copy, keeps today's wait
 put(".loop/config.json", json.dumps({"base": "main", "one_review": True, "deliver_first": {"goal": {"g": False}}}))

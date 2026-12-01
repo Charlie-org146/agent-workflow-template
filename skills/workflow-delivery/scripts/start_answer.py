@@ -38,8 +38,9 @@ def checked(top, rows):
     isinstance(rows, list) or refuse("the items file holds a JSON list", "ONE_REVIEW_ITEMS")
     out = []
     for row in rows:
-        known = isinstance(row, dict) and row.get("class") in safety_scan.dlf.SAFETY
-        known or refuse("each item names one of these classes: %s" % "; ".join(safety_scan.dlf.SAFETY), "ONE_REVIEW_ITEMS")
+        accepted = safety_scan.dlf.SAFETY + (safety_scan.PROMISE,)
+        known = isinstance(row, dict) and (row.get("class") in accepted or row.get("class") in safety_scan.dlf.ALIAS)
+        known or refuse("each item names one of these classes: %s" % "; ".join(accepted), "ONE_REVIEW_ITEMS")
         action = " ".join(str(row.get("action", "")).split())
         files = row.get("files", [])
         check_files(top, files)
@@ -47,7 +48,7 @@ def checked(top, rows):
         recommend = row.get("recommend", "")
         recommend in ("approve", "refuse") or refuse("each item recommends approve or refuse", "ONE_REVIEW_ITEMS")
         action or refuse("an item states one concrete action; a class with none is listed by the scan itself", "ONE_REVIEW_ITEMS")
-        item = {"class": row["class"], "action": action, "files": files, "recommend": recommend, "approvable": True}
+        item = {"class": safety_scan.dlf.ALIAS.get(row["class"], row["class"]), "action": action, "files": files, "recommend": recommend, "approvable": True}
         change = [row.get(key) for key in ("page", "id", "text")]
         if any(change):
             all(isinstance(v, str) and v.strip() for v in change) and row["class"] == safety_scan.PROMISE or refuse(
@@ -62,7 +63,7 @@ def numbered(g, state, rows):
     slug = state["slug"]
     lines = g.done_lines(slug)
     touches = g.guards.touches_of(g.state_dir(), state)
-    hits = safety_scan.text_classes(" ".join([state.get("goal", "")] + lines), paths=touches)
+    hits = safety_scan.item_classes(" ".join([state.get("goal", "")] + lines), paths=touches)
     items = [dict(item, by="scan" if item["class"] in hits else "operation") for item in rows]
     items += [{"class": name, "action": "", "files": [], "recommend": "refuse", "approvable": False, "by": "scan"}
               for name in hits if name not in [item["class"] for item in rows]]

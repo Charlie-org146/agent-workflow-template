@@ -888,6 +888,11 @@ r22-checkin	land	L1	security				risk:security
 flood-count-delivered	land	L1	none				default	
 flood-count-oldest	land	L1	none				default	
 flood-count-retry	land	L1	none				default	
+hem-hourly-structure	land	L1	none				default	
+hem-page-structure	land	L1	none				default	
+hem-attachment	land	L1	none				default	
+hem-hold-and-hash	land	L1	none				default	
+hem-structure-check	land	L1	none				default	
 rules-inventory-page-checks	land	L1	none				default	
 docs-viewer-fresh	land	L1	none				default	
 docs-viewer-stale-red	land	L1	none				default	
@@ -897,8 +902,11 @@ review-mail-scan-recipient	land	L1	none				default
 review-mail-scan-nothing-else	land	L1	none				default	
 lanes-trace-nightly	land	L1	none				default	
 r3-task-files	land	L1	none				default	
+retire-safe-classes	land	L1	none				default	
 settings-write-reference	land	L1	none				default	
 ci-row-issues	land	L1	none				default	
 ci-row-no-pr-issues	land	L1	none				default	
 ci-row-permissions	land	L1	none				default	
 ci-row-old-text-dry	land	L1	none				default	
+hem-board4-wording	land	L1	none				default	
+done-hourly-email-match-example-7	covered	L1	none	package-passes			covers	
