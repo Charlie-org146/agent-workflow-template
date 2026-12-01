@@ -8,6 +8,7 @@ import re, sys, glob, os, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PAGE = os.path.join(ROOT, "docs/inventory/Rules-inventory.md")
+STATUS = {"standing", "retired", "removed", "folded"}
 ROW = re.compile(r"^\| ((?:CH|CI|OP)-[A-Za-z0-9]+) \|(.*)\|\s*$")
 BAD = [("path", re.compile("|".join(["/" + "Us" + "ers/", "~" + "/", "Docu" + "ments", "/ho" + "me/"]))),
        ("date", re.compile(r"\b20\d\d-\d\d-\d\d\b")),
@@ -55,15 +56,25 @@ def check(text):
             continue
         if not re.search(r"\((?:exact|partial)\)|^none\b|^temporary: retire", fields[1]):
             out.append("line %d: %s covering field has no grade, none or temporary: retire" % (n, rid))
+        if re.search(r"\((?:exact|partial)\)", fields[1]) and not re.search(r"spec-[A-Z]+: [A-Z]+-\d+", fields[1]):
+            out.append("line %d: %s has a grade but cites no id" % (n, rid))
+        for pg in re.findall(r"spec-([A-Z]+)\b(?!:)", fields[1]):
+            if pg not in fam:
+                out.append("line %d: %s names spec page %s, which does not exist" % (n, rid, pg))
+        if "\"" in line.split("|")[2]:
+            out.append("line %d: %s summary holds a quote character" % (n, rid))
         if not re.match(r"(named check|mentioned only|unverified|none found)", fields[2]):
             out.append("line %d: %s enforcement is not one of the four kinds" % (n, rid))
         ids_tab.setdefault(rid[:2], []).append(rid)
-        if not fields[3] in ("standing", "retired", "removed", "folded", "retired or folded", "removed or folded") and not re.match(r"^[a-z][a-z ,-]*$", fields[3]):
+        if not fields[3] in ("standing", "retired", "removed", "folded", "retired or folded", "removed or folded") and fields[3] not in STATUS:
             out.append("line %d: %s status looks wrong" % (n, rid))
         for fam_, sid in re.findall(r"spec-([A-Z]+): ([A-Z]+-\d+)", fields[1]):
             if sid not in fam.get(fam_, set()):
                 out.append("line %d: %s cites %s on page %s, not there" % (n, rid, sid, fam_))
-        for rw in re.findall(r"\brows? ([a-z0-9-]+)", fields[2]):
+        names = []
+        for grp in re.findall(r"\brows? ([a-z0-9-]+(?: and [a-z0-9-]+)*)", fields[2]):
+            names += grp.split(" and ")
+        for rw in names:
             if not re.search(r"^%s\t" % re.escape(rw), reg, re.M):
                 out.append("line %d: %s names row %s, not in the regression table" % (n, rid, rw))
         for fp in re.findall(r"\b((?:skills|dev|\.github)/[A-Za-z0-9_./-]+\.(?:py|sh|yml))", fields[2]):
@@ -99,6 +110,9 @@ def selftest():
         "wrong family": page.replace(row, row.replace("(partial)", "(partial) spec-GUARD: ACCS-1", 1) if "(partial)" in row else row + "\n| XX-1 | x | y | z | standing |", 1),
         "record number": page + "\n| CH-ZZ3 | x | y | z | see C998 |\n",
         "bad enforcement": page.replace(row, "| CH-S2 | x | spec-DOC: DOC-1 (exact) | bar | standing |", 1),
+        "bad status": page.replace(row, row.rsplit("|", 2)[0] + "| bogus |", 1),
+        "bare grade": page.replace(row, "| CH-S2 | x | (exact) | none found | standing |", 1),
+        "second row name": page.replace("rows board-views-cards and board-views-lines", "rows board-views-cards and board-views-linez", 1),
         "date": page + "\n| CH-ZZ2 | x | y | z | on 2026-01-02 |\n",
         "path": page + "\nsee " + "/" + "Us" + "ers/x\n",
     }
