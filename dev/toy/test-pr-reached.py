@@ -241,6 +241,25 @@ def main():
         return re.sub(r"^( *)permissions:\n(?:\1  .+\n)+", "", text, flags=re.M)
     check(same(base) == same(now), "line 5: regression.yml is as main has it, bar the permissions blocks and the push exclusion (the full run and its gate are unchanged)")
     check("event_name != 'push'" not in now, "line 5: main's push run is live: the written L has no push exclusion")
+
+    def grants(text):  # {"top" or job: its permissions lines}: every permissions block of a workflow, by where it sits
+        text = text.replace("\r\n", "\n")
+        top, _, jobs = text.partition("\njobs:\n")
+        found = {"top": re.findall(r"^permissions:\n((?:  .+\n)+)", top + "\n", re.M)}
+        for part in re.split(r"\n  (?=[A-Za-z0-9_-]+:\n    )", jobs):
+            found[part.split(":", 1)[0].strip()] = re.findall(r"^    permissions:\n((?:      .+\n)+)", part + "\n", re.M)
+        return found
+    got, was = grants(now), grants(base)
+    check(got["top"] == ["  contents: read\n"], "line 5: permissions, workflow level: contents: read and nothing else (%r)" % (got["top"],))
+    check(got["regression"] == ["      contents: read\n      issues: write\n      pull-requests: read\n"],
+          "line 5: permissions, regression job: exactly contents read, issues write, pull-requests read (%r)" % (got["regression"],))
+    others = {job: block for job, block in got.items() if job not in ("top", "regression")}
+    check(others == {job: block for job, block in was.items() if job not in ("top", "regression")},
+          "line 5: permissions: every other job of regression.yml has exactly the grants main gave it, so none gained a write")
+    pr_now = open(os.path.join(ROOT, ".github", "workflows", "regression-pr.yml"), encoding="utf-8", newline="").read()
+    pr_base = git_main(".github/workflows/regression-pr.yml") or ""
+    check(grants(pr_now) == grants(pr_base) and "write" not in "".join(sum(grants(pr_now).values(), [])),
+          "line 5: permissions: regression-pr.yml has the grants main gave it and none is a write")
     old = git_main("skills/workflow-regression/scripts/lanes_cli.py") or ""
     new = open(os.path.join(REG, "lanes_cli.py"), encoding="utf-8", newline="").read()
 
