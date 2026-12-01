@@ -135,6 +135,7 @@ check(len(lines("gk")) == 1 and "reached its 2x cap at 2000 of 1000" in lines("g
 # review finding 1: with auto_approve on, a pending decision is still settled: a safety one waits, a benign one becomes a line
 auto = {"auto_approve": True}
 check(dlf.autoapprove(goal_mod, {"slug": "ga1", "touches": [".claude/settings.json"]}, ["approve the new sandbox setting"], "plan", auto) is False, "finding 1: with auto_approve on, a pending decision on a security setting still waits")
+check(dlf.autoapprove(goal_mod, {"slug": "ga1b", "touches": [".claude/settings.json"]}, ["approve it"], "plan", auto) is False, "finding 1: with auto_approve on, a plain pending decision whose goal touches a security setting still waits (the stop table's path rule, not the text gate)")
 check(dlf.autoapprove(goal_mod, {"slug": "ga2", "touches": ["skills/a/b.py"]}, ["pick a name"], "plan", auto) is True and len([l for l in lines("ga2") if "| choice |" in l]) == 1, "finding 1: with auto_approve on, a benign pending decision files its line and the goal goes on")
 check(dlf.autoapprove(goal_mod, {"slug": "ga3", "touches": ["skills/a/b.py"]}, [], "plan", auto) is True and not lines("ga3"), "with auto_approve on and nothing pending the old rule holds")
 json.dump(dict(config, deliver_first={"goal": {"ga4": False}}), open(tmp + "/.loop/config.json", "w"))
