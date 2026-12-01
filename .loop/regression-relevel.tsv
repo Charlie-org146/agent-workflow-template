@@ -855,3 +855,4 @@ gate-not-taken-pr-diff	land	L1	none				default
 gate-review-reads	land	L1	none				default	
 promote-openissue	land	L1	none				default	
 aut-email-push-main	land	L1	none				default	
+plan-ahead-owner	land	L1	none				default	
