@@ -20,3 +20,42 @@ Frozen. A wrong done line needs a new goal.
 ## Verify by hand
 
 <!-- Numbered steps for a person, each with an Expect: line. A release needs this. -->
+
+## PR notes
+
+STRUCTURE CHANGES ONLY (no example content here or anywhere in this PR; `templates/structure.txt` holds headings, columns and marks):
+- The hourly email's sections are now, in order: 📊 headline with the Mac line, 🔥 CRITICAL PATH, ⚠️ NEEDS YOU, 🔗 WHAT BLOCKS WHAT, 📋 TASKS, 🎯 GOALS, ✅ MERGED TODAY, ❓ UNKNOWN RIGHT NOW, then the five sections the owner ruled in (C1041) after those, in the ruled order: 🗣️ TODAY YOU ASKED FOR, ⏰ MISSED AND SLIPPED, 🗓️ LATER (v1.2.0), 🚧 NO TASK NUMBER YET, 📦 RELEASES AND COMING UP (their emoji are mine), then the footer. The old Slipped past ETA, Waiting on you, Goals, Releases and Coming up headings are gone; their data lives in the sections above.
+- Tables: NEEDS YOU (rank, decision, repo, blocks, waiting), TASKS and LATER (rank, task, what it is, repo, goals, progress, blocked by, blocks, status), GOALS (status, goal and what it does, repo, machine and worker, step, progress, ETA, blocked by), MERGED (PR, goal and what it does, repo). The page email: a field table (goal, task, repo, waiting, blocks, reminder) and an options table (number, option, recommended mark). The body is plain text, one entry per row, at most 60 display columns (an emoji counts 2); the full tables are the attached `hourly-email.html` / `page-email.html`.
+- Marks: status 🟢 🟡 🔴 ⏸️ ⏳ ✅ 🅿️, a 10-block ▓/░ bar, 🔥 rank, ≈ (inferred: an ETA or a pull request found only by text search), ❓ (unknown or not found), a dash for a cell with no source. Cells that print a dash in practice: Waiting and Blocks of a needs-you row, a goal's Blocked by, a goal's machine when its run record has none, a bar when the check-in has no step count.
+- A template footer sentence of the page was reworded (neither version is quoted here); the page footer also carries the question id on its own line, which replies use.
+- The page's subject no longer carries the question id; the body does.
+
+SEND PATH (protected): `mail.py` gains an optional trailing `attachment` argument; callers without it are byte for byte unchanged (tested). SMTP: multipart/mixed with the text, the HTML part and the attached file, tested with a stand-in SMTP. Cloudflare: an `attachments` JSON field (filename, type, base64 content): the posted SHAPE is tested only and is UNVERIFIED against the real API; until the first real Cloudflare send is checked, hourly and page mail on Cloudflare may stop (SMTP, the live route, is unaffected). A failed attachment send is refused (never unknown), posts once with the attachment, is never retried without it and never becomes a body-only mail. Scan and hold: five units (subject, body, the HTML part, the attachment, the attachment as a reader sees it) plus leak() on all of them, before anything is staged; a compose error holds with the class name only; the bare page carries no attachment. The page's compose and send moved to the new page_send.py (page.py is 19,251 bytes, smaller than before). Recipient: still mail.env's DIGEST_TO only. Hash: the hourly hash is taken over the model's data fields, with every clock-derived value left out (an absolute ETA stays, so an ETA edit re-sends; a time left or a waiting time does not); an ETA-passed mark and the midnight roll-over of merged-today may re-send once; the first send after this lands is a full mail.
+
+REWRITTEN ASSERTS (same checks, new strings; counts before and after: hourly 47 to 49, page 105 to 105, templates 40 to 42, notify 18 to 18, mailbox 15 to 15). The machine/pool assert was replaced by "the machine line appears once under the headline and the check-in's pool text nowhere else" because the approved structure carries a Mac line. Old to new:
+test-email-hourly: 41 before, 43 after; 7 reworded or replaced.
+  - the email lists goals, tasks, what waits, what slipped, releases, coming up and merged, in the check-in's orde  ->  the email lists the headline, critical path, needs you, what blocks what, tasks, goals, merged and unknown, in
+  - progress, ETA, task counts and merged pull requests are named  ->  progress bars, ETA, task goal counts and merged pull requests are named
+  - a goal past its ETA is under Slipped  ->  a goal past its ETA is named under Missed and slipped
+  - tasks are grouped under the release of their task file, with their goals; none is No release  ->  the checked-in tasks are grouped under the release of their task file, with their goals; the coming-up lines f
+  - machine and pool lines are left out  ->  the merged section lists the pull request merged later first
+  - the merged list is cut at 30 lines  ->  the merged list is cut at 30 rows
+  - the Merged section lists the pull request merged later first  ->  the merged section lists the pull request merged later first
+test-email-page: 101 before, 101 after; 3 reworded or replaced.
+  - the question comes before the background and the type line names the session  ->  the background comes before the question, then the options, then the type line, which names the session
+  - the subject names the goal and the question id  ->  the subject names the repo and the goal, and the body carries the question id
+  - a long background is cut to 5 lines ending in ...  ->  a long background is cut to 5 lines ending in …
+test-email-templates: 39 before, 41 after; 6 reworded or replaced.
+  - a v1.2.0 task is listed under its own heading  ->  a v1.2.0 task is listed under its own Later section, after the v1.1.0 tasks
+  - DONE4 the Goals table shows each goal's task; a goal with none shows the dash  ->  DONE4 the goals table shows each goal's repo, machine and worker, a dash where there is none
+  - each goal row's detail line names task, repo, machine and worker within 60 columns  ->  each goal row's second line names repo, machine and worker within 60 columns
+  - DONE6 today's own ask is listed; a relayed row, a delegated row, an approval and an older day's ask are not  ->  DONE6 today's own ask is read; a relayed row, a delegated row, an approval and an older day's ask are not
+  - DONE6 owner records with no ask today say none today  ->  DONE6 owner records with no ask today read as none today
+  - DONE7 a refused word in Today you asked for sends nothing but the bare line, names the place not the word, and  ->  DONE7 a refused word in the goals section sends nothing but the bare line, names the place not the word, and s
+test-mailbox: 13 before, 13 after; 0 reworded or replaced.
+
+ROWS: seven existing rows' grep strings follow the reworded asserts (each has an approved-row line written by row_approval.py); five new rows hourly-email-match-example:1 to :5, each seen red on a broken copy. Done line 6 (BOARD-4) is a separate last commit, after docs-viewer merges.
+
+NOT VERIFIABLE HERE (BR-VERIFY-BY-HAND): done lines 1, 2 and 5 rest on structure.txt transcribed from the owner's private example, compared only by `dev/local/check-example-structure.py <path to the private copy>` (positions and counts only; not in CI, no path stored). Run against the draft of the format, it reports every heading, column, field and the status, bar and rank marks equal and one mark (≈) not in that draft; ≈ comes from the done line. The owner runs it against the filled example, and checks the first real SMTP send and the first real Cloudflare send.
+
+PLAN: sources of the plan reads, plan sha 4d4ab2625 at head 1099cea9f: CEO af33b8cf31207cb38, design af810c3749e302be7, eng a79d88fcfe76a2634, red-team a200a699f951540ce and a8ca7b1dd38a87728.
