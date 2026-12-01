@@ -903,3 +903,5 @@ review-mail-scan-nothing-else	land	L1	none				default
 lanes-trace-nightly	land	L1	none				default	
 r3-task-files	land	L1	none				default	
 settings-write-reference	land	L1	none				default	
+hem-board4-wording	land	L1	none				default	
+done-hourly-email-match-example-7	covered	L1	none	package-passes			covers	
