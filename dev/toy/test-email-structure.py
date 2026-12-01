@@ -149,7 +149,7 @@ with tempfile.TemporaryDirectory() as tmp:
     check(b3.count("\n") < 400 and "... 262 more" in b3 and len(h3) < 262144, "a long list is cut to 40 rows with a '... N more' row, and the HTML stays under 256 KB")
     # --- the hash
     views = [body_and_html(now=T0 + d)[3] for d in (0, H, 24 * H, 30 * 24 * H)]
-    check(len(set(v[:] for v in views if True)) <= 2, "the hash input holds an hour, a day and 30 days later on the same check-in (the merged-today day roll-over aside)")
+    check(len(set(views)) == 1, "the hash input holds an hour, a day and 30 days later on the same check-in")
     check(len({body_and_html(now=T0 + d)[3] for d in (0, H, 2 * H)}) == 1, "the hash input holds an hour and two hours later on an unchanged board")
     base_v = body_and_html()[3]
     changed = {"an absolute ETA edit": CHECKIN.replace("ETA 14:30", "ETA 15:00") % "", "a step count": CHECKIN.replace("build 3/8", "build 4/8") % "", "a goal appearing": CHECKIN % "| background | tpl | New (new-1) | running | build 1/8 | 1h, ETA 16:00 | s |\n",
@@ -255,7 +255,7 @@ with tempfile.TemporaryDirectory() as tmp:
     pm = {"fields": ["GOALF", "TASKF", "REPOF", "⏱️ WAITF", "BLOCKF", "1 of 3"], "background": "BACKSENT", "question": "QUESTSENT", "type": "TYPESENT", "options": [(1, "OPTSENT", "⭐ recommended")], "repo": "REPOF", "qid": "q-1"}
     ph = mh.render("page", pm)
     cells = re.findall(r"<td>([^<]*)</td>", ph)
-    check(re.findall(r"<th>([^<]*)</th>", ph)[2:5] == ["#", "Option", ""] or re.findall(r"<th>([^<]*)</th>", ph)[2:4] == ["#", "Option"], "the page HTML's options table has the structure's columns")
+    check(re.findall(r"<th>([^<]*)</th>", ph)[2:5] == ["#", "Option", ""], "the page HTML's options table has the structure's columns")
     check(cells[:12:2] == st["page"]["fields"] and cells[1:12:2] == pm["fields"], "the page HTML's field table has the structure's six fields in order with their values")
     import page_text  # noqa: E402
     _, pb = page_text.build(repo, "ask-goal", 'ask-goal asks: keep the old flag?. Background words; options: "keep" / "drop"; recommended: keep', "q-9", "repo", 1)

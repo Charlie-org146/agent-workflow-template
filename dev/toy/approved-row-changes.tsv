@@ -128,3 +128,5 @@ email-templates-scan	hourly-email-match-example	its grep strings follow the asse
 email-templates-tasks	hourly-email-match-example	its grep strings follow the assert text rewritten to the owner's approved email structure, same checks	changed	e77f5d508e76	b9ee4e50e7c5
 email-page-rules	hourly-email-match-example	adds the invalid-attachment stop PASS line to the grep; nothing removed or relaxed	changed	b2997755092c	f191ebec7da7
 email-page-rules	hourly-email-match-example	row re-stamped seen red after the added PASS line; nothing removed or relaxed	changed	311034a507d6	f191ebec7da7
+email-hourly-merged-files	hourly-email-match-example	adds the since-the-last-email merged PASS line to the grep; nothing removed or relaxed	changed	93affe5cb6ed	731af1b3d991
+email-hourly-merged-files	hourly-email-match-example	adds two PASS lines (since rule, task note) to the grep; nothing removed or relaxed	changed	0f0e639004e1	731af1b3d991

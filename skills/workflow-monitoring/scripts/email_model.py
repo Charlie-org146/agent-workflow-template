@@ -88,8 +88,8 @@ def goal_task(root):
     return {g: r["name"] for r in board_tasks.task_rows(root) for g in r["goals"]}
 
 
-def merged(root, now, test=None):
-    """[(at, number, goal slug)] of the pull requests merged today (local day); None when gh did not answer. Sets BRANCHES from the unfiltered list."""
+def merged(root, now, test=None, since=0):
+    """[(at, number, goal slug)] of the pull requests merged today (local day) and since the last email; None when gh did not answer. Sets BRANCHES from the unfiltered list."""
     global BRANCHES
     BRANCHES, cmd = None, (os.environ.get("LOOP_HOURLY_GH") if test else None) or "gh"
     try:
@@ -104,8 +104,8 @@ def merged(root, now, test=None):
     for pr in data:
         try:
             at = calendar.timegm(time.strptime(pr["mergedAt"], "%Y-%m-%dT%H:%M:%SZ"))
-            if time.strftime("%Y-%m-%d", time.localtime(at)) == day:
-                got.append((at, int(pr["number"]), re.sub(r"[^\w./-]", "", str(pr["headRefName"]))[:40].rpartition("/")[2]))
+            if time.strftime("%Y-%m-%d", time.localtime(at)) == day or since and at > since:
+                got.append((at, int(pr["number"]), re.sub(r"[^\w./-]", "", str(pr["headRefName"])).rpartition("/")[2][:40]))
         except (KeyError, ValueError, TypeError):
             pass
     return sorted(got, reverse=True)
@@ -115,7 +115,7 @@ def check_tasks(text):
     """[(task name, 'name: d/t, state', its ETA text)] of the check-in's Tasks section."""
     out = []
     for line in section(text, "Tasks"):
-        m = re.match(r"- (.*): (\w[\w ]*), (\d+) of (\d+) goals finished, ETA (.*)", line)
+        m = re.match(r"- (.*?): (\w[\w ]*?)(?: \([^)]*\))?, (\d+) of (\d+) goals finished, ETA (.*)", line)
         if m:
             eta = m.group(5).strip()
             eta = "counting down" if re.match(r"[<~≈]?\s*\d+\s*[dhms]", eta) else eta
@@ -186,14 +186,14 @@ def view(model):
     return json.dumps(keep, sort_keys=True, ensure_ascii=False)
 
 
-def build(text, now, root, test=None):
+def build(text, now, root, test=None, since=0):
     """The model dict of one hourly email, from the check-in text."""
     repo = os.path.basename(os.path.abspath(root))
     head = re.split(r"; pool:", " ".join(text.split("\nMachine:")[0].split()))[0]
     pool = re.search(r"pool: ([^\n]*)", text.split("\nMachine:")[0])
     ram = re.search(r"Machine: ([^\n]*)", text)
     need = [re.split(r";?\s*options?:", " ".join(x.split()), maxsplit=1, flags=re.I)[0] for x in re.split(r"\n(?=\d+\. )", "\n".join(section(text, "Needs you")).strip()) if x.strip()]
-    pulls = merged(root, now, test)
+    pulls = merged(root, now, test, since)
     try:
         runs = lb.load(root)
         pv = plan_view.view(root, runs)
@@ -254,10 +254,10 @@ def lines(model):
                 releases="\n".join([f(r, 2) for r in model["rel_lines"]] + [f("coming up: " + c, 3) for c in model["coming"]]), repo=model["repo"], next=model["next"])
 
 
-def hourly(text, now, root=".", test=None, units=None, missed=0):
+def hourly(text, now, root=".", test=None, units=None, missed=0, since=0):
     """(subject, body, html, hash view) of the hourly email; `units` is filled with each section's text for the private-name scan."""
     import mail_html
-    model = build(text, now, root, test)
+    model = build(text, now, root, test, since)
     model["missed"] = missed
     slots = lines(model)
     body = mail_template.render("hourly", slots, test)

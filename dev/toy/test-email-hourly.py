@@ -363,6 +363,15 @@ print('OPENED', len(bad), bad)
     out = subprocess.run([sys.executable, PAGE, "status", "--root", root], cwd=root, env=env, capture_output=True, text=True).stdout
     check(out.startswith("PAGE: tick every"), "page.py status still prints its line")
 
+    # --- merged today keeps the old since-the-last-email rule
+    ghjson([{"number": 6002, "headRefName": "loop/late-merge", "mergedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(T0 - 3 * 86400))}])
+    probe = "import sys; sys.path.insert(0, %r); import email_model as m; print('GOT', len(m.merged(%r, %d, True, %%d) or []))" % (MON, root, T0)
+    got = lambda since: subprocess.run([sys.executable, "-c", probe % since], env=env, capture_output=True, text=True).stdout.strip()
+    check(got(0) == "GOT 0" and got(T0 - 4 * 86400) == "GOT 1", "a pull request merged before today but after the last email is still listed as merged")
+    probe2 = "import sys; sys.path.insert(0, %r); import email_model as m; print(m.check_tasks('\\nTasks\\n- T one: waiting (needs X, Y), 0 of 2 goals finished, ETA 1h05m\\n\\nGoal sizes\\n'))" % MON
+    seen = subprocess.run([sys.executable, "-c", probe2], env=env, capture_output=True, text=True).stdout.strip()
+    check(seen == "[('T one', 'T one: 0/2, waiting, ETA counting down', '1h05m')]", "a task line with a note in brackets is read as a task and its countdown is masked")
+
 server.shutdown()
 print("ALL PASS" if not failed else "FAILED: %d" % len(failed))
 sys.exit(1 if failed else 0)
