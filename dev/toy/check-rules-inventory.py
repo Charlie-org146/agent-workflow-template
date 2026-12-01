@@ -108,7 +108,7 @@ def selftest():
         "empty field": page.replace(row, "| CH-S2 | x | spec-DOC: DOC-1 (exact) |  | standing |", 1),
         "id missing from list": page.replace(", CH-S2,", ",", 1),
         "wrong family": page.replace(row, row.replace("(partial)", "(partial) spec-GUARD: ACCS-1", 1) if "(partial)" in row else row + "\n| XX-1 | x | y | z | standing |", 1),
-        "record number": page + "\n| CH-ZZ3 | x | y | z | see C123 |\n",
+        "record number": page + "\n| CH-ZZ3 | x | y | z | see C000 |\n",
         "bad enforcement": page.replace(row, "| CH-S2 | x | spec-DOC: DOC-1 (exact) | bar | standing |", 1),
         "bad status": page.replace(row, row.rsplit("|", 2)[0] + "| bogus |", 1),
         "bare grade": page.replace(row, "| CH-S2 | x | (exact) | none found | standing |", 1),
