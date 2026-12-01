@@ -104,19 +104,21 @@ import json; c=json.load(open('.loop/config.json')); c['base']='dev'; json.dump(
 off "a base that is not main"; cp "$d/config.keep" .loop/config.json
 git remote set-url origin "$d/github.com/none.git"; off "a failed fetch" FETCH; git remote set-url origin "$d/github.com/o-r.git"
 # workflow variants on the base branch
-wf() { git switch -q main; python3 -c "
+VARIANT=0  # 1 only while a committed variant sits on main: a variant whose text is not in the base workflow FAILs and changes nothing, so unwf never reverts the workflow commit
+wf() { VARIANT=0; git switch -q main; python3 -c "
 import sys; p='.github/workflows/regression-pr.yml'; t=open(p).read(); a,b=sys.argv[1],sys.argv[2]
-assert a in t, a
-open(p,'w').write(t.replace(a,b,1))" "$1" "$2"; git commit -qam "variant"; git push -q origin main; git switch -q feat; }
-unwf() { git switch -q main; git revert --no-edit HEAD >/dev/null; git push -q origin main; git switch -q feat; }
+if a not in t: sys.exit(1)
+open(p,'w').write(t.replace(a,b,1))" "$1" "$2" || { bad "variant text not in the base workflow: $1"; git switch -q feat; return; }
+git commit -qam "variant"; git push -q origin main; VARIANT=1; git switch -q feat; }
+unwf() { [ "$VARIANT" = 1 ] || return 0; git switch -q main; git revert --no-edit HEAD >/dev/null; git push -q origin main; git switch -q feat; VARIANT=0; }
 wf '  pull_request:
 ' '  pull_request:
     branches: [main]
 '; off "a pull_request filter" WF; unwf
 wf "if: always() && github.event_name != 'merge_group'" "if: false"; off "a job that can be skipped" WF; unwf
 wf "if: always() && github.event_name != 'merge_group'" "if: github.event_name == 'merge_group'"; off "affected runs only in the merge queue" WF; unwf
-wf "run L1 --reuse --tier goal" "run L1 --tier goal"; off "a no-op shard (no --reuse)" WF; unwf
-wf "run L1 --reuse --tier goal" "run L1 --reuse --tier goal --ids example-row"; off "a shard limited to chosen rows" WF; unwf
+wf '$R --budget $B --timeout 300' '$R --budget $B'; off "a shard call with no row timeout" WF; unwf
+wf "regression.py ids --but-skips)" "regression.py ids --but-skips example-row)"; off "a shard limited to chosen rows" WF; unwf
 wf 'test "${{ needs.shard.result }}" = success' 'true'; off "a missing aggregate" WF; unwf
 git switch -q main; git rm -q .github/workflows/regression-pr.yml; git commit -qm "no workflow"; git push -q origin main; git switch -q feat
 off "no workflow on the base" WF; git switch -q main; git revert --no-edit HEAD >/dev/null; git push -q origin main; git switch -q feat
@@ -129,7 +131,10 @@ cp "$d/rules.keep" "$d/gh/rules.json"
 FAKE_GH_PRIVATE=true off "a private repository" PRIV
 export FAKE_GH_PRIVATE=false
 # the diff
-git switch -q -c docs main; printf 'doc\n' >> README.md; git commit -qam "docs"; off "a documents-only diff" DOC
+git switch -q -c docs main; printf 'doc\n' >> README.md; git commit -qam "docs"
+reset; out=$(cov lane qa); echo "--- a documents-only diff"; echo "$out" | head -3
+check "a documents-only diff keeps the claim: the pull request runs every row but the skips rows (the old text turned the cover off with DOC)" 'grep -q "^COVERED 3 rows by L1; running 0 locally: none (" <<<"$out" && ! grep -q "COVER OFF" <<<"$out"'
+check "a documents-only diff reaches no skips row, so the cover launches no local lane at all" 'grep -q "^CALLS \[\]" <<<"$out"'
 git switch -q feat; git switch -q -c ghdir feat; mkdir -p .github/workflows; printf 'on: push\n' > .github/workflows/extra.yml; git add -A; git commit -qm "workflow"
 off "a change under .github" GHDIR
 git switch -q feat; git switch -q -c tool feat; mkdir -p skills/workflow-regression/scripts; printf '#\n' > skills/workflow-regression/scripts/x.py; git add -A; git commit -qm "tooling"
