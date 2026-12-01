@@ -69,6 +69,7 @@ def blocks_of(root, slug):
 
 def model(root, slug, action, qa, repo, count, first=None, now=None):
     """The page's data: its six fields, background, question, option rows and the line to type; no new source (a cell with none is a dash)."""
+    first = first if isinstance(first, (int, float)) and not isinstance(first, bool) else None  # a bad stamp in notified.json counts as new, as main ignored the field
     words, rec = mailbox.options("needs you", action) if re.search(r"options?:", action, re.I) else ([], 0)
     question, extra = parts(action)
     title, note = goal_note(root, slug)

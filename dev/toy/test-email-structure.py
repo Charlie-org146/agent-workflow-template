@@ -267,6 +267,17 @@ with tempfile.TemporaryDirectory() as tmp:
     except subprocess.TimeoutExpired:
         slow_ok = False
     check(slow_ok, "a left-time cell of many spaced durations is read in under two seconds")
+    import page_text as pt_mod
+    try:
+        mdl = pt_mod.model(repo, "fix-flag", "keep it? options: \"a\" / \"b\"; recommended: a", "q1", "toyrepo", 0, "not-a-number", T0)
+    except TypeError:
+        mdl = None
+    check(bool(mdl) and mdl["fields"][3] == "⏱️ new", "a non-numeric first stamp in notified.json counts as new, so the page is still sent")
+    try:
+        got_att = mailmod.attached({"name": "page-email.html", "type": "text/html", "text": "a\udc80b"})
+    except UnicodeEncodeError:
+        got_att = ("", "", b"")
+    check(got_att[2] == b"a?b", "a lone surrogate in the attachment text is replaced, so the mail is still sent as on main")
     # --- the hash
     views = [body_and_html(now=T0 + d)[3] for d in (0, H, 24 * H, 30 * 24 * H)]
     check(len(set(views)) == 1, "the hash input holds an hour, a day and 30 days later on the same check-in")

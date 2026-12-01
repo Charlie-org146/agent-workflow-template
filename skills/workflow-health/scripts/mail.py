@@ -130,7 +130,7 @@ def secrets(mode, test):
 
 def attached(attachment):
     """(name, type, bytes) of an optional attachment dict {name, type, text}; raises when it cannot be built (the caller answers refused, never unknown)."""
-    return attachment["name"], attachment["type"], attachment["text"].encode("utf-8")
+    return attachment["name"], attachment["type"], attachment["text"].encode("utf-8", "replace")
 
 
 def send_cloudflare(keys, subject, text, page, api, attachment=None):
