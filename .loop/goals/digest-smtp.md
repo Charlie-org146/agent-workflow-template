@@ -16,3 +16,7 @@ Frozen. A wrong done line needs a new goal.
 ## Verify by hand
 
 <!-- Numbered steps for a person, each with an Expect: line. A release needs this. -->
+
+## Notes for review
+
+Owner C901 (item 284 step 3): "use smtp for the email". smtp_host smtp.gmail.com and smtp_port 465 are already set on main. Senders that read digest_mail: notify.py, page.py and hourly.py (all through mailbox and workflow-health mail.py, with the machine's mail.env), and the health digest round (mail.py). No GitHub workflow in this repo sends mail, so no GitHub secret is needed here. No test mail until the owner types "send the test mail".
