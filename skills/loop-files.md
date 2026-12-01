@@ -1922,13 +1922,14 @@ In `.loop/config.json`, committed and shared. 0 for `parallel` means unlimited.
 
 | Setting | Default | What it does |
 |---|---|---|
-| `base` | `main` | The branch goals start from and pull requests target. |
+| `promote_after_goals` | `5` | Merges ahead of production that start a promotion. |
+| `base` | `production` | The branch goals start from and pull requests target. |
 | `agent_command` | `[]` | The command that runs a goal in the background; the prompt is its last argument. |
 | `check_slots` | `2` | Open PRs with unfinished checks allowed before a push. |
 | `parallel` | `0` | Workers running at once; 0 means unlimited. |
 | `cadence` | `30` | Minutes between operation check-ins, 1 to 60, or off. |
-| `board_max_age` | `5` | Minutes after which a board card whose state has not changed shows as stale. |
-| `checkin_every` | `10` | Minutes between mailed check-ins at the least, 5 to 10; one goes only when something changed. |
+| `board_max_age` | `5` | Minutes after which an unchanged board card shows as stale. |
+| `checkin_every` | `10` | Least minutes between mailed check-ins, 5 to 10; sent only on a change. |
 | `auto_approve` | `false` | true approves what a flow step leaves for the owner, logged auto-approved. |
 | `auto_merge` | `false` | true lets the release step merge a goal's PR and publish. |
 | `merge_queue` | `false` | true: GitHub's merge queue checks a moved base; merge.py waits for MERGED. |
@@ -1942,12 +1943,12 @@ In `.loop/config.json`, committed and shared. 0 for `parallel` means unlimited.
 | `judge_env` | `ANTHROPIC_API_KEY` | No longer read. |
 | `judge_setup` | `(empty)` | No longer read; old configs stay valid. |
 | `digest_owner` | `(empty)` | Who the digest comment mentions; empty is the repo owner (an organisation: none). |
-| `digest_mail` | `cloudflare` | How the round's digest is mailed: cloudflare, smtp or off; keys live only in Actions secrets. |
+| `digest_mail` | `cloudflare` | How the round's digest is mailed: cloudflare, smtp or off; keys stay in Actions secrets. |
 | `smtp_host` | `smtp.gmail.com` | The SMTP server digest_mail smtp uses (with the DIGEST_SMTP_* secrets). |
 | `smtp_port` | `465` | 465 (TLS) or 587 (STARTTLS) for digest_mail smtp. |
-| `review_depth` | `full` | full runs the whole plan and review pipeline and refuses a condensed one; condensed allows a shorter run. |
-| `plan_fix_reads` | `2` | The most reads of fixes a plan gets after its reviews, on the changes only; wording findings are build notes. |
-| `criteria` | `true` | true makes docs check enforce the PRD page contract (Problem, Requirements, Non-goals, Success metrics, Tests). |
+| `review_depth` | `full` | full runs the whole plan and review pipeline and refuses a condensed run; condensed allows one. |
+| `plan_fix_reads` | `2` | Most fix reads a plan gets after its reviews, on the changes only; wording findings are build notes. |
+| `criteria` | `true` | true: docs check enforces the PRD page contract (Problem, Requirements, Non-goals, Success metrics, Tests). |
 | `wiki_dir` | `docs/wiki` | The folder of wiki pages. |
 | `risky_paths` | `["^\\.github/", "(^|/)auth", "(^|/)migrations?/", "(^|/)(schema|data)\\b"]` | Regexes for paths whose goals need extra care. |
 | `step_limit` | `0` | Seconds a flow step may run when the flow file sets none; 0 is built-in. |
@@ -1955,9 +1956,9 @@ In `.loop/config.json`, committed and shared. 0 for `parallel` means unlimited.
 | `regression_runs` | `(empty)` | Where the full regression runs: actions (public repo) or mac (private repo, each Mac tick); setup records it. |
 | `machine_setup` | `[]` | Machine setup items (allow, routine, secret, connector) machine.py applies on adoption. |
 | `automation` | `[]` | Routines the Automation table lists: {name, does, cadence, runs}. |
-| `deliver_first` | `{}` | Deliver first, default on: {goal: {ID: false}, task: {...}, release: {...}} turns it off for a scope (most specific wins); set only with an owner reference: dlf.py set deliver_first off --scope S --id ID --owner-record R. |
-| `one_review` | `false` | true: a goal asks the owner once, at its start (DLF-1.3). Read from committed config. false: later stops wait again; open findings stay. |
-| `topics` | `{}` | Home's Topic column: {topic: [feature pages]} in order; unlisted pages go under Other; empty is no column. |
+| `deliver_first` | `{}` | Default on. {goal: {ID: false}, task: {...}, release: {...}} turns it off for a scope (most specific wins); set only with dlf.py set deliver_first off --scope S --id ID --owner-record R. |
+| `one_review` | `false` | true: a task asks the owner once, at its start, and its goals start by themselves (DLF-1.3). Read from committed config. false: later stops wait again; open findings stay. |
+| `topics` | `{}` | Home's Topic column: {topic: [feature pages]} in order; unlisted pages go under Other; empty: no column. |
 | `ci_levels` | `nightly` | Target of scheduled and tag regression runs: nightly (every row) or land. |
 | `l1_minutes` | `10` | L1's time goal on a pull request, in minutes; a longer run prints missed: and why. |
 | `time_budget_minutes` | `240` | Active minutes before no new step starts; 0 is none. |
@@ -1965,6 +1966,8 @@ In `.loop/config.json`, committed and shared. 0 for `parallel` means unlimited.
 | `max_active_goals` | `20` | Goals live at once (or parallel, if smaller); 0 is none. |
 | `plan_pause_percent` | `80` | Weekly plan % above which no goal starts; 0 is off. |
 | `min_free_memory_gb` | `3` | Free GB below which no lane or goal starts; 0 off. |
+| `memory_start_line` | `25% free` | Free memory to start work, 'N% free'. |
+| `memory_swap_stop` | `95` | Swap % over which a lane stops. |
 | `eta_margin_percent` | `25` | Percent added to a goal's estimate for its hard ETA, 0 to 300. |
 | `token_budget` | `0` | Tokens a goal may spend before no new step starts; 0 means none. |
 | `max_suite_seconds` | `1900` | Longest the full suite may take (slowest of the last 3 runs); qa refuses a goal over it. |
@@ -1985,10 +1988,10 @@ In `.loop/config.json`, committed and shared. 0 for `parallel` means unlimited.
 | `govern_hook` | `true` | false turns off the govern-only hook (edits, commits, pushes refused in the operation session). |
 | `full_auto` | `false` | Off keeps every gate; true lets the operation session take a worker's recommended option, safety ones wait. |
 | `pool_size` | `20` | Idle worker sessions the pool keeps; low, the operation session asks you for more. |
-| `silent_minutes` | `30` | Minutes a worker may send nothing before it shows under Needs you; LOOP_SESSION_QUIET (seconds) overrides. |
+| `silent_minutes` | `30` | Minutes of silence before a worker shows under Needs you; LOOP_SESSION_QUIET (s) overrides. |
 | `console` | `{"file": "", "ready_wait": 10, "late_factor": 2, "merge_within": 15, "gate_stale": 30}` | Console: its lists file (empty = no console) and rule numbers. |
 | `feature_labels` | `false` | true tags each health and regression issue feature:<Page>, creating the label. |
-| `workers` | `(empty)` | app: no background process; a goal no session took waits for sessions.py bind. auto: a background agent when no session can start. |
+| `workers` | `(empty)` | app: no background process; an untaken goal waits for sessions.py bind. auto: a background agent if no session can start. |
 
 ## Private settings
 
@@ -1997,7 +2000,7 @@ Outside the repo, never committed: `~/.workflow-loop/flow.json` (or `$LOOP_FLOW`
 | Setting | Default | What it does |
 |---|---|---|
 | `command` | `["claude", "-p"]` | Flow file: the agent command that runs each flow step unattended. |
-| `allowed_tools` | `[]` | Flow file: tools a step's agent may use, passed as --allowedTools; empty adds nothing. |
+| `allowed_tools` | `[]` | Flow file: tools a step's agent may use (--allowedTools); empty adds nothing. |
 | `model` | `(empty)` | Flow file: the model a step's agent uses, passed as --model; empty keeps the command's own. |
 | `suite` | `{"idea": "built-in", "plan": "built-in", "review": "built-in", "qa": "built-in", "ship": "built-in"}` | Flow file: the skill for each step; built-in runs delivery's own routine. |
 | `steps` | `{}` | Flow file: a skill for any one step, replacing the suite's. |
