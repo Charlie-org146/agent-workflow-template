@@ -240,6 +240,13 @@ with tempfile.TemporaryDirectory() as tmp:
     zero = subprocess.run([sys.executable, GOAL, "new", "demo3", "--here", "--goal", "x", "--done", "Given a, when b, then c.", "--task", "0"], cwd=tree_dir, env=dict(env, LOOP_ROLE="worker"), capture_output=True, text=True)
     check("FROZEN demo" in done.stdout and "\n- Task: 2\n" in goal_text and goal_text.index("- Slug: demo") < goal_text.index("- Task: 2") and state.get("task") == 2 and bad.returncode != 0 and zero.returncode != 0,
           "DONE4 goal.py new --task 2 records the task in the goal file and the run state, and a task that is not a number is refused")
+    sys.path.insert(0, os.path.join(top, "skills", "workflow-delivery", "scripts"))
+    import proctree  # noqa: E402
+    try:
+        formatted = proctree.TEMPLATE.format(goal="g", slug="x", touches="t", eta="60 active minutes", done="1. one")
+    except KeyError as err:
+        formatted = "KeyError %s" % err
+    check("- Slug: x\n- Touches: t" in formatted and "Task" not in formatted, "DONE4 the goal-file TEMPLATE still formats with the five fields it always had (no required task key)")
     run_record("lone", step="build")
     body = summ(checkin([("Demo goal", "demo"), ("Lone goal", "lone")]))
     goals = part(body, "Goals (", "No task number yet")
