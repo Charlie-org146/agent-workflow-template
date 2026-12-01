@@ -122,7 +122,7 @@ with tempfile.TemporaryDirectory() as tmp:
     check("late-one" in body.split("🎯 GOALS")[1].split("✅ MERGED")[0] and "🔴 A late goal" in body, "a goal past its ETA is marked 🔴 in GOALS")
     rel = body.split("📋 TASKS")[1].split("🎯 GOALS")[0]
     later = body.split("🗓️ LATER (v1.2.0)")[1].split("🚧")[0]
-    check("v1.1.0" in rel and "The old task" in rel and "The flag task" not in rel and "The flag task" in later and "0/2" in later,
+    check("v1.1.0" in rel and "The old task" in rel and "The flag task" not in rel and "🔥2 1. The flag task — Gives a flag\n   toyrepo · 0/2 ░░░░░░░░░░ 0% · by — · blocks — · ⏳" in later,
           "tasks are grouped under their release, each with its goals done of planned; a v1.2.0 task sits under Later; none is invented")
     rels = body.split("📦 RELEASES AND COMING UP")[1]
     check("v1.1.0:" in rels and "v1.2.0:" in rels and rels.find("v1.1.0:") < rels.find("The old task") < rels.find("v1.2.0:") < rels.find("The flag task") and "- The flag task: 0/2, running, ETA awaiting merge" in rels and "coming up: Release v1.2" in rels,
