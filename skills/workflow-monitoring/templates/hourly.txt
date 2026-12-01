@@ -1,0 +1,41 @@
+{{headline}}
+{{missed}}
+
+Slipped past ETA ({{n_slipped}}):
+{{slipped}}
+
+Waiting on you ({{n_owner}}):
+{{waiting}}
+
+Today you asked for ({{n_asked}}):
+{{asked}}
+
+Tasks in plan order ({{n_tasks}}):
+{{tasks}}
+
+Later, v1.2.0 ({{n_later}}):
+{{tasks_later}}
+
+Critical path:
+{{critical}}
+
+What blocks what:
+{{blocks_tree}}
+
+Goals ({{n_goals}}):
+{{goals}}
+
+No task number yet ({{n_untasked}}):
+{{untasked}}
+
+Unknown right now ({{n_unknown}}):
+{{unknown}}
+
+Releases ({{n_releases}}), with their tasks and goals:
+{{releases}}
+
+Coming up ({{n_coming}}):
+{{coming}}
+
+Merged (today and since the last email):
+{{merged}}

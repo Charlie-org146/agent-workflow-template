@@ -214,6 +214,7 @@ def cmd_new(args):
     if not args.here:
         no("one session governs. Fix: use workflow-monitoring go, or --here if no agent can run it.")
     valid(args)
+    re.fullmatch(r"[1-9]\d{0,3}", args.task or "1") or no("--task is a plain task number. Fix: pass digits, e.g. --task 26.")
     fit.main_here(ME, args)
     if os.path.exists(state_path(slug)):
         no("%s already exists. Fix: pick a new slug." % slug)
@@ -234,13 +235,14 @@ def cmd_new(args):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     text = TEMPLATE.format(goal=" ".join(args.goal.split()), slug=slug,
                            touches=", ".join(touches) or "not declared", eta=fit.eta_line(fields), done="\n".join(lines))
+    text = text.replace("- Slug: %s\n" % slug, "- Slug: %s\n- Task: %s\n" % (slug, args.task), 1) if args.task else text  # the TEMPLATE keeps its fields
     one = review.setting_at(root(), "HEAD")  # the committed setting, never the working copy's
     write(path, review.marked_text(text) if one else text)
     git("add", path)
     git("commit", "-m", "Goal: %s" % slug, "--", path)
     state = {"slug": slug, "goal": args.goal, "status": "running", "step": "idea", "tries": 0, "flow": {}, "reads_from": 1,
              "branch": branch, "worktree": root(), "touches": touches, "pid": None, "pr": "",
-             "batch": bool(os.environ.get("LOOP_BATCH")), "done_sha": done_sha(lines),
+             "batch": bool(os.environ.get("LOOP_BATCH")), "done_sha": done_sha(lines), "task": int(args.task or 0) or None,
              "release": args.release, "waiting": None, "finding": "", "log": []}
     state.update(fields)
     one and state.update(review.mark(state_dir(), slug, "goal.py new", done_sha(lines)))
@@ -315,7 +317,7 @@ def main():
             item.add_argument(flag, **kinds)
     goal = (("--goal", {"required": True}), ("--done", {"action": "append", "default": []}),
             ("--touches", {"action": "append", "default": []}), ("--release", {"default": ""}))
-    add("new", cmd_new, *goal, ("--here", {"action": "store_true"}))
+    add("new", cmd_new, *goal, ("--here", {"action": "store_true"}), ("--task", {"default": ""}))
     add("queue", cmd_queue, *goal, ("--depends-on", {"default": ""}))
     add("adopt", cmd_adopt)
     add("recover", lambda args: fit.start_review().recover(ME, args))
