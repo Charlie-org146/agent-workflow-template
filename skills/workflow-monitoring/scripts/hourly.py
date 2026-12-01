@@ -45,25 +45,27 @@ def table(text):
     for row in rows:
         cells = [c.strip() for c in row.strip("| ").split(" | ")]
         if len(cells) >= 6:
-            out.append((cells[2], cells[3], cells[4], cells[5]))
+            out.append((cells[2], cells[3], cells[4], re.sub(r"^[<\dhm]+, ?", "", cells[5])))  # the time-left countdown shrinks every hour: only the ETA stays
     return out
 
 
 def releases_of(root):
-    """BR-RELEASES: task title -> the '- Release:' line of its .loop/tasks file; none or missing is No release (never invented)."""
-    out, folder = {}, os.path.join(root, ".loop", "tasks")
-    for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+    """BR-RELEASES: (task name -> its '- Release:' line, goal slug -> task name). The name is the check-in's own (board_tasks); none or missing is No release, never invented."""
+    import board_tasks
+    rel, goal = {}, {}
+    for row in board_tasks.task_rows(root):
         try:
-            rows = open(os.path.join(folder, name), encoding="utf-8").read().split("\n")
+            text = open(os.path.join(root, ".loop", "tasks", row["slug"] + ".md"), encoding="utf-8").read()
         except OSError:
-            continue
-        title = next((x[2:].strip() for x in rows if x.startswith("# ")), "")
-        rel = next((x.partition(":")[2].strip() for x in rows if x.startswith("- Release:")), "")
-        out[title] = "No release" if not rel or rel.lower().startswith("none") else rel
-    return out
+            text = ""
+        found = re.search(r"^- +Release *: *(.*)$", text, re.M | re.I)
+        value = found.group(1).strip() if found else ""
+        rel[row["name"]] = "No release" if not value or value.lower().startswith("none") else value
+        goal.update({g: row["name"] for g in row["goals"]})
+    return rel, goal
 
 
-def merged(root, since, now, test=None):
+def merged(root, since, now, test=None, goals=None):
     """BR-MERGED-GH: PR number, branch and merge time only; today (local day) and since the last email; 10 s, cut at 30 lines."""
     cmd = (os.environ.get("LOOP_HOURLY_GH") if test else None) or "gh"
     try:
@@ -77,12 +79,14 @@ def merged(root, since, now, test=None):
     for pr in data:
         try:
             at = calendar.timegm(time.strptime(pr["mergedAt"], "%Y-%m-%dT%H:%M:%SZ"))
-            if time.strftime("%Y-%m-%d", time.localtime(at)) == day or at > since:
-                got.append((at, "#%d %s" % (int(pr["number"]), re.sub(r"[^\w./-]", "", str(pr["headRefName"]))[:40])))
+            if time.strftime("%Y-%m-%d", time.localtime(at)) == day or since and at > since:  # no earlier email: today only
+                branch = re.sub(r"[^\w./-]", "", str(pr["headRefName"]))[:40]
+                task = (goals or {}).get(branch.rpartition("/")[2])
+                got.append((at, "#%d %s%s" % (int(pr["number"]), branch, " (task: %s)" % task[:40] if task else "")))
         except (KeyError, ValueError, TypeError):
             pass
     got.sort(reverse=True)
-    rows = ["%s" % g[1] for g in got]
+    rows = [g[1] for g in got]
     return rows[:MERGED_MAX] + (["... %d more" % (len(rows) - MERGED_MAX)] if len(rows) > MERGED_MAX else [])
 
 
@@ -94,27 +98,29 @@ def summary(text, since, now, root=".", test=None, missed=0):
         m = re.match(r"- (.*): (\w[\w ]*), (\d+) of (\d+) goals finished, ETA (.*)", line)
         if m:
             tasks.append([m.group(1), "%s: %s/%s, %s, ETA %s" % (m.group(1), m.group(3), m.group(4), m.group(2), m.group(5)), []])
-        elif line.strip() and tasks and not line.startswith("- "):
+        elif line.startswith("- "):
+            tasks.append([line[2:], line[2:], []])  # a task line in a wording we do not know is kept as it is, so a change in it shows
+        elif line.strip() and tasks:
             tasks[-1][2].append(line.strip())  # a goal of the task above
     need = [re.split(r";?\s*options?:", " ".join(x.split()), maxsplit=1, flags=re.I)[0] for x in re.split(r"\n(?=\d+\. )", "\n".join(section(text, "Needs you")).strip()) if x.strip()]
     slipped = ["%s (%s)" % (r[0][:40], r[3]) for r in rows if "ETA passed" in r[3]] + [t[1] for t in tasks if "ETA passed" in t[1]]
     coming = [" ".join(x.split()) for x in re.split(r"\n(?=- )", "\n".join(section(text, "Coming up"))) if x.strip()]
     coming = [re.sub(r"^- ", "", c) for c in coming]
-    byrel, known = {}, releases_of(root)
+    byrel, (known, goals) = {}, releases_of(root)
     for t in tasks:
         byrel.setdefault(known.get(t[0], "No release"), []).append(t)
     order = sorted(byrel, key=lambda r: (r == "No release", r))
-    out = wrap("", head) + (["", "No email for %d hour(s): the tick did not run." % missed] if missed else [])
+    out = wrap("", head) + (["", "No email went for %d hour(s)." % missed] if missed else [])
+    owner = int((re.search(r"(\d+) waiting on you", head) or [0, len(need)])[1])
+    out += ["", "Slipped past ETA (%d):" % len(slipped)] + [x for s in slipped[:ROWS] for x in wrap("-", s, 3)]
+    out += ["", "Waiting on you (%d):" % owner] + [x for n in need[:12] for x in wrap("-", re.sub(r"^\d+\. ", "", n)[:200], 4)] + (["... %d more in the check-in" % (len(need) - 12)] if len(need) > 12 else [])
     out += ["", "Goals (%d):" % len(rows)] + [x for r in rows[:ROWS] for x in wrap("-", "%s: %s, %s, %s" % (r[0][:44], r[1], r[2], r[3]), 3)]
     out += ["... %d more" % (len(rows) - ROWS)] if len(rows) > ROWS else []
     out += ["", "Releases (%d), with their tasks and goals:" % len(byrel)]
-    for rel in order:
-        out += wrap("", rel + ":") + [x for t in byrel[rel][:ROWS] for x in wrap("-", t[1], 3) + [y for g in t[2] for y in wrap("   *", g, 2)]]
-    owner = int((re.search(r"(\d+) waiting on you", head) or [0, len(need)])[1])
-    out += ["", "Waiting on you (%d):" % owner] + [x for n in need[:12] for x in wrap("-", re.sub(r"^\d+\. ", "", n)[:200], 4)] + (["... %d more in the check-in" % (len(need) - 12)] if len(need) > 12 else [])
-    out += ["", "Slipped past ETA (%d):" % len(slipped)] + [x for s in slipped[:ROWS] for x in wrap("-", s, 3)]
+    for rel in order[:12]:
+        out += wrap("", rel + ":", 2) + [x for t in byrel[rel][:ROWS] for x in wrap("-", t[1], 3) + [y for g in t[2][:6] for y in wrap("   *", g, 2)]]
     out += ["", "Coming up (%d):" % len(coming)] + [x for c in coming[:15] for x in wrap("-", c, 3)]
-    pulls = merged(root, since, now, test)
+    pulls = merged(root, since, now, test, goals)
     out += ["", "Merged (today and since the last email):"] + (["- " + p for p in pulls] if pulls else ["(none)"] if pulls is not None else ["(not read: gh did not answer)"])
     return "Hourly: %d goals, %d need you" % (len(rows), owner), "\n".join(out) + "\n"
 
@@ -136,10 +142,11 @@ def tick(root, text, test=None, now=None):
     bucket = int(now // 3600)
     lk = "hr@" + page.hkey(secret, "hourly:%d" % bucket)  # BR-PRUNE: the domain prefix keeps it apart from page keys
     try:
-        held, ledger = mailbox.ledger(folder, root)[0], os.path.join(folder, "mail-ledger.json")
+        held, ledger, before = mailbox.ledger(folder, root)[0], os.path.join(folder, "mail-ledger.json"), notify.read_json(path).get("sent_bucket")
         sent = held.get("sent", {})
-        if not isinstance(sent, dict) or not held and not mailbox.machines.shared(root) and os.path.exists(ledger) and os.path.getsize(ledger) > 2:
-            raise ValueError  # the local file is there but does not read
+        shared = mailbox.machines.shared(root)
+        if not isinstance(sent, dict) or not held and (shared and before or not shared and os.path.exists(ledger) and os.path.getsize(ledger) > 2):
+            raise ValueError  # the local file does not read, or the shared ledger answers empty after we sent before
     except Exception:  # noqa: BLE001 - BR-LEDGER-FAIL: an unreadable ledger holds the email (fail closed)
         notify.say("hourly email held: the shared ledger is not readable")
         return 0
@@ -178,8 +185,8 @@ def tick(root, text, test=None, now=None):
         try:
             done = subprocess.run(cmd, capture_output=True, text=True, timeout=float(os.environ.get("LOOP_HOURLY_KILL") or KILL))
             result = (done.stdout.strip().splitlines() or ["RESULT stop"])[-1].replace("RESULT ", "")
-        except subprocess.TimeoutExpired:
-            result = "timeout"
+        except subprocess.TimeoutExpired:  # a killed send that took its claim may have sent: unknown, not failed
+            result = "unknown" if lk in mailbox.ledger(folder, root)[0].get("sent", {}) else "timeout"
     finally:
         os.path.exists(name) and os.remove(name)
     ok = result in ("ok", "unknown")

@@ -70,7 +70,7 @@ with tempfile.TemporaryDirectory() as tmp:
     os.makedirs(os.path.join(root, ".loop", "goals"))
     os.makedirs(os.path.join(root, ".loop", "tasks"))
     for nm, title, rel in (("a", "The flag task", "v1.2.0"), ("b", "The old task", "none (a later brief)")):
-        open(os.path.join(root, ".loop", "tasks", nm + ".md"), "w").write("# %s\n\n- Feature: X\n- Release: %s\n- Goals: x\n" % (title, rel))
+        open(os.path.join(root, ".loop", "tasks", nm + ".md"), "w").write("# %s\n\n- Feature: X\n- Release: %s\n- Goals: %s\n" % (title, rel, "merged-one" if nm == "b" else "x"))
     os.makedirs(os.path.join(root, ".git", "loop", "runs"))
     loopdir = os.path.join(root, ".git", "loop")
     flow, env_file, names = os.path.join(tmp, "flow.json"), os.path.join(tmp, "mail.env"), os.path.join(tmp, "private-names.txt")
@@ -106,19 +106,19 @@ with tempfile.TemporaryDirectory() as tmp:
     write(flow, json.dumps({"notify_email": True}))
     mailenv()
     T0 = 1_800_000_000 // H * H + 120
-    day = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(T0 - 600))
+    day = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(T0 - 60))
     ghjson([{"number": 6001, "headRefName": "loop/merged-one", "mergedAt": day}])
 
     # --- the email (done line 1)
     hourly(checkin(), T0)
     body = posts[0]["text"] if posts else ""
     check(len(posts) == 1 and posts[0]["subject"] == "Hourly: 2 goals, 1 need you", "the hourly email goes once, its subject counts goals and owner items (%s)" % (posts[0]["subject"] if posts else "none"))
-    order = [body.find(x) for x in ("Goals (2)", "Waiting on you (1)", "Slipped past ETA (1)", "Coming up (2)", "Merged")]
+    order = [body.find(x) for x in ("Slipped past ETA (1)", "Waiting on you (1)", "Goals (2)", "Releases (2)", "Coming up (2)", "Merged")]
     check(all(i >= 0 for i in order) and order == sorted(order), "the email lists goals, tasks, what waits, what slipped, releases, coming up and merged, in the check-in's order")
     flat = " ".join(body.split())
-    check(all(x in flat for x in ("fix-flag", "build 3/8", "ETA 14:30", "0/2, running, ETA awaiting merge", "late-one", "#6001 loop/merged-one", "keep the old flag?")), "progress, ETA, task counts and merged pull requests are named")
-    check("late-one" in body.split("Slipped past ETA")[1].split("Releases")[0], "a goal past its ETA is under Slipped")
-    rel = body.split("Releases (")[1].split("Waiting on you")[0]
+    check(all(x in flat for x in ("fix-flag", "build 3/8", "ETA 14:30", "0/2, running, ETA awaiting merge", "late-one", "#6001 loop/merged-one (task: The old task)", "keep the old flag?")), "progress, ETA, task counts and merged pull requests are named")
+    check("late-one" in body.split("Slipped past ETA")[1].split("Goals (")[0], "a goal past its ETA is under Slipped")
+    rel = body.split("Releases (")[1].split("Coming up")[0]
     check("v1.2.0:" in rel and "No release:" in rel and rel.find("v1.2.0:") < rel.find("The flag task") < rel.find("No release:") < rel.find("The old task") and "* fix-flag building" in rel,
           "tasks are grouped under the release of their task file, with their goals; none is No release")
     open(os.path.join(root, ".loop", "tasks", "c.md"), "w").write("# Other\n\n- Release: v9.9.9\n")
@@ -134,6 +134,8 @@ with tempfile.TemporaryDirectory() as tmp:
     big = posts[0]["text"] if posts else ""
     check(len(big.splitlines()) <= 330 and "more" in big and max(len(x) for x in big.splitlines()) <= 60, "a check-in with 150 more goals stays capped and within 60 columns (%d lines)" % len(big.splitlines()))
     posts.clear()
+    # a first email (no state) lists today's merged only
+    os.remove(os.path.join(loopdir, "hourly.json")) if os.path.exists(os.path.join(loopdir, "hourly.json")) else None
 
     # --- nothing changed (done line 2)
     hourly(checkin(), T0 + 8 * H)
@@ -141,6 +143,9 @@ with tempfile.TemporaryDirectory() as tmp:
     hourly(checkin(pool="12 free", gen="12:00"), T0 + 9 * H)
     one = posts[-1] if len(posts) > 1 else {}
     check(len(posts) == 2 and one.get("subject") == "Hourly: nothing changed" and one.get("text", "").count("\n") == 1 and one["text"].startswith("Nothing changed since "), "an hour with nothing changed is one line (%r)" % one.get("text", ""))
+    n2 = len(posts)
+    hourly(checkin(eta="ETA 14:30").replace("1h10m, ETA", "0h10m, ETA"), T0 + 9 * H + 1800)
+    check(len(posts) == n2, "a time-left countdown that shrinks does not make the hour a change")
     hourly(checkin(eta="ETA 15:45"), T0 + 10 * H)
     check(len(posts) == 3 and posts[-1]["subject"].startswith("Hourly: 2 goals") and "ETA 15:45" in " ".join(posts[-1]["text"].split()), "a changed ETA sends the full email again")
     hourly(checkin(eta="ETA 15:45", need="\n2. new-goal asks: ok?; options: \"go\"; recommended: go [none]"), T0 + 11 * H)
@@ -149,7 +154,7 @@ with tempfile.TemporaryDirectory() as tmp:
 
     # --- missed and failed sends (done line 3)
     hourly(checkin(eta="ETA 16:00"), T0 + 14 * H)
-    check(len(posts) == 1 and "No email for 2 hour(s)" in posts[0]["text"], "a missed hour is named in the next email")
+    check(len(posts) == 1 and "No email went for 2 hour(s)" in posts[0]["text"], "a missed hour is named in the next email")
     stub["status"] = 400
     posts.clear()
     hourly(checkin(eta="ETA 16:30"), T0 + 15 * H)

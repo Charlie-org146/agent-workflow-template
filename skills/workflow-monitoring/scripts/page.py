@@ -305,7 +305,10 @@ def rest(root, test=None):
         text = subprocess.run([sys.executable, os.path.join(HERE, "checkin.py")], cwd=root, capture_output=True, text=True, timeout=FULL).stdout
         run(root, text, test=test)
         import hourly  # the hourly email rides the slow pass, apart from the page tick's 40 s
-        hourly.tick(root, text, test)
+        try:
+            hourly.tick(root, text, test)
+        except Exception as err:  # noqa: BLE001 - the hourly email never stops the slow pass
+            notify.say("the hourly email stopped: %s" % type(err).__name__)
     except (subprocess.TimeoutExpired, Cut):
         notify.say("the slow pass timed out; the housekeeping lines wait for the next one")
     finally:
