@@ -192,6 +192,9 @@ def add_owner_words(args, ids):
     if args.delegated and not (args.via == "top" and re.fullmatch(r"TD\d+", args.delegated) and re.fullmatch(r"r\d+", args.doc2)):
         sys.exit("REFUSED: a delegated record is --from top with --delegated TDn and --doc2 rN. Nothing was written.")
     where, count = owner_words_path(), len(owner_rows(start=True)) + 1
+    env = "" if args.delegated or args.via == "top" else os.environ.get("LOOP_OPERATION_SESSION") or ""
+    if re.search(r"[\x00-\x1f\x7f\x85\u2028\u2029]", ",".join(ids) + env) or ":" in env or env.startswith("operation-top"):
+        sys.exit("REFUSED: a control character in --ids or in LOOP_OPERATION_SESSION, or a session name that looks relayed or delegated. Nothing was written.")
     os.makedirs(os.path.dirname(where), exist_ok=True)
     who = "operation-top:delegated:%s:DOC-2:%s" % (args.delegated, args.doc2) if args.delegated else "operation-top" * (args.via == "top") or os.environ.get("LOOP_OPERATION_SESSION") or "operation"
     with open(where, "a", encoding="utf-8") as handle:
