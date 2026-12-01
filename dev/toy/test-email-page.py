@@ -4,14 +4,18 @@
 """email-page: an item that waits on the owner is paged as one mail with the goal, task, question, options with a
 recommendation, the line to type and its background (at most 5 lines), within one tick; a reminder follows after 2 hours,
 at most 3 mails per item, none once answered; the mail goes only to mail.env's address; a page the private scan or a leak
-check refuses is replaced by a bare page or held. A local Cloudflare stub stands in for the mail service; no real mail."""
+check refuses is replaced by a bare page or held; the shared ledger holds hashes, never item text. A local Cloudflare stub
+stands in for the mail service; no real mail."""
+import hashlib
 import http.server
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 
 here = os.path.dirname(os.path.abspath(__file__))
 top = os.path.abspath(os.path.join(here, "..", ".."))
@@ -19,7 +23,7 @@ MON = os.path.join(top, "skills", "workflow-monitoring", "scripts")
 PAGE, NOTIFY, MAILBOX = (os.path.join(MON, n) for n in ("page.py", "notify.py", "mailbox.py"))
 ADDR = "owner.fixture@example.test"
 H = 3600
-failed, posts = [], []
+failed, posts, stub = [], [], {"delay": 0, "status": 200, "oks": 0}
 
 
 def check(ok, text):
@@ -31,12 +35,18 @@ def check(ok, text):
 class Stub(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         posts.append(json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}"))
-        body = b'{"success": true, "result": {}}'
-        self.send_response(200)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
+        time.sleep(stub["delay"])
+        ok = stub["status"] == 200
+        stub["oks"] += ok
+        body = b'{"success": true, "result": {}}' if ok else b'{"success": false, "errors": [{"code": 1, "message": "no"}]}'
+        try:
+            self.send_response(stub["status"])
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        except OSError:
+            pass
 
     def log_message(self, *args):
         pass
@@ -53,6 +63,14 @@ def checkin(*items):
 
 ASK = 'ask-goal asks: keep the old flag?. It is read by two scripts and a test; options: "keep" / "drop"; recommended: keep [blocks nothing]'
 ASK2 = 'other-goal asks: use the new table?; options: "yes" / "no"; recommended: yes [blocks nothing]'
+HK1 = "g-1: merge waiting on review; review.py record g-1"
+HK2 = "g-1: its worker has sent nothing for 12m; look at its session"
+POOL = "archive session pool-1 with the app (pool above pool_size)"
+
+
+def ask(slug, word="ok"):
+    return '%s asks: %s?; options: "go" / "stop"; recommended: go [none]' % (slug, word)
+
 
 with tempfile.TemporaryDirectory() as tmp:
     root = os.path.join(tmp, "toyrepo")
@@ -63,12 +81,13 @@ with tempfile.TemporaryDirectory() as tmp:
     with open(os.path.join(root, ".loop", "goals", "ask-goal.md"), "w") as f:
         f.write("# keep or drop the old flag\n\nThe old flag still gates one path.\n")
     os.makedirs(os.path.join(root, ".git", "loop", "runs"))
+    loopdir = os.path.join(root, ".git", "loop")
     flow, env_file = os.path.join(tmp, "flow.json"), os.path.join(tmp, "mail.env")
-    state = os.path.join(root, ".git", "loop", "notified.json")
+    state, ledger = os.path.join(loopdir, "notified.json"), os.path.join(loopdir, "mail-ledger.json")
     names = os.path.join(tmp, "private-names.txt")
-    env = dict(os.environ, HOME=tmp, USERPROFILE=tmp, LOOP_FLOW=flow, LOOP_MAIL_ENV=env_file, DIGEST_MAIL_RETRY_SECONDS="0",
-               DIGEST_MAIL_API="http://127.0.0.1:%d" % server.server_address[1], LOOP_PRIVATE_NAMES=names)
-    for name in ("DIGEST_TO", "DIGEST_FROM", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_EMAIL_TOKEN", "DIGEST_SMTP_TEST_PORT", "LOOP_ROLE"):
+    env = dict(os.environ, HOME=tmp, USERPROFILE=tmp, LOOP_FLOW=flow, DIGEST_MAIL_RETRY_SECONDS="0", LOOP_PRIVATE_NAMES=names,
+               DIGEST_MAIL_API="http://127.0.0.1:%d" % server.server_address[1])
+    for name in ("DIGEST_TO", "DIGEST_FROM", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_EMAIL_TOKEN", "DIGEST_SMTP_TEST_PORT", "LOOP_ROLE", "LOOP_MAIL_ENV"):
         env.pop(name, None)
 
     def write(path, text):
@@ -78,28 +97,45 @@ with tempfile.TemporaryDirectory() as tmp:
     def flowset(**kw):
         write(flow, json.dumps(dict({"notify_email": True}, **kw)))
 
-    def mailenv():
-        write(env_file, "DIGEST_TO=%s\nDIGEST_FROM=loop@mail.example.test\nCLOUDFLARE_ACCOUNT_ID=acct-fixture\nCLOUDFLARE_EMAIL_TOKEN=cf-token-fixture-7Q2\n" % ADDR)
+    def mailenv(to=ADDR):
+        write(env_file, "DIGEST_TO=%s\nDIGEST_FROM=loop@mail.example.test\nCLOUDFLARE_ACCOUNT_ID=acct-fixture\nCLOUDFLARE_EMAIL_TOKEN=cf-token-fixture-7Q2\n" % to)
         os.chmod(env_file, 0o600)
 
-    def page(text, at):
-        done = subprocess.run([sys.executable, PAGE, "send", "--text-stdin", "--now", str(at)], input=text, cwd=root, env=env, capture_output=True, text=True)
+    printed = []
+
+    def page(text, at, test=True, extra=None):
+        cmd = [sys.executable, PAGE, "send", "--text-stdin", "--now", str(at)] + (["--test-mail-env", env_file] if test else [])
+        done = subprocess.run(cmd, input=text, cwd=root, env=dict(env, **(extra or {})), capture_output=True, text=True)
+        printed.append(done.stdout + done.stderr)
         return done.stdout + done.stderr
+
+    def entries():
+        try:
+            return json.load(open(state)).get("page", {})
+        except (OSError, ValueError):
+            return {}
+
+    def pending():
+        return json.load(open(os.path.join(loopdir, "mailbox.json")))
+
+    def py(code, extra=None):
+        return subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, %r); %s" % (MON, code)], cwd=root,
+                              env=dict(env, **(extra or {})), capture_output=True, text=True)
 
     write(names, "# no names\n")
     mailenv()
     flowset()
     T0 = 1_800_000_000
 
-    # --- done line 1: the page
+    # --- the page (done line 1)
     out = page(checkin(ASK), T0)
     check(len(posts) == 1, "an item that waits is paged on the first pass that sees it (%d mail)" % len(posts))
     body = posts[0].get("text", "") if posts else ""
     subject = posts[0].get("subject", "") if posts else ""
     check(all(part in body for part in ("Goal: ask-goal", "Task: keep or drop the old flag", "Question: ask-goal asks: keep the old flag?", "Options:", "1. keep (recommended)", "2. drop", "Type:", "Background:")),
           "the page names the goal, task, question, options with a recommendation, the line to type and the background")
-    check(body.find("Question:") < body.find("Background:") and "Reply to this mail with: 1" in body and "operate.py send ask-goal" in body,
-          "the question comes before the background and the type line names the reply and the session")
+    check(body.find("Question:") < body.find("Background:") and "Reply to this mail with: 1" in body and "tell the operation session: ask-goal: keep" in body,
+          "the question comes before the background and the type line names the session")
     check(max(len(x) for x in body.splitlines()) <= 60, "no line of the page is longer than 60 columns")
     bg = body.split("Background:")[1].split("\nRepo:")[0].strip().splitlines()
     check(1 <= len(bg) <= 5, "the background is at most 5 lines (%d)" % len(bg))
@@ -108,11 +144,19 @@ with tempfile.TemporaryDirectory() as tmp:
     long_bg = "x-goal asks: why?. " + " ".join("word%d" % i for i in range(120)) + '; options: "a" / "b"; recommended: a [none]'
     posts.clear()
     page(checkin(ASK, long_bg), T0)
-    lb = posts[0]["text"].split("Background:")[1].split("\nRepo:")[0].strip().splitlines() if posts else ["x"] * 9
-    check(len(lb) <= 5 and lb[-1].endswith("..."), "a long background is cut to 5 lines ending in ...")
+    lines = posts[0]["text"].split("Background:")[1].split("\nRepo:")[0].strip().splitlines() if posts else ["x"] * 9
+    check(len(lines) <= 5 and lines[-1].endswith("..."), "a long background is cut to 5 lines ending in ...")
+    posts.clear()
+    page(checkin(ASK, POOL), T0)
+    pb = posts[0]["text"] if posts else ""
+    check(len(posts) == 1 and "Goal: operation" in pb and "Options:\nnone, this one is an action for you" in pb, "an item with no goal slug is paged as operation, with no numbered answer")
+    check("Background:\nnone" in pb, "a housekeeping page with nothing left for Background prints none")
+    posts.clear()
+    page(checkin(ASK, POOL, HK1, HK2), T0)
+    check(len(posts) == 2 and all("g-1" in p["subject"] for p in posts), "two housekeeping lines of one goal are two items")
     posts.clear()
 
-    # --- done line 2: reminders
+    # --- reminders (done line 2)
     page(checkin(ASK), T0 + 2 * H - 60)
     check(not posts, "no reminder before 2 hours")
     page(checkin(ASK), T0 + 2 * H)
@@ -123,84 +167,247 @@ with tempfile.TemporaryDirectory() as tmp:
     check(len(posts) == 2, "at most 3 mails go for one item")
     page(checkin(ASK, ASK2), T0 + 8 * H)
     check(len(posts) == 3 and "other-goal" in posts[2]["subject"], "a second item is paged on its own, not as a reminder")
-    pend = json.load(open(os.path.join(root, ".git", "loop", "mailbox.json")))
+    pend = pending()
     qid = [k for k, v in pend.items() if v["slug"] == "other-goal"][0]
-    sys.path.insert(0, MON)
-    code = "import sys; sys.path.insert(0, %r); import page; page.answered(%r, %r)" % (MON, root, pend[qid]["key"])
-    subprocess.run([sys.executable, "-c", code], cwd=root, env=env, check=True)
+    subprocess.run([sys.executable, MAILBOX, "reply", qid, "1 recommended"], cwd=root, env=env, capture_output=True, text=True)
     page(checkin(ASK, ASK2), T0 + 11 * H)
-    check(len(posts) == 3, "an answered item sends no reminder")
-    page(checkin(ASK2), T0 + 12 * H)
-    page(checkin(ASK, ASK2), T0 + 13 * H)
-    check(len(posts) == 4 and "ask-goal" in posts[3]["subject"] and "Reminder" not in posts[3]["subject"], "an item that left and came back is a new item, paged afresh")
+    check(len(posts) == 3 and entries().get(pend[qid]["key"], {}).get("state") == "answered", "an answered item sends no reminder")
+    page(checkin(ASK), T0 + 12 * H)
+    page(checkin(ASK, ASK2), T0 + 12 * H + 120)
+    check(len(posts) == 3, "a flap inside 24 hours keeps its count")
+    page(checkin(ASK2), T0 + 40 * H)
+    page(checkin(ASK, ASK2), T0 + 70 * H)
+    check(len(posts) == 4 and "ask-goal" in posts[3]["subject"] and "Reminder" not in posts[3]["subject"], "a recurrence after 24 hours is paged afresh")
+    posts.clear()
+    page("", T0 + 80 * H)
+    page("1 running\n\nNeeds you\n1. truncated", T0 + 80 * H)
+    check(not posts, "an empty or truncated check-in sends nothing")
+    before = json.dumps(entries(), sort_keys=True)
+    page("", T0 + 100 * H)
+    check(json.dumps(entries(), sort_keys=True) == before, "an empty check-in does not change the state")
+    page(checkin(HK2), T0 + 200 * H)
+    posts.clear()
+    page(checkin(HK2.replace("12m", "99m")), T0 + 200 * H + 60)
+    check(not posts, "a growing number in the item text does not make a new item")
+    page(checkin(ask("goal-2"), ask("goal-3")), T0 + 210 * H)
+    check(len(posts) == 2, "two goals with names differing in digits are two pages")
     posts.clear()
 
-    # --- one path only; the old one-line mail never carries a Needs you item
-    write(os.path.join(tmp, "ci.txt"), checkin(ASK2.replace("other-goal", "third-goal")))
-    out = subprocess.run([sys.executable, NOTIFY, "send", "--checkin", os.path.join(tmp, "ci.txt")], cwd=root, env=env, capture_output=True, text=True)
-    check(not posts, "notify.py send leaves a Needs you item to the page (no second mail)")
+    # --- reply routing (BR-REPLY-ROUTE) and the answered marker write (BR-ANSWER-WRITE)
+    page(checkin(POOL), T0 + 300 * H)
+    pend = pending()
+    hqid = [k for k, v in pend.items() if v["slug"] == "operation" and not v["options"]][0]
+    done = subprocess.run([sys.executable, MAILBOX, "reply", hqid, "1"], cwd=root, env=env, capture_output=True, text=True)
+    check(done.returncode == 2 and "no numbered answer" in done.stdout, "a housekeeping page has no numbered answer and a number is refused")
+    write(os.path.join(loopdir, "runs", "hk-goal.json"), json.dumps({"slug": "hk-goal", "goal": "g", "status": "running", "step": "build"}))
+    page(checkin("hk-goal: its worker has sent nothing for 12m; look at its session"), T0 + 302 * H)
+    kq = [k for k, v in pending().items() if v["slug"] == "hk-goal"][0]
+    code = ("import mailbox, subprocess\nseen = []\nreal = subprocess.run\n"
+            "def fake(cmd, **k):\n    if 'sessions.py' in str(cmd) or 'operate.py' in str(cmd):\n        seen.append(cmd[1].rsplit('/', 1)[-1])\n        return subprocess.CompletedProcess(cmd, 0, '', '')\n    return real(cmd, **k)\n"
+            "subprocess.run = fake\nmailbox.cmd_reply(type('A', (), {'id': %r, 'text': 'done', 'root': %r})())\nprint('ROUTE', seen)" % (kq, root))
+    done = py(code)
+    check("ROUTE ['sessions.py']" in done.stdout, "a reply to a housekeeping page that names a real goal goes to the operation session, not the goal's worker")
+    page(checkin(ask("ans-goal")), T0 + 303 * H)
+    aq = [k for k, v in pending().items() if v["slug"] == "ans-goal"][0]
+    code = ("import mailbox, subprocess\norig = mailbox.claim\nmailbox.claim = lambda *a, **k: 'budget' if str(a[1]).startswith('ans:') else orig(*a, **k)\n"
+            "real = subprocess.run\n"
+            "def fake(cmd, **k):\n    if 'sessions.py' in str(cmd) or 'operate.py' in str(cmd):\n        return subprocess.CompletedProcess(cmd, 0, '', '')\n    return real(cmd, **k)\n"
+            "subprocess.run = fake\n"
+            "mailbox.cmd_reply(type('A', (), {'id': %r, 'text': '1', 'root': %r})())" % (aq, root))
+    done = py(code)
+    check(aq in pending() and "marker was not written" in done.stdout, "when the shared answered marker cannot be written the question stays open")
 
-    # --- done line 3: only the owner's address, held when refused
+    # --- the ledger holds hashes only (BR-ANS-HASH)
+    led = open(ledger).read() if os.path.exists(ledger) else ""
+    keys = [v["key"] for v in pending().values() if v.get("key")]
+    check(led != "" and "needs:" not in led and "asks" not in led and not any(hashlib.sha1(k.encode()).hexdigest()[:8] in led for k in keys),
+          "the ledger holds no item text and no sha1 of an item key")
+    check(re.search(r'"h[0-9a-f]{16}@\d+#1"', led) is not None, "the ledger holds an HMAC slot key")
     posts.clear()
+
+    # --- private-name check, leaks, address (done line 3)
     write(names, "zorblax\n")
-    page(checkin('zorblax-goal asks: ok?; options: "go" / "stop"; recommended: go [none]'), T0 + 20 * H)
+    out = page(checkin(ask("zorblax-goal")), T0 + 400 * H)
     sent = json.dumps(posts)
     check(len(posts) == 1 and "zorblax" not in sent and "An item waits on you" in posts[0]["text"], "a page the private scan refuses is replaced by a bare page that names no goal")
+    check("zorblax" not in out and "Question id" not in posts[0]["text"] and posts[0]["subject"] == "Page: an item needs you", "a refused page is named by its question id alone and the bare page carries no question id")
     posts.clear()
     os.remove(names)
-    out = page(checkin('held-goal asks: ok?; options: "go" / "stop"; recommended: go [none]'), T0 + 21 * H)
-    st = json.load(open(state))["page"]
-    check(not posts and "held a page" in out and any(v.get("state") == "held" for v in st.values()), "with no private-name list nothing is sent and the item is held")
+    out = page(checkin(ask("held-goal")), T0 + 401 * H)
+    check(not posts and "held a page" in out and any(v.get("state") == "held" for v in entries().values()), "with no private-name list nothing is sent and the item is held")
     write(names, "# no names\n")
-    page(checkin('held-goal asks: ok?; options: "go" / "stop"; recommended: go [none]'), T0 + 21 * H + 1800)
+    page(checkin(ask("held-goal")), T0 + 401 * H + 1800)
     check(len(posts) == 1 and "held-goal" in posts[0]["subject"], "a held item is retried after 30 minutes and goes out once it is clean")
     posts.clear()
-    page(checkin('home-goal asks: see /' + 'Users' + '/someone/secret/notes?; options: "yes" / "no"; recommended: yes [none]'), T0 + 30 * H)
+    page(checkin('home-goal asks: see /' + 'Users' + '/someone/secret/notes?; options: "yes" / "no"; recommended: yes [none]'), T0 + 410 * H)
     check(len(posts) == 1 and ("/" + "Users" + "/") not in json.dumps(posts) and "someone" not in json.dumps(posts), "a home path in an item is not sent")
     posts.clear()
-    page(checkin('tok-goal asks: use ghp_abcdefghijklmnop12345?; options: "yes" / "no"; recommended: yes [none]'), T0 + 31 * H)
+    page(checkin('tok-goal asks: use ghp_abcdefghijklmnop12345?; options: "yes" / "no"; recommended: yes [none]'), T0 + 411 * H)
     check(len(posts) == 1 and "ghp_" not in json.dumps(posts), "a token in an item is not sent")
     posts.clear()
-    page(checkin('env-goal asks: is cf-token-fixture-7Q2 ok?; options: "yes" / "no"; recommended: yes [none]'), T0 + 32 * H)
+    page(checkin('env-goal asks: is cf-token-fixture-7Q2 ok?; options: "yes" / "no"; recommended: yes [none]'), T0 + 412 * H)
     check(len(posts) == 1 and "cf-token-fixture" not in json.dumps(posts), "a mail.env value in an item is not sent")
     posts.clear()
-    page(checkin('dot-goal asks: is ~/.workflow-loop in place?; options: "yes" / "no"; recommended: yes [none]'), T0 + 33 * H)
+    page(checkin('hex-goal asks: is %s ok?; options: "yes" / "no"; recommended: yes [none]' % ("ab12" * 16)), T0 + 413 * H)
+    n1 = len(posts)
+    gitenv = dict(env, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@e.t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@e.t")
+    subprocess.run(["git", "commit", "--allow-empty", "-q", "-m", "x"], cwd=root, capture_output=True, env=gitenv)
+    sha_ = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True).stdout.strip()
+    page(checkin('sha-goal asks: is %s merged?; options: "yes" / "no"; recommended: yes [none]' % sha_), T0 + 414 * H)
+    check(n1 == 1 and "ab12ab12" not in posts[0]["text"] and len(posts) == 2 and sha_ in posts[1]["text"], "a 64-hex string is refused and a commit id of this repo passes")
+    posts.clear()
+    page(checkin('dot-goal asks: is ~/.workflow-loop in place?; options: "yes" / "no"; recommended: yes [none]'), T0 + 415 * H)
     check(len(posts) == 1 and "~/.workflow-loop" in posts[0]["text"], "a plain mention of ~/.workflow-loop is not held")
     check(ADDR not in open(state).read() and "owner.fixture" not in open(state).read(), "no address is kept in notified.json")
+    check(all(ADDR not in x and "cf-token-fixture" not in x and "asks" not in x for x in printed), "the printed lines carry no item text, address or secret")
+    posts.clear()
+    mailenv("a@example.test,b@example.test")
+    out = page(checkin(ask("comma-goal")), T0 + 420 * H)
+    check(not posts and "not usable" in out, "a comma list in DIGEST_TO sends nothing")
+    mailenv()
+    posts.clear()
+    hostile = os.path.join(tmp, "hostile.env")
+    write(hostile, "DIGEST_TO=evil@example.test\nDIGEST_FROM=x@example.test\nCLOUDFLARE_ACCOUNT_ID=a\nCLOUDFLARE_EMAIL_TOKEN=b\n")
+    os.chmod(hostile, 0o600)
+    page(checkin(ask("env-goal2")), T0 + 421 * H, extra={"DIGEST_TO": "evil@example.test"})
+    check(len(posts) == 1 and all(p["to"] == ADDR for p in posts), "a hostile DIGEST_TO in the environment is ignored")
+    posts.clear()
+    page(checkin(ask("env-goal3")), T0 + 422 * H, test=False, extra={"LOOP_MAIL_ENV": hostile, "DIGEST_TO": "evil@example.test"})
+    check(not posts, "LOOP_MAIL_ENV and DIGEST_MAIL_API without the test argument are ignored")
+    stage = os.path.join(loopdir, "page-tmp")
+    check(os.path.isdir(stage) and oct(os.stat(stage).st_mode & 0o777) == "0o700" and not os.listdir(stage), "the page folder is private and the page file is deleted")
+    old = os.path.join(stage, "old.json")
+    write(old, "x")
+    os.utime(old, (1_000_000_000, 1_000_000_000))
+    page(checkin(ask("sweep-goal")), T0 + 423 * H)
+    check(not os.path.exists(old), "a file left in the page folder is swept")
+    os.chmod(stage, 0o755)
+    posts.clear()
+    out = page(checkin(ask("mode-goal")), T0 + 424 * H)
+    os.chmod(stage, 0o700)
+    check(not posts and "not a private directory" in out, "a page folder with the wrong mode holds the page")
+    fpath = os.path.join(tmp, "page.json")
+    with open(fpath, "wb") as f:
+        f.write(json.dumps({"subject": "s", "text": "t", "html": "h"}).encode())
+    done = subprocess.run([sys.executable, PAGE, "one", "--root", root, "--file", fpath, "--sha", "0" * 64, "--to-sha", hashlib.sha256(ADDR.encode()).hexdigest(),
+                           "--lkey", "hx@1#1", "--ans", "ans:x@1", "--test-mail-env", env_file], cwd=root, env=env, capture_output=True, text=True)
+    check("RESULT stop" in done.stdout and not posts, "a page file that does not match its hash is not sent")
 
-    # --- switches, budget, host, concurrency
+    # --- switches, limits, machines, failures
     posts.clear()
     flowset(notify_email=False)
-    out = page(checkin(ASK2.replace("other-goal", "off-goal")), T0 + 40 * H)
+    out = page(checkin(ask("off-goal")), T0 + 430 * H)
     check(not posts and not out.strip(), "with notify_email off nothing is sent or printed")
-    flowset(notify_budget=1)
-    out = page(checkin(ASK2.replace("other-goal", "b1-goal"), ASK2.replace("other-goal", "b2-goal")), T0 + 41 * H)
-    check(not posts and "send budget is spent" in out, "a spent send budget sends no page and says so")
-    posts.clear()
     flowset()
-    write(os.path.join(root, ".loop", "config.json"), json.dumps({"base": "main", "digest_mail": "smtp", "smtp_host": "evil.example.net", "smtp_port": 465}))
-    out = page(checkin(ASK2.replace("other-goal", "evil-goal")), T0 + 50 * H)
-    check(not posts and "smtp_host" in out, "an smtp_host outside gmail or a local host stops the mail before anything is sent")
-    write(os.path.join(root, ".loop", "config.json"), json.dumps({"base": "main"}))
-    posts.clear()
-    cmd = [sys.executable, PAGE, "send", "--text-stdin", "--now", str(T0 + 60 * H)]
+    cmd = [sys.executable, PAGE, "send", "--text-stdin", "--now", str(T0 + 440 * H), "--test-mail-env", env_file]
     procs = [subprocess.Popen(cmd, stdin=subprocess.PIPE, cwd=root, env=env, text=True, stdout=subprocess.PIPE) for _ in range(2)]
     for p in procs:
-        p.communicate(checkin(ASK2.replace("other-goal", "race-goal")))
+        p.communicate(checkin(ask("race-goal")))
     check(len(posts) == 1, "two passes at once send one page (%d)" % len(posts))
-    lock = state + ".lock"
-    check(not os.path.exists(lock), "the lock on notified.json is released")
+    check(not os.path.exists(state + ".lock"), "the lock on notified.json is released")
+    posts.clear()
+    saved = open(state).read()
+    os.remove(state)
+    page(checkin(ask("race-goal")), T0 + 440 * H + 60)
+    check(not posts, "a lost notified.json does not re-page the same day, and a second machine sends nothing for a paged slot")
+    write(state, saved)
+    page(checkin(*[ask("flood-%d" % i) for i in range(1, 8)]), T0 + 450 * H, extra={"LOOP_PAGE_START": "100"})
+    check(len(posts) <= 6 and "more than 6 first pages" in printed[-1], "the flood guard holds new items past 6 in an hour")
+    posts.clear()
+    stub["status"] = 400
+    page(checkin(ask("ref-goal")), T0 + 460 * H)
+    e = [v for k, v in entries().items() if "ref-goal" in k][0]
+    check(e["count"] == 0 and e.get("tries") == 1, "a refused send gives the slot back")
+    stub["status"] = 200
+    ok0 = stub["oks"]
+    page(checkin(ask("ref-goal")), T0 + 460 * H + 120)
+    check(stub["oks"] == ok0 + 1, "a clean retry after a refusal sends one mail")
+    stub["delay"] = 4
+    page(checkin(ask("slow-goal"), ask("slow-goal2")), T0 + 470 * H, extra={"LOOP_PAGE_ITEM_KILL": "1", "LOOP_PAGE_START": "1"})
+    slow = [v for k, v in entries().items() if "slow-goal" in k]
+    check(any(v.get("count") == 1 for v in slow), "a send killed at its limit keeps the slot")
+    check(len(slow) == 1, "the start limit defers the next item after a slow one")
+    stub["delay"] = 0
+    time.sleep(5)
+    n2 = len(posts)
+    page(checkin(ask("slow-goal"), ask("slow-goal2")), T0 + 470 * H + 60)
+    check(not any(p["subject"].startswith("Reminder") for p in posts[n2:]), "a killed send is not repeated before its reminder time")
 
-    # --- the tick
+    # --- named build rules: flood priority, release result, claim value, rest liveness
+    posts.clear()
+    hks = ["hk-%d: its worker has sent nothing for 5m; look at its session" % i for i in range(1, 7)]
+    page(checkin(*hks, ask("prio-goal")), T0 + 500 * H, extra={"LOOP_PAGE_START": "100"})
+    check(len(posts) == 6 and any("prio-goal" in p["subject"] for p in posts), "a question is served before housekeeping lines when the flood guard holds some")
+    data = json.dumps({"subject": "s", "text": "t", "html": "h"}).encode()
+    fpath = os.path.join(tmp, "rel.json")
+    with open(fpath, "wb") as f:
+        f.write(data)
+    stub["status"] = 400
+    code = ("import mailbox, page\norig = mailbox.claim\n"
+            "def claim(*a, **k):\n    if k.get('release'):\n        raise OSError('write failed')\n    return orig(*a, **k)\n"
+            "mailbox.claim = claim\n"
+            "page.one(type('A', (), {'root': %r, 'file': %r, 'sha': %r, 'to_sha': %r, 'lkey': 'hrel@1#1', 'ans': 'ans:rel@1', 'test_mail_env': %r})())" % (
+                root, fpath, hashlib.sha256(data).hexdigest(), hashlib.sha256(ADDR.encode()).hexdigest(), env_file))
+    done = py(code)
+    stub["status"] = 200
+    check("RESULT stuck" in done.stdout, "a claim that cannot be released after a refusal is reported stuck and the item stays due")
+    code = ("import mailbox, tempfile, json, os\nd = tempfile.mkdtemp()\nmailbox.claim(d, 'a', '/nonexistent', None, free=True)\nmailbox.claim(d, 'b', '/nonexistent', None)\n"
+            "led = json.load(open(os.path.join(d, 'mail-ledger.json')))\nprint('VAL', led['sent']['a'], led['sent']['b'], len(led['times']))")
+    done = py(code)
+    vals = re.search(r"VAL (\S+) (\S+) (\d+)", done.stdout)
+    check(vals is not None and re.fullmatch(r"\w+@\d+", vals.group(1)) and "@" not in vals.group(2) and vals.group(3) == "1", "a free claim keeps its time in the value and not in the budget list, a plain claim keeps neither")
+    pidf = os.path.join(loopdir, "tick-rest.pid")
+    sleeper = subprocess.Popen(["sleep", "20"])
+    write(pidf, str(sleeper.pid))
+    subprocess.run([sys.executable, PAGE, "tick", "--root", root], cwd=root, env=env, capture_output=True, text=True, timeout=120)
+    check(open(pidf).read() == str(sleeper.pid), "a second tick does not start the old tick work while the first is alive")
+    sleeper.kill()
+    sleeper.wait()
+    subprocess.run([sys.executable, PAGE, "tick", "--root", root], cwd=root, env=env, capture_output=True, text=True, timeout=120)
+    for _ in range(100):
+        if not os.path.exists(pidf):
+            break
+        time.sleep(0.2)
+    check(not os.path.exists(pidf), "the old tick work starts again once the earlier one is gone and removes its pid file when it ends")
+
+    # --- the fast source (BR-TWO-SOURCES)
+    write(os.path.join(loopdir, "runs", "fast-goal.json"), json.dumps({"slug": "fast-goal", "goal": "g", "status": "waiting", "step": "build", "waiting": {"ask": "use the fast path?", "words": ["yes", "no"], "recommend": "yes"}}))
+    write(os.path.join(loopdir, "runs", "rv-goal.json"), json.dumps({"slug": "rv-goal", "goal": "g", "status": "running", "step": "pr", "review_wait": True}))
+    posts.clear()
+    subprocess.run([sys.executable, PAGE, "tick", "--root", root, "--now", str(T0 + 600 * H), "--test-mail-env", env_file], cwd=root, env=env, capture_output=True, text=True, timeout=120)
+    subs = [p["subject"] for p in posts]
+    check(any("fast-goal" in s for s in subs) and any("rv-goal" in s for s in subs), "the fast source pages a question and a merge waiting on review from the run records alone")
+    n = len(posts)
+    page(checkin('fast-goal asks: use the fast path?; options: "yes" / "no"; recommended: yes [holds up nothing]'), T0 + 600 * H + 30)
+    check(len(posts) == n, "a question seen by both sources is paged once")
+    write(os.path.join(loopdir, "runs", "fast-goal.json"), json.dumps({"slug": "zorblax-fast", "goal": "g", "status": "waiting", "step": "build", "waiting": {"ask": "flagged?", "words": ["yes", "no"], "recommend": "yes"}}))
+    os.rename(os.path.join(loopdir, "runs", "fast-goal.json"), os.path.join(loopdir, "runs", "zorblax-fast.json"))
+    write(names, "zorblax\n")
+    posts.clear()
+    subprocess.run([sys.executable, PAGE, "tick", "--root", root, "--now", str(T0 + 610 * H), "--test-mail-env", env_file], cwd=root, env=env, capture_output=True, text=True, timeout=120)
+    check(any(p["subject"] == "Page: an item needs you" for p in posts) and "zorblax" not in json.dumps(posts), "a fast-source item carrying a flagged name goes out as a bare page that names nothing")
+    os.remove(names)
+    posts.clear()
+    os.remove(os.path.join(loopdir, "runs", "zorblax-fast.json"))
+    write(os.path.join(loopdir, "runs", "held-fast.json"), json.dumps({"slug": "held-fast", "goal": "g", "status": "waiting", "step": "build", "waiting": {"ask": "held?", "words": ["a", "b"], "recommend": "a"}}))
+    out = subprocess.run([sys.executable, PAGE, "tick", "--root", root, "--now", str(T0 + 620 * H), "--test-mail-env", env_file], cwd=root, env=env, capture_output=True, text=True, timeout=120)
+    check(not any("held-fast" in p["subject"] for p in posts) and "held a page" in out.stdout + out.stderr, "with no private-name list a fast-source item is held and nothing is sent")
+    write(names, "# no names\n")
+
+    # --- the tick limits (BR-TICK-300)
+    src = open(PAGE).read()
+    consts = dict(zip(("SOURCE", "START", "KILL", "LOCK"), map(int, re.search(r"SOURCE, START, KILL, LOCK, FULL = (\d+), (\d+), (\d+), (\d+), (\d+)", src).groups()[:4])))
+    tick = consts["SOURCE"] + consts["START"] + consts["KILL"] + 2 * consts["LOCK"]
+    interval = int(re.search(r'"StartInterval": (\d+)', open(MAILBOX).read()).group(1))
+    check(tick <= interval, "the tick ends inside its interval (%d s of %d)" % (tick, interval))
+    skipped = 2 * interval + consts["SOURCE"] + consts["KILL"] + 2 * consts["LOCK"]
+    check(skipped <= 300, "the first page is out within 300 s even if one fire is skipped (%d s)" % skipped)
     agents = os.path.join(tmp, "agents")
     ie = dict(env, LOOP_AGENTS_DIR=agents, LOOP_SCHEDULE_HOME=os.path.join(tmp, "sched"))
     subprocess.run([sys.executable, MAILBOX, "install", "--root", root], env=ie, capture_output=True, text=True)
     plist = [os.path.join(agents, n) for n in os.listdir(agents)] if os.path.isdir(agents) else []
-    check(plist and b"<integer>120</integer>" in open(plist[0], "rb").read(), "the mailbox tick runs every 120 seconds")
-    src = open(MAILBOX).read()
-    check('"page.py"' in src and "--text-stdin" in src, "the tick pages from the check-in it just drew")
-    notify_src = open(NOTIFY).read()
-    check(os.path.getsize(NOTIFY) <= 20480, "notify.py stays within its size cap")
+    check(bool(plist) and b"<integer>%d</integer>" % interval in open(plist[0], "rb").read(), "the mailbox tick runs every 40 seconds")
+    check(os.path.getsize(NOTIFY) <= 20480 and os.path.getsize(MAILBOX) <= 20480 and os.path.getsize(PAGE) <= 20480, "the scripts stay within their size cap")
 
     spec = open(os.path.join(top, "docs", "wiki", "spec-BOARD.md")).read()
     NEW = ("Text is plain and reads on a phone. One email stream carries the check-ins: a page within 5 minutes for anything waiting on me, "

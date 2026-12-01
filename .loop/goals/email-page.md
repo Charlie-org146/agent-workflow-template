@@ -28,3 +28,14 @@ BOARD-4 (on spec-BOARD), verbatim from the owner-approved page (C846, r2):
 Choices: 1a dedicated sender account, 2a no quiet hours, 4a after task 25 and the two newsletter tasks, before the cleanup.
 
 The owner's setup (sender account, app password, notify_email) is theirs; the goal never reads or writes the secrets or flow file.
+
+## PR notes
+
+- Tick 300 to 40 s to meet BOARD-4's 5 minutes (operation ruling TD3425; stricter than the 120 s first planned, because the full check-in takes about 25 s to render here, so the tick pages from the run records and the full check-in runs apart every 5 minutes). An agent installed before this change keeps 300 s until the owner reloads it: run `python3 skills/workflow-monitoring/scripts/mailbox.py install` and load the plist it prints. `page.py status` says which interval is installed.
+- Pages are mailed only to the address in mail.env and only with `notify_email: true` in the owner's own flow file; the goal never read or wrote either. The owner adds the sender account to mail.env and turns the switch on.
+- The hourly check-in mail now carries the headline only; every Needs you item is paged by `page.py`.
+- Not built here (named follow-up for operation): a "N pages held" line in the check-in and the board (checkin.py, graph.py and board.py have no room).
+- A new script, `page_fast.py` (the fast item source), is added beside `page.py` (BR-TWO-SOURCES); `page.py` alone would not fit its 20,480-byte cap.
+- Two `test-automation-email.sh` checks ("codes documented", "schedule") also fail on a clean main; not from this change.
+- Named build rules checked by name in the review: BR-TICK-300, BR-REPLY-ROUTE, BR-FLOOD-PRIORITY, BR-REST-LIVENESS, BR-CLAIM-VALUE, BR-BARE-NO-QID, BR-EMPTY-BACKGROUND, BR-CLAIM-LATE, BR-IDENTITY, BR-RELEASE-RESULT, BR-ANSWER-WRITE, BR-ANS-HASH.
+

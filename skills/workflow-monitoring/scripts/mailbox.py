@@ -11,7 +11,7 @@ usage: mailbox.py reply QID TEXT [--root DIR]   the operation session's reply; Q
        mailbox.py watch ID --pr N [--arm --head SHA]   watcher job (TD487; ID: the goal's slug): the tick resumes it when checks end;
                                                  green at SHA with --arm runs merge.py ID --go-head SHA once, another head waits, red
                                                  records the checks (--arm: operation)
-       mailbox.py tick | install | uninstall | status   the 300 s launch agent's plist (LOOP_AGENTS_DIR); not loaded here;
+       mailbox.py tick | install | uninstall | status   the 40 s launch agent's plist (LOOP_AGENTS_DIR); not loaded here;
                                                  the tick runs the jobs, then checkin.py; no goal
 
 notify.py calls compose and claim per event (mail: workflow-health's mail.py).
@@ -110,7 +110,7 @@ def budget_of(flow):
         return 20
 
 
-def claim(folder, key, flow, cwd=None, release=False):
+def claim(folder, key, flow, cwd=None, release=False, free=False):
     """Take one event and a send from the shared ledger: True when ours, "sent" when another machine mailed it, "budget"
     when the budget is spent (the event stays unsent; a later check-in tries again)."""
     for _ in range(4):
@@ -120,10 +120,11 @@ def claim(folder, key, flow, cwd=None, release=False):
             sent.pop(key, None)
         elif key in sent:
             return "sent"
-        elif len(times) >= budget_of(flow):
+        elif not free and len(times) >= budget_of(flow):
             return "budget"
         else:
-            sent[key], times = machines.me(), times + [time.time()]
+            sent[key] = machines.me() + "@%d" % time.time() * free  # a page claim keeps its time in the value
+            times = times if free else times + [time.time()]
         data["times"] = times
         if machines.shared(cwd):
             if machines.write_ref(LEDGER, data, token, cwd):
@@ -224,6 +225,9 @@ def cmd_reply(args):
     found = BARE.match(text)
     if found and re.search(r"\w", text):
         index = int(found.group(1)) - 1 if found.group(1) else asked["recommended"]
+        if not words:
+            say("REFUSED: %s has no numbered answer; reply in your own words. Nothing was recorded." % args.id)
+            return 2
         if asked["risky"]:
             say("REFUSED: %s is about a step that deletes, spends money or touches security or private data; reply with your own "
                 "words, not a number or approve. Nothing was recorded." % args.id)
@@ -236,7 +240,7 @@ def cmd_reply(args):
         say("REFUSED: an empty reply. Nothing was recorded.")
         return 2
     slug = asked["slug"]
-    if os.path.exists(os.path.join(folder, "runs", slug + ".json")):
+    if words and os.path.exists(os.path.join(folder, "runs", slug + ".json")):  # a housekeeping page goes to the operation session
         cmd = [sys.executable, os.path.join(HERE, "operate.py"), "send", slug, text, "--source", "owner"]
     else:
         cmd = [sys.executable, os.path.join(HERE, "sessions.py"), "owner-words", text, "--ids", args.id]
@@ -245,7 +249,10 @@ def cmd_reply(args):
         say("FAILED: %s" % (done.stdout + done.stderr).strip()[-200:])
         return 1
     pending = read_json(os.path.join(folder, "mailbox.json"))
-    __import__("page").answered(args.root, (pending.pop(args.id, None) or {}).get("key"))
+    if not __import__("page").answered(args.root, pending.get(args.id) or {}):
+        say("RECORDED %s as the owner's words and sent them to %s, but the shared answered marker was not written; the question stays open" % (args.id, slug))
+        return 0
+    pending.pop(args.id, None)
     write_json(os.path.join(folder, "mailbox.json"), pending)
     say("RECORDED %s as the owner's words (%s) and sent them to %s" % (args.id, "own words" if text not in words else text, slug))
     return 0
@@ -325,15 +332,8 @@ def resume(root, path):
 
 
 def cmd_tick(args):
-    folder = jobs_dir(args.root)
-    for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
-        if name.endswith(".json"):
-            resume(args.root, os.path.join(folder, name))
-    seen = subprocess.run([sys.executable, os.path.join(HERE, "checkin.py")], cwd=args.root, capture_output=True, text=True).stdout
-    print(seen, end="")  # read and print only; then the page pass reads the same check-in (email-page)
-    subprocess.run([sys.executable, os.path.join(HERE, "page.py"), "send", "--text-stdin"], input=seen, text=True, cwd=args.root)
-    subprocess.run([sys.executable, os.path.join(HERE, "board_page.py"), "checkin"], cwd=args.root)
-    return 0
+    import page  # the check-in, the page pass, and the old tick work apart (email-page)
+    return page.tick(args.root)
 
 
 def plist_path():
@@ -346,7 +346,7 @@ def cmd_install(args):
     os.makedirs(os.path.dirname(plist_path()), exist_ok=True)
     with open(plist_path(), "wb") as handle:
         plistlib.dump({"Label": LABEL, "ProgramArguments": [sys.executable, os.path.abspath(__file__), "tick", "--root", args.root], "WorkingDirectory": args.root,
-                       "StartInterval": 120, "StandardOutPath": logs, "StandardErrorPath": logs,
+                       "StartInterval": 40, "StandardOutPath": logs, "StandardErrorPath": logs,
                        "EnvironmentVariables": {"PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"}}, handle)
     print("WROTE %s (not loaded; the owner loads it)" % plist_path())
 

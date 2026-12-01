@@ -44,7 +44,7 @@ def checkin_sent(state, lines, now):
 def checkin_lines(text, needs):
     """What a check-in says, without its clock: its headline and its Needs you items."""
     first = re.sub(r"\d{1,2}:\d{2}", "", next((x.strip() for x in str(text or "").splitlines() if x.strip()), ""))  # no clock in the key
-    return ([first] if first else []) + [re.sub(r"\d{1,2}:\d{2}|\d+\s?[mh]", "", x) for x in needs(text)]
+    return [first] if first else []  # the headline only: page.py owns the Needs you items (email-page)
 
 
 def checkin_event(state, text, needs, root, live):
@@ -76,10 +76,10 @@ def mark(state, text, needs, sent, key):
     sent.pop(key, None)
 
 
-def lock(path):
-    """mkdir lock for notified.json; a lock older than 60 s is stale. True when held (release with unlock)."""
+def lock(path, wait=10):
+    """mkdir lock for notified.json; a lock older than 60 s is stale. True when held (release with unlock); False after `wait` seconds."""
     import time
-    for _ in range(100):
+    for _ in range(max(1, int(wait * 10))):
         try:
             os.mkdir(path + ".lock")
             return True
@@ -110,7 +110,8 @@ def write(path, state):
 def save(path, state):
     """Write notified.json only when it changed: a run that changed nothing writes nothing (BOARD-3). Under the lock, and the
     page.py reminder map on disk is kept, so a slow sender cannot overwrite it (email-page)."""
-    got = lock(path)
+    if not lock(path, float(os.environ.get("LOOP_LOCK_WAIT") or 10)):
+        return  # no write without the lock (the next run writes it)
     try:
         disk = {}
         try:
@@ -123,7 +124,7 @@ def save(path, state):
             return
         write(path, state)
     finally:
-        got and unlock(path)
+        unlock(path)
 
 
 def drop_pending(folder, qid):
