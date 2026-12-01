@@ -46,7 +46,7 @@ def base_version(version, cwd=None):
     out = run(["git", "tag", "--list", "v*"], cwd=cwd).stdout
     if run(["git", "remote", "get-url", "origin"], cwd=cwd).returncode == 0:
         r = run(["git", "ls-remote", "--tags", "origin", "v*"], cwd=cwd)
-        r.returncode and sys.exit("REFUSED: origin's tags unreadable. Fix: reach origin, then run again.")
+        r.returncode and sys.exit("REFUSED: could not read origin's tags. Fix: reach origin, then run again.")
         out += r.stdout.replace("refs/tags/", " ")
     found = [w[1:] for w in out.split() if VERSION.match(w[1:]) and w[0] == "v"] + [version] * bool(VERSION.match(version))
     return max(found, key=lambda v: [int(i) for i in v.split(".")] + [0] * (4 - v.count(".") - 1), default=version)
