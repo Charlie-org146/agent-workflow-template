@@ -22,3 +22,13 @@ Frozen. A wrong done line needs a new goal.
 ## Verify by hand
 
 <!-- Numbered steps for a person, each with an Expect: line. A release needs this. -->
+
+## Notes for review
+
+Owner C905 approved task 26 as drafted (page ~/Documents/task-26-email-templates-DRAFT-2026-11-30.md, sha256 baaf284d27ad3c6899167640d67c290a5e1de0757f0004dea5ad4eb011f63130), first priority, on the Mac (R5, TD3380).
+
+B: HTML plus a plain part; BOARD-4's new wording and its spec hash row come back to the owner for approval BEFORE BOARD-4 changes (as C846). Until then the email stays plain text.
+
+Items, concrete: (1) skills/workflow-monitoring/templates/hourly.txt and page.txt, the only home of each email's layout; (2) .loop/plan.md written from the owner's approved v1.1.0 plan (tasks 1-25 in plan order, each with name and what it gives); (3) `- Depends on:` and `- Priority:` task-file lines read by hourly.py; (4) goal.py new --task, recorded in the goal file and shown in the Goals table; (5) the ≈ and ❓ marks; (6) "Today you asked for" from the repo's o-lines only; (7) the private-name scan before every send; (8) a toy per done line, seen red first.
+
+Not in it: send timing, the flood guard, the SMTP route, BOARD-4's text. Never read or print mail.env; no test mail without the owner's own words; never hand-write a run or record file (TD3467).
