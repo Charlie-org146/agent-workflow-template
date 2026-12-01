@@ -2,7 +2,7 @@
 
 - Slug: retire-safe
 - Review: one
-- Touches: docs/wiki, skills/workflow-delivery, .loop/spec_data.tsv, dev/toy, .loop/regression.tsv, .loop/regression-relevel.tsv
+- Touches: docs/wiki, skills/workflow-delivery, .loop/spec_data.tsv, dev/toy, .loop/regression.tsv, .loop/regression-relevel.tsv, skills/workflow-docs/scripts/spec_data.tsv, README.md
 - ETA: 580 active minutes (estimate 461m plus a 25% margin)
 
 ## Done lines
