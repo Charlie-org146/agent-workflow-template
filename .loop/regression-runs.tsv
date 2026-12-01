@@ -78,8 +78,8 @@ bad-schedule-refused	PASS	2026-11-30			1b7209625efa
 batch-cut-user	PASS	2026-11-09	
 blockers-first	PASS	2026-11-27	
 blocks-no-insert	PASS	2026-11-27	
-board-estimates-overrun	PASS	2026-11-27	
-board-tz-mixed-stamps	PASS	2026-11-27	
+board-estimates-overrun	PASS	2026-12-01			f09179b4c447
+board-tz-mixed-stamps	PASS	2026-12-01			f09179b4c447
 body-file-windows	PASS	2026-11-27	
 breaking-asks	PASS	2026-12-01			2b50aa865476
 budget-fair-base-moved	PASS	2026-11-27	
@@ -147,7 +147,7 @@ del5-merge-forwards-checkout	PASS	2026-11-27
 del5-patch-default	PASS	2026-11-28			79f6c702350f
 del6-depth-by-size	PASS	2026-11-30			beaf0ea1a8ba
 del7-kill-resume	PASS	2026-11-30			beaf0ea1a8ba
-del8-board-over	PASS	2026-11-27	
+del8-board-over	PASS	2026-12-01			f09179b4c447
 del8-floor-step	PASS	2026-11-27	
 del8-prep-board	PASS	2026-11-27	
 del9-lane-part-no-path	PASS	2026-11-27	
@@ -216,6 +216,14 @@ docs-skill-no-size-4171	PASS	2026-11-27
 docs-v2-repo-passes	FAIL	2026-11-27	
 done-line-rows-128	PASS	2026-11-27	
 done-lines-warning-143	PASS	2026-11-27	
+email-templates-asked	PASS	2026-12-01			f09179b4c447
+email-templates-blocks	PASS	2026-12-01			f09179b4c447
+email-templates-goal-task	PASS	2026-12-01			f09179b4c447
+email-templates-layout	PASS	2026-12-01			f09179b4c447
+email-templates-marks	PASS	2026-12-01			f09179b4c447
+email-templates-plan	PASS	2026-12-01			f09179b4c447
+email-templates-scan	PASS	2026-12-01			f09179b4c447
+email-templates-tasks	PASS	2026-12-01			f09179b4c447
 entry-committed-config	FAIL	2026-11-27	
 entry-stale	PASS	2026-11-27	
 est-area	PASS	2026-11-27	
@@ -278,21 +286,21 @@ grd2-step-budget	PASS	2026-11-27
 grd2-time-stop	PASS	2026-11-27	
 grd4-budget	PASS	2026-11-30			beaf0ea1a8ba
 grd4-govern	PASS	2026-11-27	
-grd4-touches	PASS	2026-11-30			f1e924dce43c
+grd4-touches	PASS	2026-12-01			f09179b4c447
 grd4-worker-commit-main-refused	PASS	2026-11-27	
 grd5-health-close	PASS	2026-11-27	
 grd5-regression-dry	PASS	2026-11-27			dd00f2364c17
 grd6-head-moved	PASS	2026-11-27	
 grd7-round-cost	PASS	2026-11-28			fd5599b01a7c
 grd8-silent-worker	PASS	2026-11-27	
-guards-extra	PASS	2026-11-30			f1e924dce43c
+guards-extra	PASS	2026-12-01			f09179b4c447
 guards-null-report-bind-mend	PASS	2026-11-28			79f6c702350f
 guards-null-report-nofiles	PASS	2026-11-28			79f6c702350f
 guards-null-report-reset	PASS	2026-11-28			79f6c702350f
 guards-null-report-writers	PASS	2026-11-28			79f6c702350f
 guards-resume	FAIL	2026-11-27	
-guards-rule-start	PASS	2026-11-30			f1e924dce43c
-guards-worker-role	PASS	2026-11-30			f1e924dce43c
+guards-rule-start	PASS	2026-12-01			f09179b4c447
+guards-worker-role	PASS	2026-12-01			f09179b4c447
 guide-page-stamp	PASS	2026-12-01			2b50aa865476
 hands-off-archive	PASS	2026-11-27	
 hands-off-fallback	PASS	2026-11-30			d1c6c68bae2d
@@ -301,7 +309,7 @@ hands-off-pressure	PASS	2026-11-27
 hands-off-queued	PASS	2026-11-27	
 hands-off-start	PASS	2026-11-27	
 hands-off-timer	PASS	2026-11-27	
-head-moved-168	PASS	2026-11-30			f1e924dce43c
+head-moved-168	PASS	2026-12-01			f09179b4c447
 health-feature-always	PASS	2026-11-27	
 health-findings-table	PASS	2026-11-27	
 health-group-no-tests	PASS	2026-11-10	60def83dfbc8727d0307a13b77f5aad43479da6a
@@ -318,10 +326,10 @@ health-timing	PASS	2026-11-27
 health-tokens-124	PASS	2026-11-27	
 health-unreviewed-warn-issue-118	PASS	2026-11-27	
 health-workflow-no-milestone	PASS	2026-11-12	
-held-all	PASS	2026-11-27	
+held-all	PASS	2026-12-01			f09179b4c447
 held-charge-idle	PASS	2026-11-27	
 held-charge-pauses	PASS	2026-11-27	
-held-stale-next	PASS	2026-11-27	
+held-stale-next	PASS	2026-12-01			f09179b4c447
 held-time-3878	PASS	2026-11-27	
 held-time-over-still-stops	PASS	2026-11-27	
 held-time-owner-wait	PASS	2026-11-14	
@@ -349,7 +357,7 @@ home-topics-regroup	PASS	2026-11-28
 hook-count	PASS	2026-11-27	
 hook-stub-mark-foreign	PASS	2026-11-27	
 hook-stub-mark-own	PASS	2026-11-27	
-issue-117-bind-self	PASS	2026-11-27	
+issue-117-bind-self	PASS	2026-12-01			f09179b4c447
 issue-117-github-touches	PASS	2026-11-30			beaf0ea1a8ba
 issue-129-docs-published	PASS	2026-11-28			79f6c702350f
 issue-38-verdicts	PASS	2026-11-30			beaf0ea1a8ba
@@ -384,8 +392,8 @@ lane-dll-init-real-fail	PASS	2026-11-27
 lane-dll-init-rerun	PASS	2026-11-27	
 lane-env-states	PASS	2026-11-27	
 lane-fail-text	PASS	2026-11-27	
-lane-last-152	PASS	2026-11-30			f1e924dce43c
-lane-limit-150	PASS	2026-11-28			3d2aa1209222
+lane-last-152	PASS	2026-12-01			f09179b4c447
+lane-limit-150	PASS	2026-12-01			f09179b4c447
 lane-memory-not-counted	PASS	2026-11-27	
 lane-messages-table	FAIL	2026-11-27	
 lane-once-5734	PASS	2026-11-27	
@@ -656,7 +664,7 @@ quiet-plain-import-4892	PASS	2026-11-27
 readme-commands-in-command-map	PASS	2026-11-28	
 reap-sandbox-skip	PASS	2026-11-27	
 record-in-session	PASS	2026-11-12	
-red-race-135	PASS	2026-11-30			f1e924dce43c
+red-race-135	PASS	2026-12-01			f09179b4c447
 refuse-replace	PASS	2026-12-01			2b50aa865476
 refused-unmet	PASS	2026-11-30			1b7209625efa
 reg-defect-label	PASS	2026-11-28			79f6c702350f
@@ -696,7 +704,7 @@ repo-full-suite-limit	PASS	2026-11-11
 repo-narrow-178	FAIL	2026-11-27	
 repo-rules-run	PASS	2026-11-27	
 repo-rules-setup	PASS	2026-11-27	
-report-done-final	PASS	2026-11-27	
+report-done-final	PASS	2026-12-01			f09179b4c447
 report-header	PASS	2026-11-27	
 rerun-both-touched	PASS	2026-11-27	
 restamp-own-idempotent-5797	PASS	2026-12-01			2b50aa865476
@@ -773,16 +781,16 @@ shard-fits-budget	PASS	2026-11-27
 size-140	FAIL	2026-11-27	
 size-budget	PASS	2026-11-24	
 size-lf-crlf	PASS	2026-11-27	
-sizing-asz-1-1	PASS	2026-11-30			f1e924dce43c
-sizing-asz-1-2	PASS	2026-11-30			f1e924dce43c
-sizing-asz-1-3	PASS	2026-11-30			f1e924dce43c
-sizing-cbs-1-1	PASS	2026-11-30			f1e924dce43c
-sizing-cbs-1-2	PASS	2026-11-30			f1e924dce43c
-sizing-cbs-1-3	PASS	2026-11-30			f1e924dce43c
-sizing-cbs-1-4	PASS	2026-11-30			f1e924dce43c
-sizing-done-1-cases-linked	PASS	2026-11-30			f1e924dce43c
-sizing-done-2-sized-at-freeze	PASS	2026-11-30			f1e924dce43c
-sizing-done-3-resized-up	PASS	2026-11-30			f1e924dce43c
+sizing-asz-1-1	PASS	2026-12-01			f09179b4c447
+sizing-asz-1-2	PASS	2026-12-01			f09179b4c447
+sizing-asz-1-3	PASS	2026-12-01			f09179b4c447
+sizing-cbs-1-1	PASS	2026-12-01			f09179b4c447
+sizing-cbs-1-2	PASS	2026-12-01			f09179b4c447
+sizing-cbs-1-3	PASS	2026-12-01			f09179b4c447
+sizing-cbs-1-4	PASS	2026-12-01			f09179b4c447
+sizing-done-1-cases-linked	PASS	2026-12-01			f09179b4c447
+sizing-done-2-sized-at-freeze	PASS	2026-12-01			f09179b4c447
+sizing-done-3-resized-up	PASS	2026-12-01			f09179b4c447
 sizing-done-4-sizes	PASS	2026-11-25	
 skill-criteria-in-references	PASS	2026-11-27	
 skill-kept	PASS	2026-11-30			1b7209625efa
@@ -894,7 +902,7 @@ tree-rules-first	PASS	2026-11-27			52a3f45b7e8e
 trim-package-98	PASS	2026-11-27	
 trim-setup-under-19000	PASS	2026-11-25	
 two-lanes-toy-435	PASS	2026-11-27	
-unattended-checkin-line	PASS	2026-11-27	
+unattended-checkin-line	PASS	2026-12-01			f09179b4c447
 unattended-loop-recreate	PASS	2026-11-27	
 unattended-sends-warn	PASS	2026-11-27	
 unproven-blocks	PASS	2026-11-30			1b7209625efa
@@ -922,7 +930,7 @@ worker-push-guard-allow	PASS	2026-11-27
 worker-push-guard-refuse	PASS	2026-11-27	
 worker-push-guard-unaffected	PASS	2026-11-27	
 worker-refuses	PASS	2026-11-28			8d40fa0bbeba
-worker-save-159	PASS	2026-11-30			f1e924dce43c
+worker-save-159	PASS	2026-12-01			f09179b4c447
 workers-setting-listed	PASS	2026-11-27	
 workflow-goal-to-release	PASS	2026-11-10	
 workflow-kind-shown	PASS	2026-11-27	
