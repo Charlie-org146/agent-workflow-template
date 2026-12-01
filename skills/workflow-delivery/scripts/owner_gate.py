@@ -20,9 +20,12 @@ def fold(i):
     return unicodedata.normalize("NFKC", re.sub(r"</?\w{1,6}>|[*_`\u00ad\u200b-\u200f\u2060\ufeff]", "", html.unescape(i))).translate(LOOK)
 
 
+FILL = "\u3164\u115f\u1160\u2800\uffa0"  # blank fillers
+
+
 def has_cf(i):
-    """Any Unicode format character (zero-width, BOM, bidi, soft hyphen...) in the raw text: hold, whatever it hides."""
-    return any(unicodedata.category(c) == "Cf" for c in i)
+    """Hold, whatever it hides: any Unicode format character (Cf: zero-width, BOM, bidi, soft hyphen) in the raw text, or, after NFKC, any combining mark (Mn) or blank filler left."""
+    return any(unicodedata.category(c) == "Cf" for c in i) or any(unicodedata.category(c) == "Mn" or c in FILL for c in unicodedata.normalize("NFKC", html.unescape(i)))
 
 
 def past_act(item):

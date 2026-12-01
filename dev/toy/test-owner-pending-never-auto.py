@@ -207,5 +207,16 @@ for text in ("owner​decides", "pick​ a name", "pick a n­ame", "pick a name�
     for path in PATHS:
         check(run([text], path) is False, "the raw text %s holds on path %s" % (ascii(text), path))
 check(run(["pick a name"], "on") is True and run(["Edit docs/x.md"], "on") is True, "negative control: a text with no format character is still taken")
+# after NFKC, a leftover combining mark (Mn) or a blank filler holds, in an owner-word text and in a safety-word text with no .loop
+FORMS = ("️", "͏", "឴", "ㅤ", "ᅟ", "ᅠ", "⠀", "ﾠ")
+for form in FORMS:
+    for text in ("ow%sner decides" % form, "us%ser decides" % form, "de%slete the repo backup" % form, "spend mo%sney now" % form):
+        for path in PATHS:
+            check(run([text], path) is False, "the text %s holds on path %s" % (ascii(text), path))
+for text in ("owner̀ decides", "us̀er decides", "del̀ete the repo backup", "spend m̀oney now"):  # a mark that NFKC cannot compose
+    for path in PATHS:
+        check(run([text], path) is False, "the text %s holds on path %s" % (ascii(text), path))
+for text in ("café pick a name", "café pick a name", "pick a name"):
+    check(run([text], "on") is True, "negative control: %s is still taken (NFKC composes an accent)" % ascii(text))
 print("FAILED: %d" % len(failed) if failed else "ALL PASS")
 sys.exit(1 if failed else 0)
