@@ -154,6 +154,8 @@ def case_route():
         handle.write("dr\tdraft\texit 0\t\t2026-01-01\tx\tcriterion\t\n")
     with open(os.path.join(here, ".loop", "regression-skips.tsv"), "w") as handle:
         handle.write("# id\treason\ns1\tmacOS only\ns2\tlive codex\n")
+    os.makedirs(os.path.join(here, ".github", "workflows"))  # the base's workflow text decides what a claim may name (cover.mode_of): the every-row text claims every row but the skips rows
+    shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), "regression-pr-every-row.fixture.txt"), os.path.join(here, ".github", "workflows", "regression-pr.yml"))
     for step in (["git", "add", "-A"], ["git", "commit", "-qm", "skips"], ["git", "update-ref", "refs/remotes/origin/main", "HEAD"]):
         subprocess.run(step, cwd=here, check=True, capture_output=True, env=env)
     real = cover.sh
