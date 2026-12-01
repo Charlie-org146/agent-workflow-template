@@ -119,7 +119,8 @@ def save(path, state):
                 disk = json.load(handle)
         except (OSError, ValueError):
             pass
-        disk.get("page") is None or state.update(page=disk["page"])
+        for name in ("page", "ans_queue", "page_log"):  # page.py's state: a slow notify.py save must not overwrite it
+            disk.get(name) is None or state.update({name: disk[name]})
         if disk == state:
             return
         write(path, state)

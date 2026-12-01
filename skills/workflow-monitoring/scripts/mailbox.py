@@ -250,8 +250,8 @@ def cmd_reply(args):
     if done.returncode:
         say("FAILED: %s" % (done.stdout + done.stderr).strip()[-200:])
         return 1
-    pending = read_json(os.path.join(folder, "mailbox.json"))
-    __import__("page").answered(args.root, pending.get(args.id) or {})  # a marker that cannot be written is queued for the next tick
+    __import__("page").answered(args.root, read_json(os.path.join(folder, "mailbox.json")).get(args.id) or {})  # a marker that cannot be written is queued
+    pending = read_json(os.path.join(folder, "mailbox.json"))  # read again: a page may have added its record meanwhile
     pending.pop(args.id, None)
     write_json(os.path.join(folder, "mailbox.json"), pending)
     say("RECORDED %s as the owner's words (%s) and sent them to %s" % (args.id, "own words" if text not in words else text, slug))

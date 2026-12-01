@@ -230,7 +230,9 @@ with tempfile.TemporaryDirectory() as tmp:
 
     # --- private-name check, leaks, address (done line 3)
     write(names, "zorblax\n")
+    npend = len(pending())
     out = page(checkin(ask("zorblax-goal")), T0 + 400 * H)
+    check(len(pending()) == npend, "a bare page writes no pending record")
     sent = json.dumps(posts)
     check(len(posts) == 1 and "zorblax" not in sent and "An item waits on you" in posts[0]["text"], "a page the private scan refuses is replaced by a bare page that names no goal")
     check("zorblax" not in out and "Question id" not in posts[0]["text"] and posts[0]["subject"] == "Page: an item needs you", "a refused page is named by its question id alone and the bare page carries no question id")
@@ -442,6 +444,47 @@ with tempfile.TemporaryDirectory() as tmp:
         if not os.path.exists(pidf):
             break
         time.sleep(0.2)
+
+    # --- fixes from the second review: odd shapes, a cut that cannot be swallowed, answered with a failed release, a pending-file race
+    obj = json.load(open(state))
+    obj["page_log"] = [1.0, 2.0]
+    write(state, json.dumps(obj))
+    posts.clear()
+    out = page(checkin(ask("oldlog-goal")), T0 + 720 * H)
+    check(len(posts) == 1 and "Traceback" not in out, "a page log from an older shape (plain numbers) is read without a crash")
+    write(state, json.dumps({"ans_queue": [["abc", 1]], "page_log": [[T0, 1]], "page": {}, "sent": {}}))
+    py("import notify_gate as g; g.save(%r, {'sent': {'x': 'y'}})" % state)
+    kept = json.load(open(state))
+    check(kept.get("ans_queue") == [["abc", 1]] and kept.get("page_log") == [[T0, 1]], "a slow notify.py save keeps the answer queue and the page log that page.py wrote")
+    done = py("import page; print('CUT', issubclass(page.Cut, BaseException) and not issubclass(page.Cut, Exception))")
+    check("CUT True" in done.stdout, "the tick cap is not an Exception, so no handler inside a step can swallow it")
+    check("SOURCE + START + KILL + 3 * LOCK" in open(PAGE).read(), "the default tick cap is the sum of the limits")
+    ansled = json.load(open(ledger)) if os.path.exists(ledger) else {"sent": {}, "times": []}
+    ansled.setdefault("sent", {})["ans:zz@1"] = "mac@1"
+    write(ledger, json.dumps(ansled))
+    code = ("import mailbox, page\norig = mailbox.claim\n"
+            "def claim(*a, **k):\n    if k.get('release'):\n        raise OSError('write failed')\n    return orig(*a, **k)\n"
+            "mailbox.claim = claim\n"
+            "page.one(type('A', (), {'root': %r, 'file': %r, 'sha': %r, 'to_sha': %r, 'lkey': 'hans@1#1', 'ans': 'ans:zz@1', 'test_mail_env': %r})())" % (
+                root, fpath, hashlib.sha256(data).hexdigest(), hashlib.sha256(ADDR.encode()).hexdigest(), env_file))
+    done = py(code)
+    check("RESULT answered" in done.stdout, "an answered item ends even when its claim cannot be released")
+    page(checkin(ask("race-q")), T0 + 730 * H)
+    rq = [k for k, v in pending().items() if v["slug"] == "race-q"][0]
+    code = ("import json, mailbox, page, subprocess\nreal = subprocess.run\n"
+            "def fake(cmd, **k):\n    if 'sessions.py' in str(cmd) or 'operate.py' in str(cmd):\n        return subprocess.CompletedProcess(cmd, 0, '', '')\n    return real(cmd, **k)\n"
+            "subprocess.run = fake\nold = page.answered\n"
+            "def answered(root, asked):\n    m = mailbox.read_json(%r)\n    m['q-added'] = {'slug': 'x', 'options': [], 'recommended': 0, 'risky': False, 'action': 'x'}\n    mailbox.write_json(%r, m)\n    return old(root, asked)\n"
+            "page.answered = answered\nmailbox.cmd_reply(type('A', (), {'id': %r, 'text': '1', 'root': %r})())" % (os.path.join(loopdir, "mailbox.json"), os.path.join(loopdir, "mailbox.json"), rq, root))
+    py(code)
+    check("q-added" in pending() and rq not in pending(), "a question record added while a reply is being recorded is not lost")
+
+    # --- a persistent stop backs off (BR-RELEASE-RESULT pacing)
+    cfgp = os.path.join(root, ".loop", "config.json")
+    write(cfgp, json.dumps({"base": "main", "digest_mail": "smtp", "smtp_host": "evil.example.net", "smtp_port": 465}))
+    outs = [page(checkin(ask("stop-goal")), T0 + 740 * H + 40 * i) for i in range(4)]
+    check(all("not sent (stop)" in x for x in outs[:3]) and "not sent" not in outs[3], "a persistent stop counts as a try and backs off after three")
+    write(cfgp, json.dumps({"base": "main"}))
 
     # --- the tick limits (BR-TICK-300)
     src = open(PAGE).read()

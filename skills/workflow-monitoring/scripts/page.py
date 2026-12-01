@@ -81,8 +81,8 @@ def answered(root, asked):
     if asked.get("hash") is not None and asked.get("day") is not None:
         item = [asked["hash"], asked["day"]]
         if not any(mailbox.claim(folder, "ans:%s@%d" % tuple(item), notify.flow_path(), root, free=True) in (True, "sent") for _ in range(3)):
-            update(os.path.join(folder, "notified.json"), lambda s: s.setdefault("ans_queue", []).append(item))  # the next tick writes it
-            notify.say("the answered marker is queued; the next tick writes it")
+            queued = update(os.path.join(folder, "notified.json"), lambda s: s.setdefault("ans_queue", []).append(item))  # the next tick writes it
+            notify.say("the answered marker is queued; the next tick writes it" if queued else "the answered marker could not be written or queued; reply again")
     key and update(os.path.join(folder, "notified.json"), lambda s: s.get("page", {}).get(key, {}).update(state="answered"))
     return True
 
@@ -175,7 +175,8 @@ def run(root, text, now=None, test=None, full=True):
             break
         slug, action = items[key]
         hk, qa, entry = hkey(secret, key), mailbox.qid(key), page.get(key)
-        recent = [t for t in notify.read_json(path).get("page_log", []) if now - t[0] < 3600]
+        recent = [t if isinstance(t, list) else [t, 1] for t in notify.read_json(path).get("page_log", [])]
+        recent = [t for t in recent if now - t[0] < 3600]
         isq = "options:" in action
         if entry is None and (len(recent) >= FLOOD or not isq and sum(1 for t in recent if not t[1]) >= FLOOD - 2):
             notify.say("held a new item (%s): more than %d first pages in an hour" % (qa, FLOOD))
@@ -246,7 +247,7 @@ def run(root, text, now=None, test=None, full=True):
             elif r == "answered":
                 e.update(state="answered")
             else:
-                tries = e.get("tries", 0) + (r == "refused")
+                tries = e.get("tries", 0) + (r in ("refused", "stop", "stuck"))
                 e.update(state="open", count=p["count"], last=now if tries >= TRIES else p["last"], tries=0 if tries >= TRIES else tries)
         update(path, settle_one)
         notify.say("%s page (%s)" % ({"ok": "sent", "unknown": "may have sent", "sent": "already sent elsewhere:", "answered": "answered, no"}.get(result, "not sent (%s)" % result), qa))
@@ -284,7 +285,11 @@ def one(args):
             ok = False
         out(word if ok else "stuck")
     if args.ans in mailbox.ledger(folder, args.root)[0].get("sent", {}):
-        return free("answered")
+        try:
+            mailbox.claim(folder, args.lkey, flow, args.root, release=True)
+        except Exception:  # noqa: BLE001 - answered ends the item even if the release fails
+            pass
+        return out("answered")
     page = json.loads(data)
     try:
         outcome, _, _ = mail.deliver(mode, keys, page["subject"], page["text"], page["html"], (host, port, wait, api))
@@ -292,19 +297,25 @@ def one(args):
         outcome = "unknown"
     if outcome == "refused":
         return free("refused")
-    try:
-        mailbox.claim(folder, args.lkey, flow, args.root, mark=True)
-    except Exception:  # noqa: BLE001 - the mark is a courtesy to a later reclaim
-        pass
+    for _ in range(3):
+        try:
+            if mailbox.claim(folder, args.lkey, flow, args.root, mark=True) is True:
+                break
+        except Exception:  # noqa: BLE001 - the mark is a courtesy to a later reclaim
+            pass
     return out("ok" if outcome == "ok" else "unknown")
+
+
+class Cut(BaseException):
+    """The cap fired: not an Exception, so no `except OSError` or `except Exception` inside a step can swallow it."""
 
 
 def cut(seconds, what):
     """Cut the process after `seconds` (SIGALRM) so no step can run past its interval."""
     def handler(*_):
-        raise TimeoutError(what)
+        raise Cut(what)
     signal.signal(signal.SIGALRM, handler)
-    signal.alarm(int(seconds))
+    signal.alarm(max(1, int(seconds)))
 
 
 def rest(root, test=None):
@@ -316,7 +327,7 @@ def rest(root, test=None):
             name.endswith(".json") and mailbox.resume(root, os.path.join(jobs, name))
         subprocess.run([sys.executable, os.path.join(HERE, "board_page.py"), "checkin"], cwd=root, timeout=60)
         run(root, subprocess.run([sys.executable, os.path.join(HERE, "checkin.py")], cwd=root, capture_output=True, text=True, timeout=FULL).stdout, test=test)
-    except (subprocess.TimeoutExpired, TimeoutError):
+    except (subprocess.TimeoutExpired, Cut):
         notify.say("the slow pass timed out; the housekeeping lines wait for the next one")
     finally:
         signal.alarm(0)
@@ -348,17 +359,20 @@ def tick(root, test=None, now=None):
             raise ValueError
         os.kill(int(open(pidf).read()), 0)
     except (OSError, ValueError):  # no live earlier one
-        if not os.path.exists(pidf + ".at") or time.time() - os.path.getmtime(pidf + ".at") >= 300:
-            proc = subprocess.Popen([sys.executable, os.path.abspath(__file__), "rest", "--root", root] + (["--test-mail-env", test] if test else []), cwd=root,
-                                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-            for name in (pidf, pidf + ".at"):
-                with open(name, "w") as handle:
-                    handle.write(str(proc.pid))
+        try:
+            if not os.path.exists(pidf + ".at") or time.time() - os.path.getmtime(pidf + ".at") >= 300:
+                proc = subprocess.Popen([sys.executable, os.path.abspath(__file__), "rest", "--root", root] + (["--test-mail-env", test] if test else []), cwd=root,
+                                        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+                for name in (pidf, pidf + ".at"):
+                    with open(name, "w") as handle:
+                        handle.write(str(proc.pid))
+        except OSError:  # the slow pass could not start this tick: the page pass still runs
+            notify.say("the slow pass could not start")
     try:
         cut(float(os.environ.get("LOOP_TICK_CAP") or SOURCE + START + KILL + 3 * LOCK), "the tick")
         flush(root)
         return run(root, page_fast.text(root, now), now=now, test=test, full=False)
-    except Exception as err:  # noqa: BLE001 - a page pass that fails never stops the tick
+    except (Exception, Cut) as err:  # noqa: BLE001 - a page pass that fails or is cut never stops the tick
         notify.say("the page pass stopped: %s" % type(err).__name__)
         return 0
     finally:
