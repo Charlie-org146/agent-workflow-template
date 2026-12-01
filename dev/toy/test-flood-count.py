@@ -92,14 +92,14 @@ with tempfile.TemporaryDirectory() as tmp:
 
     # --- done line 1: an undelivered attempt does not count (BR-DELIVERED-ONLY, BR-RECOUNT, BR-FLOOD-VALUE)
     root = fresh("refused")
-    stub["refuse"] = ("asks",)  # refuse every page
+    stub["refuse"] = ("bad-",)  # refuse every page of a goal named bad-...
     before = len(posts)
-    page(root, checkin(*["q%d" % i for i in range(1, 9)]), T0)
+    page(root, checkin(*["bad-%d" % i for i in range(1, 9)]), T0)
     check(len(rows(root, T0)) == 0, "refused attempts leave no row in the hourly page log (%d rows)" % len(rows(root, T0)))
     check(len(posts) - before == 8, "refused attempts do not hold later items: all 8 were tried (%d)" % (len(posts) - before))
     stub["refuse"] = ()
     before = len(posts)
-    page(root, checkin(*["q%d" % i for i in range(1, 9)]), T0 + 60)
+    page(root, checkin(*["bad-%d" % i for i in range(1, 9)]), T0 + 60)
     check(len(posts) - before == 6, "with delivery the cap of 6 still stops the 7th: 6 pages go (%d)" % (len(posts) - before))
     check(len(rows(root, T0 + 60)) == 6, "each delivered page is counted once, not twice, after its refused attempt (%d rows)" % len(rows(root, T0 + 60)))
 
@@ -120,6 +120,15 @@ with tempfile.TemporaryDirectory() as tmp:
     page(root, checkin("n1", "h2", "h1", "d1", "d2", "d3", "d4", "d5", "d6"), T0 + 3700)
     sent = posts[before:]
     check(len(sent) == 1 and "h1" in sent[0].get("subject", ""), "with one slot free the page held longest goes first, not the newer one listed before it (%s)" % [p.get("subject", "")[:30] for p in sent])
+
+    # --- a bad `wait` value in the state does not stop the page pass (BR-WAIT-IN-PAGE)
+    root = fresh("odd")
+    os.makedirs(os.path.join(root, ".git", "loop"), exist_ok=True)
+    with open(os.path.join(root, ".git", "loop", "notified.json"), "w") as f:
+        json.dump({"page": {"needs:odd-goal:asks: ok?; options: \"go\" / \"stop\"; recommended: go [none]": {"wait": "not a number"}, "needs:future:x": {"wait": 9e18}}}, f)
+    before = len(posts)
+    page(root, checkin("odd-goal", "odd-two"), T0)
+    check(len(posts) - before == 2, "a wait value that is not a number does not stop the page pass (%d pages)" % (len(posts) - before))
 
 server.shutdown()
 print("ALL PASS" if not failed else "FAILED: %d" % len(failed))

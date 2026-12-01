@@ -161,7 +161,7 @@ def log_first(s, now, isq):
 
 
 def due(entry, now):
-    if entry is None:
+    if entry is None or "wait" in entry and not entry.get("count") and not entry.get("state"):  # never paged, or only held by the cap
         return "first"
     if entry.get("state") == "answered":
         return None
