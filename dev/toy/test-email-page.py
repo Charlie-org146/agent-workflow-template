@@ -219,7 +219,7 @@ with tempfile.TemporaryDirectory() as tmp:
 
     # --- the ledger holds hashes only (BR-ANS-HASH)
     led = open(ledger).read() if os.path.exists(ledger) else ""
-    keys = [v["key"] for v in pending().values() if v.get("key")]
+    keys = list(entries().keys())  # every item key the run paged (answered ones are gone from the pending records)
     check(led != "" and "needs:" not in led and "asks" not in led and not any(hashlib.sha1(k.encode()).hexdigest()[:8] in led for k in keys),
           "the ledger holds no item text and no sha1 of an item key")
     check(re.search(r'"h[0-9a-f]{16}@\d+#1"', led) is not None, "the ledger holds an HMAC slot key")
