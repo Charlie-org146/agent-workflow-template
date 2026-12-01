@@ -39,10 +39,10 @@ The owner's setup (sender account, app password, notify_email) is theirs; the go
 - Two `test-automation-email.sh` checks ("codes documented", "schedule") also fail on a clean main; not from this change.
 - Rules checked (each by name, by the review reader and the adversarial reader of the final pair, with its toy seen red first; the per-rule line is in the review record):
   - BR-TICK-300: the tick is cut at 39 s by a SIGALRM cap; the toy sums SOURCE+START+KILL+3*LOCK and shows the first page within 300 s with one skipped fire at the 40 s interval (114 s); red with a larger child kill (344 s) and with the cap removed.
-  - BR-TWO-SOURCES: page_fast.py (run records) and the full check-in (rendered apart every 5 minutes) feed the same page.run: one key, one scan, one hold, one DIGEST_TO path; a question seen by both is paged once; a flagged name from the fast source goes out as a bare page; red with the scan removed.
+  - BR-TWO-SOURCES: page_fast.py (run records) and the full check-in (rendered apart every 5 minutes) feed the same page.run: one key, one scan, one hold, one DIGEST_TO path; the fast source keeps the check-in's own filters (a stopped, finished or release-leave goal is not an item); a question seen by both is paged once; a flagged name from the fast source goes out as a bare page; red with the scan removed.
   - BR-ANS-HASH: the answered ledger key is `ans:<hmac>@<day>`; the ledger never holds sha1 of an item key.
   - BR-RELEASE-RESULT: a failed release prints stuck, and the same machine reclaims its own unsent claim; a sent page marks its claim with `!` so a lost state file cannot resend.
-  - BR-ANSWER-WRITE: a marker that cannot be written is queued and the next tick writes it; the answer is delivered once.
+  - BR-ANSWER-WRITE: a marker that cannot be written is queued and the next tick writes it, the answer is delivered once; a marker neither written nor queued keeps the question pending.
   - BR-REPLY-ROUTE: a housekeeping page has no numbered answer and its reply goes to the operation session, even for a real goal.
   - BR-FLOOD-PRIORITY: questions are served first and housekeeping lines hold at most 4 of the 6 first pages an hour.
   - BR-REST-LIVENESS: one old tick work at a time; a pid file older than 10 minutes does not block it.
@@ -53,3 +53,11 @@ The owner's setup (sender account, app password, notify_email) is theirs; the go
   - BR-IDENTITY: a growing number in an item is one item; goals whose names differ in digits are two.
   - Guards: a page value that is not a map, an older page log, an unreadable pending file, the gate save keeping page.py state, a persistent stop backing off, the tick cap not swallowable, answered ending the item, the pending file read again at reply.
 - Scripts added beside page.py (it would not fit its 20,480-byte cap): page_fast.py (the fast item source) and page_text.py (the page words and the leak check).
+- Stated limits (found by the readers and accepted, each with a toy that shows the limit and nothing worse):
+  - The 5-minute bound holds for what the fast source reads from the run records (a question, a merge waiting on review, a stalled, silent or held goal). Every other Needs you line (pool, hook, config, timer, archive, memory and plan holds, failed or stopped goals, other repos) comes from the full check-in, rendered apart at most every 5 minutes (it takes about 25 s here), so it can lag past 5 minutes. A failed or stopped goal also keeps its own existing mail.
+  - A tick or child killed between the claim and the send loses that one page; the next mail for the item is the reminder two hours later (one of its three slots).
+  - A send that died before its `!` mark together with a lost `notified.json` can resend one page.
+  - An answered housekeeping line that recurs within 24 hours is not paged again; two questions of one goal that differ only in digits share one entry.
+  - With no tick agent loaded there is no needs-you mail at all (`operate.py` still runs `notify.py send`, which now carries the headline only). The owner reloads the agent (first note).
+  - A held line in the check-in and board is a named follow-up (no room in checkin.py, graph.py, board.py).
+
