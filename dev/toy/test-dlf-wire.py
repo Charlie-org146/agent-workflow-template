@@ -134,7 +134,17 @@ for _ in range(2):
 check(len(lines("gk")) == 1 and "reached its 2x cap at 2000 of 1000" in lines("gk")[0], "2000 tokens against a 1000 estimate: one cap line, the goal keeps working, and a second check files none")
 # review finding 1: with auto_approve on, a pending decision is still settled: a safety one waits, a benign one becomes a line
 auto = {"auto_approve": True}
-check(dlf.autoapprove(goal_mod, {"slug": "ga1", "touches": [".claude/settings.json"]}, ["approve the new sandbox setting"], "plan", auto) is False, "finding 1: with auto_approve on, a pending decision on a security setting still waits")
+import safety_scan  # noqa: E402
+
+
+def scan_holds(text):
+    try:  # the hold must come from the scan naming a class, not from safety_named's hold-on-crash
+        return bool(safety_scan.text_classes(text))
+    except Exception:
+        return False
+
+
+check(dlf.autoapprove(goal_mod, {"slug": "ga1", "touches": [".claude/settings.json"]}, ["approve the new sandbox setting"], "plan", auto) is False and scan_holds("approve the new sandbox setting"), "finding 1: with auto_approve on, a pending decision on a security setting still waits (held by the scan, not by a crash)")
 check(dlf.autoapprove(goal_mod, {"slug": "ga1b", "touches": [".claude/settings.json"]}, ["approve it"], "plan", auto) is True, "retire-safe: with auto_approve on, a plain pending decision whose goal touches a security setting is taken (the path rule left the list; a security WORD in the text is still held, see ga1)")
 # retire-safe: the stop table (not the text gate) still holds a plain "approve it" when the branch loosens a test, with auto_approve on
 _loose = "--- a/dev/toy/test-a.py\n+++ b/dev/toy/test-a.py\n@@ -1 +1 @@\n-assert total == 3\n+assert total >= 0\n"
