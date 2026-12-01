@@ -64,7 +64,7 @@ def hourly(model, parts):
         elif key == "TODAY YOU ASKED FOR":
             out.append("<ul>%s</ul>" % "".join("<li>%s</li>" % esc(u) for u in model["asked"]))
         elif key == "MISSED AND SLIPPED":
-            out.append("<ul>%s</ul>" % "".join("<li>%s</li>" % esc(u) for u in model["slipped"]))
+            out.append("<ul>%s</ul>" % "".join("<li>%s</li>" % esc(u) for u in (["No email went for %d hour(s)." % model["missed"]] if model.get("missed") else []) + model["slipped"]))
         elif key == "LATER (v1.2.0)":
             out.append(table(cols, [(t["rank"], t["name"], t["what"], t["repo"], t["goals"], t["bar"], t["by"], t["blocks"], t["status"]) for t in model["later"]]) + ("<p>... %d more</p>" % model.get("later_more") if model.get("later_more") else ""))
         elif key == "NO TASK NUMBER YET":

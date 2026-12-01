@@ -182,6 +182,69 @@ with tempfile.TemporaryDirectory() as tmp:
     g_a = body_and_html(many)[3]
     g_b = body_and_html(many.replace("| Goal 250 (g-250) | running", "| Goal 250 (g-250) | holding"))[3]
     check(g_a != g_b and g_a == body_and_html(many)[3], "a goal past the 40-row cut that changes state changes the hash input, and the same check-in hashes the same")
+    comes = CHECKIN.replace("- Release v1.2: finish pr, then release\n", "".join("- coming %d: finish pr, then release\n" % i for i in range(18)))
+    s8, b8, h8, v8 = body_and_html(comes)
+    check("coming up: ... 3 more" in b8 and "<li>... 3 more</li>" in h8 and b8.count("coming up: coming") == 15, "a check-in with 18 coming-up lines shows 15 and says '... 3 more' in the body and the attachment")
+    many_tasks = CHECKIN.replace("\nTasks\n\n", "\nTasks\n" + "".join("- Loose %d: running, 0 of 1 goals finished, ETA -\n" % i for i in range(45)) + "\n")
+    s9, b9, h9, v9 = body_and_html(many_tasks)
+    check("... 5 more" in b9.split("📦 RELEASES AND COMING UP")[1] and "<li>... 5 more</li>" in h9 and b9.count("- Loose") == 40, "a release with 45 checked-in tasks lists 40 and says '... 5 more' in the body and the attachment")
+    real_asks = em.plan_view.asks
+    em.plan_view.asks = lambda root, now: [("o%d" % i, "ask %d" % i) for i in range(20)]
+    s10, b10, h10, v10 = body_and_html()
+    em.plan_view.asks = real_asks
+    check("... 5 more" in b10.split("🗣️ TODAY YOU ASKED FOR")[1].split("⏰")[0] and "<li>... 5 more</li>" in h10, "twenty asks of the day show 15 and say '... 5 more' in the body and the attachment")
+    run_file = os.path.join(repo, ".git", "loop", "runs", "fix-flag.json")
+    open(run_file, "w").write(json.dumps({"slug": "fix-flag", "goal": "Fix the flag", "status": "running", "step": "build", "worker": "session", "pid": os.getpid(), "task": 3, "updated": "2026-12-01T00:00:00Z"}))
+    s11, b11, h11, v11 = body_and_html()
+    os.remove(run_file)
+    check("goal fix-flag records task 3, but task 1 lists it" in " ".join(b11.split("❓ UNKNOWN RIGHT NOW")[1].split("🗣️")[0].split()), "a goal whose run record names another task than the task file that lists it is named under Unknown right now")
+    keep_plan2 = open(plan_file).read()
+    open(plan_file, "w").write("".join("%d. Task %d | Gives %d | v1.2.0\n" % (i, i, i) for i in range(1, 46)))
+    v_a = body_and_html()[3]
+    open(plan_file, "w").write("".join("%d. Task %d%s | Gives %d | v1.2.0\n" % (i, i, " renamed" if i == 44 else "", i) for i in range(1, 46)))
+    v_b = body_and_html()[3]
+    open(plan_file, "w").write(keep_plan2)
+    check(v_a != v_b, "a change in a Later task past the 40-row cut changes the hash input, so it is mailed")
+    import signal
+
+    def too_slow(*_):
+        raise TimeoutError("fit took over 2 seconds")
+    signal.signal(signal.SIGALRM, too_slow)
+    signal.alarm(2)
+    try:
+        fitted = em.fit("x" * 200000 + " y", 3)
+    except TimeoutError:
+        fitted = ["x" * 999]
+    finally:
+        signal.alarm(0)
+    check(max(em.cols(x) for x in fitted) <= 60, "a 200000-character word with no spaces is cut at once, not trimmed one character at a time")
+    m_miss = dict(m5, missed=3)
+    check("No email went for 3 hour(s)." in mh.render("hourly", m_miss), "the attachment names a missed hour count like the body does")
+    m12 = em.build(CHECKIN % "", T0, repo, True)
+    m12["releases"] = [dict(m12["releases"][0] if m12["releases"] else dict(rel="v1.1.0", bar="░░░░░░░░░░ 0%", rows=[], more=0), done=["Done %d" % i for i in range(12)])]
+    b12 = em.lines(m12)["tasks"]
+    check("… 4 more" in b12 and "Done 7" in b12 and "Done 8" not in b12 and all("Done %d" % i in mh.render("hourly", m12) for i in range(12)), "twelve done tasks show eight names and '… 4 more' in the body, and all twelve in the attachment")
+    tasks_dir = os.path.join(repo, ".loop", "tasks")
+    saved = {n: open(os.path.join(tasks_dir, n)).read() for n in os.listdir(tasks_dir)}
+    keep_plan3 = open(plan_file).read()
+    open(plan_file, "w").write("".join("%d. Task %d | Gives %d | v1.1.0\n" % (i, i, i) for i in range(1, 10)))
+    for n in range(2, 10):
+        open(os.path.join(tasks_dir, "task-%d.md" % n), "w").write("# Task %d\n\n- Depends on: 1\n" % n)
+    s13, b13, h13, v13 = body_and_html()
+    open(plan_file, "w").write(keep_plan3)
+    for n in os.listdir(tasks_dir):
+        os.remove(os.path.join(tasks_dir, n))
+    for n, txt in saved.items():
+        open(os.path.join(tasks_dir, n), "w").write(txt)
+    check("blocks 2, 3, 4, 5, 6, 7 … 2 more" in " ".join(b13.split()) and "2, 3, 4, 5, 6, 7 … 2 more" in h13, "a task that holds up eight others shows six and '… 2 more' in its Blocks cell, in the body and the attachment")
+    runs_dir = os.path.join(repo, ".git", "loop", "runs")
+    for i in range(10):
+        open(os.path.join(runs_dir, "m%d.json" % i), "w").write(json.dumps({"slug": "m%d" % i, "goal": "Mark goal %d" % i, "status": "running", "step": "pr", "worker": "session", "pid": os.getpid(), "updated": "2026-12-01T00:00:00Z"}))
+    mrows = "".join("| background | tpl | Mark goal %d (m%d) | running | pr 7/8 | 1h, ETA 15:00 | s |\n" % (i, i) for i in range(10))
+    s14, b14, h14, v14 = body_and_html(CHECKIN % mrows)
+    for i in range(10):
+        os.remove(os.path.join(runs_dir, "m%d.json" % i))
+    check("no pull request found for: m0, m1, m2, m3, m4, m5, m6, m7 … 2 more" in " ".join(b14.split()), "ten goals with no pull request show eight names and '… 2 more' under Unknown right now")
     # --- the hash
     views = [body_and_html(now=T0 + d)[3] for d in (0, H, 24 * H, 30 * 24 * H)]
     check(len(set(views)) == 1, "the hash input holds an hour, a day and 30 days later on the same check-in")
