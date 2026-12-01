@@ -189,5 +189,13 @@ for name in ("owner_call", "past_act"):  # a failure in any moved helper holds t
         check(got is False, "a raising owner_gate.%s holds on path %s (got %r)" % (name, path, got))
     setattr(owner_gate, name, real_fn)
     check(run(["pick a name"], "on") is True, "negative control: with owner_gate.%s restored a plain item is taken again" % name)
+for name in ("owner_call", "safety_named"):  # a helper that returns something other than False holds too
+    real_fn = getattr(owner_gate, name)
+    for bad in (None, 0, "", []):
+        setattr(owner_gate, name, lambda *a, _b=bad, **k: _b)
+        for path in PATHS:
+            check(run(["pick a name"], path) is False, "owner_gate.%s returning %r holds on path %s" % (name, bad, path))
+    setattr(owner_gate, name, real_fn)
+    check(run(["pick a name"], "on") is True, "negative control: with owner_gate.%s restored a plain item is taken again" % name)
 print("FAILED: %d" % len(failed) if failed else "ALL PASS")
 sys.exit(1 if failed else 0)

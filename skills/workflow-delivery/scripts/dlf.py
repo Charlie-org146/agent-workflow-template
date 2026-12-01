@@ -324,14 +324,14 @@ def choices(g, state, pending, step):
 
 def owner_call(g, items):
     try:
-        return owner_gate.owner_call(g, items)
+        return owner_gate.owner_call(g, items) is not False  # only a real False goes on
     except Exception:  # no helper, or it raised: hold
         return True
 
 
 def safety_named(items):
     try:
-        return owner_gate.safety_named(items)
+        return owner_gate.safety_named(items) is not False  # only a real False goes on
     except Exception:  # no helper, or it raised: hold
         return True
 
