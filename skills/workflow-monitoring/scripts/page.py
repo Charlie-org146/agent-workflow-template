@@ -15,7 +15,6 @@ import hmac
 import json
 import os
 import re
-import signal
 import subprocess
 import sys
 import time
@@ -26,7 +25,8 @@ import live_board as lb  # noqa: E402
 import mailbox  # noqa: E402
 import notify  # noqa: E402
 import notify_gate as gate  # noqa: E402
-from page_text import MOST, build, day_of, leak, pending_change, stage_dir, sweep  # noqa: E402
+import proctree  # noqa: E402
+from page_text import MOST, Cut, build, cut, day_of, leak, pending_change, stage_dir, sweep, uncut  # noqa: E402
 
 EVERY, HELD, TRIES, FLOOD, GONE = 7200, 1800, 3, 6, 86400
 SOURCE, START, KILL, LOCK, FULL = 5, 5, 20, 3, 90  # BR-TICK-300: cut at SOURCE+START+KILL+3*LOCK = 39 s of 40
@@ -282,18 +282,6 @@ def one(args):
     return out("ok" if outcome == "ok" else "unknown")
 
 
-class Cut(BaseException):
-    """The cap fired: not an Exception, so no `except OSError` or `except Exception` inside a step can swallow it."""
-
-
-def cut(seconds, what):
-    """Cut the process after `seconds` (SIGALRM) so no step can run past its interval."""
-    def handler(*_):
-        raise Cut(what)
-    signal.signal(signal.SIGALRM, handler)
-    signal.alarm(max(1, int(seconds)))
-
-
 def rest(root, test=None):
     """The slow work, run apart: watcher jobs, the board page, then the full check-in for the lines the fast source cannot see."""
     folder, jobs = lb.loop_dir(root), mailbox.jobs_dir(root)
@@ -306,7 +294,7 @@ def rest(root, test=None):
     except (subprocess.TimeoutExpired, Cut):
         notify.say("the slow pass timed out; the housekeeping lines wait for the next one")
     finally:
-        signal.alarm(0)
+        uncut()
         try:
             pidf = os.path.join(folder, "tick-rest.pid")
             open(pidf).read() == str(os.getpid()) and os.remove(pidf)
@@ -335,7 +323,7 @@ def tick(root, test=None, now=None, rest=True):
     try:
         if time.time() - os.path.getmtime(pidf) > 600:  # a pid file that old is a hung or recycled one
             raise ValueError
-        os.kill(int(open(pidf).read()), 0)
+        proctree.probe(int(open(pidf).read()))  # the repo's portable liveness probe
     except (OSError, ValueError):  # no live earlier one
         try:
             if rest and (not os.path.exists(pidf + ".at") or time.time() - os.path.getmtime(pidf + ".at") >= 300):  # rest is False only for the toy-only --no-rest
@@ -354,7 +342,7 @@ def tick(root, test=None, now=None, rest=True):
         notify.say("the page pass stopped: %s" % type(err).__name__)
         return 0
     finally:
-        signal.alarm(0)
+        uncut()
 
 
 def status(args):
