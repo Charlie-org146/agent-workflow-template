@@ -707,7 +707,7 @@ retired-id-exists	PASS	2026-11-27
 retired-leaves-waiting	PASS	2026-11-28			fd5599b01a7c
 review-board-shows-wait	PASS	2026-11-27	
 review-dated	PASS	2026-11-30			1b7209625efa
-review-findings-skill-lines	FAIL	2026-11-27	
+review-findings-skill-lines	FAIL	2026-12-01			ec5b18891c58
 review-findings-wording	PASS	2026-11-28			fd5599b01a7c
 review-help-runs-alone	PASS	2026-11-27	
 review-hold-blocks	PASS	2026-11-27			4495d93d3902
