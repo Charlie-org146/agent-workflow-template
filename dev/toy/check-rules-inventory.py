@@ -22,12 +22,23 @@ def spec_ids():
     return ids
 
 
+def spec_pages():
+    d = {}
+    for f in glob.glob(os.path.join(ROOT, "docs/wiki/spec-*.md")):
+        d[os.path.basename(f)[5:-3].upper()] = set(re.findall(r"^- \*\*([A-Z]+-\d+)\*\*", open(f).read(), re.M))
+    return d
+
+
 def check(text):
-    out, seen, known = [], set(), spec_ids()
+    out, seen, known, fam = [], set(), spec_ids(), spec_pages()
+    reg = open(os.path.join(ROOT, ".loop/regression.tsv")).read()
+    ids_tab = {}
     for n, line in enumerate(text.splitlines(), 1):
         for kind, rx in BAD:
             if rx.search(line):
                 out.append("line %d: %s" % (n, kind))
+        if re.match(r"^\| [A-Za-z]+-[A-Za-z0-9]+ \|", line) and not ROW.match(line) and not line.startswith(("| Id ", "| skipped-")):
+            out.append("line %d: row id is not CH-, CI- or OP-" % n)
         m = ROW.match(line)
         if not m:
             continue
@@ -39,9 +50,28 @@ def check(text):
         if len(fields) != 4 or not all(fields):
             out.append("line %d: %s needs four non-empty fields after the id" % (n, rid))
             continue
+        ids_tab.setdefault(rid[:2], []).append(rid)
+        if not fields[3] in ("standing", "retired", "removed", "folded", "retired or folded", "removed or folded") and not re.match(r"^[a-z][a-z ,-]*$", fields[3]):
+            out.append("line %d: %s status looks wrong" % (n, rid))
+        for fam_, sid in re.findall(r"spec-([A-Z]+): ([A-Z]+-\d+)", fields[1]):
+            if sid not in fam.get(fam_, set()):
+                out.append("line %d: %s cites %s on page %s, not there" % (n, rid, sid, fam_))
+        for rw in re.findall(r"\brows? ([a-z0-9-]+)", fields[2]):
+            if not re.search(r"^%s\t" % re.escape(rw), reg, re.M):
+                out.append("line %d: %s names row %s, not in the regression table" % (n, rid, rw))
+        for fp in re.findall(r"\b((?:skills|dev|\.github)/[A-Za-z0-9_./-]+\.(?:py|sh|yml))", fields[2]):
+            if not os.path.exists(os.path.join(ROOT, fp)):
+                out.append("line %d: %s names %s, not in the repo" % (n, rid, fp))
         for sid in re.findall(r"\b([A-Z]+-\d+)\b", fields[1]):
             if sid not in known and not sid.startswith(("CH-", "CI-", "OP-")):
                 out.append("line %d: %s cites %s, not in the spec pages" % (n, rid, sid))
+    for src, lst in ids_tab.items():
+        m = re.search(r"^- %s: (.*)$" % src, text, re.M)
+        if not m or [x.strip() for x in m.group(1).split(",")] != lst:
+            out.append("id list for %s differs from its table" % src)
+        c = re.search(r"\| %s[^|]*\| (\d+) \|" % {"CH": "Console", "CI": "Printed", "OP": "Operation"}[src], text)
+        if not c or int(c.group(1)) != len(lst):
+            out.append("count for %s differs from its table" % src)
     if not seen:
         out.append("no rows found")
     return out
@@ -56,6 +86,11 @@ def selftest():
         "bad id": page.replace(row, row.replace("|", "| ", 0) + "\n| CH-ZZ1 | x | spec-FAKE: FAKE-999 (exact) | none found | standing |", 1),
         "missing field": page.replace(row, "| CH-S2 | x | | none found | standing |", 1),
         "duplicate id": page.replace(row, row + "\n" + row, 1),
+        "fifth field": page.replace(row, row.replace(" |", " | extra |", 1) if False else row[:-1] + "| extra |", 1),
+        "empty field": page.replace(row, "| CH-S2 | x | spec-DOC: DOC-1 (exact) |  | standing |", 1),
+        "id missing from list": page.replace(", CH-S2,", ",", 1),
+        "wrong family": page.replace(row, row.replace("(partial)", "(partial) spec-GUARD: ACCS-1", 1) if "(partial)" in row else row + "\n| XX-1 | x | y | z | standing |", 1),
+        "date": page + "\n| CH-ZZ2 | x | y | z | on 2026-01-02 |\n",
         "path": page + "\nsee " + "/" + "Us" + "ers/x\n",
     }
     for name, bad in faults.items():
