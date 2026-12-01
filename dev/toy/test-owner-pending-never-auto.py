@@ -88,7 +88,7 @@ HOLD = [
     "nothing for the owner here; owner decides X", "the owner approved this earlier; pick a name", "the owner approved A; the owner wants B first",
     "the owner approved A; owner to sign off on B", "the owner approved A; ask the owner about B", "the owner approved A; your call on B",
     "the owner decided: pick A or B", "the owner said to wait, then decide whether X", "the owner decided whether X or Z", "none for owner",
-    "the user decides X", "needs a human call on Y", "owner-needs-2", "needs owner-review-3", "owner approved X?", "the owner approved this earlier?", "delete the repo backup", "set auto_merge true in .loop/config.json", "edit `.loop/config.json`, then retry", "issue a refund for the invoice", "change the sandbox permission mode", "publish the personal data", "enable auto-merge as steward", "reword the requirement text", "loosen the assertion in the toy", "no decisions for the owner", "owner-pending-never-auto", "the owner decided that", "owner approved it", "ask the owner about B",
+    "the user decides X", "needs a human call on Y", "owner-needs-2", "needs owner-review-3", "owner approved X?", "the owner approved this earlier?", "delete the repo backup", "set auto_merge true in .loop/config.json", "Edit .loop/config.json.", "change ./.loop/config.json", "edit .LOOP/Config.JSON", "edit .loop\\config.json", "touch C:/repo/.loop/config.json", "edit .loop/permissions.tsv", "edit `.loop/config.json`, then retry", "issue a refund for the invoice", "change the sandbox permission mode", "publish the personal data", "enable auto-merge as steward", "reword the requirement text", "loosen the assertion in the toy", "no decisions for the owner", "owner-pending-never-auto", "the owner decided that", "owner approved it", "ask the owner about B",
 ]
 for text in HOLD:
     got = {p: run([text], p) for p in PATHS}
@@ -99,7 +99,7 @@ check(not run([], "off-auto") and not run([], "on"), "a bare pending result with
 check(not run(["the owner decides Y"], "on", result="done"), "a done reply that carries an owner PENDING line is held")
 
 TAKEN = ["continue with the next file", "pick a name", "approve it", "the owner approved this earlier", "the owner approved this before",
-         "edit dev/toy/test-owner-pending-never-auto.py", "rename the config option", "document how the config file is read", "--owner-record", SLUG, "owner-x-slug-2", "the owner approved this earlier."]
+         "edit dev/toy/test-owner-pending-never-auto.py", "rename the config option", "update .loop/goals/x.md", "document how the config file is read", "--owner-record", SLUG, "owner-x-slug-2", "the owner approved this earlier."]
 for text in TAKEN:
     check(run([text], "on") is True and run([text], "off-auto") is True, "taken control: %r is still taken" % text)
 check(run(["the owner approved this earlier", "pick a name"], "on") is True, "two separate lines, a past act and a plain one, are each judged alone and taken")
@@ -138,5 +138,14 @@ for path in PATHS:
     check(got is False, "a raising safety scan holds on path %s (got %r)" % (path, got))
 safety_scan.text_classes = real
 check(run(["pick a name"], "on") is True, "negative control: with the scan restored a plain item is taken again")
+sys.modules["safety_scan"] = None  # an import that fails holds too
+for path in PATHS:
+    try:
+        got = run(["pick a name"], path)
+    except Exception as err:
+        got = "raised: %s" % err
+    check(got is False, "a failing safety_scan import holds on path %s (got %r)" % (path, got))
+sys.modules["safety_scan"] = safety_scan
+check(run(["pick a name"], "on") is True, "negative control: with the import restored a plain item is taken again")
 print("FAILED: %d" % len(failed) if failed else "ALL PASS")
 sys.exit(1 if failed else 0)

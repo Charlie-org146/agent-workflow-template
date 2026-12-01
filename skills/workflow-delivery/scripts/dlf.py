@@ -344,7 +344,6 @@ def owner_token(g, tok):
 
 
 def owner_call(g, items):
-    """OPN-1: an item naming the owner, saying 'you' or pointing at text below is the owner's."""
     for item in items:
         if item.rstrip().endswith(":") or re.search(r"\b(below|following)\b", item, re.I):
             return True
@@ -356,7 +355,7 @@ def owner_call(g, items):
 def safety_named(items):
     try:
         import safety_scan
-        return any(safety_scan.text_classes(i, re.findall(r"[\w./-]+", i)) for i in items)
+        return any(safety_scan.text_classes(i) or re.search(r"\.loop[/\\](config\.json|permissions\.tsv)", i, re.I) for i in items)
     except Exception:
         return True
 
