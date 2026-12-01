@@ -89,7 +89,7 @@ def lines(root, now=None, since=""):
         except (OSError, UnicodeError, ValueError):
             typed = ""
         day = (datetime.datetime.strptime(now, "%Y-%m-%dT%H:%M:%SZ") - datetime.timedelta(hours=24)).strftime("%Y-%m-%dT%H:%M:%SZ")
-        edge = min([t for t in (on[1] if on else "", day, since if SHAPE.fullmatch(since or "") else "") if t] or [day])
+        edge = min([t for t in (on[1] if on else "", day, since if isinstance(since, str) else "") if t] or [day])
         for head, rows in ((HEAD1, [r for r in used if r[4] >= typed]), (HEAD2, [r for r in used if r[4] >= edge])):
             (on or rows) and out.extend([head] + ([line(r) for r in rows] or ["- none"]))
         out += ["R22 ledger line unreadable: line %d" % n for n in bad]
