@@ -31,7 +31,7 @@ MUTATIONS = [  # (rule, file, the line to break, its broken form, the toy that g
     ("DLF-1.3 an unknown class waits", D, ' or cls and cls not in SAFETY + ("other",)', "", "stops"),
     ("DLF-1.3 every outside write is scanned", D, 'if got["state"] not in ("clean", "off"):', "if False:", "scan"),
     ("DLF-1.3 auto_approve never skips the table", D, " if held is None else held", " if True else held", "wire"),
-    ("DLF-1.3 no decision text files no placeholder line", D, '    if result == "pending" and not (pending or why) and', "    if False and", "wire"),
+    ("DLF-1.3 no decision text files no placeholder line", D, '    if result == "pending" and not items or items and (', "    if False and not items or items and (", "wire"),
     ("DLF-1.3 a pending result with no PENDING line is classified", D, 'pending or [why] * (result == "pending")', "pending", "wire"),
     ("DLF-1.4 the cut refuses while a line is open", DC, 'if l["state"] == "open"), key=', "if False), key=", "ledger"),
     ("DLF-1.4 only the owner accepts", DC, 'elif who == owner and l["state"] in ("open", "accepted")', 'elif l["state"] in ("open", "accepted")', "ledger"),

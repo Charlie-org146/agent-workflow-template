@@ -860,6 +860,7 @@ email-page-reminders	land	L1	none				default
 email-page-limits	land	L1	none				default	
 promote-openissue	land	L1	none				default	
 aut-email-push-main	land	L1	none				default	
+owner-pending-never-auto	land	L1	none				default	
 row-approval-stale-line	land	L1	none				default	
 row-approval-removed-line	land	L1	none				default	
 row-approval-no-hand-hash	land	L1	none				default	
