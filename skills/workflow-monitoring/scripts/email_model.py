@@ -1,0 +1,205 @@
+"""The hourly email's data, built once from what the check-in already says (rows, tasks, plan, merged pull requests) and its phone-width text.
+No new source: a cell with none prints a dash. Every value derived from the clock stays out of `view()`, the data the hash is taken over."""
+import calendar
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import live_board as lb  # noqa: E402
+import mail_template  # noqa: E402
+import plan_view  # noqa: E402
+
+HEADS = ("All sessions", "Tasks", "Goal sizes", "Dependencies", "Needs you", "Coming up")
+ROWS, GH, MERGED_MAX, DASH = 40, 10, 30, "—"
+BRANCHES = None  # every merged pull request branch of the last read (None: gh did not answer); reset on every read
+WIDE = set("⚠⏱⏸⏳✅❓⭐")
+STATUS = {"running": "🟢", "waiting": "🟡", "holding": "⏸️", "queued": "⏸️", "silent": "⏸️", "stuck": "🔴", "awaiting merge": "✅"}
+TASK = {"done": "✅", "running": "🟢", "waiting": "🟡", "queued": "⏳", "not started": "⏳", "replaced": "🅿️"}
+
+
+def cols(text):
+    """Display columns: an emoji counts 2, a variation selector 0."""
+    return sum(0 if c in "️‍" else 2 if ord(c) >= 0x1F000 or c in WIDE else 1 for c in text)
+
+
+def fit(text, lines=3, width=60, indent="  "):
+    """Greedy wrap of one table row to at most `lines` lines of `width` display columns; the last line ends in an ellipsis when cut."""
+    out, cur = [], ""
+    for word in " ".join(str(text).split()).split(" "):
+        while cols(word) > width - len(indent):
+            word = word[:-1]
+        if cur and cols(cur) + 1 + cols(word) > width:
+            out.append(cur)
+            cur = indent + word
+        else:
+            cur = (cur + " " + word) if cur else word
+    out.append(cur)
+    if len(out) > lines:
+        out = out[:lines]
+        while cols(out[-1]) > width - 1:
+            out[-1] = out[-1][:-1]
+        out[-1] += "…"
+    return out
+
+
+def bar(done, total):
+    """10 blocks and a percentage, or a dash when there is nothing to count."""
+    if not total:
+        return DASH
+    n = max(0, min(10, round(10 * done / total)))
+    return "▓" * n + "░" * (10 - n) + " %d%%" % round(100 * done / total)
+
+
+def section(text, name):
+    rows, on, out = text.split("\n"), False, []
+    for row in rows:
+        if row in HEADS:
+            if on:
+                break
+            on = row == name
+        elif on:
+            out.append(row)
+    return out
+
+
+def table(text):
+    """The check-in's own All sessions rows, a wrapped row joined back up: (goal, status, progress, eta, repo, worker)."""
+    rows = []
+    for line in section(text, "All sessions"):
+        if line.startswith("| ") and not line.startswith("|---") and not line.startswith("| session"):
+            rows.append(line)
+        elif rows and line.startswith("  "):
+            rows[-1] += " " + line.strip()
+    out = []
+    for row in rows:
+        cells = [c.strip() for c in row.strip("| ").split(" | ")]
+        if len(cells) >= 6:
+            out.append((cells[2], cells[3], cells[4], re.sub(r"^[<\dhm]+, ?", "", cells[5]), cells[1], cells[0]))  # the time left is relative: only the ETA stays
+    return list({r[:4]: r for r in out}.values())
+
+
+def goal_task(root):
+    import board_tasks
+    return {g: r["name"] for r in board_tasks.task_rows(root) for g in r["goals"]}
+
+
+def merged(root, now, test=None):
+    """[(at, number, goal slug)] of the pull requests merged today (local day); None when gh did not answer. Sets BRANCHES from the unfiltered list."""
+    global BRANCHES
+    BRANCHES, cmd = None, (os.environ.get("LOOP_HOURLY_GH") if test else None) or "gh"
+    try:
+        done = subprocess.run([cmd, "pr", "list", "--state", "merged", "--limit", "100", "--json", "number,headRefName,mergedAt"], cwd=root, capture_output=True, text=True, timeout=GH)
+        data = json.loads(done.stdout) if done.returncode == 0 else None
+    except (OSError, subprocess.SubprocessError, ValueError):
+        data = None
+    if not isinstance(data, list):
+        return None
+    BRANCHES = {str(pr.get("headRefName")) for pr in data if isinstance(pr, dict)}
+    day, got = time.strftime("%Y-%m-%d", time.localtime(now)), []
+    for pr in data:
+        try:
+            at = calendar.timegm(time.strptime(pr["mergedAt"], "%Y-%m-%dT%H:%M:%SZ"))
+            if time.strftime("%Y-%m-%d", time.localtime(at)) == day:
+                got.append((at, int(pr["number"]), re.sub(r"[^\w./-]", "", str(pr["headRefName"]))[:40].rpartition("/")[2]))
+        except (KeyError, ValueError, TypeError):
+            pass
+    return sorted(got, reverse=True)
+
+
+def status_mark(status, eta):
+    return "🔴" if "ETA passed" in eta else STATUS.get(status, "⏳")
+
+
+def goals_of(rows, runs, root, items):
+    """([goal rows], marks, goals with no task): each row's status, name with its ≈ or ❓, repo, machine and worker, step and bar, ETA."""
+    by, out, marks, untasked = {x["slug"]: x for x in runs}, [], {"≈": [], "❓": []}, []
+    for r in rows:
+        found = re.search(r"\(([a-z0-9][\w-]*)(?:, #\d+)?\)\s*$", r[0])
+        slug, run = found and found.group(1), found and by.get(found.group(1))
+        mk = plan_view.mark(run, BRANCHES)
+        mk and marks[mk].append(slug)
+        slug and plan_view.goal_task(root, slug, run, items)[0] is None and untasked.append(slug)
+        step = re.match(r"(\w+) (\d+)/(\d+)", r[2])
+        machine = os.path.basename(str((run or {}).get("machine") or "").rstrip("/")) or DASH
+        worker = lb.worker_of(run) if run else r[5]
+        out.append(dict(st=status_mark(r[1], r[3]), goal=r[0] + (" " + mk if mk else ""), slug=slug or "", repo=r[4] or DASH, mw="%s · %s" % (machine, worker),
+                        step=step.group(1) if step else DASH, bar=bar(int(step.group(2)), int(step.group(3))) if step else DASH, eta=r[3] or DASH, by=DASH, status=r[1]))
+    return out, marks, untasked
+
+
+def view(model):
+    """The hash input: the data fields only, canonical JSON, with every clock-derived value (time left, waiting, ages, countdowns, sums) left out."""
+    keep = dict(needs=[n["decision"] for n in model["needs"]], tasks=[[t["name"], t["goals"], t["by"], t["blocks"], t["status"], t["rank"]] for rel in model["releases"] for t in rel["rows"]],
+                done=[rel["done"] for rel in model["releases"]], goals=[[g["slug"] or g["goal"], g["status"], g["step"], g["bar"], g["eta"], g["repo"]] for g in model["goals"]],
+                merged=[m["pr"] for m in model["merged"]], unknown=model["unknown"], head=model["head"])
+    return json.dumps(keep, sort_keys=True, ensure_ascii=False)
+
+
+def build(text, now, root, test=None):
+    """The model dict of one hourly email, from the check-in text."""
+    repo = os.path.basename(os.path.abspath(root))
+    head = re.split(r"; pool:", " ".join(text.split("\nMachine:")[0].split()))[0]
+    pool = re.search(r"pool: ([^\n]*)", text.split("\nMachine:")[0])
+    ram = re.search(r"Machine: ([^\n]*)", text)
+    need = [re.split(r";?\s*options?:", " ".join(x.split()), maxsplit=1, flags=re.I)[0] for x in re.split(r"\n(?=\d+\. )", "\n".join(section(text, "Needs you")).strip()) if x.strip()]
+    pulls = merged(root, now, test)
+    try:
+        runs = lb.load(root)
+        pv = plan_view.view(root, runs)
+    except Exception as err:  # noqa: BLE001 - the plan view never stops the email; it names what failed
+        runs, pv = [], dict(items=[], unknown=["plan view not read (%s)" % type(err).__name__], task_of={}, plan=False, critical=["(not read)"], tree=["(not read)"])
+    goals, marks, untasked = goals_of(table(text), runs, root, pv["task_of"])
+    names = goal_task(root)
+    releases = []
+    for rel in dict.fromkeys(i["rel"] for i in pv["items"]):
+        its = [i for i in pv["items"] if i["rel"] == rel and i["n"]]
+        rows = [dict(rank=("🔥%d" % i["rank"]) if i.get("rank") else DASH, name="%d. %s%s" % (i["n"], i["name"], " (cycle)" if i.get("cycle") else ""), what=i["what"], repo=repo, goals="%d/%d" % (i["done"], i["planned"]),
+                     bar=bar(i["done"], i["planned"]), by=", ".join(str(b) for b in i["by"]) or DASH, blocks=", ".join(str(b) for b in i["blocks"][:6]) or DASH,
+                     status=TASK.get(i["state"], "⏳")) for i in its if i["open"]]
+        releases.append(dict(rel=rel, bar=bar(sum(not i["open"] for i in its), len(its)), rows=rows, done=[i["name"] for i in its if not i["open"]]))
+    unknown = list(pv["unknown"]) + ["≈ matched to a merged pull request by text search only: " + ", ".join(marks["≈"][:8])] * bool(marks["≈"]) \
+        + ["❓ no pull request found for: " + ", ".join(marks["❓"][:8])] * bool(marks["❓"]) + ["gh did not answer, so no goal could be matched to a pull request"] * (pulls is None) \
+        + ["no task number yet: " + ", ".join(untasked[:8])] * bool(untasked)
+    owner = int((re.search(r"(\d+) waiting on you", head) or [0, len(need)])[1])
+    return dict(repo=repo, head=head, mach=" · ".join(x for x in (("pool " + pool.group(1)) if pool else "", ram.group(1) if ram else "") if x) or DASH, critical=pv["critical"], tree=pv["tree"],
+                needs=[dict(rank="🔥%d" % (i + 1), decision=re.sub(r"^\d+\.\s*", "", n)[:160], repo=repo, blocks=DASH, waited=DASH) for i, n in enumerate(need[:12])], n_need=owner, releases=releases, goals=goals[:ROWS],
+                n_more=max(0, len(goals) - ROWS), merged=[dict(pr="#%d" % n, goal="%s — %s" % (g, names.get(g, DASH)), repo=repo) for _, n, g in (pulls or [])[:MERGED_MAX]], merged_ok=pulls is not None, merged_more=max(0, len(pulls or []) - MERGED_MAX),
+                moving=sum(g["status"] == "running" for g in goals), unknown=unknown or ["(none)"], hour=time.strftime("%H:00", time.localtime(now)), next=time.strftime("%H:00", time.localtime(now + 3600)))
+
+
+def lines(model):
+    """The phone-width body sections as slots for templates/hourly.txt: every table row is one entry of at most 3 lines of 60 columns."""
+    f = lambda *a, **k: "\n".join(fit(*a, **k))
+    two = lambda a, b: "\n".join(fit(a, 2) + ["   " + x for x in fit(b, 2, 57, "")])  # a row: its first line, then its figures indented
+    needs = [two("%s %s" % (n["rank"], n["decision"]), "%s · blocks %s · ⏱️ %s" % (n["repo"], n["blocks"], n["waited"])) for n in model["needs"]]
+    tasks = []
+    for rel in model["releases"]:
+        tasks.append("%s · %s" % (rel["rel"], rel["bar"]))
+        for t in rel["rows"]:
+            tasks.append(two("%s %s — %s" % (t["rank"], t["name"], t["what"]), "%s · %s %s · by %s · blocks %s · %s" % (t["repo"], t["goals"], t["bar"], t["by"], t["blocks"], t["status"])))
+        tasks += [f("  ✅ %d done: %s" % (len(rel["done"]), ", ".join(rel["done"][:8])), 2)] * bool(rel["done"])
+    goals = []
+    for g in model["goals"]:
+        goals.append(two("%s %s" % (g["st"], g["goal"]), "%s · %s · %s %s · %s" % (g["repo"], g["mw"], g["step"], g["bar"], g["eta"])))
+    goals += ["... %d more" % model["n_more"]] * bool(model["n_more"])
+    merged = [f("%s %s · %s" % (m["pr"], m["goal"], m["repo"]), 2) for m in model["merged"]] or ["(none)" if model["merged_ok"] else "(not read: gh did not answer)"]
+    merged += ["... %d more" % model["merged_more"]] * bool(model["merged_more"])
+    return dict(headline=f(model["head"], 3), machine="   Mac: %s" % model["mach"], critical="\n".join(model["critical"]), needs="\n".join(needs) or "(none)", tree="\n".join(model["tree"]),
+                tasks="\n".join(tasks) or "(plan missing)", goals="\n".join(goals) or "(none)", merged="\n".join(merged), unknown="\n".join(l for u in model["unknown"] for l in fit("- " + u, 3)),
+                repo=model["repo"], next=model["next"])
+
+
+def hourly(text, now, root=".", test=None, units=None):
+    """(subject, body, html, hash view) of the hourly email; `units` is filled with each section's text for the private-name scan."""
+    import mail_html
+    model = build(text, now, root, test)
+    slots = lines(model)
+    body = mail_template.render("hourly", slots, test)
+    units is not None and units.update({k: v for k, v in slots.items() if k not in ("repo", "next")})
+    subject = "📊 [%s] %s · %d need you · %d moving · %d merged today" % (model["repo"], model["hour"], model["n_need"], model["moving"], len(model["merged"]))
+    return subject, body, mail_html.render("hourly", model), view(model)

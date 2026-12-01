@@ -80,7 +80,7 @@ def view(root, runs, gone=()):
     rows = {t["slug"]: t for t in board_tasks.tasks(root, runs, gone)}
     task_of = {s: int(t["slug"][5:]) for t in rows.values() if re.fullmatch(r"task-\d+", t["slug"]) for s, _, _ in t["goals"]}
     briefs = {t["slug"] for t in rows.values()}
-    out = dict(tasks=[], later=[], n_tasks=0, n_later=0, critical=[], tree=[], unknown=unknown, task_of=task_of, plan=text is not None)
+    out = dict(items=[], tasks=[], later=[], n_tasks=0, n_later=0, critical=[], tree=[], unknown=unknown, task_of=task_of, plan=text is not None)
     if text is None:
         out["tasks"], out["critical"], out["tree"] = wrap("", "plan missing: .loop/plan.md is not in this repo, so no plan is read"), ["(plan missing)"], ["(plan missing)"]
         return out
@@ -122,6 +122,7 @@ def view(root, runs, gone=()):
         out["n_later" if t["rel"] == "v1.2.0" else "n_tasks"] += 1
     out["tasks"], out["later"] = cap(out["tasks"], LINES) or ["(none)"], cap(out["later"], LINES) or ["(none)"]
     out["critical"], out["tree"] = chain(num, cyc), tree(num)
+    out["items"] = items
     return out
 
 

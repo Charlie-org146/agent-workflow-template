@@ -69,8 +69,9 @@ with tempfile.TemporaryDirectory() as tmp:
     subprocess.run(["git", "init", "-q", "-b", "main", root], check=True)
     os.makedirs(os.path.join(root, ".loop", "goals"))
     os.makedirs(os.path.join(root, ".loop", "tasks"))
-    for nm, title, rel in (("a", "The flag task", "v1.2.0"), ("b", "The old task", "none (a later brief)")):
-        open(os.path.join(root, ".loop", "tasks", nm + ".md"), "w").write("# %s\n\n- Feature: X\n- Release: %s\n- Goals: %s\n" % (title, rel, "merged-one" if nm == "b" else "x"))
+    for nm, title, rel in (("task-1", "The flag task", "v1.2.0"), ("task-2", "The old task", "v1.1.0")):
+        open(os.path.join(root, ".loop", "tasks", nm + ".md"), "w").write("# %s\n\n- Feature: X\n- Release: %s\n- Goals: %s\n" % (title, rel, "merged-one" if nm == "task-2" else "x, y"))
+    open(os.path.join(root, ".loop", "plan.md"), "w").write("## Group: G\n1. The flag task | Gives a flag | v1.2.0\n2. The old task | Gives the old way | v1.1.0\nOrder: 2, 1\n")
     os.makedirs(os.path.join(root, ".git", "loop", "runs"))
     loopdir = os.path.join(root, ".git", "loop")
     flow, env_file, names = os.path.join(tmp, "flow.json"), os.path.join(tmp, "mail.env"), os.path.join(tmp, "private-names.txt")
@@ -112,18 +113,19 @@ with tempfile.TemporaryDirectory() as tmp:
     # --- the email (done line 1)
     hourly(checkin(), T0)
     body = posts[0]["text"] if posts else ""
-    check(len(posts) == 1 and posts[0]["subject"] == "Hourly: 2 goals, 1 need you", "the hourly email goes once, its subject counts goals and owner items (%s)" % (posts[0]["subject"] if posts else "none"))
-    order = [body.find(x) for x in ("Slipped past ETA (1)", "Waiting on you (1)", "Goals (2)", "Releases (2)", "Coming up (2)", "Merged")]
-    check(all(i >= 0 for i in order) and order == sorted(order), "the email lists goals, tasks, what waits, what slipped, releases, coming up and merged, in the check-in's order")
+    subj0 = "📊 [toyrepo] %s · 1 need you · 1 moving · 1 merged today" % time.strftime("%H:00", time.localtime(T0))
+    check(len(posts) == 1 and posts[0]["subject"] == subj0, "the hourly email goes once, its subject names the repo, the hour, the owner items, the moving goals and the merged today (%s)" % (posts[0]["subject"] if posts else "none"))
+    order = [body.find(x) for x in ("📊 2 running", "🔥 CRITICAL PATH", "⚠️ NEEDS YOU", "🔗 WHAT BLOCKS WHAT", "📋 TASKS", "🎯 GOALS", "✅ MERGED TODAY", "❓ UNKNOWN RIGHT NOW")]
+    check(all(i >= 0 for i in order) and order == sorted(order), "the email lists the headline, critical path, needs you, what blocks what, tasks, goals, merged and unknown, in the example's order")
     flat = " ".join(body.split())
-    check(all(x in flat for x in ("fix-flag", "build 3/8", "ETA 14:30", "0/2, running, ETA awaiting merge", "late-one", "#6001 loop/merged-one (task: The old task)", "keep the old flag?")), "progress, ETA, task counts and merged pull requests are named")
-    check("late-one" in body.split("Slipped past ETA")[1].split("Goals (")[0], "a goal past its ETA is under Slipped")
-    rel = body.split("Releases (")[1].split("Coming up")[0]
-    check("v1.2.0:" in rel and "No release:" in rel and rel.find("v1.2.0:") < rel.find("The flag task") < rel.find("No release:") < rel.find("The old task") and "* fix-flag building" in rel,
-          "tasks are grouped under the release of their task file, with their goals; none is No release")
+    check(all(x in flat for x in ("fix-flag", "build ▓▓▓", "ETA 14:30", "0/2", "late-one", "#6001 merged-one — The old task", "keep the old flag?")), "progress bars, ETA, task goal counts and merged pull requests are named")
+    check("late-one" in body.split("🎯 GOALS")[1].split("✅ MERGED")[0] and "🔴 A late goal" in body, "a goal past its ETA is marked 🔴 in GOALS")
+    rel = body.split("📋 TASKS")[1].split("🎯 GOALS")[0]
+    check("v1.1.0" in rel and "v1.2.0" in rel and rel.find("v1.1.0") < rel.find("The old task") < rel.find("v1.2.0") < rel.find("The flag task"),
+          "tasks are grouped under their release, each with its goals done of planned; none is invented")
     open(os.path.join(root, ".loop", "tasks", "c.md"), "w").write("# Other\n\n- Release: v9.9.9\n")
     check("v9.9.9" not in body and "milestone" not in body.lower(), "a release is never invented: only releases of listed tasks appear")
-    check("pool" not in body and "RAM" not in body, "machine and pool lines are left out")
+    check(body.count("Mac: ") == 1 and body.count("pool") == 1, "the machine line appears once under the headline and the check-in's pool text nowhere else")
     check(max(len(x) for x in body.splitlines()) <= 60, "no line of the email is longer than 60 columns")
     check(all(p.get("to") == ADDR for p in posts), "the email goes only to mail.env's address")
     open(os.path.join(root, ".loop", "tasks", "d.md"), "w").write("# A task with a rather long title for a phone screen\n\n- Release: v1.2.0\n- Goals: long-goal-name\n")
@@ -132,8 +134,8 @@ with tempfile.TemporaryDirectory() as tmp:
                          input=checkin().replace("| late-one", "| late-one") + "", cwd=root, env=env, capture_output=True, text=True).stdout
     check(max(len(x) for x in got.splitlines()) <= 60, "a merged line with a long branch and task name is wrapped within 60 columns")
     dup = checkin().replace("\nTasks", "| background | tpl | Fix the flag (fix-flag) | running | build 3/8 | 1h10m, ETA 14:30 | step build |\nTasks", 1)
-    got = subprocess.run([sys.executable, "-c", "import sys,time; sys.path.insert(0, %r); import hourly; print(hourly.summary(sys.stdin.read(), 0, %d, %r, True)[0])" % (MON, T0, root)], input=dup, cwd=root, env=env, capture_output=True, text=True).stdout
-    check(got.startswith("Hourly: 2 goals"), "a goal the check-in lists twice is one goal (%s)" % got.strip())
+    got = subprocess.run([sys.executable, "-c", "import sys,time; sys.path.insert(0, %r); import hourly; print(hourly.summary(sys.stdin.read(), 0, %d, %r, True)[1])" % (MON, T0, root)], input=dup, cwd=root, env=env, capture_output=True, text=True).stdout
+    check(got.count("(fix-flag)") == 1 and got.startswith("📊 "), "a goal the check-in lists twice is one goal (%s)" % got.strip()[:60])
     ghjson([{"number": 6001, "headRefName": "loop/merged-one", "mergedAt": day}])
     os.remove(os.path.join(root, ".loop", "tasks", "d.md"))
     n = len(posts)
@@ -157,12 +159,12 @@ with tempfile.TemporaryDirectory() as tmp:
     full = posts[-1]["text"] if posts else ""
     hourly(checkin(pool="12 free", gen="12:00"), T0 + 9 * H)
     one = posts[-1] if len(posts) > 1 else {}
-    check(len(posts) == 2 and one.get("subject") == "Hourly: nothing changed" and one.get("text", "").count("\n") == 1 and one["text"].startswith("Nothing changed since "), "an hour with nothing changed is one line (%r)" % one.get("text", ""))
+    check(len(posts) == 2 and one.get("subject", "").endswith("nothing changed") and one.get("text", "").count("\n") == 1 and one["text"].startswith("Nothing changed since "), "an hour with nothing changed is one line (%r)" % one.get("text", ""))
     n2 = len(posts)
     hourly(checkin(eta="ETA 14:30").replace("1h10m, ETA", "0h10m, ETA"), T0 + 9 * H + 1800)
     check(len(posts) == n2, "a time-left countdown that shrinks does not make the hour a change")
     hourly(checkin(eta="ETA 15:45"), T0 + 10 * H)
-    check(len(posts) == 3 and posts[-1]["subject"].startswith("Hourly: 2 goals") and "ETA 15:45" in " ".join(posts[-1]["text"].split()), "a changed ETA sends the full email again")
+    check(len(posts) == 3 and posts[-1]["subject"].startswith("📊 [toyrepo]") and "ETA 15:45" in " ".join(posts[-1]["text"].split()), "a changed ETA sends the full email again")
     hourly(checkin(eta="ETA 15:45", need="\n2. new-goal asks: ok?; options: \"go\"; recommended: go [none]"), T0 + 11 * H)
     check(len(posts) == 4 and "new-goal" in posts[-1]["text"], "a new item that waits sends the full email")
     posts.clear()
@@ -212,8 +214,8 @@ with tempfile.TemporaryDirectory() as tmp:
     posts.clear()
     ghjson([{"number": 7000 + i, "headRefName": "loop/m%d" % i, "mergedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(T0 + 21 * H - 600))} for i in range(45)])
     hourly(checkin(eta="ETA 18:30"), T0 + 21 * H)
-    mtxt = posts[0]["text"].split("Merged")[1] if posts else ""
-    check(mtxt.count("\n- #") == 30 and "... 15 more" in mtxt, "the merged list is cut at 30 lines")
+    mtxt = posts[0]["text"].split("✅ MERGED TODAY")[1].split("❓")[0] if posts else ""
+    check(len(re.findall(r"^#\d", mtxt, re.M)) == 30 and "... 15 more" in mtxt, "the merged list is cut at 30 rows")
     posts.clear()
     write(gh, "#!/bin/sh\nexit 1\n", 0o755)
     hourly(checkin(eta="ETA 19:00"), T0 + 22 * H)
@@ -232,7 +234,7 @@ with tempfile.TemporaryDirectory() as tmp:
     ghjson([])
     hourly(checkin(eta="ETA 21:00", span="1h10m"), T0 + 26 * H)
     hourly(checkin(eta="ETA 21:00", span="0h10m"), T0 + 27 * H)
-    check(len(posts) == 2 and posts[-1]["subject"] == "Hourly: nothing changed", "a task's shrinking time-left ETA does not make the hour a change")
+    check(len(posts) == 2 and posts[-1]["subject"].endswith("nothing changed"), "a task's shrinking time-left ETA does not make the hour a change")
     posts.clear()
 
     # --- no mail without the owner's switches
@@ -249,8 +251,8 @@ with tempfile.TemporaryDirectory() as tmp:
     old_at, new_at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(T0 + 29 * H - 600)), time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(T0 + 29 * H - 60))
     ghjson([{"number": 7102, "headRefName": "loop/older-merge", "mergedAt": old_at}, {"number": 7101, "headRefName": "loop/newer-merge", "mergedAt": new_at}])
     hourly(checkin(eta="ETA 22:00"), T0 + 29 * H)
-    mt = posts[-1]["text"].split("Merged")[1] if posts else ""
-    check(0 <= mt.find("#7101") < mt.find("#7102"), "the Merged section lists the pull request merged later first")
+    mt = posts[-1]["text"].split("✅ MERGED TODAY")[1] if posts else ""
+    check(0 <= mt.find("#7101") < mt.find("#7102"), "the merged section lists the pull request merged later first")
     posts.clear()
     # The audit: during hourly.tick, any 'open' of a flow, mail.env or secrets path from ANY module, and any subprocess or os.system whose
     # arguments name one, is a violation. Excluded, and only these: notify.enabled (reads the owner's flow file for the notify_email switch),
@@ -303,10 +305,10 @@ print('OPENED', len(bad), bad)
 
     branches = {}
     out, n = audited(checkin(eta="ETA 23:00"), T0 + 31 * H)
-    branches["sent"] = (out, n == 1 and "Hourly: nothing changed" not in posts[-1]["subject"] and "Hourly summary held" not in posts[-1]["subject"])
+    branches["sent"] = (out, n == 1 and not posts[-1]["subject"].endswith("nothing changed") and "Hourly summary held" not in posts[-1]["subject"])
     first = out
     out, n = audited(checkin(eta="ETA 23:00"), T0 + 32 * H)
-    branches["quiet"] = (out, n == 1 and posts[-1]["subject"] == "Hourly: nothing changed")
+    branches["quiet"] = (out, n == 1 and posts[-1]["subject"].endswith("nothing changed"))
     write(names, "zorblax\n")
     out, n = audited(checkin(eta="ETA 23:30", extra_goal="| background | tpl | zorblax thing (z) | running | build 3/8 | 1h, ETA 15:00 | s |\n"), T0 + 33 * H)
     branches["held"] = (out, n == 1 and posts[-1]["subject"] == "Hourly summary held")

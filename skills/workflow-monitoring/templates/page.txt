@@ -1,11 +1,21 @@
 {{reminder}}
-Goal: {{slug}}
-Task: {{task}}
-Question: {{question}}
-Options:
-{{options}}
-Type:
-{{type}}
-Background:{{background}}
+🔔 {{repo}} needs a decision
 
-Repo: {{repo}}. Question id: {{qid}}
+Goal      {{goal}}
+Task      {{task}}
+Repo      {{repo}}
+Waiting   {{waiting}}
+Blocks    {{blocks}}
+Reminder  {{reminder_n}} of 3
+
+📝 {{background}}
+
+❓ {{question}}
+
+# Option
+{{options}}
+
+👉 Type in the operation session:
+{{typed}}
+— reply to this email, or answer in the session
+Question id: {{qid}}

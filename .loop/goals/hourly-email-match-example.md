@@ -2,7 +2,7 @@
 
 - Slug: hourly-email-match-example
 - Review: one
-- Touches: skills/workflow-monitoring, docs/wiki/spec-BOARD.md, skills/workflow-docs/scripts/spec_data.tsv, dev/toy, .loop/regression.tsv, .loop/regression-relevel.tsv
+- Touches: skills/workflow-monitoring, docs/wiki/spec-BOARD.md, skills/workflow-docs/scripts/spec_data.tsv, dev/toy, .loop/regression.tsv, .loop/regression-relevel.tsv, skills/workflow-health/scripts/mail.py, dev/local, docs/wiki/How-to-use-Monitoring.md
 - ETA: 500 active minutes (estimate 399m plus a 25% margin)
 
 ## Done lines

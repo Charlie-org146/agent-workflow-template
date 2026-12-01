@@ -1,0 +1,80 @@
+"""The attached HTML page of each email: real tables whose section headings and columns come from templates/structure.txt; every value is escaped, no script, no link."""
+import html
+import os
+import re
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+STRUCTURE = os.path.join(HERE, "..", "templates", "structure.txt")
+STYLE = "body{font-family:sans-serif;max-width:900px;margin:1em auto}table{border-collapse:collapse;margin:.5em 0}td,th{border:1px solid #bbb;padding:2px 6px;text-align:left;font-size:14px}pre{white-space:pre-wrap}"
+esc = lambda v: html.escape(str(v), quote=True)
+
+
+def structure(path=None):
+    """{email: {"head": str, "subject": str, "parts": [(heading, columns or None)], "fields": [...]}} from structure.txt; the marks block under "marks"."""
+    out, cur = {}, None
+    with open(path or STRUCTURE, encoding="utf-8") as handle:
+        for raw in handle:
+            line = raw.rstrip("\n")
+            if not line.strip() or line.startswith("#"):
+                continue
+            if line.startswith("["):
+                cur = out.setdefault(line.strip("[]"), {"parts": []})
+                continue
+            key, _, value = line.partition(": ")
+            if key == "section":
+                cur["parts"].append((value, None))
+            elif key == "columns":
+                cur["parts"][-1] = (cur["parts"][-1][0], [c.strip() for c in value.split("|")])
+            else:
+                cur[key] = [c.strip() for c in value.split("|")] if "|" in value else value
+    return out
+
+
+def table(cols, rows):
+    head = "".join("<th>%s</th>" % esc(c) for c in cols)
+    body = "".join("<tr>%s</tr>" % "".join("<td>%s</td>" % esc(v) for v in row) for row in rows) or "<tr><td colspan=\"%d\">—</td></tr>" % len(cols)
+    return "<table><tr>%s</tr>%s</table>" % (head, body)
+
+
+def hourly(model, parts):
+    out = ["<h1>%s %s</h1><p>Mac: %s</p>" % (esc(parts["head"]), esc(model["head"]), esc(model["mach"]))]
+    for heading, cols in parts["parts"]:
+        out.append("<h2>%s</h2>" % esc(heading))
+        key = heading.split(" ", 1)[1]
+        if key == "CRITICAL PATH":
+            out.append("<pre>%s</pre>" % esc("\n".join(model["critical"])))
+        elif key == "WHAT BLOCKS WHAT":
+            out.append("<pre>%s</pre>" % esc("\n".join(model["tree"])))
+        elif key == "NEEDS YOU":
+            out.append(table(cols, [(n["rank"], n["decision"], n["repo"], n["blocks"], "⏱️ " + n["waited"]) for n in model["needs"]]))
+        elif key == "TASKS":
+            for rel in model["releases"]:
+                out.append("<h3>%s · %s</h3>" % (esc(rel["rel"]), esc(rel["bar"])))
+                out.append(table(cols, [(t["rank"], t["name"], t["what"], t["repo"], t["goals"], t["bar"], t["by"], t["blocks"], t["status"]) for t in rel["rows"]]))
+                out.append("<p>✅ %d done: %s</p>" % (len(rel["done"]), esc(", ".join(rel["done"]))) if rel["done"] else "")
+        elif key == "GOALS":
+            out.append(table(cols, [(g["st"], g["goal"], g["repo"], g["mw"], g["step"], g["bar"], g["eta"], g["by"]) for g in model["goals"]]))
+        elif key == "MERGED TODAY":
+            out.append(table(cols, [(m["pr"], m["goal"], m["repo"]) for m in model["merged"]]))
+        elif key == "UNKNOWN RIGHT NOW":
+            out.append("<ul>%s</ul>" % "".join("<li>%s</li>" % esc(u) for u in model["unknown"]))
+    out.append("<p>— %s operation · next hourly at %s</p>" % (esc(model["repo"]), esc(model["next"])))
+    return out
+
+
+def page(model, parts):
+    out = ["<h1>%s %s needs a decision</h1>" % (esc(parts["head"]), esc(model["repo"]))]
+    out.append(table(["Field", "Value"], list(zip(parts["fields"], model["fields"]))))
+    for heading, cols in parts["parts"]:
+        text = {"📝": model["background"], "❓": model["question"], "👉": "Type in the operation session: " + model["type"]}.get(heading, "")
+        out.append("<h2>%s</h2><p>%s</p>" % (esc(heading), esc(text)))
+        out.append(table(cols, [(n, t, r) for n, t, r in model["options"]]) if cols else "")
+    out.append("<p>— reply to this email, or answer in the session<br>Question id: %s</p>" % esc(model["qid"]))
+    return out
+
+
+def render(kind, model, path=None):
+    """The full HTML page of the `hourly` or `page` email from its model."""
+    parts = structure(path)[kind]
+    body = (hourly if kind == "hourly" else page)(model, parts)
+    return "<!doctype html><html><head><meta charset=\"utf-8\"><title>%s</title><style>%s</style></head><body>%s</body></html>" % (esc(parts["head"]), STYLE, "".join(body))

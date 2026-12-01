@@ -10,6 +10,7 @@ The comment's marker gains `mailing` before the send and `mailed` after it, so n
 one `MAIL:` line ending in a code, also written to the run summary; codes and fixes are on the Automation wiki page.
 """
 import argparse
+import base64
 import http.client
 import json
 import os
@@ -127,9 +128,21 @@ def secrets(mode, test):
                % ("test " if test else "", ", ".join(missing), FIX_SECRETS % "; ".join("gh secret set " + n for n in missing)))
 
 
-def send_cloudflare(keys, subject, text, page, api):
+def attached(attachment):
+    """(name, type, bytes) of an optional attachment dict {name, type, text}; raises when it cannot be built (the caller answers refused, never unknown)."""
+    return attachment["name"], attachment["type"], attachment["text"].encode("utf-8")
+
+
+def send_cloudflare(keys, subject, text, page, api, attachment=None):
     """('ok'|'retry'|'refused'|'unknown', detail): retry only if nothing reached it."""
-    data = json.dumps({"to": keys["DIGEST_TO"], "from": keys["DIGEST_FROM"], "subject": subject, "text": text, "html": page}).encode()
+    body = {"to": keys["DIGEST_TO"], "from": keys["DIGEST_FROM"], "subject": subject, "text": text, "html": page}
+    try:
+        if attachment:
+            name, kind, raw = attached(attachment)
+            body["attachments"] = [{"filename": name, "type": kind, "content": base64.b64encode(raw).decode("ascii")}]
+    except Exception:  # noqa: BLE001 - nothing was sent: refused, the item is retried, never recorded as sent
+        return "refused", "the attachment could not be built"
+    data = json.dumps(body).encode()
     request = urllib.request.Request(api + CF_PATH % keys["CLOUDFLARE_ACCOUNT_ID"], data=data, method="POST", headers={
         "Authorization": "Bearer " + keys["CLOUDFLARE_EMAIL_TOKEN"], "Content-Type": "application/json"})
     try:
@@ -167,12 +180,18 @@ def send_cloudflare(keys, subject, text, page, api):
     return "ok", ""
 
 
-def send_smtp(keys, subject, text, page, host, port):
+def send_smtp(keys, subject, text, page, host, port, attachment=None):
     """Like send_cloudflare. TLS always verifies the certificate."""
     mail = EmailMessage()
     mail["Subject"], mail["From"], mail["To"] = subject, keys["DIGEST_FROM"], keys["DIGEST_TO"]
     mail.set_content(text)
     mail.add_alternative(page, subtype="html")
+    try:
+        if attachment:
+            name, kind, raw = attached(attachment)
+            mail.add_attachment(raw, maintype=kind.split("/")[0], subtype=kind.split("/")[1], filename=name)
+    except Exception:  # noqa: BLE001 - nothing was sent: refused, never unknown
+        return "refused", "the attachment could not be built"
     started = sent = False
     try:
         if os.environ.get("DIGEST_SMTP_TEST_PORT"):
@@ -206,14 +225,14 @@ def smtp_outcome(err, started):
     return "refused", "%s before the message started" % type(err).__name__  # TLS or auth method
 
 
-def deliver(mode, keys, subject, text, page, opts):
-    """(outcome, detail, retried): one retry, only when nothing was accepted."""
+def deliver(mode, keys, subject, text, page, opts, attachment=None):
+    """(outcome, detail, retried): one retry, only when nothing was accepted; the optional attachment rides every attempt."""
     host, port, wait, api = opts
     for attempt in (0, 1):
         if mode == "cloudflare":
-            outcome, detail = send_cloudflare(keys, subject, text, page, api)
+            outcome, detail = send_cloudflare(keys, subject, text, page, api, attachment)
         else:
-            outcome, detail = send_smtp(keys, subject, text, page, host, port)
+            outcome, detail = send_smtp(keys, subject, text, page, host, port, attachment)
         if outcome != "retry" or attempt:
             return ("refused" if outcome == "retry" else outcome), detail, attempt
         time.sleep(wait)

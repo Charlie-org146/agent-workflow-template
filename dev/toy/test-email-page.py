@@ -132,25 +132,25 @@ with tempfile.TemporaryDirectory() as tmp:
     check(len(posts) == 1, "an item that waits is paged on the first pass that sees it (%d mail)" % len(posts))
     body = posts[0].get("text", "") if posts else ""
     subject = posts[0].get("subject", "") if posts else ""
-    check(all(part in body for part in ("Goal: ask-goal", "Task: keep or drop the old flag", "Question: ask-goal asks: keep the old flag?", "Options:", "1. keep (recommended)", "2. drop", "Type:", "Background:")),
+    check(all(part in body for part in ("Goal      ask-goal", "Task      keep or drop the old flag", "❓ ask-goal asks: keep the old flag?", "# Option", "1 keep ⭐ recommended", "2 drop", "👉 Type in the operation session:", "📝")),
           "the page names the goal, task, question, options with a recommendation, the line to type and the background")
-    check(body.find("Question:") < body.find("Background:") and "Reply to this mail with: 1" in body and "tell the operation session: ask-goal: keep" in body,
-          "the question comes before the background and the type line names the session")
+    check(body.find("📝") < body.find("❓") < body.find("# Option") < body.find("👉") and "Reply to this mail with: 1" in body and "tell the operation session: ask-goal: keep" in " ".join(body.split()),
+          "the background comes before the question, then the options, then the type line, which names the session")
     check(max(len(x) for x in body.splitlines()) <= 60, "no line of the page is longer than 60 columns")
-    bg = body.split("Background:")[1].split("\nRepo:")[0].strip().splitlines()
+    bg = body.split("📝")[1].split("❓")[0].strip().splitlines()
     check(1 <= len(bg) <= 5, "the background is at most 5 lines (%d)" % len(bg))
-    check(subject.startswith("Page: ask-goal needs you [q-"), "the subject names the goal and the question id")
+    check(subject.startswith("🔔 [") and "ask-goal" in subject and "Question id: q-" in body, "the subject names the repo and the goal, and the body carries the question id")
     check(all(p.get("to") == ADDR for p in posts), "the page goes only to mail.env's address")
     long_bg = "x-goal asks: why?. " + " ".join("word%d" % i for i in range(120)) + '; options: "a" / "b"; recommended: a [none]'
     posts.clear()
     page(checkin(ASK, long_bg), T0)
-    lines = posts[0]["text"].split("Background:")[1].split("\nRepo:")[0].strip().splitlines() if posts else ["x"] * 9
-    check(len(lines) <= 5 and lines[-1].endswith("..."), "a long background is cut to 5 lines ending in ...")
+    lines = posts[0]["text"].split("📝")[1].split("❓")[0].strip().splitlines() if posts else ["x"] * 9
+    check(len(lines) <= 5 and lines[-1].endswith("…"), "a long background is cut to 5 lines ending in …")
     posts.clear()
     page(checkin(ASK, POOL), T0)
     pb = posts[0]["text"] if posts else ""
-    check(len(posts) == 1 and "Goal: operation" in pb and "Options:\nnone, this one is an action for you" in pb, "an item with no goal slug is paged as operation, with no numbered answer")
-    check("Background: none" in pb, "a housekeeping page with nothing left for Background prints none")
+    check(len(posts) == 1 and "Goal      operation" in pb and "- none, this one is an action for you" in pb, "an item with no goal slug is paged as operation, with no numbered answer")
+    check("📝 none" in pb, "a housekeeping page with nothing left for Background prints none")
     posts.clear()
     page(checkin(ASK, POOL, HK1, HK2), T0)
     check(len(posts) == 2 and all("g-1" in p["subject"] for p in posts), "two housekeeping lines of one goal are two items")
@@ -235,7 +235,7 @@ with tempfile.TemporaryDirectory() as tmp:
     check(len(pending()) == npend, "a bare page writes no pending record")
     sent = json.dumps(posts)
     check(len(posts) == 1 and "zorblax" not in sent and "An item waits on you" in posts[0]["text"], "a page the private scan refuses is replaced by a bare page that names no goal")
-    check("zorblax" not in out and "Question id" not in posts[0]["text"] and posts[0]["subject"] == "Page: an item needs you", "a refused page is named by its question id alone and the bare page carries no question id")
+    check("zorblax" not in out and "Question id" not in posts[0]["text"] and posts[0]["subject"] == "🔔 An item needs you", "a refused page is named by its question id alone and the bare page carries no question id")
     posts.clear()
     os.remove(names)
     out = page(checkin(ask("held-goal")), T0 + 401 * H)
@@ -281,7 +281,7 @@ with tempfile.TemporaryDirectory() as tmp:
     check(not posts, "LOOP_MAIL_ENV and DIGEST_MAIL_API without the test argument are ignored")
     posts.clear()
     page(checkin('loc-goal asks: should owner.fixture see this?; options: "yes" / "no"; recommended: yes [none]'), T0 + 412 * H + 60)
-    check(len(posts) == 1 and "owner.fixture" not in posts[0]["text"] + posts[0]["subject"] + posts[0].get("html", "") and posts[0]["subject"] == "Page: an item needs you", "the owner's address local part in an item is not sent")
+    check(len(posts) == 1 and "owner.fixture" not in posts[0]["text"] + posts[0]["subject"] + posts[0].get("html", "") and posts[0]["subject"] == "🔔 An item needs you", "the owner's address local part in an item is not sent")
     stage = os.path.join(loopdir, "page-tmp")
     check(os.path.isdir(stage) and oct(os.stat(stage).st_mode & 0o777) == "0o700" and not os.listdir(stage), "the page folder is private and the page file is deleted")
     old = os.path.join(stage, "old.json")
@@ -410,7 +410,7 @@ with tempfile.TemporaryDirectory() as tmp:
     write(names, "zorblax\n")
     posts.clear()
     subprocess.run([sys.executable, PAGE, "tick", "--root", root, "--now", str(T0 + 610 * H), "--test-mail-env", env_file, "--no-rest"], cwd=root, env=env, capture_output=True, text=True, timeout=120)
-    check(any(p["subject"] == "Page: an item needs you" for p in posts) and "zorblax" not in json.dumps(posts), "a fast-source item carrying a flagged name goes out as a bare page that names nothing")
+    check(any(p["subject"] == "🔔 An item needs you" for p in posts) and "zorblax" not in json.dumps(posts), "a fast-source item carrying a flagged name goes out as a bare page that names nothing")
     os.remove(names)
     posts.clear()
     os.remove(os.path.join(loopdir, "runs", "zorblax-fast.json"))
@@ -621,7 +621,7 @@ with tempfile.TemporaryDirectory() as tmp:
     os.makedirs(os.path.join(root2, ".git", "loop", "runs"))
     posts.clear()
     subprocess.run([sys.executable, PAGE, "rest", "--root", root2, "--test-mail-env", env_file], cwd=root2, env=env, capture_output=True, text=True, timeout=300)
-    flat = [" ".join(p["text"].split()) for p in posts if "Page: operation needs you" in p["subject"]]
+    flat = [" ".join(p["text"].split()) for p in posts if "Needs you: operation" in p["subject"]]
     check(any("check-in timer is missing" in x for x in flat), "the slow pass renders the full check-in and pages a line only the full check-in carries")
     posts.clear()
 

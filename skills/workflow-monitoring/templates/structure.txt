@@ -1,0 +1,29 @@
+# Structure of the two emails: section headings, table columns and marks, in order. No row text. Read by mail_html.py and the toy.
+[hourly]
+subject: 📊
+head: 📊
+section: 🔥 CRITICAL PATH
+section: ⚠️ NEEDS YOU
+columns: 🔥 | Decision | Repo | Blocks | Waiting
+section: 🔗 WHAT BLOCKS WHAT
+section: 📋 TASKS
+columns: 🔥 | Task | What it is | Repo | Goals | Progress | Blocked by | Blocks | Status
+section: 🎯 GOALS
+columns: St | Goal — what it does | Repo | Machine · worker | Step | Progress | ETA | Blocked by
+section: ✅ MERGED TODAY
+columns: PR | Goal — what it does | Repo
+section: ❓ UNKNOWN RIGHT NOW
+[page]
+subject: 🔔
+head: 🔔
+fields: Goal | Task | Repo | Waiting | Blocks | Reminder
+section: 📝
+section: ❓
+columns: # | Option | 
+section: 👉
+[marks]
+status: 🟢 | 🟡 | 🔴 | ⏸️ | ⏳ | ✅ | 🅿️
+bar: ▓ | ░ | 10
+rank: 🔥
+estimate: ≈
+unknown: ❓

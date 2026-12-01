@@ -1,41 +1,25 @@
-{{headline}}
-{{missed}}
+📊 {{headline}}
+{{machine}}
 
-Slipped past ETA ({{n_slipped}}):
-{{slipped}}
-
-Waiting on you ({{n_owner}}):
-{{waiting}}
-
-Today you asked for ({{n_asked}}):
-{{asked}}
-
-Tasks in plan order ({{n_tasks}}):
-{{tasks}}
-
-Later, v1.2.0 ({{n_later}}):
-{{tasks_later}}
-
-Critical path:
+🔥 CRITICAL PATH
 {{critical}}
 
-What blocks what:
-{{blocks_tree}}
+⚠️ NEEDS YOU
+{{needs}}
 
-Goals ({{n_goals}}):
+🔗 WHAT BLOCKS WHAT
+{{tree}}
+
+📋 TASKS
+{{tasks}}
+
+🎯 GOALS
 {{goals}}
 
-No task number yet ({{n_untasked}}):
-{{untasked}}
+✅ MERGED TODAY
+{{merged}}
 
-Unknown right now ({{n_unknown}}):
+❓ UNKNOWN RIGHT NOW
 {{unknown}}
 
-Releases ({{n_releases}}), with their tasks and goals:
-{{releases}}
-
-Coming up ({{n_coming}}):
-{{coming}}
-
-Merged (today and since the last email):
-{{merged}}
+— {{repo}} operation · next hourly at {{next}}
