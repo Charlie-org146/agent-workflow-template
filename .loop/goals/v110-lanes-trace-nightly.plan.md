@@ -50,6 +50,13 @@ completion.py, regression-limits.tsv, regression-known.tsv, any other row, appro
 - A crash in the tool call exits with its own message "tool failed rc=N" so a crash cannot look like the red; the PR notes quote the exact red line "lanes-trace is in the selection".
 - The PR notes say that done line 3's "no assertion changes" is met: a new row adds an assertion and changes none. The toy is about 120 lines (the Lines: 90 estimate is raised to 120).
 
+## Build rules from the red-team rerun (plan 3fa8cc1f, head ac882f78c): 5 MED + 1 LOW, build rules only (the sizing rule: no further read; the build's review checks these)
+- The table assertion (the level table used is the tree's own) applies only on the level branch; the `ids --but-skips` branch needs no level table. On 8cf65b35b the red run prints exactly "lanes-trace is in the selection" and exits as a failure, never as a crash.
+- The PR step is read from the shard step and the tree-job step only, trailing `# ...` comments stripped; exactly one matching selector line per step; zero or more than one makes `pr` RED ("unrecognized PR step"). The matched level line must contain `--reuse` and `--tier goal`, and no non-comment line of the PR workflow may run `regression.py run` at any other level.
+- On the old-text branch the check is just "lanes-trace in the set", and its failure message is the one red line; the negative control (a selector that holds lanes-trace is caught) is a separate scratch-repo case, not an assertion inside the real run.
+- `rows` compares with `git merge-base origin/main HEAD` (not the moving tip); the missing-ref FAIL applies only when `GITHUB_EVENT_NAME` is pull_request or push; elsewhere it SKIPs and the toy still ends ALL PASS.
+- `rows` also compares `.loop/regression.tsv` with the base after removing exactly the one `lanes-trace-nightly` line.
+
 ## PR notes (to carry)
 #6002's level rule already met done line 1; this goal adds the proof (a toy red on 8cf65b35b and green on today's main). completion.py and regression-limits.tsv stay untouched by the console's toy-only ruling (the goal's frozen Touches names them; .loop/regression-relevel.tsv is added to Touches through the tool). The red output on 8cf65b35b is quoted.
 
