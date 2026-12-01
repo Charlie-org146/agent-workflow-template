@@ -139,6 +139,11 @@ with tempfile.TemporaryDirectory() as tmp:
     n = len(posts)
     hourly(checkin(), T0 + 600)
     check(len(posts) == n, "a second pass in the same hour sends nothing")
+    # BR-HOURLY-TICK, isolated: the ledger is wiped, so the claim in page.py one cannot block; only the tick's own guard stops a second email
+    led0 = os.path.join(loopdir, "mail-ledger.json")
+    os.path.exists(led0) and os.remove(led0)
+    hourly(checkin(), T0 + 900)
+    check(len(posts) == n, "with the ledger wiped the tick's own guard still stops a second email in the hour")
     posts.clear()
     hourly(checkin(extra_goal=many(150)), T0 + 7 * H)
     big = posts[0]["text"] if posts else ""

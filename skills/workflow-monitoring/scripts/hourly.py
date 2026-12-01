@@ -152,6 +152,8 @@ def tick(root, text, test=None, now=None):
         notify.say("hourly email held: the shared ledger is not readable")
         return 0
     state = notify.read_json(path)
+    if state.get("sent_bucket") == bucket:  # the tick's own guard: this hour went out, whatever the ledger says (a wiped ledger file cannot make a second email)
+        return 0
     if lk in sent or (state.get("failed") or {}).get("bucket") == bucket and state["failed"].get("tries", 0) >= 2:
         return 0
     last = int(state.get("sent_bucket", bucket))
