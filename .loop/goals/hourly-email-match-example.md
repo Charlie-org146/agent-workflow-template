@@ -56,6 +56,8 @@ test-mailbox: 13 before, 13 after; 0 reworded or replaced.
 
 ROWS: seven existing rows' grep strings follow the reworded asserts (each has an approved-row line written by row_approval.py); five new rows hourly-email-match-example:1 to :5, each seen red on a broken copy. Done line 6 (BOARD-4) is its own commit after docs-viewer merged; the generated viewer page and the rank fix came after it, which history keeps (nothing was rewritten).
 
+CHANGED BEHAVIOUR: the releases line of the Releases section prints the task's ETA text again, as before this change (a countdown prints as counting down, so the hash stays clock-free); merged today keeps its old rule, today's local day or since the last email; a task line carrying a note in brackets is read as a task, not as raw text; a staged page whose attachment is present but invalid answers stop and sends nothing. Known and kept from the old design: an absolute ETA clock time of a waiting goal is part of the hash.
+
 NOT VERIFIABLE HERE (BR-VERIFY-BY-HAND): done lines 1, 2 and 5 rest on structure.txt transcribed from the owner's private example, compared only by `dev/local/check-example-structure.py <path to the private copy>` (positions and counts only; not in CI, no path stored). Run against the draft of the format, it reports every heading, column, field and the status, bar and rank marks equal and one mark (≈) not in that draft; ≈ comes from the done line. The owner runs it against the filled example, and checks the first real SMTP send and the first real Cloudflare send.
 
 PLAN: sources of the plan reads, plan sha 4d4ab2625 at head 1099cea9f: CEO af33b8cf31207cb38, design af810c3749e302be7, eng a79d88fcfe76a2634, red-team a200a699f951540ce and a8ca7b1dd38a87728.
