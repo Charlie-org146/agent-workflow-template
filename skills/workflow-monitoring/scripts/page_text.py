@@ -11,6 +11,7 @@ os.environ.update(GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1", GIT_EDITOR="t
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import mail_template  # noqa: E402
 import mailbox  # noqa: E402
 
 MOST = 3
@@ -32,9 +33,9 @@ def leak(text, values=(), root="."):
     return "a path, token or secret value" if hit else ""
 
 
-def wrap(label, text, lines=None):
-    rows = textwrap.wrap(("%s %s" % (label, text)).strip(), 60, subsequent_indent="  ") or [label]
-    return rows if lines is None or len(rows) <= lines else rows[:lines - 1] + [rows[lines - 1][:56] + " ..."]
+def wrap(label, text, lines=None, width=60):
+    rows = textwrap.wrap(("%s %s" % (label, text)).strip(), width, subsequent_indent="  ") or [label]
+    return rows if lines is None or len(rows) <= lines else rows[:lines - 1] + [rows[lines - 1][:width - 4] + " ..."]
 
 
 def parts(action):
@@ -68,9 +69,16 @@ def build(root, slug, action, qa, repo, count, bare=False):
         reply = "Reply to this mail with your own words (a number is refused here): <what you want>" if risky else "Reply to this mail with: %d. The operation session records it." % (rec + 1)
         typed = wrap("", reply) + wrap("", "Or tell the operation session: %s: %s" % (slug, safe(words[rec])[:60]))
     back = wrap("", " ".join(t for t in (extra, note) if t), 5)
-    head = ["Reminder %d of %d: this item still waits." % (count + 1, MOST) + (" Last reminder." if count + 1 == MOST else "")] if count else []
-    body = head + ["Goal: %s" % slug] + wrap("Task:", title or question) + wrap("Question:", question) + ["Options:"] + opts + ["Type:"] + typed + (["Background:"] + back if extra or note else ["Background: none"]) + ["", "Repo: %s. Question id: %s" % (repo, qa)]
-    return ("Reminder %d of %d: " % (count + 1, MOST) if count else "") + "Page: %s needs you [%s]" % (slug, qa), "\n".join(body) + "\n"
+    head = "Reminder %d of %d: this item still waits." % (count + 1, MOST) + (" Last reminder." if count + 1 == MOST else "") if count else ""
+    fit = lambda slot, text: mail_template.fit("page", slot, text, wrap)
+    try:
+        slots = dict(reminder=head, slug=slug, task=fit("task", title or question), question=fit("question", question), options="\n".join(opts),
+                     type="\n".join(typed), background=("\n" + "\n".join(back)) if extra or note else " none", repo=repo, qid=qa)
+        text = mail_template.render("page", slots)
+    except mail_template.Refused:  # safety net (named in the PR notes): a missing or broken page.txt sends today's page text unchanged
+        text = "\n".join(([head] if head else []) + ["Goal: %s" % slug] + wrap("Task:", title or question) + wrap("Question:", question) + ["Options:"] + opts + ["Type:"] + typed
+                         + (["Background:"] + back if extra or note else ["Background: none"]) + ["", "Repo: %s. Question id: %s" % (repo, qa)]) + "\n"
+    return ("Reminder %d of %d: " % (count + 1, MOST) if count else "") + "Page: %s needs you [%s]" % (slug, qa), text
 
 
 def pending_change(folder, change):
