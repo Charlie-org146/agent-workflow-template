@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # windows: ok
 # reads: dev/toy/approved-row-changes.tsv skills/workflow-monitoring/scripts/board_lines.py skills/workflow-monitoring/scripts/live_board.py skills/workflow-monitoring/scripts/checkin.py
-# reads: dev/toy/hist.py skills/workflow-delivery/scripts/dlf.py skills/workflow-delivery/scripts/private.py
+# reads: dev/toy/hist.py dev/toy/row_approval.py skills/workflow-delivery/scripts/dlf.py skills/workflow-delivery/scripts/private.py
 # History codes, each printed with its fix (dev/toy/hist.py): HIST-E01 the base ref is missing; HIST-E02 the history is shallow;
 # HIST-E03 a git command failed; HIST-E04 a fixture could not be built. A history that can't be read fails this test.
 """DEL-23: tasks. Each brief under .loop/tasks/ becomes one line of the Tasks list on the check-in and the live board, by name, with its
@@ -32,6 +32,7 @@ import live_board  # noqa: E402
 import reply_hook  # noqa: E402
 sys.path.insert(0, here)
 import hist  # noqa: E402
+import row_approval as ra  # noqa: E402
 hist.NAMES = hist.caller_names(CALLER)
 
 failed = []
@@ -224,17 +225,17 @@ check(all("## Purpose" in b and "## Done when" in b for b in bodies), "every rea
 check(not any(re.search("ther" + "mis", b, re.I) for b in bodies), "no real brief names the service repo")
 check(all(re.search(r"^- Source: .+", b, re.M) for b in bodies), "every real brief carries its source record")
 # done line 5: nothing added under skills/, no existing regression row changed
-def unapproved(diff_rows, ok):
-    """The changed or removed existing rows in a diff whose id the approved list does not name."""
-    return [l for l in diff_rows if l.startswith("-") and not l.startswith("---") and l[1:].split("\t")[0] not in ok]
+def unapproved(diff_rows, listed, main_rows=None, work_rows=None, twice=()):
+    """The changed, moved or removed existing rows in a diff that no approved line matches by hash (dev/toy/row_approval.py)."""
+    return ra.problems(diff_rows, listed, main_rows or {}, work_rows or {}, twice)
 
 
-# the rows an approved record names (owner words or an operation ruling), each with its record: dev/toy/approved-row-changes.tsv
+# the lines an approved record writes (owner words or an operation ruling): dev/toy/approved-row-changes.tsv, by row id and the row's hash
 listed = os.path.join(here, "approved-row-changes.tsv")
-approved = [l.split("\t") for l in open(listed, encoding="utf-8").read().splitlines() if l.strip() and not l.startswith("#")] if os.path.exists(listed) else []
-ok = {a[0] for a in approved}
-check(all(len(a) == 3 and a[1].strip() and a[2].strip() for a in approved), "every approved row change names its record and its reason")
-check(unapproved(["-some-other-row\tland\tcommand"], ok) != [] and unapproved(["--- a/.loop/regression.tsv"], ok) == [], "negative control: a changed or removed row the list does not name still fails")
+text = open(listed, encoding="utf-8").read() if os.path.exists(listed) else ""
+_, plain, mark, bad = ra.parse(text)
+check(not bad and not ra.line_problems(plain, mark), "every approved row change names its record and its reason")
+check(unapproved(["-some-other-row\tland\tcommand"], text) != [] and unapproved(["--- a/.loop/regression.tsv"], text) == [], "negative control: a changed or removed row the list does not name still fails")
 ALLOWED = "skills/workflow-monitoring/scripts/board_tasks.py"  # owner o788: the one file v110-tasks may add under skills/
 PR = r"^Merge pull request #[0-9]* from .*/loop/v110-tasks$"
 
@@ -272,7 +273,8 @@ def row_changes(repo, change):
     base = hist.fixture(repo, "merge-base", "origin/main", "HEAD").strip()
     path = os.path.join(repo, ".loop", "regression.tsv")
     open(path, "w").write(change)
-    return unapproved(hist.run(repo, "a practice change to the rows", "diff", base, "--", ".loop/regression.tsv").splitlines(), set())
+    diff = hist.run(repo, "a practice change to the rows", "diff", base, "--", ".loop/regression.tsv").split("\n")
+    return unapproved(diff, "", ra.split_rows(b"a\tland\ttrue\nb\tland\ttrue\n")[0], ra.split_rows(change.encode())[0])
 
 
 # negative controls: a fixture of v110-tasks' merge adding another skills file fails, and a PR changing an existing row fails
@@ -285,8 +287,9 @@ check(row_changes(fixture([]), "a\tland\ttrue\nb\tland\ttrue\nc\tland\ttrue\n") 
 COMPARED = "the skills files and the regression rows this test compares"
 hist.require(top, COMPARED)
 sha = hist.run(top, COMPARED, "merge-base", "origin/main", "HEAD").strip()
-rows = hist.run(top, COMPARED, "diff", sha, "--", ".loop/regression.tsv").splitlines()  # the working tree against the merge base
-check(not unapproved(rows, ok), "no existing regression row is changed or removed except the rows an approved record names (%d listed)" % len(ok))
+rows = hist.run(top, COMPARED, "diff", sha, "--", ".loop/regression.tsv").split("\n")  # the working tree against the merge base
+main_rows, work_rows = ra.split_rows(ra.git_bytes(top, COMPARED, "show", sha + ":.loop/regression.tsv"))[0], ra.split_rows(open(os.path.join(top, ".loop", "regression.tsv"), "rb").read())
+check(not unapproved(rows, text, main_rows, work_rows[0], work_rows[1]), "no existing regression row is changed or removed except the rows an approved record names (%d lines)" % len(plain))
 merge, added = tasks_added(top)
 check(bool(merge), "v110-tasks' pull request merge is found on origin/main by its message")
 check(added == [ALLOWED], "no file is added under skills/ except board_tasks.py (o788), by v110-tasks' own merge: %s" % hist.shown(added))
