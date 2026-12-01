@@ -132,7 +132,7 @@ with tempfile.TemporaryDirectory() as tmp:
     check(len(posts) == 1, "an item that waits is paged on the first pass that sees it (%d mail)" % len(posts))
     body = posts[0].get("text", "") if posts else ""
     subject = posts[0].get("subject", "") if posts else ""
-    check(all(part in body for part in ("Goal      ask-goal", "Task      keep or drop the old flag", "❓ ask-goal asks: keep the old flag?", "# Option", "1 keep ⭐ recommended", "2 drop", "👉 Type in the operation session:", "📝")),
+    check(all(part in body for part in ("🔔 toyrepo needs a decision", "Repo      toyrepo", "Goal      ask-goal", "Task      keep or drop the old flag", "❓ ask-goal asks: keep the old flag?", "# Option", "1 keep ⭐ recommended", "2 drop", "👉 Type in the operation session:", "📝")),
           "the page names the goal, task, question, options with a recommendation, the line to type and the background")
     check(body.find("📝") < body.find("❓") < body.find("# Option") < body.find("👉") and "Reply to this mail with: 1" in body and "tell the operation session: ask-goal: keep" in " ".join(body.split()),
           "the background comes before the question, then the options, then the type line, which names the session")

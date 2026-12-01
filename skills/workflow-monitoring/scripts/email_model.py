@@ -122,6 +122,8 @@ def check_tasks(text):
             out.append((m.group(1), "%s: %s/%s, %s" % (m.group(1), m.group(3), m.group(4), m.group(2)) + (", ETA " + eta if eta not in ("", "-", "?") else ""), m.group(5)))
         elif line.startswith("- "):
             out.append((line[2:], line[2:], ""))
+        elif line.strip() and out:
+            out[-1] = (out[-1][0], out[-1][1] + "\n  * " + " ".join(line.split())[:60], out[-1][2])  # a goal of the task above, as main printed it
     return out
 
 

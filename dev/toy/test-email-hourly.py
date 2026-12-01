@@ -119,13 +119,14 @@ with tempfile.TemporaryDirectory() as tmp:
     check(all(i >= 0 for i in order) and order == sorted(order), "the email lists the headline, critical path, needs you, what blocks what, tasks, goals, merged and unknown, in the example's order")
     flat = " ".join(body.split())
     check(all(x in flat for x in ("fix-flag", "build ▓▓▓▓░░░░░░ 38% · ETA 14:30", "0/2 ░░░░░░░░░░ 0%", "late-one", "#6001 merged-one — The old task · toyrepo", "keep the old flag?")), "progress bars, ETA, task goal counts and merged pull requests are named")
+    check(body.split("⚠️ NEEDS YOU")[1].split("🔗 WHAT")[0] == "\n🔥1 fix-flag asks: keep the old flag?\n   toyrepo · blocks — · ⏱️ —\n\n", "the NEEDS YOU section holds exactly the one owner item, ranked, with its repo, blocks and waiting")
     check("late-one" in body.split("🎯 GOALS")[1].split("✅ MERGED")[0] and "🔴 A late goal" in body, "a goal past its ETA is marked 🔴 in GOALS")
     rel = body.split("📋 TASKS")[1].split("🎯 GOALS")[0]
     later = body.split("🗓️ LATER (v1.2.0)")[1].split("🚧")[0]
     check("v1.1.0" in rel and "The old task" in rel and "The flag task" not in rel and "🔥2 1. The flag task — Gives a flag\n   toyrepo · 0/2 ░░░░░░░░░░ 0% · by — · blocks — · ⏳" in later,
           "tasks are grouped under their release, each with its goals done of planned; a v1.2.0 task sits under Later; none is invented")
     rels = body.split("📦 RELEASES AND COMING UP")[1]
-    check("v1.2.0:" in rels and "No release:" in rels and rels.find("v1.2.0:") < rels.find("The flag task") < rels.find("No release:") < rels.find("The old task") and "- The flag task: 0/2, running, ETA awaiting merge" in rels and "- The old task: 1/1, done" in rels and "coming up: Release v1.2" in rels,
+    check("v1.2.0:" in rels and "No release:" in rels and rels.find("v1.2.0:") < rels.find("The flag task") < rels.find("No release:") < rels.find("The old task") and "- The flag task: 0/2, running, ETA awaiting merge" in rels and "- The old task: 1/1, done" in rels and "* fix-flag building" in " ".join(rels.split()) and "coming up: Release v1.2" in rels,
           "the checked-in tasks are grouped under the release of their task file, with their goals; none is No release; the coming-up lines follow")
     miss = body.split("⏰ MISSED AND SLIPPED")[1].split("🗓️")[0]
     check(miss.count("\n- ") == 1 and rels.count("\n- The ") == 2 and rels.count("\ncoming up: ") == 2 and sum(1 for x in body.split("🎯 GOALS")[1].split("✅ MERGED")[0].split("\n") if x and not x.startswith(" ")) == 2,
