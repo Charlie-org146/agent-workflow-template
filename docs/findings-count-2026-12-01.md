@@ -1,6 +1,6 @@
 # Open findings and open v1.1.0 issues, 2026-12-01
 
-Read on 2026-12-01 for task 29 (goal findings-count). A finding is open when its goal record's decisions file holds it with no close entry, read through the tool's own finding reader (`outcomes.findings`). The class is the finding's first class (a finding may carry more). Each one-line text is the finding's text with spaces collapsed and cut at 140 characters; the full text stays in the goal record. Rows tripping the private-name, address or path checks are replaced by a plain phrase and counted below.
+Read on 2026-12-01 for task 29 (goal findings-count). A finding is open when its goal record's decisions file holds it with no close entry, read through the tool's own finding reader (`outcomes.findings`). The class is the finding's first class (a finding may carry more). Each one-line text is the finding's text with spaces collapsed and cut at 140 characters; the full text stays in the goal record. Session names in the text (the operation sessions) are written as "the operation session". Rows tripping the private-name, address or path checks are replaced by a plain phrase and counted below.
 
 | Where | Open |
 |---|---|
@@ -15,7 +15,7 @@ Read on 2026-12-01 for task 29 (goal findings-count). A finding is open when its
 |---|---|---|---|
 | v110-after-untested-proof | 3 | a change to what a feature promises | design choice at plan: done line 1 says "GitHub's scheduled full run", and the queued run 46204016522 is a full dry run at 71ee5f1bb. Owner … |
 | v110-after-untested-proof | 5 | a change to what a feature promises | design choice at plan: done line 2 gives an issue only to a row that is red after the merges AND has evidence it passed on ab24021ef; a red … |
-| v110-after-untested-proof | 7 | a change to what a feature promises | design choice at plan: done line 2 stays open until the issues are filed, and the filing is a real-gh write that waits for operation-mac … |
+| v110-after-untested-proof | 7 | a change to what a feature promises | design choice at plan: done line 2 stays open until the issues are filed, and the filing is a real-gh write that waits for the operation … |
 | v110-codex-toy-flow | 8 | a test loosened or deleted | the branch changes dev/toy/test-codex.sh |
 | v110-codex-toy-flow | 10 | a test loosened or deleted | the branch changes dev/toy/test-local-schedule.sh |
 | v110-console-package | 4 | a test loosened or deleted | the branch changes dev/toy/test-console.py |
@@ -30,7 +30,7 @@ Read on 2026-12-01 for task 29 (goal findings-count). A finding is open when its
 | v110-quick-github-tests | 7 | a change to what a feature promises | design choice at plan: done line 2 says "a green full GitHub run on the exact head, with no budget and every row named". The pull request's … |
 | v110-quick-github-tests | 13 | security and sandbox settings | design choice at plan: the shard command in lanes_cli.py (and the regenerated regression-pr.yml) now changes several lines, not only the … |
 | v110-quick-github-tests | 16 | a change to what a feature promises | design choice at plan: done line 1 asks for a local run of the skips rows with its RESULT kept in the run record, but the merge gate … |
-| v110-spec-in-2 | 2 | a change to what a feature promises | design choice at plan: Is a how-to-use guide an "old page"? operation-top TD2362 says no; the owner may overrule (the plan keeps guides as … |
+| v110-spec-in-2 | 2 | a change to what a feature promises | design choice at plan: Is a how-to-use guide an "old page"? the operation session TD2362 says no; the owner may overrule (the plan keeps … |
 | v110-spec-in-2 | 7 | a change to what a feature promises | design choice at review: the Deployments gap (old DOC-14 has no spec page; FEAT-1 'Where it runs' keeps none of its 10 promises): the owner … |
 | v110-spec-in-2 | 9 | a change to what a feature promises | design choice at review: reg2-wording (requirement text on no spec page, task-end item 21) and home-stale-clears (#5949) are branch-added … |
 | v110-spec-in-2 | 11 | a change to what a feature promises | design choice at review: skills/loop-files.md:275,311 and its codes table still state the old release promise (outside Touches, checked by … |
@@ -47,7 +47,7 @@ Read on 2026-12-01 for task 29 (goal findings-count). A finding is open when its
 
 ## PC goal records
 
-Came by message from operation-pc on 2026-12-01 (it read its goal records the same way; the second repo it keeps holds none), copied unchanged. The PC's two open findings are on the owner's morning list with no record, and their goal merged as #6004.
+Came by message from the PC's operation session on 2026-12-01 (it read its goal records the same way; the second repo it keeps holds none), copied unchanged. The PC's two open findings are on the owner's morning list with no record, and their goal merged as #6004.
 
 | Goal | No. | Class | One line |
 |---|---|---|---|
