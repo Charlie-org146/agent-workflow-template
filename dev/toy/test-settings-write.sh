@@ -1,8 +1,8 @@
 #!/bin/bash
-# reads: skills/workflow-setup/scripts/settings.py skills/workflow-setup/scripts/setup.py skills/workflow-delivery/scripts/private.py
+# reads: skills/workflow-setup/scripts/update.py skills/workflow-setup/scripts/settings.py skills/workflow-setup/scripts/setup.py skills/workflow-delivery/scripts/private.py
 # Test settings.py reference --write in an isolated clone (its own .git and HOME): it replaces the tail of loop-files.md from the
 # "# Settings reference" heading with the generated text and leaves the part before it byte for byte, a second write changes
-# nothing, a missing or doubled heading is refused with the file untouched; and setup refuses a staged file holding the
+# nothing, a missing or doubled heading, or a top-level section after it, is refused with the file untouched; and setup refuses a staged file holding the
 # fixture's fake name while the scan runs. usage: test-settings-write.sh
 set -u
 unset LOOP_SESSION_TOOL LOOP_OPERATION_SESSION LOOP_BATCH GITHUB_SERVER_URL GITHUB_REPOSITORY GITHUB_RUN_ID
@@ -12,7 +12,7 @@ export LOOP_PRIVATE_NAMES="$here/dev/toy/fixtures/private-names-fake.txt"
 d=$(mktemp -d)
 git clone -q "$here" "$d/c" || exit 1
 cd "$d/c" || exit 1
-for f in skills/workflow-setup/scripts/settings.py skills/workflow-setup/scripts/setup.py skills/loop-files.md; do cp "$here/$f" "$f"; done  # the clone tests the files as they stand here, committed or not
+for f in skills/workflow-setup/scripts/settings.py skills/workflow-setup/scripts/setup.py skills/workflow-setup/scripts/update.py skills/loop-files.md; do cp "$here/$f" "$f"; done  # the clone tests the files as they stand here, committed or not
 S=skills/workflow-setup/scripts/settings.py
 L=skills/loop-files.md
 fails=0
@@ -38,8 +38,9 @@ python3 - <<'PY'
 t = open('skills/loop-files.md', newline='').read()
 open('none.md', 'w', newline='').write(t.replace('# Settings reference', 'Settings reference'))
 open('twice.md', 'w', newline='').write(t + '\n# Settings reference\n')
+open('later.md', 'w', newline='').write(t + '\n# Another section\n\nprose\n')
 PY
-for v in none twice; do
+for v in none twice later; do
   cp $L keep.txt; cp $v.md $L
   python3 $S reference --write >out.txt 2>&1; rc=$?
   [ $rc != 0 ] && grep -q SETTINGS_WRITE_HEADING out.txt && cmp -s $L $v.md && ok "a $v heading is refused and the file is left alone" || bad "$v heading: rc=$rc"

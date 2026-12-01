@@ -55,6 +55,13 @@ def check_depth(held, path):
         sys.exit("REFUSED: review_depth is %r in %s. Fix: full or condensed." % (held["review_depth"], path))
 
 
+def splice(path, text):
+    s = open(path, newline="").read()
+    at = s.rfind("\n# ") + 1
+    s.startswith("# Settings reference\n", at) and s.count("\n# Settings reference\n") == 1 or sys.exit("SETTINGS_WRITE_HEADING: not one last")
+    open(path, "w", newline="").write(s[:at] + text)
+
+
 def version_key(text):
     """The first three integers of a version; empty or unreadable is older than any."""
     return tuple(int(x) for x in re.findall(r"\d+", str(text or ""))[:3])
@@ -108,7 +115,7 @@ def stop(proc, sig):
         subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True)
         return
     try:
-        os.killpg(proc.pid, sig)  # posix-only branch
+        os.killpg(proc.pid, sig)
     except ProcessLookupError:
         pass
 
@@ -120,7 +127,7 @@ def commit(repo, message, files):
     try:
         out = proc.communicate()[0]
     except BaseException:
-        stop(proc, signal.SIGTERM)  # TERM first, so git removes its index.lock (a KILL leaves it)
+        stop(proc, signal.SIGTERM)
         try:
             proc.wait(timeout=10)
         except subprocess.TimeoutExpired:
@@ -246,7 +253,7 @@ def fetch(name, where, tag, into):
     try:
         tag = tag or gh("release", "view", "--repo", name, "--json", "tagName", "-q", ".tagName").stdout.strip()
         done = tag and gh("release", "download", tag, "--repo", name, "--pattern", "*.zip", "--dir", into)
-        if tag and (done.returncode or not os.listdir(into)):  # none: the source archive
+        if tag and (done.returncode or not os.listdir(into)):
             done = gh("release", "download", tag, "--repo", name, "--archive", "zip", "--dir", into)
     except FileNotFoundError:
         refuse("gh not found on PATH", "UPDATE_NO_GH", "install gh, or run update --from <ZIP|DIR>")
