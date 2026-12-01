@@ -56,6 +56,14 @@ VERDICT: red-team: block - a markdown or entity split of the dot (`**.**loop/con
 
 (The harness neutralised the angle brackets and entities in the reader's own text; the forms above are written as intended.)
 
-## OPEN red-team BLOCK until the next pass clears it (C968, C992): dot-disguise forms. Owner ruled "keep fail-closed, normalize first".
+## (was OPEN, now RESOLVED below) red-team BLOCK (C968, C992): dot-disguise forms. Owner ruled "keep fail-closed, normalize first".
 
 The owner (C992) accepted the 31-of-50 holds and the holds line and ruled to normalize the item text before matching. Done in this round at the head named in the plan: `safety_named` unescapes HTML entities, strips short attribute-free tags, markdown marks and zero-width characters, NFKC-folds fullwidth forms, folds four lookalike letters, then runs `safety_scan.text_classes` and the `.loop` test on the result (any exception holds). The earlier red-team lines stay above, verbatim. Each disguise it quoted has a held toy case, red first (8 FAIL, ALL PASS after). The BLOCK is cleared ONLY by a red-team pass with no BLOCK; this note is relabelled resolved after that pass and not before. Still taken, LOW: the words "dot loop", attributes inside a tag, other lookalike characters. dlf.py is 19,956 LF bytes, no helper module.
+
+## RESOLVED: the dot-disguise red-team BLOCK (C968, C992). A red-team pass with no BLOCK cleared it.
+
+The normalize round was reviewed by reader a6c533bc512845ca9 at head 172c221d99bc34ac5227be5adc858f7d9c218b64:
+
+VERDICT: red-team: approve with notes - no plain-English or common markdown/HTML spelling of `.loop` gets through; the remaining bypasses (double entities, self-closing tags, bidi, combining marks and similar) are exotic MEDIUM.
+
+Left for the owner (MEDIUM, exotic, not fixed here; the red team's list): a double-escaped entity (`&amp;#46;loop` after one unescape); a self-closing tag, a tag with a space, or an HTML comment between the dot and `loop`; a tag name longer than six letters; a markdown link `[.](u)loop`; bidi marks, variation selectors, braille blank, invisible separator and combining characters inside `.loop`; a hard line break inside `.loop`; the ideographic full stop. Its suggested fix, not done: collapse all whitespace, strip any tag, remove format and combining characters, and unescape until the text stops changing (a bigger normalizer, over the 20,000 LF-byte cap in dlf.py without a helper module, which needs a Touches change). Any exception in the normalizer holds.
