@@ -604,6 +604,18 @@ with tempfile.TemporaryDirectory() as tmp:
     check(len(posts) == 0 and any(v.endswith("@1!") for v in json.load(open(ledger))["sent"].values()), "a sent page marks its claim so a lost state file a minute later cannot resend it")
     write(state, saved)
 
+    # --- the slow pass renders the real full check-in every few minutes and pages a line only it carries (the old "the tick prints the check-in" property)
+    root2 = os.path.join(tmp, "toyrepo2")
+    subprocess.run(["git", "init", "-q", "-b", "main", root2], check=True)
+    os.makedirs(os.path.join(root2, ".loop"))
+    write(os.path.join(root2, ".loop", "config.json"), json.dumps({"base": "main"}))
+    os.makedirs(os.path.join(root2, ".git", "loop", "runs"))
+    posts.clear()
+    subprocess.run([sys.executable, PAGE, "rest", "--root", root2, "--test-mail-env", env_file], cwd=root2, env=env, capture_output=True, text=True, timeout=300)
+    flat = [" ".join(p["text"].split()) for p in posts if "Page: operation needs you" in p["subject"]]
+    check(any("check-in timer is missing" in x for x in flat), "the slow pass renders the full check-in and pages a line only the full check-in carries")
+    posts.clear()
+
     # --- the tick limits (BR-TICK-300)
     src = open(PAGE).read()
     consts = dict(zip(("SOURCE", "START", "KILL", "LOCK"), map(int, re.search(r"SOURCE, START, KILL, LOCK, FULL = (\d+), (\d+), (\d+), (\d+), (\d+)", src).groups()[:4])))
