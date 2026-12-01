@@ -24,3 +24,4 @@ Frozen. A wrong done line needs a new goal.
 - v1.2.0 carry: change `task_record` to check only the task's own goals, so a shared page needs no extra Lines. Not done here (done line 3: no other file changes).
 - Plan r3's public text is copied byte for byte (sha256 6167e6c12139…); the page is named by sha only. No path to either draft is in any committed file.
 - Proof: `python3 dev/toy/test-r3-task-files.py` gives 54 PASS and exits 0 here; on a tree without the files it fails (10 FAIL, exit 1). The qa lane passed 11/11 local rows.
+- `.loop/regression-runs.tsv` also changes in the PR: it is the delivery tool's own run record, written by every `goal.py pr` ("pr: record issue states and the lane's results" commits), not a change of this goal. The regression row `r3-task-files` has a one-scenario description set through `regression.py add --desc`.
