@@ -16,7 +16,7 @@ Classes: none
 
 ## The rule (replaces every earlier phrase list and fold)
 
-`autoapprove` builds `items = pending + [why] * (result == "pending")` and returns False, on every path, when `owner_call(items)` or `unplaced(g, state, items)`.
+`autoapprove` builds `items = pending + [why] * (result == "pending")` and returns False, on every path, when `owner_call(g, items)`, `safety_named(items)` or `unplaced(g, state, items)`, tried in that order (so the diff is read only when the first two did not hold).
 
 `owner_call(items)`: an item is HELD when, after the exceptions below are taken out of it, it still contains the whole word `owner`, `owner's`, `owners`, `you`, `your`, `yours`, `yourself`, `yourselves`, `user` or `human` (case-insensitive). No phrase list: any mention of the owner, or any address to "you", holds.
 
@@ -64,6 +64,7 @@ Exceptions (taken out of the item first; each is a named toy control):
 - BR-19 (LOW 3): a path token must not start with `/`, `./` or `../`, has no `..` segment, resolves inside the root, and has no segment equal to `owner` or `you`; the toy has a HOLD case with a real file at `./owner` and one at `owner/you`; on a case-insensitive filesystem the check compares the exact name (`os.path.isfile` plus a `realpath` case match).
 - BR-20 (LOW 4): step 1's throwaway repo creates `dev/toy/test-owner-pending-never-auto.py` and `docs/owner-x.md` and leaves `dev/toy/no-owner-x.md` absent; the toy asserts those facts before the cases, so no case is held or taken for the wrong reason.
 - BR-21 (LOW 5): the toy calls `guards.pending_items` on `PENDING: none` and asserts it returns no item, pinning that a bare none never reaches the rule.
+- BR-22 (operation C947, stricter only): `safety_named(items)` holds an item when `safety_scan.text_classes(item)` (item text only, no paths, the module's own list: the seven `dlf.SAFETY` classes with its extra patterns, including a change to what a feature promises and a test loosened or deleted) names any class; the import is lazy because `safety_scan` imports `dlf`. The toy has one HOLD case per class (`delete the repo backup`, `issue a refund for the invoice`, `change the sandbox permission mode`, `publish the personal data`, `enable auto-merge as steward`, `reword the requirement text`, `loosen the assertion in the toy`), red first on today's code, and the plain controls stay taken.
 - BR-7: the toy has three named cases for it: a mention-only PENDING (`ask the owner about B`, no decide word) held; a purely past act (`the owner approved this earlier`) passing; an `--owner-record` flag and an `owner-pending-never-auto-2` slug passing; all red first except the passing controls, which pass on both.
 
 ## What could break

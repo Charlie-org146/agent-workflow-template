@@ -353,6 +353,11 @@ def owner_call(g, items):
     return False
 
 
+def safety_named(items):
+    import safety_scan  # lazy: it imports this module
+    return any(safety_scan.text_classes(i) for i in items)
+
+
 def unplaced(g, state, items):
     diff = g.fit.branch_diff(g) if items else ""
     return any(classify("choice", i, state.get("touches") or (), diff) == "unclassifiable" for i in items)
@@ -360,7 +365,7 @@ def unplaced(g, state, items):
 
 def autoapprove(g, state, pending, step, cfg, result="", why=""):
     items = [i for i in list(pending or []) + [why] * (result == "pending") if i]
-    if result == "pending" and not items or items and (owner_call(g, items) or unplaced(g, state, items)):
+    if result == "pending" and not items or items and (owner_call(g, items) or safety_named(items) or unplaced(g, state, items)):
         return False  # OPN-1: held on every path
     held = choices(g, state, pending or [why] * (result == "pending"), step)
     return cfg.get("auto_approve") is True or g.fit.plan_ahead(state, g.state_dir(), step) if held is None else held
