@@ -34,5 +34,5 @@ Named changes, W1 to W8 (each in the rule-7 diff approved by the console):
 - W5: test-cover-lane.sh and test-cover.sh keep the older every-row workflow fixture (a reviewed text) as their base, with their stale variant edits retargeted and a failed edit now failing cleanly.
 - W6: the "documents-only diff turns the cover off (DOC)" assert is replaced by exact values for task 23's behaviour (the claim is kept, no local lane).
 Named looseners, accepted: W7 (owner QUICK-5 item 145): test-l1.py's reached L2 row and the row the base moved to L2 do not run before merge. W8: test-l1.py claims the private L1 row "hidden", because the pull request's L1 run picks every private row when the change reaches none, so it is a row the PR ran. Task 23's docs-only diff keeps its claim, so the cover-off control uses another code.
-Rulings: C1068, C1075, C1082, C1084 (rule 7, diff 1366abf48e35 approved, plus the stricter delta).
+Rulings: C1068, C1075, C1082, C1084, C1085 (the stricter delta accepted) (rule 7, diff 1366abf48e35 approved, plus the stricter delta).
 Known non-goals: a row the base deleted or marked draft is still claimed from the branch's table; a stale local origin/<base> ref limits the claim like the skips lists. cover_claims.py is 6349 bytes (an earlier plan line said 6150).
