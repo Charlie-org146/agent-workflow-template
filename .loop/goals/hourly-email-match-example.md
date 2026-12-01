@@ -65,3 +65,4 @@ LATER ROUNDS: the lists above are the first rewrite. The console's checks (the r
 NOT VERIFIABLE HERE (BR-VERIFY-BY-HAND): done lines 1, 2 and 5 rest on structure.txt transcribed from the owner's private example, compared only by `dev/local/check-example-structure.py <path to the private copy>` (positions and counts only; not in CI, no path stored). Run against the draft of the format, it reports every heading, column, field and the status, bar and rank marks equal and one mark (≈) not in that draft; ≈ comes from the done line. The owner runs it against the filled example, and checks the first real SMTP send and the first real Cloudflare send.
 
 PLAN: sources of the plan reads, plan sha 4d4ab2625 at head 1099cea9f: CEO af33b8cf31207cb38, design af810c3749e302be7, eng a79d88fcfe76a2634, red-team a200a699f951540ce and a8ca7b1dd38a87728.
+- Two new toys, not five (C1143): dev/toy/test-email-structure.py and dev/toy/test-example-check.py.
