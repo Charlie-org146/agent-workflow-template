@@ -278,6 +278,23 @@ with tempfile.TemporaryDirectory() as tmp:
     except UnicodeEncodeError:
         got_att = ("", "", b"")
     check(got_att[2] == b"a?b", "a lone surrogate in the attachment text is replaced, so the mail is still sent as on main")
+    import page_send as ps_mod
+    ACTION = "keep it? options: \"a\" / \"b\"; recommended: a"
+    old_struct = mh.STRUCTURE
+    mh.STRUCTURE = os.path.join(tmp, "no-such-structure.txt")
+    sent_missing = ps_mod.compose(repo, "fix-flag", ACTION, "q1", "toyrepo", 0, mailmod, [], None, T0)
+    mh.STRUCTURE = old_struct
+    check(bool(sent_missing) and sent_missing[3] == "" and "An item waits on you" in sent_missing[1], "a missing structure.txt sends the bare page with no attachment, as main sent a page")
+    real_model = pt_mod.model
+    pt_mod.model = lambda *a, **k: (_ for _ in ()).throw(ValueError("odd action"))
+    sent_odd = ps_mod.compose(repo, "fix-flag", ACTION, "q1", "toyrepo", 0, mailmod, [], None, T0)
+    pt_mod.model = real_model
+    check(bool(sent_odd) and sent_odd[3] == "" and "An item waits on you" in sent_odd[1], "an error building the full page sends the bare page with no attachment")
+    real_build = pt_mod.build
+    pt_mod.build = lambda *a, **k: (_ for _ in ()).throw(ValueError("bare also fails"))
+    held_both = ps_mod.compose(repo, "fix-flag", ACTION, "q1", "toyrepo", 0, mailmod, [], None, T0)
+    pt_mod.build = real_build
+    check(held_both is None, "when the bare page also fails to compose, the page is held and nothing is sent")
     # --- the hash
     views = [body_and_html(now=T0 + d)[3] for d in (0, H, 24 * H, 30 * 24 * H)]
     check(len(set(views)) == 1, "the hash input holds an hour, a day and 30 days later on the same check-in")

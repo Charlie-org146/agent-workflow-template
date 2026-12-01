@@ -32,13 +32,13 @@ def valid(att):
 
 
 def compose(root, slug, action, qa, repo, count, mail, values, first=None, now=None):
-    """(subject, body, html, attachment text) scanned and ready, or None when the mail is held."""
+    """(subject, body, html, attachment text) scanned and ready, or None when the mail is held. An error while composing the full page, or a scan that holds it, falls to the bare page (no attachment, scanned the same way); the mail is held only when the bare page also fails to compose or its scan holds."""
     for bare in (False, True):
         try:
             subject, body = page_text.build(root, slug, action, qa, repo, count, bare, first, now)
             attach = "" if bare else mail_html.render("page", page_text.model(root, slug, action, qa, repo, count, first, now))
-        except Exception:  # noqa: BLE001 - any compose error holds the mail: nothing staged, nothing sent
-            return None
+        except Exception:  # noqa: BLE001 - an error composing the full page falls to the bare page; one in the bare page holds the mail (nothing staged, nothing sent)
+            continue
         html = mail.rounds.to_html(body)
         units = dict(subject=subject, body=body, page=html, attachment=attach, attachment_text=plain(attach))
         if not (gate.outgoing_refusal(units) or page_text.leak(" ".join(units.values()), values, root)):
