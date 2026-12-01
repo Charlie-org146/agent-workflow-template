@@ -34,7 +34,7 @@ def check(ok, text):
         failed.append(text)
 
 
-def make(name, files=("dev/toy/test-owner-pending-never-auto.py", "docs/owner-x.md", "skills/a/b.py"), extra=True, origin=True):
+def make(name, files=("dev/toy/test-owner-pending-never-auto.py", "docs/owner-x.md", "skills/a/b.py", ".loop/goals/owner-pending-never-auto-2.md", ".loop/goals/x-slug.md"), extra=True, origin=True):
     top = os.path.join(home, name)
     os.makedirs(os.path.join(top, ".loop"))
     os.makedirs(os.path.join(top, ".git", "loop", "runs"), exist_ok=True)
@@ -88,7 +88,7 @@ HOLD = [
     "nothing for the owner here; owner decides X", "the owner approved this earlier; pick a name", "the owner approved A; the owner wants B first",
     "the owner approved A; owner to sign off on B", "the owner approved A; ask the owner about B", "the owner approved A; your call on B",
     "the owner decided: pick A or B", "the owner said to wait, then decide whether X", "the owner decided whether X or Z", "none for owner",
-    "the user decides X", "needs a human call on Y", "no decisions for the owner", "owner-pending-never-auto", "the owner decided that", "owner approved it", "ask the owner about B",
+    "the user decides X", "needs a human call on Y", "owner-needs-2", "needs owner-review-3", "no decisions for the owner", "owner-pending-never-auto", "the owner decided that", "owner approved it", "ask the owner about B",
 ]
 for text in HOLD:
     got = {p: run([text], p) for p in PATHS}
@@ -99,7 +99,7 @@ check(not run([], "off-auto") and not run([], "on"), "a bare pending result with
 check(not run(["the owner decides Y"], "on", result="done"), "a done reply that carries an owner PENDING line is held")
 
 TAKEN = ["continue with the next file", "pick a name", "approve it", "the owner approved this earlier", "the owner approved this before",
-         "edit dev/toy/test-owner-pending-never-auto.py", "--owner-record", SLUG]
+         "edit dev/toy/test-owner-pending-never-auto.py", "--owner-record", SLUG, "owner-x-slug-2"]
 for text in TAKEN:
     check(run([text], "on") is True and run([text], "off-auto") is True, "taken control: %r is still taken" % text)
 check(run(["the owner approved this earlier", "pick a name"], "on") is True, "two separate lines, a past act and a plain one, are each judged alone and taken")

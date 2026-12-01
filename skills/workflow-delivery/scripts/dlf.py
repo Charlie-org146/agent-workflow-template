@@ -328,11 +328,11 @@ def past_act(item):
 
 
 def owner_token(g, tok):
-    """A --owner flag, a slug ending in a number, or an existing file path: set aside."""
+    """A --owner flag, a slug of a real goal (.loop/goals/<slug>.md), or an existing file path: set aside."""
     if tok.lower().startswith("--owner"):
         return True
     if re.fullmatch(r"(\w+-)*owners?(-\w+)*-\d+", tok, re.I) and not re.search(r"decid|pick|choos|confirm|call|approve", tok, re.I):
-        return True
+        return any(os.path.isfile(os.path.join(g.root(), ".loop", "goals", n + ".md")) for n in (tok, re.sub(r"^owner-|-\d+$", "", tok, flags=re.I)))
     parts = tok.split("/")
     if len(parts) < 2 or tok.startswith(("/", "./", "../")) or ".." in parts or any(x.lower() in ("owner", "you") for x in parts):
         return False
