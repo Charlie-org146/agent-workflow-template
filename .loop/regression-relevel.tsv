@@ -861,3 +861,7 @@ promote-openissue	land	L1	none				default
 aut-email-push-main	land	L1	none				default	
 email-page-private	land	L1	none				default	
 email-page-rules	land	L1	none				default	
+email-hourly-picture	land	L1	none				default	
+email-hourly-quiet	land	L1	none				default	
+email-hourly-failures	land	L1	none				default	
+email-hourly-wiring	land	L1	none				default	

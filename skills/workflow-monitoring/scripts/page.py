@@ -26,7 +26,7 @@ import live_board as lb  # noqa: E402
 import mailbox  # noqa: E402
 import notify  # noqa: E402
 import notify_gate as gate  # noqa: E402
-from page_text import MOST, build, day_of, leak, pending_change, stage_dir, sweep  # noqa: E402
+from page_text import MOST, build, day_of, leak, pending_change, stage_dir, status, sweep  # noqa: E402
 
 EVERY, HELD, TRIES, FLOOD, GONE = 7200, 1800, 3, 6, 86400
 SOURCE, START, KILL, LOCK, FULL = 5, 5, 20, 3, 90  # BR-TICK-300: cut at SOURCE+START+KILL+3*LOCK = 39 s of 40
@@ -302,7 +302,10 @@ def rest(root, test=None):
         for name in sorted(os.listdir(jobs)) if os.path.isdir(jobs) else []:
             name.endswith(".json") and mailbox.resume(root, os.path.join(jobs, name))
         subprocess.run([sys.executable, os.path.join(HERE, "board_page.py"), "checkin"], cwd=root, timeout=60)
-        run(root, subprocess.run([sys.executable, os.path.join(HERE, "checkin.py")], cwd=root, capture_output=True, text=True, timeout=FULL).stdout, test=test)
+        text = subprocess.run([sys.executable, os.path.join(HERE, "checkin.py")], cwd=root, capture_output=True, text=True, timeout=FULL).stdout
+        run(root, text, test=test)
+        import hourly  # the hourly email rides the slow pass, apart from the page tick's 40 s
+        hourly.tick(root, text, test)
     except (subprocess.TimeoutExpired, Cut):
         notify.say("the slow pass timed out; the housekeeping lines wait for the next one")
     finally:
@@ -355,18 +358,6 @@ def tick(root, test=None, now=None, rest=True):
         return 0
     finally:
         signal.alarm(0)
-
-
-def status(args):
-    import plistlib
-    try:
-        with open(mailbox.plist_path(), "rb") as handle:
-            every = plistlib.load(handle).get("StartInterval")
-    except (OSError, ValueError):
-        every = None
-    held = sum(1 for e in notify.read_json(os.path.join(lb.loop_dir(args.root), "notified.json")).get("page", {}).values() if e.get("state") == "held")
-    print("PAGE: tick every %s s%s; %d page(s) held" % (every, "" if every and every <= 120 else " (reinstall: mailbox.py install)", held))
-    return 0
 
 
 def main():
