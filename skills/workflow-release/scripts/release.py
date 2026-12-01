@@ -41,6 +41,17 @@ def origin_has_tag(tag, cwd=None):
     sys.exit("REFUSED: could not read origin's tags (git ls-remote exit %s), so tag %s cannot be shown free. Fix: reach origin, then run this again." % (code, tag))
 
 
+def base_version(version, cwd=None):
+    """The newest of VERSION and all v* tags, local and origin (#5883)."""
+    out = run(["git", "tag", "--list", "v*"], cwd=cwd).stdout
+    if run(["git", "remote", "get-url", "origin"], cwd=cwd).returncode == 0:
+        r = run(["git", "ls-remote", "--tags", "origin", "v*"], cwd=cwd)
+        r.returncode and sys.exit("REFUSED: origin's tags unreadable. Fix: reach origin, then run again.")
+        out += r.stdout.replace("refs/tags/", " ")
+    found = [w[1:] for w in out.split() if VERSION.match(w[1:]) and w[0] == "v"] + [version] * bool(VERSION.match(version))
+    return max(found, key=lambda v: [int(i) for i in v.split(".")] + [0] * (4 - v.count(".") - 1), default=version)
+
+
 def git(*args, cwd=None, check=True):
     done = run(["git"] + list(args), cwd=cwd)
     if check and done.returncode:
@@ -337,7 +348,7 @@ def cmd_cut(args):
         sys.exit("REFUSED: version_file must be a path inside the repo.")
     vpath, cpath = os.path.join(cwd, version_file), os.path.join(cwd, "CHANGELOG.md")
     old_version = open(vpath).read().strip() if os.path.exists(vpath) else "none"
-    version = bump(old_version, args.bump) if os.path.exists(vpath) else "0.1.0"
+    version = bump(base_version(old_version, cwd), args.bump) if os.path.exists(vpath) else "0.1.0"
     tag = "v" + version
     if run(["git", "rev-parse", "--verify", "--quiet", "refs/tags/" + tag], cwd=cwd).returncode == 0 or origin_has_tag(tag, cwd):
         sys.exit("REFUSED: tag %s already exists. Fix: pick another --bump or set the version by hand." % tag)

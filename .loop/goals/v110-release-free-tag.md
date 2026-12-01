@@ -2,7 +2,7 @@
 
 - Slug: v110-release-free-tag
 - Review: one
-- Touches: skills/workflow-release/scripts/release.py
+- Touches: skills/workflow-release/scripts/release.py, skills/workflow-release/scripts/autorelease.py, dev/toy/test-release-free-tag.sh
 - ETA: 305 active minutes (estimate 244m plus a 25% margin)
 
 ## Done lines
