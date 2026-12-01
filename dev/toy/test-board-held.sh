@@ -378,7 +378,7 @@ print("full", [g["slug"] for g in start], [why for _, why in held])
 start, held = graph.ready(q, {}, 1, {})
 print("free", [g["slug"] for g in start])
 PY
-check "a pool entry with no run counts against parallel" 'grep -qx "full \[\] \[.slots full (1 of 1); the tool allows lane_limit lanes at once; the operation runs one heavy job at a time.\]" "$T/o" && grep -qx "free \[.q.\]" "$T/o"'
+check "a pool entry with no run counts against parallel" 'grep -qx "full \[\] \[.slots full (1 of 1); lane_limit sets how many lanes run at once (0 is unlimited).\]" "$T/o" && grep -qx "free \[.q.\]" "$T/o"'
 # Value: protects=assign on a failed goal that still names its old session gives it to the new session; fails_when=the HANDED check treats the run's earlier session id as an operator's bind (the run stays failed on the old session and the new one keeps a hidden busy entry); why_new=the HANDED check only covered a bind made during the send; seam=none; no_claim=the session tool's real timing
 echo "{\"slug\": \"rc\", \"status\": \"failed\", \"step\": \"build\", \"worktree\": \"$T/tree\", \"worker\": \"session\", \"session\": {\"id\": \"sx\", \"name\": \"worker · rc\"}, \"log\": []}" > "$R/rc.json"
 echo '{"sx": {"name": "worker · gb", "slug": "gb", "state": "busy", "since": "2026-06-01T11:00:00Z"}, "snew": {"name": "w", "slug": "", "state": "free"}}' > "$POOL"

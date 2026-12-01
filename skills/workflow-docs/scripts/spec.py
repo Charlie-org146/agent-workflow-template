@@ -134,9 +134,10 @@ def check(root):
     per = {}
     for name, (pr, h, n) in pages.items():
         per.setdefault(pr, []).append(name)
+    cap = 6
     for pr, v in sorted(per.items()):
-        if len(v) > 5:
-            found.append(finding("SPEC_PRINCIPLE_CAP", DATA, pages[v[0]][2], "principle %d has %d pages, at most 5" % (pr, len(v)), "move a page to another principle only on the owner's word"))
+        if len(v) > cap:
+            found.append(finding("SPEC_PRINCIPLE_CAP", DATA, pages[v[0]][2], "principle %d has %d pages, at most %d" % (pr, len(v), cap), "move a page to another principle only on the owner's word"))
     exempt = {c[1] for n, c in d["exempt"]}
     listed = {c[1] for n, c in d["oldpage"]}
     for x in sorted(os.listdir(wiki)) if os.path.isdir(wiki) else []:

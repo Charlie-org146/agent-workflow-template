@@ -44,7 +44,7 @@ def checkin_sent(state, lines, now):
 def checkin_lines(text, needs):
     """What a check-in says, without its clock: its headline and its Needs you items."""
     first = re.sub(r"\d{1,2}:\d{2}", "", next((x.strip() for x in str(text or "").splitlines() if x.strip()), ""))  # no clock in the key
-    return ([first] if first else []) + [re.sub(r"\d{1,2}:\d{2}|\d+\s?[mh]", "", x) for x in needs(text)]
+    return [first] if first else []  # the headline only: page.py owns the Needs you items (email-page)
 
 
 def checkin_event(state, text, needs, root, live):
@@ -76,28 +76,62 @@ def mark(state, text, needs, sent, key):
     sent.pop(key, None)
 
 
-def save(path, state):
-    """Write notified.json only when it changed: a run that changed nothing writes nothing (BOARD-3)."""
+def lock(path, wait=10):
+    """mkdir lock for notified.json; a lock older than 60 s is stale. True when held (release with unlock); False after `wait` seconds."""
+    import time
+    for _ in range(max(1, int(wait * 10))):
+        try:
+            os.mkdir(path + ".lock")
+            return True
+        except FileExistsError:
+            try:
+                if time.time() - os.stat(path + ".lock").st_mtime > 60:
+                    os.rmdir(path + ".lock")
+            except OSError:
+                pass
+            time.sleep(0.1)
+    return False
+
+
+def unlock(path):
     try:
-        with open(path, encoding="utf-8") as handle:
-            if json.load(handle) == state:
-                return
-    except (OSError, ValueError):
+        os.rmdir(path + ".lock")
+    except OSError:
         pass
+
+
+def write(path, state):
     temp = path + ".tmp"
     with open(temp, "w") as handle:
         json.dump(state, handle, indent=1, sort_keys=True)
     os.replace(temp, path)
 
 
+def save(path, state):
+    """Write notified.json only when it changed: a run that changed nothing writes nothing (BOARD-3). Under the lock, and the
+    page.py reminder map on disk is kept, so a slow sender cannot overwrite it (email-page)."""
+    if not lock(path, float(os.environ.get("LOOP_LOCK_WAIT") or 10)):
+        return  # no write without the lock (the next run writes it)
+    try:
+        disk = {}
+        try:
+            with open(path, encoding="utf-8") as handle:
+                disk = json.load(handle)
+        except (OSError, ValueError):
+            pass
+        for name in ("page", "ans_queue", "page_log"):  # page.py's state: a slow notify.py save must not overwrite it
+            disk.get(name) is None or state.update({name: disk[name]})
+        if disk == state:
+            return
+        write(path, state)
+    finally:
+        unlock(path)
+
+
 def drop_pending(folder, qid):
     """A refused mail's question entry is removed from mailbox.json: text the scan refused is not kept there."""
-    path = os.path.join(folder, "mailbox.json")
     try:
-        with open(path, encoding="utf-8") as handle:
-            pending = json.load(handle)
-        if pending.pop(qid, None) is not None:
-            with open(path, "w", encoding="utf-8") as handle:
-                json.dump(pending, handle, indent=1, sort_keys=True)
+        import page_text  # a plain local import: page_text imports this module
+        page_text.pending_change(folder, lambda m: m.pop(qid, None))  # under the pending file's lock
     except (OSError, ValueError, AttributeError):
         pass

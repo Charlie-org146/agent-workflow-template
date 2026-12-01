@@ -2,7 +2,7 @@
 # reads: skills/workflow-delivery/scripts/cover.py skills/workflow-delivery/scripts/cover_text.py skills/workflow-delivery/scripts/lane.py skills/workflow-delivery/scripts/flow.py
 # reads: skills/workflow-delivery/scripts/flow_steps.py skills/workflow-delivery/scripts/goal_steps.py skills/workflow-delivery/scripts/sizing.py
 # reads: skills/workflow-regression/scripts/regression.py skills/workflow-regression/scripts/lanes.py skills/workflow-regression/scripts/row_reach.py
-# reads: .github/workflows/regression-pr.yml dev/toy/fakegh/gh dev/toy/fakegh/fake.py dev/toy/make.sh dev/toy/reap.sh
+# reads: dev/toy/regression-pr-every-row.fixture.txt dev/toy/fakegh/gh dev/toy/fakegh/fake.py dev/toy/make.sh dev/toy/reap.sh
 # Proves the L1 cover (SKP-1.1, o939): a goal whose PR gets L1 on GitHub records no local run of the rows L1 covers, runs only the
 # rest (a partial lane, run --ids), and names L1 as the cover; any unknown keeps the whole lane. Parts: ids (the regression-skill
 # lane flag and the moves), cover (the claim, the predicates, the ratchet, the certificates), all. No model is called.
@@ -37,7 +37,7 @@ printf '# id\tlevel\tcommand\tgoal\tseen_red\tdescription\tcategory\tlink\n' > .
 for r in a b c s n; do printf '%s\tland\tbash dev/%s.sh\tX-1\t2026-01-01\t%s works.\tcriterion\t\n' "$r" "$r" "$r" >> .loop/regression.tsv; done
 printf 's\tmacOS only: GitHub runs Ubuntu\nt\tmacOS only: GitHub runs Ubuntu\n' > .loop/regression-skips.tsv
 printf 'n\tnightly\tkept out of the PR shards\n' > .loop/regression-limits.tsv
-cp "$here/.github/workflows/regression-pr.yml" .github/workflows/
+cp "$here/dev/toy/regression-pr-every-row.fixture.txt" .github/workflows/regression-pr.yml  # the base text these claims assume: every row but the skips rows run on the pull request
 python3 - <<'PY'
 import json
 c = json.load(open(".loop/config.json")); c["regression_runs"] = "actions"; c["base"] = "main"; c["min_free_memory_gb"] = 0

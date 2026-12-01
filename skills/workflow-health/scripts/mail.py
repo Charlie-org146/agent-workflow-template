@@ -84,6 +84,8 @@ def settings(root):
     if mode not in ("cloudflare", "smtp", "off"):
         raise Stop("MAIL_SETTING", "digest_mail is %r; it must be cloudflare, smtp or off. Fix: edit .loop/config.json" % mode)
     host, port = cfg.get("smtp_host") or "smtp.gmail.com", cfg.get("smtp_port") or 465
+    if mode == "smtp" and host not in LOCAL + ("smtp.gmail.com",):
+        raise Stop("MAIL_SETTING", "smtp_host is %r; only smtp.gmail.com or a local test host may receive mail. Fix: edit .loop/config.json" % host)
     if isinstance(port, str) and port.isdigit():
         port = int(port)
     test_port = os.environ.get("DIGEST_SMTP_TEST_PORT") or ""

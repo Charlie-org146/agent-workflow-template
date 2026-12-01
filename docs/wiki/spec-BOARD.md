@@ -23,7 +23,7 @@ Principle 8, Autonomous and human-friendly · approved by you on 11-24 · 1 of 2
 - **BOARD-1** (New) One board, a private GitHub Project, shows where everything stands, in these sections and this order: Your move, Red team, Release goals, Merge queue, Task queue, Workers, Shipped.
 - **BOARD-2** (New) Every item is a card with its state and whose ETA it is. A release goal shows one line, one bar, an ETA and at most `5` steps.
 - **BOARD-3** (New) A check-in follows the board's order and opens with what slipped. A hook blocks a check-in reply in any other layout.
-- **BOARD-4** (New) Text is plain and reads on a phone. One email stream carries the check-ins, and I answer by reply.
+- **BOARD-4** (New) Text is plain and reads on a phone. One email stream carries the check-ins: a page within 5 minutes for anything waiting on me, naming the goal, task, background, question and what to type where; and every hour the whole picture of releases, tasks and goals with progress and ETAs. I answer by reply.
 
 ### Non-functional requirements
 
