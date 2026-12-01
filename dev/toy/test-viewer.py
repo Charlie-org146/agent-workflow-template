@@ -146,6 +146,9 @@ def main():
               (re.match(r"^\| ([A-Z]+-\d+) \| (.*?) \| (built|missing) \| (.*) \|$", l) for l in read(md).split("\n")) if m}
     htrows = {m.group(1): (m.group(3), sorted(re.findall(r'href="flows/([^"]+)\.svg"', m.group(4)))) for m in
               (re.match(r"^<tr><td>([A-Z]+-\d+)</td><td>(.*?)</td><td>(built|missing)</td><td>(.*)</td></tr>$", l) for l in read(ht).split("\n")) if m}
+    texts_md = {m.group(1): m.group(2).replace("\\|", "|") for m in (re.match(r"^\| ([A-Z]+-\d+) \| (.*?) \| (built|missing) \|", l) for l in read(md).split("\n")) if m}
+    texts_ht = {m.group(1): htmlmod.unescape(m.group(2)) for m in (re.match(r"^<tr><td>([A-Z]+-\d+)</td><td>(.*?)</td>", l) for l in read(ht).split("\n")) if m}
+    say("md-and-html-requirement-text-agrees", texts_md == texts_ht and len(texts_md) == len(spec))
     say("md-and-html-rows-agree", mdrows == htrows and len(htrows) == len(spec), "%d md, %d html" % (len(mdrows), len(htrows)))
     say("page-states-how-built-is-decided", "seen red" in read(md) and "seen red" in read(ht))
     before = read(md)
@@ -231,6 +234,21 @@ def main():
     spec_edit(root, "spec-BOARD.md", "Principle: 8 ", "Principle: 7 ")
     say("principle-number-disagrees-refused", viewer(root, env, "write").returncode == 2)
     spec_edit(root, "spec-BOARD.md", "Principle: 7 ", "Principle: 8 ")
+    spec_edit(root, "spec-BOARD.md", "Principle: 8 Autonomous", "Principle: 8 Zed Autonomous")
+    before = (read(md), read(ht))
+    bad = viewer(root, env, "write")
+    say("two-names-under-one-number-refused", bad.returncode == 2 and "VIEWER_INPUT" in bad.stdout and (read(md), read(ht)) == before)
+    spec_edit(root, "spec-BOARD.md", "Principle: 8 Zed Autonomous", "Principle: 8 Autonomous")
+    cfg = os.path.join(root, ".loop/config.json")
+    cfg_text = read(cfg)
+    put(cfg, "[1]")
+    odd = viewer(root, env, "check")
+    say("non-object-config-json-no-traceback", "Traceback" not in odd.stderr and odd.returncode == 0)
+    put(cfg, cfg_text)
+    put(os.path.join(root, "docs/wiki/principle-1-www.svg"), "<svg/>")
+    say("picture-name-ending-www-is-not-falsely-refused", viewer(root, env, "write").returncode == 0)
+    os.remove(os.path.join(root, "docs/wiki/principle-1-www.svg"))
+    viewer(root, env, "write")
     spec_path = os.path.join(root, "docs/wiki/spec-BOARD.md")
     spec_text = read(spec_path)
     open(spec_path, "wb").write(spec_text.encode("utf-8") + b"\xff\xfe")

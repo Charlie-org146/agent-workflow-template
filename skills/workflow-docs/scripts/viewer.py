@@ -134,7 +134,7 @@ def build(root):
     if not all(NAME.match(f) for f in flows) or [f for f in flows if BAD.search(f)]:
         raise Bad("a flowchart file name outside [A-Za-z0-9._-] or holding a link or a repository name")
     pics = {f: f[:-4] for f in sorted(os.listdir(os.path.join(root, folder))) if re.match(r"principle-.*\.svg$", f)}
-    if not all(NAME.match(f[:-4]) and not BAD.search(f) for f in pics):
+    if not all(NAME.match(f[:-4]) and not BAD.search(f[:-4]) for f in pics):
         raise Bad("a picture file name outside [A-Za-z0-9._-] or holding a link or a repository name")
     used, usedpic = set(), set()
     md, ht = list(MARK), ["<!-- workflow-docs -->", "<!-- viewer: generated, do not edit -->"]
