@@ -11,6 +11,7 @@ import datetime
 import json
 import os
 import sys
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -22,21 +23,30 @@ import review_view  # noqa: E402
 from board_tasks import quoted  # noqa: E402
 
 
+GH, BUDGET = 2.0, 5.0  # BR-PAGE-FAST-LIMIT: each gh call is cut at GH seconds and the calls together stop at BUDGET, so a slow GitHub cannot eat the tick
+spent = [0.0]
+
+
 def landed(root, folder, run):
     """True once the goal's pull request is merged on GitHub (the check-in hides such a goal); a merged answer is kept, it never changes."""
     cache, url = os.path.join(folder, "page-merged.json"), run.get("pr")
     seen = bs.read_json(cache) or {}
     if not url or not isinstance(seen, dict):
         return False
-    if url not in seen and board_lines.state(url, root) == "MERGED":
-        seen[url] = 1
-        with open(cache, "w") as handle:
-            json.dump(seen, handle)
+    if url not in seen and spent[0] < float(os.environ.get("LOOP_PAGE_GH_BUDGET") or BUDGET):  # past the budget the answer is unknown: not landed, so the page goes
+        board_lines.TIMEOUT, began = float(os.environ.get("LOOP_PAGE_GH_LIMIT") or GH), time.time()
+        got = board_lines.state(url, root)
+        spent[0] += time.time() - began
+        if got == "MERGED":
+            seen[url] = 1
+            with open(cache, "w") as handle:
+                json.dump(seen, handle)
     return url in seen
 
 
 def lines(root, now=None):
     """The owner-waiting Needs you lines, as the check-in writes them."""
+    spent[0] = 0.0
     at = datetime.datetime.fromtimestamp(now, datetime.timezone.utc) if now else datetime.datetime.now(datetime.timezone.utc)
     folder, cfg = lb.loop_dir(root), bs.read_json(os.path.join(root, ".loop", "config.json")) or {}
     found, _ = graph.read_pool(os.path.join(folder, "session-pool.json"))
