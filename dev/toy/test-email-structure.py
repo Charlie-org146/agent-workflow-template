@@ -136,7 +136,7 @@ with tempfile.TemporaryDirectory() as tmp:
     page_text_m = __import__("page_text")
     pmod = page_text_m.model(rrepo, "pg-goal", "pg-goal asks: ok?; options: \"a\" / \"b\"; recommended: a", "q-5", "r", 0, T0 - 7300, T0)
     check(pmod["fields"][3] == "⏱️ 2h" and pmod["fields"][4] == "2" and page_text_m.model(rrepo, "pg-goal", "pg-goal asks: ok?", "q-5", "r", 0)["fields"][3] == "⏱️ new" and page_text_m.model(rrepo, "none-goal", "x asks: ok?", "q", "r", 0, T0 - 90, T0)["fields"][3:5] == ["⏱️ 1m", "—"],
-          "the page's Waiting is the time since the item was first paged, and Blocks the chain behind its task, each a dash or `new` when there is no source")
+          "the page's Waiting is the time since the item was first paged, and Blocks the chain behind its task, each a dash or 'new' when there is no source")
     # --- marks, bars, widths
     check(em.bar(3, 10).startswith("▓▓▓░░░░░░░ 30%") and em.bar(0, 0) == "—" and len(em.bar(1, 3).split(" ")[0]) == 10, "a progress bar is 10 blocks of ▓ and ░ with its percentage, a dash with nothing to count")
     check(all(m in st["marks"]["status"] for m in ("🟢", "🔴", "🟡")) and "🔴" in body and "🟢" in body and st["marks"]["rank"] in body, "the status marks and the rank mark of structure.txt are the ones the body uses")
@@ -146,7 +146,7 @@ with tempfile.TemporaryDirectory() as tmp:
     check(max(em.cols(x) for x in b2.splitlines()) <= 60 and "<script>alert" not in h2 and "&lt;script&gt;" in h2 and "&quot;" in h2, "a hostile goal name stays within 60 columns, and its tag and quote are escaped in the HTML")
     many = CHECKIN % "".join("| background | tpl | Goal %d (g-%d) | running | build 3/8 | 1h, ETA 15:00 | s |\n" % (i, i) for i in range(300))
     s3, b3, h3, v3 = body_and_html(many)
-    check(b3.count("\n") < 400 and "... 262 more" in b3 and len(h3) < 262144, "a long list is cut to 40 rows with a `... N more` row, and the HTML stays under 256 KB")
+    check(b3.count("\n") < 400 and "... 262 more" in b3 and len(h3) < 262144, "a long list is cut to 40 rows with a '... N more' row, and the HTML stays under 256 KB")
     # --- the hash
     views = [body_and_html(now=T0 + d)[3] for d in (0, H, 24 * H, 30 * 24 * H)]
     check(len(set(v[:] for v in views if True)) <= 2, "the hash input holds an hour, a day and 30 days later on the same check-in (the merged-today day roll-over aside)")
