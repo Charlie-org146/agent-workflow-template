@@ -2,7 +2,7 @@
 
 - Slug: owner-pending-never-auto-2
 - Review: one
-- Touches: skills/workflow-delivery/scripts/dlf.py, skills/workflow-delivery/scripts/outcomes.py, dev/toy/test-owner-pending-never-auto.py, .loop/regression.tsv, .loop/regression-relevel.tsv
+- Touches: skills/workflow-delivery/scripts/dlf.py, skills/workflow-delivery/scripts/outcomes.py, dev/toy/test-owner-pending-never-auto.py, .loop/regression.tsv, .loop/regression-relevel.tsv, skills/workflow-delivery/scripts/owner_gate.py
 - ETA: 305 active minutes (estimate 241m plus a 25% margin)
 
 ## Done lines
