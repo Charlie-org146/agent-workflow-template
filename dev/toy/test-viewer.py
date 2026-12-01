@@ -149,6 +149,15 @@ def main():
     texts_md = {m.group(1): m.group(2).replace("\\|", "|") for m in (re.match(r"^\| ([A-Z]+-\d+) \| (.*?) \| (built|missing) \|", l) for l in read(md).split("\n")) if m}
     texts_ht = {m.group(1): htmlmod.unescape(m.group(2)) for m in (re.match(r"^<tr><td>([A-Z]+-\d+)</td><td>(.*?)</td>", l) for l in read(ht).split("\n")) if m}
     say("md-and-html-requirement-text-agrees", texts_md == texts_ht and len(texts_md) == len(spec))
+    olds = {}
+    for l in read(os.path.join(root, SCR, "spec_data.tsv")).split("\n"):
+        c = l.split("\t")
+        if c[0] == "old" and len(c) > 3:
+            for t in c[2].split(","):
+                olds.setdefault(t, set()).add(c[1])
+    stems = [f[:-4] for f in os.listdir(os.path.join(root, "docs/wiki/flows")) if f.endswith(".svg")]
+    expected = {rid: sorted(f for f in stems if f == rid or f in olds.get(rid, ())) for rid in spec}
+    say("every-requirement-links-exactly-its-flowcharts", {r: v[1] for r, v in mdrows.items()} == expected)
     say("md-and-html-rows-agree", mdrows == htrows and len(htrows) == len(spec), "%d md, %d html" % (len(mdrows), len(htrows)))
     say("page-states-how-built-is-decided", "seen red" in read(md) and "seen red" in read(ht))
     before = read(md)
@@ -229,6 +238,7 @@ def main():
     put(os.path.join(pics, "board-and-check-in.svg"), "<svg/>")
     viewer(root, env, "write")
     say("feature-picture-links", "(pictures/board-and-check-in.svg)" in read(md))
+    say("html-carries-the-picture-links", 'href="pictures/board-and-check-in.svg"' in read(ht))
     # input gaps: each refuses with a VIEWER_INPUT line and nothing written
     data_path = os.path.join(root, SCR, "spec_data.tsv")
     data_text = read(data_path)
@@ -276,6 +286,12 @@ def main():
     put(os.path.join(root, "docs/wiki/principle-08-autonomous-and-human-friendly.svg"), "<svg/>")
     put(os.path.join(root, "docs/wiki/flows/CBS-1.svg"), "<svg/>")
     viewer(root, env, "write")
+    say("html-carries-the-principle-picture-link", 'href="principle-08-autonomous-and-human-friendly.svg"' in read(ht))
+    put(os.path.join(root, "docs/wiki/principle-08-autonomous-fastish.svg"), "<svg/>")
+    viewer(root, env, "write")
+    say("near-miss-picture-stays-unlinked", "principle-08-autonomous-fastish.svg)" not in read(md).replace("Unlinked", "") .split("Unlinked pictures")[0] and "principle-08-autonomous-fastish.svg" in read(md).split("Unlinked pictures")[1])
+    os.remove(os.path.join(root, "docs/wiki/principle-08-autonomous-fastish.svg"))
+    viewer(root, env, "write")
     say("principle-picture-and-old-id-flow-link", "(principle-08-autonomous-and-human-friendly.svg)" in read(md) and "(flows/CBS-1.svg)" in read(md))
     # picture file names get the same refusal as flow names, and show up where the private scan reads them
     for bad_name in ("principle-01-github.com-x.svg", "principle-01-x y).svg"):
@@ -296,6 +312,14 @@ def main():
     sys.path.insert(0, os.path.join(TOP, SCR))
     import viewer as mod
     say("no-spec-data-no-finding", mod.problems(bare) == [])
+    empty = os.path.join(tmp, "empty")
+    os.makedirs(os.path.join(empty, "skills/workflow-docs/scripts"))
+    os.makedirs(os.path.join(empty, "docs/wiki"))
+    shutil.copy(os.path.join(root, SCR, "spec_data.tsv"), os.path.join(empty, "skills/workflow-docs/scripts/spec_data.tsv"))
+    sys.modules.pop("viewer", None)
+    sys.path.insert(0, os.path.join(root, SCR))
+    import viewer as live
+    say("no-spec-pages-no-finding", live.problems(empty) == [] and live.refresh(empty) is True and not os.path.exists(os.path.join(empty, "docs/wiki/Viewer.md")))
     shutil.rmtree(tmp, ignore_errors=True)
     print("ALL PASS" if not fails else "FAILED: " + ", ".join(fails))
     return 1 if fails else 0

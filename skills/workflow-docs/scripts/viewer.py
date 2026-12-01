@@ -168,8 +168,18 @@ def build(root):
     return "\n".join(md) + "\n", "\n".join(ht) + "\n"
 
 
+def has_pages(root, folder):
+    try:
+        names = os.listdir(os.path.join(root, folder))
+    except OSError:
+        return False
+    return any(n.startswith("spec-") and n.endswith(".md") for n in names) or "Viewer.md" in names or "Viewer.html" in names
+
+
 def problems(root):
     folder = wiki(root)
+    if not has_pages(root, folder):
+        return []
     if not os.path.exists(os.path.join(root, DATA)):
         held = [n for n in ("Viewer.md", "Viewer.html") if os.path.exists(os.path.join(root, folder, n))]
         return [("VIEWER_INPUT", "Viewer", "%s exists but %s is missing. Fix: restore it or delete the page" % (held[0], DATA))] if held else []
@@ -206,7 +216,7 @@ def write(root):
 
 def refresh(root):
     """criteria.py render calls this: keep the page fresh when a regression row changes. Silent without spec data."""
-    if os.path.exists(os.path.join(root, DATA)):
+    if os.path.exists(os.path.join(root, DATA)) and has_pages(root, wiki(root)):
         try:
             write(root)
         except (Bad, OSError, ValueError, IndexError) as e:
