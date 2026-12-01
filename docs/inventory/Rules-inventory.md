@@ -24,7 +24,7 @@ The three sources are those listed in the goal. Rows carry a source prefix so la
 | Printed check-in (CI) | 8 | the second table |
 | Operation (OP) | 54 | the third table |
 
-Third source: 59 entries; 54 kept as rules and 5 skipped as facts, not rules; the operation table has 54 rows: entries that share one rule have one row, and some rows come from the brief alone.
+Third source: 59 entries; 54 kept as rules and 5 skipped as facts. The kept entries give 52 rows (2 fewer than entries, because entries that share one rule have one row), and 2 further rows come from the brief alone: 54 rows in all.
 
 `none found` share: 29 of 54 operation rows, and 0 of 7 console decision rows (CH-D).
 
