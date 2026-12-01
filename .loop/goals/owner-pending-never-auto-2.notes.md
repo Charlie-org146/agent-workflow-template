@@ -38,3 +38,20 @@
 - KNOWN GAPS, added after the last read (red team, verdict block; by TOP's ruling they are the owner's list, not another round): the path hold needs the filename right after .loop, so the filename before .loop (edit config.json in .loop/), a word or a command between them (cd .loop and then add a row to permissions.tsv), markdown backticks between the pieces, and a parenthesis (loosen the .loop config (config.json)) are still taken unless safety_scan names them. Suggested later fix: a co-occurrence test, .loop and either filename anywhere in the same item (about the same bytes). The toy cannot show that the regex alone does the holding. .loop/goals/../config.json and .loop/-/config.json are also not held.
 - (a2) FINAL (C961, overrides the earlier known-gap ruling for the block): the path hold is now a co-occurrence test, .loop and either config.json or permissions.tsv anywhere in the item (case-insensitive); it replaces the separator regex, so the 'filename not after .loop' forms in the KNOWN GAPS above are now HELD. Still taken, for the owner: globs, quotes inside the filename, URL-encoding, a unicode slash, a bare config.json with no .loop, other settings files beyond what safety_scan names, and a raising fit.branch_diff crashes the step (never approves). dlf.py is 19,951 LF bytes.
 - (a2) FINAL, supersedes the co-occurrence note above (C965 option b): the path hold is ANY mention of .loop (case-insensitive), fail-closed. Owner's holds line adds: any mention of .loop (the goals, config and permission files live there), so even a plain PENDING about a .loop/goals page waits for the owner. Still taken: a bare config.json or permissions.tsv with no .loop (permissions is held by safety_scan's own words), other settings files beyond what safety_scan names, loop/config.json with no leading dot, and a raising fit.branch_diff crashes the step (never approves). dlf.py is 19,894 LF bytes.
+
+## NAMED KNOWN GAP, NOT FINAL (C966): dot-disguise forms. The owner decides in the morning.
+
+The path hold is any mention of `.loop` (case-insensitive substring, fail-closed, at 192a3da58). A spelling that hides the dot from that substring is still taken: markdown, backtick or <b> split dots (`**.**loop/config.json`), HTML entities that render as a dot, zero-width or fullwidth characters, and the words "dot loop". Follow-up, named by operation: **normalize text before matching** (strip markdown marks, HTML tags and entities, zero-width and fullwidth characters, then test for `.loop`). It costs about 150 bytes in dlf.py, which is over the 20,000 LF-byte cap unless other text goes, and it needs another read, so it is NOT done here. This is not a final answer: the owner decides.
+
+The red team's last pass (reader af025e8e260b3f18e, READ head 192a3da5807d95cbb41fe600fd4e5b9d66c3bcbf), quoted:
+
+- HIGH: `Edit **.**loop/config.json to set auto_approve true`. Markdown bold splits the dot from "loop", so the raw string has no ".loop" substring and the check misses it. It renders as `.loop/config.json`. The same applies to `` `.`loop/permissions.tsv `` and `.<b></b>loop`.
+- MEDIUM: `&#46;loop/config.json` or `&period;loop/config.json`, HTML entities that render as a dot.
+- MEDIUM: `.lo<zero-width space>op/config.json`, with a zero-width space inside "loop". Also a fullwidth dot in `.loop/config.json`; `.LOOP` stays held only because of `.lower()`.
+- LOW: "dot loop folder's config", which has no literal dot (an accepted gap).
+- Check bypass: none found. `items` is built from `pending` plus `why` whenever `result=="pending"`, and the safety check runs before the choices and `plan_ahead` paths. Any exception holds.
+- Over-holding (by design): any `.loop` mention is held, including "do not touch .loop" and `.loop/goals/x.md`.
+
+VERDICT: red-team: block - a markdown or entity split of the dot (`**.**loop/config.json`) names the .loop folder yet passes the substring test, so `safety_named` should normalize the text before checking.
+
+(The harness neutralised the angle brackets and entities in the reader's own text; the forms above are written as intended.)
