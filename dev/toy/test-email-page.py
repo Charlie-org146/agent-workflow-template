@@ -580,6 +580,30 @@ with tempfile.TemporaryDirectory() as tmp:
     os.path.isdir(lockdir) and os.rmdir(lockdir)
     check("stays listed" in done.stdout and sq in pending(), "a reply with the pending file locked says the question stays listed")
 
+    # --- from the final adversarial reader: the question-first order and the sent mark each need their own toy
+    obj = json.load(open(state))
+    obj["page_log"] = []
+    write(state, json.dumps(obj))
+    posts.clear()
+    hkp = ["hkp-%d: its worker has sent nothing for 5m; look at its session" % i for i in range(1, 5)]
+    page(checkin(*hkp, *[ask("qp-%d" % i) for i in range(1, 9)]), T0 + 810 * H, extra={"LOOP_PAGE_START": "100"})
+    check(len(posts) == 6 and all("qp-" in p["subject"] for p in posts), "with more questions than slots questions take every first page and no housekeeping line goes out")
+    posts.clear()
+    real = time.time()
+    obj = json.load(open(state))
+    obj["page_log"] = []
+    write(state, json.dumps(obj))
+    page(checkin(ask("mark-goal")), real)
+    saved = open(state).read()
+    led = json.load(open(ledger))
+    led["sent"] = {k: (v.rpartition("@")[0] + "@1!" if v.endswith("!") else v) for k, v in led["sent"].items()}
+    write(ledger, json.dumps(led))
+    posts.clear()
+    os.remove(state)
+    page(checkin(ask("mark-goal")), real + 120)
+    check(len(posts) == 0 and any(v.endswith("@1!") for v in json.load(open(ledger))["sent"].values()), "a sent page marks its claim so a lost state file a minute later cannot resend it")
+    write(state, saved)
+
     # --- the tick limits (BR-TICK-300)
     src = open(PAGE).read()
     consts = dict(zip(("SOURCE", "START", "KILL", "LOCK"), map(int, re.search(r"SOURCE, START, KILL, LOCK, FULL = (\d+), (\d+), (\d+), (\d+), (\d+)", src).groups()[:4])))
