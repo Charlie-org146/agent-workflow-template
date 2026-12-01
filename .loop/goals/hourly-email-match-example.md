@@ -66,3 +66,4 @@ NOT VERIFIABLE HERE (BR-VERIFY-BY-HAND): done lines 1, 2 and 5 rest on structure
 
 PLAN: sources of the plan reads, plan sha 4d4ab2625 at head 1099cea9f: CEO af33b8cf31207cb38, design af810c3749e302be7, eng a79d88fcfe76a2634, red-team a200a699f951540ce and a8ca7b1dd38a87728.
 - Two new toys, not five (C1143): dev/toy/test-email-structure.py and dev/toy/test-example-check.py.
+- Reworded one docstring line in skills/workflow-monitoring/scripts/email_model.py ("the data the hash is taken over" to "the data the hash covers"): the old words tripped the old-upgrade-paths grep in dev/toy/test-tree.sh (row one-way-to-run). Docstring only, no behaviour change.

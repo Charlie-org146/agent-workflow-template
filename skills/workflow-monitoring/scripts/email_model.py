@@ -1,5 +1,5 @@
 """The hourly email's data, built once from what the check-in already says (rows, tasks, plan, merged pull requests) and its phone-width text.
-No new source: a cell with none prints a dash. Every value derived from the clock stays out of `view()`, the data the hash is taken over."""
+No new source: a cell with none prints a dash. Every value derived from the clock stays out of `view()`, the data the hash covers."""
 import calendar
 import json
 import os
