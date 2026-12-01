@@ -2,7 +2,7 @@
 
 - Slug: picture-spec-3
 - Review: one
-- Touches: docs/wiki/spec-PIC.md, skills/workflow-docs/scripts/spec_data.tsv, docs/wiki/Home.md, README.md, .loop/system-map.tsv, docs/wiki/system-design-by-principle.svg, docs/wiki/system-design-by-feature.svg, skills/workflow-docs/scripts/spec.py, dev/toy/test-spec.py, .loop/regression.tsv
+- Touches: skills/workflow-docs/scripts/spec.py, dev/toy/test-spec.py, .loop/regression.tsv, README.md, .loop/system-map.tsv, docs/wiki/system-design-by-principle.svg, docs/wiki/system-design-by-feature.svg, docs/wiki/How-to-use-Pictures.md, docs/wiki/spec-PIC.md, skills/workflow-docs/scripts/spec_data.tsv, docs/wiki/Home.md
 - ETA: 410 active minutes (estimate 325m plus a 25% margin, rough)
 
 ## Done lines
