@@ -29,7 +29,7 @@ import notify_gate as gate  # noqa: E402
 from page_text import MOST, build, day_of, leak, pending_change, stage_dir, sweep  # noqa: E402
 
 EVERY, HELD, TRIES, FLOOD, GONE = 7200, 1800, 3, 6, 86400
-SOURCE, START, KILL, LOCK, FULL = 5, 5, 20, 3, 90  # BR-TICK-300: the tick is cut at SOURCE+START+KILL+3*LOCK = 39 s in a 40 s interval
+SOURCE, START, KILL, LOCK, FULL = 5, 5, 20, 3, 90  # BR-TICK-300: cut at SOURCE+START+KILL+3*LOCK = 39 s of 40
 ADDR = re.compile(r"[^\s,;<>@]+@[^\s,;<>@]+")
 
 
@@ -141,7 +141,7 @@ def run(root, text, now=None, test=None, full=True):
     todo = [(k, w) for k, w in ((k, due(page.get(k), now)) for k in items) if w]
     todo.sort(key=lambda kw: (kw[1] != "first", "options:" not in items[kw[0]][1], page.get(kw[0], {}).get("last", 0)))
     mail = notify.mailer()
-    values, repo, t0 = list(secrets.values()), os.path.basename(os.path.abspath(root)), time.time()
+    values, repo, t0 = list(secrets.values()) + [to.partition("@")[0]], os.path.basename(os.path.abspath(root)), time.time()
     for key, why in todo:
         try:
             if time.time() - t0 > float(os.environ.get("LOOP_PAGE_START") or START):

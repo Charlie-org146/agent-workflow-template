@@ -25,7 +25,7 @@ def leak(text, values=(), root="."):
             ["git", "cat-file", "-e", hexrun + "^{commit}"], cwd=root, capture_output=True).returncode == 0
         if not known:
             return "a hex string"
-    hit = HOME.search(text) or TOKEN.search(text) or next((v for v in values if len(v) >= 8 and v.lower() in low), None)
+    hit = HOME.search(text) or TOKEN.search(text) or next((v for v in values if len(v) >= 4 and v.lower() in low), None)
     return "a path, token or secret value" if hit else ""
 
 
