@@ -60,4 +60,6 @@ The owner's setup (sender account, app password, notify_email) is theirs; the go
   - An answered housekeeping line that recurs within 24 hours is not paged again; two questions of one goal that differ only in digits share one entry.
   - With no tick agent loaded there is no needs-you mail at all (`operate.py` still runs `notify.py send`, which now carries the headline only). The owner reloads the agent (first note).
   - A held line in the check-in and board is a named follow-up (no room in checkin.py, graph.py, board.py).
+  - Stale-lock race (very rare: it needs a leaked lock and two waiters at the 60 s mark): its worst case is a duplicate or a missed page to the owner (two writers hold the notified.json lock, so one write is lost). It cannot skip the private-name scan, the hold or the fixed DIGEST_TO path: those run in the parent on the exact bytes sent, before any claim and independent of that lock. A stated limit, not a protected-class risk.
+  - Named follow-ups from the readers, not fixed here: the "held a new item" line repeats every tick while the flood guard holds an item (log noise only); a very long unbroken token in an item can be cut by the check-in's wrapping, so the two sources would key it differently.
 
