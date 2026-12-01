@@ -2,7 +2,7 @@
 
 - Slug: v110-lanes-trace-nightly
 - Review: one
-- Touches: skills/workflow-regression/scripts/completion.py, .loop/regression-limits.tsv, dev/toy/test-lanes-trace-nightly.py, .loop/regression.tsv
+- Touches: skills/workflow-regression/scripts/completion.py, .loop/regression-limits.tsv, dev/toy/test-lanes-trace-nightly.py, .loop/regression.tsv, .loop/regression-relevel.tsv
 - ETA: 305 active minutes (estimate 241m plus a 25% margin)
 
 ## Done lines
