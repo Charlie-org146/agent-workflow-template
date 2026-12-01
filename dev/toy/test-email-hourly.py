@@ -247,19 +247,27 @@ with tempfile.TemporaryDirectory() as tmp:
 
     # --- C860: Merged newest first; hourly.py opens no flow or secrets file itself
     old_at, new_at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(T0 + 29 * H - 600)), time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(T0 + 29 * H - 60))
-    ghjson([{"number": 7101, "headRefName": "loop/older-merge", "mergedAt": old_at}, {"number": 7102, "headRefName": "loop/newer-merge", "mergedAt": new_at}])
+    ghjson([{"number": 7102, "headRefName": "loop/older-merge", "mergedAt": old_at}, {"number": 7101, "headRefName": "loop/newer-merge", "mergedAt": new_at}])
     hourly(checkin(eta="ETA 22:00"), T0 + 29 * H)
     mt = posts[-1]["text"].split("Merged")[1] if posts else ""
-    check(0 <= mt.find("#7102") < mt.find("#7101"), "the Merged section lists the pull request merged later first")
+    check(0 <= mt.find("#7101") < mt.find("#7102"), "the Merged section lists the pull request merged later first")
     posts.clear()
-    audit = ("import sys, os, re\nsys.path.insert(0, %r)\nimport hourly\nbad = []\n"
+    audit = ("import sys, os, re, sysconfig\nsys.path.insert(0, %r)\nbad = []\nlib = os.path.realpath(sysconfig.get_paths()['stdlib'])\n"
              "def hook(event, args):\n"
-             "    if event == 'open' and re.search(r'flow\\.json|mail\\.env|secrets', str(args[0])) and sys._getframe(1).f_code.co_filename.endswith('hourly.py'):\n"
-             "        bad.append(str(args[0]))\n"
-             "sys.addaudithook(hook)\n"
-             "hourly.tick(%r, sys.stdin.read(), %r, %d)\nprint('OPENED', len(bad))\n") % (MON, root, env_file, T0 + 30 * H)
+             "    if event == 'open' and re.search(r'flow\\.json|mail\\.env|secrets', str(args[0])):\n"
+             "        f = sys._getframe(1)\n"
+             "        while f is not None and os.path.realpath(f.f_code.co_filename).startswith(lib):  # pathlib, io, fileinput: the caller behind them counts\n"
+             "            f = f.f_back\n"
+             "        f is not None and f.f_code.co_filename.endswith('hourly.py') and bad.append(str(args[0]))\n"
+             "sys.addaudithook(hook)\n"  # before the import, so a module-level open counts too
+             "control = compile('import pathlib\\ndef go(p):\\n    pathlib.Path(p).read_text()\\n', '/x/hourly.py', 'exec')\n"
+             "ns = {}; exec(control, ns); ns['go'](%r)\n"
+             "print('CONTROL', len(bad)); bad.clear()\n"
+             "import hourly\n"
+             "hourly.tick(%r, sys.stdin.read(), %r, %d)\nprint('OPENED', len(bad))\n") % (MON, flow, root, env_file, T0 + 30 * H)
     probe = subprocess.run([sys.executable, "-c", audit], input=checkin(eta="ETA 23:00"), cwd=root, env=env, capture_output=True, text=True)
-    check("OPENED 0" in probe.stdout and len(posts) == 1, "hourly.py itself opens no flow, mail.env or secrets file (page.py and notify read what the send needs; the audit looks at hourly.py's own open calls) (%s)" % probe.stdout.strip()[-30:])
+    check("CONTROL 1" in probe.stdout, "the audit sees a pathlib read of a flow file made from a hourly.py frame (positive control)")
+    check("OPENED 0" in probe.stdout and len(posts) == 1, "hourly.py itself opens no flow, mail.env or secrets file, at import or in its run, directly or through pathlib (page.py and notify read what the send needs and are not counted) (%s)" % probe.stdout.strip()[-30:])
     posts.clear()
 
     # --- BR-PAGE-FAST-LIMIT: a slow GitHub cannot make the page pass overrun; mail off builds no page text; status survives odd state
