@@ -300,7 +300,7 @@ if case("tree-skip"):  # a whole-tree row that skips goes through the same list 
     with open(os.path.join(here, ".loop", "regression-skips.tsv"), "w") as handle:
         handle.write("# id\treason\nts\tskips by design\n")
     code, out, times = run_step(here, "tree")
-    check(code == 0 and "SKIPPED (local only): ts" in out and "FAIL" not in out, "control: a whole-tree row on main's skip list is named SKIPPED (local only), never run, and the tree job is green (QUICK-5, exit %d)" % code)
+    check(code == 0 and "SKIPPED ts: skips by design" in out and "FAIL" not in out, "control: a whole-tree row on main's skip list is SKIPPED and the tree job is green (exit %d)" % code)
 
 if case("tree-timeout"):
     here = tree_project("import time; time.sleep(30)", known="ts")  # a known whole-tree row that never finishes within its row limit

@@ -2,7 +2,7 @@
 # reads: skills/workflow-delivery/scripts/cover.py skills/workflow-delivery/scripts/cover_text.py skills/workflow-delivery/scripts/lane.py skills/workflow-delivery/scripts/lane_run.py
 # reads: skills/workflow-delivery/scripts/lanekit.py skills/workflow-delivery/scripts/role.py skills/workflow-delivery/scripts/goal_steps.py skills/workflow-regression/scripts/tiers.py
 # reads: skills/workflow-regression/scripts/regression.py skills/workflow-regression/scripts/lanes.py skills/workflow-regression/scripts/row_reach.py
-# reads: .github/workflows/regression-pr.yml dev/toy/fakegh/gh dev/toy/fakegh/fake.py dev/toy/make.sh dev/toy/reap.sh
+# reads: dev/toy/regression-pr-every-row.fixture.txt dev/toy/fakegh/gh dev/toy/fakegh/fake.py dev/toy/make.sh dev/toy/reap.sh
 # Proves the L1 cover's lane certificates and its fail-safes, the checks its review rounds added (split from test-cover.sh): a
 # narrowed lane runs only the rows the standing claim lists and its pass counts only while the claim lists exactly them; a cut,
 # failed, skipped, flaky or unproven row stays local; the whole base workflow is pinned; an unread list or a refusal that is not
@@ -37,7 +37,7 @@ printf '# id\tlevel\tcommand\tgoal\tseen_red\tdescription\tcategory\tlink\n' > .
 for r in a b c s n; do printf '%s\tland\tbash dev/%s.sh\tX-1\t2026-01-01\t%s works.\tcriterion\t\n' "$r" "$r" "$r" >> .loop/regression.tsv; done
 printf 's\tmacOS only: GitHub runs Ubuntu\nt\tmacOS only: GitHub runs Ubuntu\n' > .loop/regression-skips.tsv
 printf 'n\tnightly\tkept out of the PR shards\n' > .loop/regression-limits.tsv
-cp "$here/.github/workflows/regression-pr.yml" .github/workflows/
+cp "$here/dev/toy/regression-pr-every-row.fixture.txt" .github/workflows/regression-pr.yml  # the base text these claims assume: every row but the skips rows run on the pull request
 python3 - <<'PY'
 import json
 c = json.load(open(".loop/config.json")); c["regression_runs"] = "actions"; c["base"] = "main"; c["min_free_memory_gb"] = 0
