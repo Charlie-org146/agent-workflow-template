@@ -2,7 +2,7 @@
 
 - Slug: v110-ci-unblock-6
 - Review: one
-- Touches: .loop/regression.tsv, .loop/regression-known.tsv, .loop/regression-limits.tsv, .loop/regression-relevel.tsv, .loop/regression-risk.tsv, dev/toy/approved-row-changes.tsv, docs/wiki/Tests.md, docs/inventory/Rules-inventory.md, skills/workflow-release/scripts/merge.py, dev/toy/test-lanes-trace-nightly.py, dev/toy/test-merge-stale-wiki.py, skills/workflow-release/scripts/wiki.py, skills/workflow-release/scripts/release.py, skills/workflow-docs/scripts/audit.py, docs/wiki/Documentation.md
+- Touches: .loop/regression.tsv, .loop/regression-known.tsv, .loop/regression-limits.tsv, .loop/regression-relevel.tsv, .loop/regression-risk.tsv, dev/toy/approved-row-changes.tsv, docs/wiki/Tests.md, docs/inventory/Rules-inventory.md, skills/workflow-release/scripts/merge.py, dev/toy/test-lanes-trace-nightly.py, dev/toy/test-merge-stale-wiki.py, skills/workflow-release/scripts/wiki.py, skills/workflow-release/scripts/release.py, skills/workflow-docs/scripts/audit.py, docs/wiki/Documentation.md, .loop/kept/v110-ci-unblock-6.tsv
 - ETA: 680 active minutes (estimate 541m plus a 25% margin)
 
 ## Done lines
