@@ -24,3 +24,4 @@ Frozen. A wrong done line needs a new goal.
 - (b) Line 4's figures result as run: the docs check prints DOCS OK (22 pages); with DOCS_FIGURES=1 it shows three Confidence-figure STALE lines (README, Home, Principles), identical on origin/main and not caused by this change.
 - (c) The kept stamp covers How-to-use-Documentation and Principles, which did not change.
 - (d) The typed 191 and 99 figures in the Fit page go stale on merge (the Viewer reads 200); the approved text is unchanged.
+- (e) r3-task-files: unproven in the record; SEEN RED on 2026-12-02 (dry, regression.py red with a break making task_record.covers return none); its seen_red date goes in by a later goal allowed to touch rows (follow-up v110-fit-first-text-other-2).
