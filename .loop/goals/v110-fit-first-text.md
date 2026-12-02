@@ -25,3 +25,4 @@ Frozen. A wrong done line needs a new goal.
 - (c) The kept stamp covers How-to-use-Documentation and Principles, which did not change.
 - (d) The typed 191 and 99 figures in the Fit page go stale on merge (the Viewer reads 200); the approved text is unchanged.
 - (e) r3-task-files: unproven in the record; SEEN RED on 2026-12-02 (dry, regression.py red with a break making task_record.covers return none); its seen_red date goes in by a later goal allowed to touch rows (follow-up v110-fit-first-text-other-2).
+- (f) scripts-no-hang: red on main, run 46798406592 at 00a06a491 (DEL-10 guard; email_model.py starts processes without the guard); not caused by this change; follow-up v110-fit-first-text-other-3.
