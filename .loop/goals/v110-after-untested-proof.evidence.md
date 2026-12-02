@@ -254,7 +254,7 @@ Allowed by top's terms (cheap, read-only; free memory 49% at the time; two isola
 
 **DEL-10 rows (#6041 no-done-line-refused, #6043 scripts-no-hang, #6044 home-guard-catches-leak): 993f9dcb2.**
 - Parent 1099cea9f: `bash dev/toy/test-rows.sh DEL-10` prints `PASS DEL-10`. At 993f9dcb2: it prints `FAIL DEL-10: <tree>/skills/workflow-monitoring/scripts/email_model.py starts processes without the guard`. The same line is in main's run 46788446261.
-- The diff: 993f9dcb2 adds skills/workflow-monitoring/scripts/email_model.py with `import subprocess` (line 7) and `done = subprocess.run([cmd, "pr", "list", ...])` (line 103) and no `GIT_TERMINAL_PROMPT` anywhere in the file; the loop at test-rows.sh lines 66 to 68 (`grep -q "GIT_TERMINAL_PROMPT" "$s" || ! grep -q "^import subprocess\|subprocess\." "$s" || no "$s starts processes without the guard"`) refuses exactly that. page_send.py, added by the same commit, is refused the same way. Their DEL-10 reds in the older runs came from five other scripts, fixed by afd3c8caf; this is a second break.
+- The diff: 993f9dcb2 adds skills/workflow-monitoring/scripts/email_model.py with `import subprocess` (line 7) and `done = subprocess.run([cmd, "pr", "list", ...])` (line 103) and no `GIT_TERMINAL_PROMPT` anywhere in the file; the loop at test-rows.sh lines 66 to 68 (`grep -q "GIT_TERMINAL_PROMPT" "$s" || ! grep -q "^import subprocess\|subprocess\." "$s" || no "$s starts processes without the guard"`) refuses exactly that. page_send.py, added by the same commit, is refused the same way. Their DEL-10 reds in the older runs came from other scripts (the older red rows quote memline.py); afd3c8caf adds the guard line to five scripts (memline.py, regression_rows.py, autorelease_gate.py, promote_settings.py, console_rules.py: read from its `git show --stat`, not re-run); this is a second break.
 - #6043's second output line (`no-hang: a script can prompt`) is not traced here; its first failing line is the same DEL-10 line.
 
 **publish-tables-regen (#5976): 3c31fa075, confirmed.**
@@ -275,7 +275,7 @@ Broken by commit 993f9dcb2 (merged by 63269c7f0, #6034, hourly-email-match-examp
 ```
 #6044 home-guard-catches-leak:
 ```
-Broken by commit 993f9dcb2 (merged by 63269c7f0, #6034, hourly-email-match-example). This row's command includes `bash dev/toy/test-rows.sh DEL-10`, which prints "FAIL DEL-10: .../email_model.py starts processes without the guard": email_model.py and page_send.py, both added by 993f9dcb2, use subprocess without GIT_TERMINAL_PROMPT. Read-only run: DEL-10 prints PASS at the parent 1099cea9f and FAIL at 993f9dcb2. The other parts of the command pass in the run's output. The row passed at ab24021ef (scheduled run 46167793301). Source: main run 46788446261.
+Broken by commit 993f9dcb2 (merged by 63269c7f0, #6034, hourly-email-match-example). This row's command includes `bash dev/toy/test-rows.sh DEL-10`, which prints "FAIL DEL-10: .../email_model.py starts processes without the guard": email_model.py and page_send.py, both added by 993f9dcb2, use subprocess without GIT_TERMINAL_PROMPT. Read-only run: DEL-10 prints PASS at the parent 1099cea9f and FAIL at 993f9dcb2. The other parts of the command were not shown failing in the run's output. The row passed at ab24021ef (scheduled run 46167793301). Source: main run 46788446261.
 ```
 #5976 publish-tables-regen:
 ```
@@ -316,3 +316,12 @@ Posted by operation-mac's gh account from the exact text of this file at c437e7d
 | #5975 | https://github.com/Charlie-org146/agent-workflow-template/issues/5975#issuecomment-7333578051 |
 
 Terms (console C1405, ledger o1301): DL2 is not fully met. #5975 cut-fails-checks is cause unknown, with the follow-up dlf v110-after-untested-proof-other-1. #6045 cut-complete is pending its one alone run on clean main 00a06a49, run only when swap is under 85% and free memory is at least 25% (swap was 94.5% at 19:09 on 2026-12-01 PST); its result goes into a later notes commit. DL3 is met.
+
+### What the older sections of this file say that is now superseded (after the last fresh read, at 07b1c578e)
+
+- 'No row was run by this goal' (the Sources line and the first note): superseded by the section 'evidence step 2': four cheap read-only runs (test-rows.sh DEL-10 and test-publish-tables.py, each on a suspect commit and its parent). No heavy row was run and none that took over 5 minutes in CI.
+- The headings 'DRAFT comments ... NOT posted' and 'NOT posted' (the drafts section): superseded by 'The comments as posted': they were posted by operation-mac.
+- 'Done line 2 ... no issue is drafted until operation-mac and top agree the list', 'Issues: NONE FILED by this goal' and the older #5975 count of 5 candidates (the earlier count included a commit outside the final window): superseded by the per-row table and the posted comments; the open-issue column of the older table reads 'NONE' for rows that now have issues.
+- 'Done line 3 ... open' in the notes: superseded by the section 'Done line 3: the docs check on clean main 00a06a49': met.
+- 'confirmed' for #5976 means: the toy passes at the parent and fails at 3c31fa075, and the changed line and the call site are quoted above. 3c31fa075 also touched problems(), contract() and cmd_check in the same file; those hunks were not ruled out as additional causes.
+- Done line 1: the local run's one failed row stays unnamed and the push runs stand in for the scheduled run as relayed (TD2989): stated in the notes above, repeated here so it is not lost.
