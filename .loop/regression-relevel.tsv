@@ -906,3 +906,5 @@ retire-safe-classes	land	L1	none				default
 settings-write-reference	land	L1	none				default	
 hem-board4-wording	land	L1	none				default	
 done-hourly-email-match-example-7	covered	L1	none	package-passes			covers	
+hourly-live-sources	land	L1	none				default	
+machines-snapshot-roundtrip	land	L1	none				default	
