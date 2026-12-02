@@ -904,5 +904,9 @@ lanes-trace-nightly	land	L1	none				default
 r3-task-files	land	L1	none				default	
 retire-safe-classes	land	L1	none				default	
 settings-write-reference	land	L1	none				default	
+ci-row-issues	land	L1	none				default	
+ci-row-no-pr-issues	land	L1	none				default	
+ci-row-permissions	land	L1	none				default	
+ci-row-old-text-dry	land	L1	none				default	
 hem-board4-wording	land	L1	none				default	
 done-hourly-email-match-example-7	covered	L1	none	package-passes			covers	
