@@ -40,3 +40,4 @@ Frozen. A wrong done line needs a new goal.
 - qa ran the tool's lane at b973d7548: 9 passed, 2 known (ls-judge-login, ls-size-budget: #5343), 0 failed; 844 rows are claimed covered by L1 and rest on the PR's GitHub run.
 - The QA finding above (a refused send logs SEND_ERROR_OTHER because `refused` is not in KINDS) is left as it is, safe and not a regression, and filed under the converge rule as dlf hourly-outcome-log-qa-1.
 - Safety scan: a test loosened (the toy's checks moved behind --goal-only), approved by the console in C1250 and C1295.
+- On a machine without os.getuid or os.O_NOFOLLOW (Windows), the outcome log writes no line, so done line 1's 'each run leaves one line' holds only where the hourly email runs (the Mac). Console C1340.
