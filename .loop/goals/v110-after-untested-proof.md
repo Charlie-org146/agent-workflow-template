@@ -23,4 +23,6 @@ TD2955: 46204016522 is a finished full push run at 71ee5f1bb (failure), not the 
 
 ## Verify by hand
 
-<!-- Numbered steps for a person, each with an Expect: line. A release needs this. -->
+1. Open the evidence file's Status block (.loop/goals/v110-after-untested-proof.evidence.md). Expect: DL1, DL2 and DL3 read as in the PR notes (DL1 accepted per TD2989/C351/C452; DL2 not fully met per C1405; DL3 met).
+2. Open the 6 posted comments (#6041, #6043, #6044, #5976, #6045, #5975) and the #6044 correction. Expect: each names a commit or "cause unknown", as listed in the evidence file.
+3. On main, run `python3 skills/workflow-docs/scripts/docs.py check`. Expect: it prints "DOCS OK".
