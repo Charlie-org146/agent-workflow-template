@@ -2,7 +2,7 @@
 
 - Slug: v110-ci-unblock-6
 - Review: one
-- Touches: .loop/regression.tsv, .loop/regression-known.tsv, .loop/regression-limits.tsv, .loop/regression-relevel.tsv, .loop/regression-risk.tsv, dev/toy/approved-row-changes.tsv, docs/wiki/Tests.md, docs/inventory/Rules-inventory.md, skills/workflow-release/scripts/merge.py, dev/toy/test-lanes-trace-nightly.py, dev/toy/test-merge-stale-wiki.py
+- Touches: .loop/regression.tsv, .loop/regression-known.tsv, .loop/regression-limits.tsv, .loop/regression-relevel.tsv, .loop/regression-risk.tsv, dev/toy/approved-row-changes.tsv, docs/wiki/Tests.md, docs/inventory/Rules-inventory.md, skills/workflow-release/scripts/merge.py, dev/toy/test-lanes-trace-nightly.py, dev/toy/test-merge-stale-wiki.py, skills/workflow-release/scripts/wiki.py, skills/workflow-release/scripts/release.py, skills/workflow-docs/scripts/audit.py, docs/wiki/Documentation.md
 - ETA: 680 active minutes (estimate 541m plus a 25% margin)
 
 ## Done lines
@@ -20,3 +20,7 @@ Frozen. A wrong done line needs a new goal.
 ## Verify by hand
 
 <!-- Numbered steps for a person, each with an Expect: line. A release needs this. -->
+
+## PR notes
+
+- The quiet applies at the merge step and wiki.py prepare (which merge runs first); the cut gate and reviewer are unchanged.
