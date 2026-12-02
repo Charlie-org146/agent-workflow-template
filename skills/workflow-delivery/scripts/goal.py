@@ -227,7 +227,8 @@ def cmd_new(args):
         import task_record
         try:
             (args.ins and args.nots) or task_lists.need(False, "give both --in and --not-in")
-            task_lists.write_sections("## Verify by hand", args.ins, args.nots)
+            task_lists.write_sections(TEMPLATE.format(goal=" ".join(args.goal.split()), slug=slug, touches="x", eta="x",
+                                                      done="\n".join("%d. %s" % (n, " ".join(x.split())) for n, x in enumerate(args.done, 1))), args.ins, args.nots)  # the real template and done lines, before any branch
             task_lists.freeze_check(root(), slug, args.ins, args.nots)
         except (task_lists.Refused, task_record.Refused, OSError) as why:
             no(str(why))

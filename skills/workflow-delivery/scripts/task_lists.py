@@ -84,6 +84,7 @@ def sections_text(text):
     need(text.count("\n## In this goal\n") == 1 and text.count("\n## Not in this goal\n") == 1, "a goal list heading is missing or repeated")
     start = text.index("\n## In this goal\n") + 1
     end = text.index("\n## Not in this goal\n") + 1
+    need(start < end, "the Not in list comes before the In list")
     past = end + len("## Not in this goal\n")
     after = re.search(r"^## ", text[past:], re.M)
     stop = past + after.start() if after else len(text)

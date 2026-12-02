@@ -292,6 +292,11 @@ def write_cfg(r, text):
         open(path, "w").write(text)
 
 
+def swapped(r):
+    open(os.path.join(r.top, ".loop", "goals", "demo.md"), "w").write("# demo\n\n## Done lines\n\n1. x\n\n## Not in this goal\n- b\n\n## In this goal\n- a\n\n## Verify by hand\n")
+    return r
+
+
 def other_task(r):
     r.task("- Goals: demo\n", "t2")
 
@@ -319,6 +324,7 @@ TABLE_ROUTE = [
     ("goal-without-sections", lambda: (lambda r: (open(os.path.join(r.top, ".loop", "goals", "demo.md"), "w").write("# d\n\n## Done lines\n\n1. x\n"), r)[-1])(Repo()), "none"),
     ("prose-line-in-goal-list", lambda: (lambda r: (open(os.path.join(r.top, ".loop", "goals", "demo.md"), "a").write(""), (lambda p: open(p, "w").write(open(p).read().replace("\n\n## Not in this goal", "\nextra prose\n\n## Not in this goal")))(os.path.join(r.top, ".loop", "goals", "demo.md")), r)[-1])(Repo()), "none"),
     ("comment-in-goal-title", lambda: (lambda r: (lambda p: open(p, "w").write(open(p).read().replace("# demo", "# demo <!-- x -->", 1)))(os.path.join(r.top, ".loop", "goals", "demo.md")) or r)(Repo()), "none"),
+    ("goal-file-with-the-lists-swapped-is-none-not-a-crash", lambda: swapped(Repo()), "none"),
     ("owner-row-missing", lambda: (lambda r: (setattr(r, "rows", []), r.ledger(), r)[-1])(Repo()), "none"),
     ("from-top-row-opens-no-start", lambda: fix_row(Repo(), w="operation-top"), "none"),
     ("row-names-another-task", lambda: fix_row(Repo(), ids="task-2,sha256:%s" % hashlib.sha256(BRIEFS.encode()).hexdigest()[:32]), "none"),
@@ -515,7 +521,7 @@ def t_guards():
 
 
 # ---- goal.py new itself: the real command in a throwaway repo (the wiring, the refusal text, no branch left on a refusal) -----------
-def e2e(ins, nots, task=True, copy=True, mutate=None, brief_lines=None):
+def e2e(ins, nots, task=True, copy=True, mutate=None, brief_lines=None, done="one"):
     d = tempfile.mkdtemp(dir=TMP)
     top = os.path.join(d, "r")
     run("git", "init", "-q", "-b", "main", top)
@@ -539,7 +545,7 @@ def e2e(ins, nots, task=True, copy=True, mutate=None, brief_lines=None):
     import proctree
     json.dump({"steps": {s: "x" for s in proctree.FLOW}}, open(flow, "w"))
     env = {"PATH": os.environ["PATH"], "HOME": d, "USERPROFILE": d, "LOOP_FLOW": flow, "LOOP_ROLE": "worker", "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull}  # nothing else of the caller's
-    cmd = [sys.executable, os.path.join(scripts, "goal.py"), "new", "demo", "--here", "--goal", "g", "--done", "one"]
+    cmd = [sys.executable, os.path.join(scripts, "goal.py"), "new", "demo", "--here", "--goal", "g", "--done", done]
     for x in ins:
         cmd += ["--in", x]
     for x in nots:
@@ -574,6 +580,7 @@ TABLE_GOALNEW = [
     ("only-in-given-refused", lambda: e2e(GOAL_IN, []), lambda c: refused_clean(c, "both")),
     ("item-in-both-lists-refused", lambda: e2e(["same"], ["same"]), lambda c: refused_clean(c, "both goal lists")),
     ("goal-on-no-task-file-freezes-as-before", lambda: e2e(["anything"], ["else"], task=False), frozen_ok),
+    ("done-line-holding-the-verify-heading-refused-before-any-branch", lambda: e2e(GOAL_IN, GOAL_NOT, done="add a ## Verify by hand note"), lambda c: refused_clean(c, "Verify by hand")),
     ("no-lists-given-freezes-as-before", lambda: e2e([], []), frozen_ok),
 ]
 
