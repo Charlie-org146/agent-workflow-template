@@ -16,3 +16,12 @@ Frozen. A wrong done line needs a new goal.
 ## Verify by hand
 
 <!-- Numbered steps for a person, each with an Expect: line. A release needs this. -->
+
+1. Run `shasum -a 256 docs/wiki/spec-CDX.md`.
+   Expect: it prints db75db5d05069865c2971f1fc562983e185d7b52a4b58acf37a1380d73e964c9.
+2. Open docs/wiki/spec-CDX.md and read it against the approved draft, from "# Codex workers:" to the Revisions list.
+   Expect: the words are the same, with six requirements CDX-1 to CDX-6 under principle 4 Cheap.
+3. Run `python3 skills/workflow-docs/scripts/docs.py check`.
+   Expect: it prints DOCS OK.
+4. Run `git diff origin/main --name-only`.
+   Expect: only the wiki page, its registry rows, Home, README, the system map, Viewer and the two diagrams, and the goal and plan files; no script, toy, regression row or .loop/config.json.
