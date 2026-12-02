@@ -91,12 +91,19 @@ def main():
 
     git("tag", "v1.0.1", cwd=clone)
     got = attempt(clone)
-    check("tag v1.0.1 already exists" in got, "a LOCAL tag v1.0.1 refuses cut --bump patch with 'tag v1.0.1 already exists'")
+    check("already exists" not in got and release.bump(release.base_version("1.0.0", clone), "patch") == "1.0.2", "a LOCAL tag v1.0.1 is never taken: cut --bump patch picks the free v1.0.2 (%s)" % got[:50])
 
     git("push", "-q", "origin", "v1.0.1", cwd=clone)
     git("tag", "-d", "v1.0.1", cwd=clone)
     got = attempt(clone)
-    check("tag v1.0.1 already exists" in got, "an ORIGIN-ONLY tag v1.0.1 refuses cut --bump patch with 'tag v1.0.1 already exists'")
+    check("already exists" not in got and release.bump(release.base_version("1.0.0", clone), "patch") == "1.0.2", "an ORIGIN-ONLY tag v1.0.1 is never taken: cut --bump patch picks the free v1.0.2 (%s)" % got[:50])
+
+    # RLS-1 race: a tag that appears after the pick (the pick still saw VERSION only) is refused by the exists check
+    real_base = release.base_version
+    release.base_version = lambda version, cwd=None: version
+    got = attempt(clone)
+    release.base_version = real_base
+    check("tag v1.0.1 already exists" in got, "a tag that appears during the release (a race: the pick missed v1.0.1) still refuses cut with 'tag v1.0.1 already exists'")
 
     # D1 (review, v110-spec-in-2): origin that cannot be read must refuse, never pass as "no tag" (ls-remote exit 128, not 2)
     git("remote", "set-url", "origin", os.path.join(temp, "no-such-origin.git"), cwd=clone)
@@ -109,7 +116,7 @@ def main():
 
     if failed:
         sys.exit(1)
-    print("PASS: a release whose next version already exists as a tag is refused (local tag and origin-only tag), and an unreadable origin refuses too")
+    print("PASS: a release never takes a version that already exists as a tag (local tag and origin-only tag), a race still refuses it, and an unreadable origin refuses too")
 
 
 main()
