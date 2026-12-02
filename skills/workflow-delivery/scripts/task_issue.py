@@ -11,6 +11,7 @@ Every check runs before any `gh` call and fails closed; every `gh` and `git` cal
 check (any state, 1000 issues at most, sequential only). The issue may exist after a failed or killed create: look before a rerun.
 Standard library only."""
 import argparse
+import hashlib
 import os
 import re
 import subprocess
@@ -71,7 +72,7 @@ def main():
     (not raw.startswith(b"\xef\xbb\xbf") and b"\r" not in raw) or no("the briefs file has a BOM or a CR")
     try:
         text = raw.decode("utf-8")
-        sha = __import__("hashlib").sha256(raw).hexdigest()
+        sha = hashlib.sha256(raw).hexdigest()
         sha.startswith("910836ef") and no("the superseded briefs copy (910836ef) is never opened here")
         milestone, body = task_lists.brief_section(text, args.task, args.title)
     except (UnicodeError, task_lists.Refused) as why:
