@@ -106,6 +106,7 @@ def goal_items(text):
                 items.append(norm(got.group(1)))
         need(items and all(items), "a goal list is empty")
         out.append(items)
+    need(not ({norm(x) for x in out[0]} & {norm(x) for x in out[1]}), "an item is in both goal lists")
     return out[0], out[1]
 
 
@@ -125,8 +126,9 @@ def write_sections(text, ins, nots):
     one = lambda x: re.sub(r"[ \t\r\n]+", " ", x).strip()  # ASCII whitespace only: a non-breaking space stays
     for item in ins + nots:
         need(one(item) and not one(item).startswith("#"), "a list item that is empty or starts with #")
+    need(not ({norm(x) for x in ins} & {norm(x) for x in nots}), "an item is in both goal lists")
     block = "## In this goal\n%s\n\n## Not in this goal\n%s\n\n" % ("\n".join("- " + one(x) for x in ins), "\n".join("- " + one(x) for x in nots))
-    need("## Verify by hand" in text, "the goal template has no Verify by hand section")
+    need(text.count("## Verify by hand") == 1, "the goal template has no single Verify by hand section")
     return text.replace("## Verify by hand", block + "## Verify by hand", 1)
 
 

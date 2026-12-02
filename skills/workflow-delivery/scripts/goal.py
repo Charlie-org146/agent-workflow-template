@@ -224,11 +224,12 @@ def cmd_new(args):
     lists = bool(args.ins or args.nots)
     if lists:  # FIT-2: both lists, inside the brief of any task file that lists this goal, checked before any branch exists
         import task_lists
+        import task_record
         try:
             (args.ins and args.nots) or task_lists.need(False, "give both --in and --not-in")
             task_lists.write_sections("## Verify by hand", args.ins, args.nots)
             task_lists.freeze_check(root(), slug, args.ins, args.nots)
-        except task_lists.Refused as why:
+        except (task_lists.Refused, task_record.Refused, OSError) as why:
             no(str(why))
     fit.nag(ME, args)
     touches = touches_of(args.touches)

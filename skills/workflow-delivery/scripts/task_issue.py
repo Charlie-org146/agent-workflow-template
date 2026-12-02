@@ -47,7 +47,7 @@ def run(*cmd):
 
 def repo_of(url):
     got = re.fullmatch(r"(?:git@github\.com:|ssh://git@github\.com/|https://(?:[^/@]+@)?github\.com/)([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+?)(?:\.git)?/?", url.strip())
-    got or no("origin is not a github.com remote (%r)" % url.strip()[:60])
+    got or no("origin is not a github.com remote (%r)" % re.sub(r"//[^/@]*@", "//", url.strip())[:60])  # never print a credential
     return got.group(1)
 
 

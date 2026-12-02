@@ -265,6 +265,7 @@ TABLE_ISSUE = [
     ("bad-url", lambda: Repo(), dict(mode="bad-url"), lambda c: "no issue URL" in str(c[0])),
     ("create-timeout", lambda: Repo(), dict(mode="hang"), lambda c: "failed" in str(c[0]) and not c[4]),
     ("non-github-remote", lambda: Repo(), dict(remote="https://example.com/o/n.git"), lambda c: "github.com" in str(c[0]) and not c[2]),
+    ("remote-credential-never-printed", lambda: Repo(), dict(remote="https://user:secrettok@gitlab.example.com/o/n.git"), lambda c: "github.com" in str(c[0]) and "secrettok" not in str(c[0]) and not c[2]),
     ("empty-remote-refused", lambda: Repo(), dict(remote=" "), lambda c: c[0] != 0),
     ("ssh-remote-parsed", lambda: Repo(), dict(remote="git@github.com:o/n.git"), lambda c: c[0] == 0),
     ("repo-flag-mismatch", lambda: Repo(), dict(extra=["--repo", "x/y"]), lambda c: "--repo" in str(c[0]) and not c[3]),
@@ -513,6 +514,75 @@ def t_guards():
     check(both == [], "guards/beyond-empty-when-equal")
 
 
+# ---- goal.py new itself: the real command in a throwaway repo (the wiring, the refusal text, no branch left on a refusal) -----------
+def e2e(ins, nots, task=True, copy=True, mutate=None, brief_lines=None):
+    d = tempfile.mkdtemp(dir=TMP)
+    top = os.path.join(d, "r")
+    run("git", "init", "-q", "-b", "main", top)
+    for k, v in (("user.email", "t@example.test"), ("user.name", "t")):
+        run("git", "-C", top, "config", k, v)
+    os.makedirs(os.path.join(top, ".loop", "tasks"))
+    open(os.path.join(top, ".loop", "config.json"), "w").write('{"base": "main"}')
+    raw = BRIEFS.encode()
+    sha = hashlib.sha256(raw).hexdigest()
+    copy_path = os.path.join(d, "briefs.md")
+    open(copy_path, "wb").write(raw)
+    loop = os.path.join(top, ".git", "loop")
+    os.makedirs(loop)
+    copy and json.dump({"task_page_copies": {sha: copy_path}}, open(os.path.join(loop, "config.local.json"), "w"))
+    brief = brief_lines if brief_lines is not None else "- Brief: b | %s | o1 | 1\n" % sha
+    task and open(os.path.join(top, ".loop", "tasks", "t1.md"), "w").write("# t\n- Release: v1.1.0\n- Goals: demo\n" + brief)
+    mutate and mutate(copy_path)
+    run("git", "-C", top, "add", "-A")
+    run("git", "-C", top, "commit", "-q", "-m", "i")
+    flow = os.path.join(d, "flow.json")
+    import proctree
+    json.dump({"steps": {s: "x" for s in proctree.FLOW}}, open(flow, "w"))
+    env = {"PATH": os.environ["PATH"], "HOME": d, "USERPROFILE": d, "LOOP_FLOW": flow, "LOOP_ROLE": "worker", "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull}  # nothing else of the caller's
+    cmd = [sys.executable, os.path.join(scripts, "goal.py"), "new", "demo", "--here", "--goal", "g", "--done", "one"]
+    for x in ins:
+        cmd += ["--in", x]
+    for x in nots:
+        cmd += ["--not-in", x]
+    got = subprocess.run(cmd, cwd=top, capture_output=True, text=True, env=env)
+    branch = run("git", "-C", top, "branch", "--show-current").stdout.strip()
+    return got, top, branch, os.path.exists(os.path.join(top, ".loop", "goals", "demo.md")) and branch != "main"
+
+
+def refused_clean(c, word=""):
+    got, top, branch, made = c
+    return got.returncode != 0 and "REFUSED" in got.stdout + got.stderr and "Traceback" not in got.stderr and branch == "main" and not made and word in got.stdout + got.stderr
+
+
+def frozen_ok(c):
+    got, top, branch, made = c
+    state = os.path.join(top, ".git", "loop", "runs", "demo.json")
+    return got.returncode == 0 and "FROZEN demo" in got.stdout and branch == "loop/demo" and made and ts.frozen_lines(top, "demo") == ["1. one"]
+
+
+def swap(path):
+    open(path, "ab").write(b"x")
+
+
+TABLE_GOALNEW = [
+    ("lists-within-freeze-with-sections-and-lists_sha", lambda: e2e(GOAL_IN, GOAL_NOT), lambda c: frozen_ok(c) and json.load(open(os.path.join(c[1], ".git", "loop", "runs", "demo.json"))).get("lists_sha") and "## In this goal" in open(os.path.join(c[1], ".loop", "goals", "demo.md")).read()),
+    ("in-item-beyond-the-brief-refused-no-branch", lambda: e2e(["not in the brief"], GOAL_NOT), lambda c: refused_clean(c, "not in the brief")),
+    ("not-in-item-dropped-refused-with-paste-text", lambda: e2e(GOAL_IN, ["any other repository."]), lambda c: refused_clean(c, "paste: - rewriting")),
+    ("missing-copy-refuses-clean-not-a-traceback", lambda: e2e(GOAL_IN, GOAL_NOT, copy=False), lambda c: refused_clean(c, "no copy")),
+    ("copy-sha-mismatch-refuses-clean", lambda: e2e(GOAL_IN, GOAL_NOT, mutate=swap), lambda c: refused_clean(c, "does not match")),
+    ("two-brief-lines-refuse-clean", lambda: e2e(GOAL_IN, GOAL_NOT, brief_lines="- Brief: b | x | o1 | 1\n- Brief: b | y | o1 | 1\n"), lambda c: refused_clean(c, "Brief lines")),
+    ("only-in-given-refused", lambda: e2e(GOAL_IN, []), lambda c: refused_clean(c, "both")),
+    ("item-in-both-lists-refused", lambda: e2e(["same"], ["same"]), lambda c: refused_clean(c, "both goal lists")),
+    ("goal-on-no-task-file-freezes-as-before", lambda: e2e(["anything"], ["else"], task=False), frozen_ok),
+    ("no-lists-given-freezes-as-before", lambda: e2e([], []), frozen_ok),
+]
+
+
+def t_goalnew(make, pred):
+    c = make()
+    return bool(pred(c)), (c[0].stdout + c[0].stderr)[-160:]
+
+
 def main():
     if not ONLY or ONLY == "issue":
         table("issue", [(c[0],) + c[1:] for c in TABLE_ISSUE], t_issue)
@@ -527,6 +597,8 @@ def main():
     if not ONLY or ONLY == "freeze":
         table("freeze", TABLE_FREEZE, t_freeze)
         t_sections()
+    if not ONLY or ONLY == "goalnew":
+        table("goalnew", [(c[0],) + c[1:] for c in TABLE_GOALNEW], t_goalnew)
     if not ONLY or ONLY == "guards":
         t_guards()
     shutil.rmtree(TMP, ignore_errors=True)
