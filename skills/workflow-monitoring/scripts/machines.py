@@ -26,6 +26,7 @@ os.environ.update(GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1", GIT_EDITOR="t
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import graph  # noqa: E402
+from machines_snapshot import lines, snapshot  # noqa: E402,F401  moved out whole for room
 
 TURN, HAND, SNAP = "refs/loop/pr-turn", "refs/loop/handover/", "refs/loop/snapshot/"
 RESUME = ("You are the background worker for goal `{slug}`, resuming in this worktree. Run `LOOP_ROLE=worker python3 "
@@ -235,22 +236,6 @@ def turn(op, runs=None, slug="", *rest):
     return "" if ok else "another machine"
 
 
-def snapshot(root=None, cfg=None):
-    """This machine's SNAPSHOT: its Machine line and its goals, as data."""
-    import board_status
-    root = root or sh("rev-parse", "--show-toplevel") or os.getcwd()
-    cfg = cfg if cfg is not None else read_json(os.path.join(root, ".loop", "config.json"))
-    folder = os.path.join(os.path.abspath(sh("rev-parse", "--git-common-dir", cwd=root) or ".git"), "loop", "runs")
-    goals = []
-    for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
-        run = read_json(os.path.join(folder, name)) if name.endswith(".json") else {}
-        if run.get("slug") and not graph.foreign(run):
-            goals.append({"slug": run["slug"], "status": run.get("status"), "step": run.get("step"), "moved_to": run.get("moved_to", "")})
-    import console_rules
-    on = console_rules.active(root, cfg or {})
-    return {"machine": me(), "at": time.time(), "line": board_status.machine_line(cfg), "goals": goals, "rules": console_rules.lines(root) if on else []}
-
-
 def read_json(path):
     try:
         with open(path) as handle:
@@ -258,27 +243,6 @@ def read_json(path):
         return found if isinstance(found, dict) else {}
     except (OSError, ValueError):
         return {}
-
-
-def lines(root, cfg, own):
-    """The check-in's Machine lines: its own, then one per peer's published SNAPSHOT."""
-    out = [own]
-    if not shared(root):
-        return out
-    mine = snapshot(root, cfg)
-    old = read_ref(SNAP + me(), root)[1]
-    write_ref(SNAP + me(), mine, old, root)
-    for ref in (sh("ls-remote", "origin", SNAP + "*", cwd=root) or "").splitlines():
-        name = ref.split()[-1][len(SNAP):]
-        peer = read_ref(SNAP + name, root)[0] if name != me() else None
-        if peer:
-            live = [g["slug"] for g in peer.get("goals", []) if g.get("status") in ("running", "waiting", "failed", "stopped", "queued")]
-            when = time.strftime("%H:%M", time.localtime(float(peer.get("at") or 0)))
-            out.append("Machine %s (%s): %s; %d goal%s%s" % (name, when, str(peer.get("line", "")).replace("Machine: ", "", 1),
-                                                           len(live), "" if len(live) == 1 else "s", ": " + ", ".join(live) if live else ""))
-            rules = peer.get("rules")
-            out += ["Machine: %s rules %s" % (name, "".join(c if c.isprintable() else " " for c in str(rule))[:200]) for rule in (rules[:6] if isinstance(rules, list) else [])]
-    return out
 
 
 def start_worker(state, prompt, cfg):
