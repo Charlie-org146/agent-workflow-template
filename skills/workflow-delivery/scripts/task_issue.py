@@ -25,6 +25,7 @@ import private  # noqa: E402
 import task_lists  # noqa: E402
 import task_record  # noqa: E402
 
+os.environ.update(GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1", GIT_EDITOR="true", GIT_ASKPASS="true", SSH_ASKPASS="true")  # no prompt ever blocks (DEL-10)
 LIMIT = 200000
 TIMEOUT = 60  # seconds, every gh and git call (a toy lowers it)
 

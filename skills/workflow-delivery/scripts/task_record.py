@@ -249,6 +249,7 @@ def brief_starts_on(top):
     import ast
     import subprocess
     env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+    env["GIT_TERMINAL_PROMPT"] = "0"  # no prompt ever blocks (DEL-10)
     try:
         got = subprocess.run(["git", "-C", top, "--no-replace-objects", "show", REF + ":" + SELF], capture_output=True, timeout=60, env=env)
         if got.returncode:
