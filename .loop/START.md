@@ -84,6 +84,7 @@ Every repo setting, its value and its one-line explanation is in the Settings ta
 | `deliver_first` | none | Default on. {goal: {ID: false}, task: {...}, release: {...}} turns it off for a scope (most specific wins); set only with dlf.py set deliver_first off --scope S --id ID --owner-record R. |
 | `digest_mail` | smtp | How the round's digest is mailed: cloudflare, smtp or off; keys stay in Actions secrets. |
 | `digest_owner` | none | Who the digest comment mentions; empty is the repo owner (an organisation: none). |
+| `email_stale_after` | 2 | Times its ETA a goal runs before the hourly email lists it not running. |
 | `eta_margin_percent` | 25 | Percent added to a goal's estimate for its hard ETA, 0 to 300. |
 | `feature_labels` | false | true tags each health and regression issue feature:<Page>, creating the label. |
 | `full_auto` | true | Off keeps every gate; true lets the operation session take a worker's recommended option, safety ones wait. |
