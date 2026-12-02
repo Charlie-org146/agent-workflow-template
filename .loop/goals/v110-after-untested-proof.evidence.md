@@ -301,3 +301,18 @@ The line they break is the call site, unchanged by 3c31fa075, docs.py line 203: 
 ### DL2 stated plainly for the PR notes
 
 DL2 is NOT fully met: causes are named with evidence for 4 rows (#6041, #6043, #6044 by 993f9dcb2; #5976 by 3c31fa075); #5975 (cut-fails-checks) is cause unknown (follow-up dlf v110-after-untested-proof-other-1) and #6045 (cut-complete) is pending its one alone run on clean main (only when swap is under 85% and free memory is at least 25%; swap was 94.5% at the last check); #6042 is not applicable. DL3 is met (docs.py check on main 00a06a49).
+
+### The comments as posted (read with `gh issue view`, state of 2026-12-02T03:08Z)
+
+Posted by operation-mac's gh account from the exact text of this file at c437e7d7 (not from this goal's session; #5975 with the follow-up sentence about dlf v110-after-untested-proof-other-1 added). The #6045 wording above that mentions the pending alone run is newer than what was posted: it is a local note here and is not on the issue. #6042 got no comment.
+
+| issue | comment |
+|---|---|
+| #6041 | https://github.com/Charlie-org146/agent-workflow-template/issues/6041#issuecomment-7333575721 |
+| #6043 | https://github.com/Charlie-org146/agent-workflow-template/issues/6043#issuecomment-7333576141 |
+| #6044 | https://github.com/Charlie-org146/agent-workflow-template/issues/6044#issuecomment-7333576694 |
+| #5976 | https://github.com/Charlie-org146/agent-workflow-template/issues/5976#issuecomment-7333577179 |
+| #6045 | https://github.com/Charlie-org146/agent-workflow-template/issues/6045#issuecomment-7333577655 |
+| #5975 | https://github.com/Charlie-org146/agent-workflow-template/issues/5975#issuecomment-7333578051 |
+
+Terms (console C1405, ledger o1301): DL2 is not fully met. #5975 cut-fails-checks is cause unknown, with the follow-up dlf v110-after-untested-proof-other-1. #6045 cut-complete is pending its one alone run on clean main 00a06a49, run only when swap is under 85% and free memory is at least 25% (swap was 94.5% at 19:09 on 2026-12-01 PST); its result goes into a later notes commit. DL3 is met.

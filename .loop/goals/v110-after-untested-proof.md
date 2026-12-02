@@ -16,7 +16,7 @@ Frozen. A wrong done line needs a new goal.
 ## PR notes
 
 Release v1.1.1 (moved from v1.1.0: console R26 C1386, ledger o1299)
-DL2 is not fully met (console C1405, ledger o1301): #5975 cut-fails-checks is cause unknown (follow-up dlf v110-after-untested-proof-other-1) and #6045 cut-complete is pending its one alone run on clean main 00a06a49; the other rows have a named commit with evidence (#6041, #6043, #6044 by 993f9dcb2; #5976 by 3c31fa075); #6042 is not applicable. DL3 is met.
+DL2 is not fully met (console C1405, ledger o1301): #5975 cut-fails-checks is cause unknown (follow-up dlf v110-after-untested-proof-other-1) and #6045 cut-complete is pending its one alone run on clean main 00a06a49; the other rows have a named commit with evidence (#6041, #6043, #6044 by 993f9dcb2; #5976 by 3c31fa075); #6042 is not applicable. DL3 is met. The cause comments are posted on #6041, #6043, #6044, #5976, #6045 and #5975 (links in the evidence file); #6045's alone run waits until swap is under 85%.
 Hold answered by operation: #6038 v110-ci-row-issues merged 79c700d87; main run 46788446261 filed row issues.
 TD2955: 46204016522 is a finished full push run at 71ee5f1bb (failure), not the proof; the run read covers 3c31fa075 (46206233855 or the first run finishing at 3c31fa075 or later). plan.md lines 13/22/30 stay as recorded and are superseded by TD2955.
 
