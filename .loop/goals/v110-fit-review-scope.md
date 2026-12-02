@@ -3,7 +3,7 @@
 - Slug: v110-fit-review-scope
 - Review: one
 - Task: 1
-- Touches: not declared
+- Touches: skills/workflow-delivery/references/commands.md, skills/workflow-delivery/scripts/flow_steps.py, dev/toy/test-review-scope.py, .loop/regression.tsv, skills/workflow-delivery/scripts/goal_steps.py
 - ETA: 395 active minutes (estimate 315m plus a 25% margin, rough)
 
 ## Done lines
