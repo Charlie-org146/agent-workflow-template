@@ -225,7 +225,7 @@ with tempfile.TemporaryDirectory() as tmp:
     check("merged-one" not in goals and "#6001 merged-one" in (sec(body, "✅ MERGED TODAY") or "") and "ancient" not in body, "a goal whose pull request merged is listed once, under merged today, and an old merge is left out", sec(body, "✅ MERGED TODAY"))
     late = [x for x in running if "late-one" in x]
     check(bool(late) and late[0].startswith("🔴") and "ETA passed" in " ".join(goals.split("late-one", 1)[-1].split("\n")[:3]), "a goal past its ETA but within 2 x stays listed as running, marked past ETA", late)
-    check(subject == "📊 [toyrepo] %s · 1 need you · 4 moving · 1 merged today" % HOUR, "the subject counts the NEEDS YOU rows and the running goals", subject)
+    check(subject == "📊 [toyrepo] %s · 1 need you · 3 moving · 1 merged today" % HOUR, "the subject counts the NEEDS YOU rows and the running goals in time (a goal past its ETA is not moving)", subject)
 
     # --- done line 3: another machine's goal with its machine and worker
     far = goals.split("far-goal", 1)[-1].split("\n")[:3]

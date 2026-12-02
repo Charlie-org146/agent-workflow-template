@@ -147,7 +147,7 @@ def build(text, now, root, test=None, since=0):
     return dict(repo=repo, head=head, mach=" · ".join(x for x in (("pool " + pool.group(1)) if pool else "", ram.group(1) if ram else "") if x) or DASH, critical=capped(pv["critical"]), tree=capped(pv["tree"]),
                 needs=needs_rows(need[:12], goals, pv, ahead, late_tasks, repo), needs_more=max(0, len(need) - 12), all_need=need, all_goals=goals, all_merged=[n for _, n, _ in (pulls or [])], n_need=len(need), releases=releases, goals=goals[:ROWS],
                 n_more=max(0, len(goals) - ROWS), idle=idle, note=note, errs=errs, merged=[dict(pr="#%d" % n, goal="%s — %s" % (g, names.get(g, DASH)), repo=repo) for _, n, g in (pulls or [])[:MERGED_MAX]], merged_ok=pulls is not None,
-                merged_more=max(0, len(pulls or []) - MERGED_MAX), n_merged=len(pulls or []), moving=len(goals), unknown=capped(unknown) or ["(none)"], later=later, later_more=later_more, all_later=later_all, untasked=capped(untasked),
+                merged_more=max(0, len(pulls or []) - MERGED_MAX), n_merged=len(pulls or []), moving=sum(g["st"] == "🟢" for g in goals), unknown=capped(unknown) or ["(none)"], later=later, later_more=later_more, all_later=later_all, untasked=capped(untasked),
                 asked=["Today: unknown here (the owner records sit on the operation machine)"] if asks is None else ["%s: %s" % a for a in asks[:15]] + ["... %d more" % (len(asks) - 15)] * (len(asks) > 15) or ["(none today)"], ask_ids=[a[0] for a in asks or []],
                 slipped=[DEFER], rel_lines=[DEFER], coming=[], missed=0, hour=time.strftime("%H:00", time.localtime(now)), next=time.strftime("%H:00", time.localtime(now + 3600)))
 
