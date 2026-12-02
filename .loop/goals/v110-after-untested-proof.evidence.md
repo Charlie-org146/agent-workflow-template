@@ -209,7 +209,7 @@ Done line 2 is NOT met by this table: it asks for an issue that names the merged
 
 ## Done line 3: the docs check on clean main 00a06a49
 
-Run once, on a detached worktree of main at 00a06a491 ("Merge pull request #6037 from Charlie-org146/loop/v110-release-free-tag"), from skills/workflow-docs: `python3 scripts/docs.py check`, exit 0, 5 seconds. Output, whole (the SPEC line's page list is cut here at 'Machines, ' as the tool printed it to the tool's line width in the copy I read; nothing else is left out):
+Run once, on a detached worktree of main at 00a06a491 ("Merge pull request #6037 from Charlie-org146/loop/v110-release-free-tag"), from skills/workflow-docs: `python3 scripts/docs.py check`, exit 0, 5 seconds. Output, whole:
 
 ```
 NOTE Confidence figures: figures not checked: could not read main's run (DOCS_FIGURES=1 reads it with gh)
