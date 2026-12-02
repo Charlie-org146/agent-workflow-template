@@ -152,3 +152,31 @@ For task 21 goal 2: file the issues; find why the CI job printed 'WOULD gh issue
 | 52 | ls-judge-login | Mac skips run (3c31fa075 tree); CI skips it | - | - | known #5343 (known list) | red on main f3a20557: test-local-schedule.sh judge fails 'the default judge_command grants no tools (--tools "")'; see #5343 | - | #4096 |
 | 53 | ls-size-budget | Mac skips run (3c31fa075 tree); CI skips it | - | - | known #5343 (known list) | red on this Mac at f7f86150d: test-local-schedule.sh scheduledrule fails 'a leftover health.yml is a WARN naming git rm' (its size case was retired by | - | #4139 |
 | 54 | ls-narrow-triggers | Mac skips run; CI skips it | - | - | fixed on main | red at 3c31fa075, fixed on main by #5970 (8f5d73ee0) | - | #4061 |
+
+## Main's full run 46788446261, read against the agreed red list (plan step 2)
+
+Source: GitHub run 46788446261 (push at 79c700d873a9f916087a62da7aee4ccb9fea2b82 = 79c700d87), completed, conclusion failure, read with `gh run view --json` and `gh run view --log-failed` (read-only; the log copy stays outside the repo). Its summary job prints: `## Regression: 828 passed, 7 failed, 28 known, 12 skipped of 875, in 41m 48s`. Failed jobs: regression (0), (2), (8), (10), (14), matrix-smoke, summary. A push run, not a scheduled run (C351). Each row's result below is its `Last result` cell in that summary table. Row issues #6041 to #6045 were filed by operation-mac and are not read or changed here.
+
+### The 54 rows of the agreed red list against this run
+
+| result in run 46788446261 | rows | names |
+|---|---|---|
+| PASS (fixed since the two older runs, or flaky: not told apart here) | 18 | aut-email-file, cover-claim, cover-lane, gap-floor-default-3, grd2-limits-in-settings, grd2-time-stop, hands-off-fallback, held-all, lvl-l1-cover, lvl-l1-pin, lvl-l1-select, lvl-table-refused, rows-pr-full, settings-default-row, settings-overridden, settings-reference-fresh, skill-size-116, task-first-3 |
+| FAIL (still red) | 5 | cut-fails-checks, home-guard-catches-leak, no-done-line-refused, publish-tables-regen, scripts-no-hang |
+| KNOWN (the tree's known list; reason not re-checked) | 26 | apply-rerender-blocks, defect-categories, del9-scan-sites, doc19-readme-links, entry-committed-config, format-frontdoor, guards-resume, hlt2-twelve-groups, lane-messages-table, lanes-trace, lanes-trace-check, merge-guard-base-head, migration-robustness, plan-cache-key, prd-repo-green, reg2-wording, rel-major-refused, reply-hook-blocks, repo-narrow-178, runbook-registry, setup-no-milestone-step, size-140, st-union-contexts, stale-code-page-reviewed, toy-no-leftovers, who-merges-report |
+| SKIPPED (CI skips it; machine-bound rows, not proven here) | 3 | ls-judge-login, ls-size-budget, ls-narrow-triggers |
+| absent from the summary: the rows were retired by commit a22763a69 ("Retire release-hold-red and release-fix-pr-releases", console C607), so they are not red, not run | 2 | release-fix-pr-releases, release-hold-red |
+
+18 + 5 + 26 + 3 + 2 = 54.
+
+### Red in this run and not on the agreed list
+
+2 rows: **cut-complete** (regression (10)) and **lanes-trace-nightly** (regression (2)). Their baseline at ab24021ef was not read here: BASELINE UNKNOWN, no issue from this goal. The other failures name the same 5 rows listed above plus these 2: 7 FAIL in all.
+
+### The 4 rows that did not run in the older runs
+
+toy-leak-merge-where, orv-checks-stay, spec-old-ids-resolve and mem-start-line-held: all four PASS in run 46788446261.
+
+### What this does and does not show
+
+A PASS here says only that the row passed in this one run at 79c700d87; it does not say the row was repaired (a flaky row can pass once). No row was run by this goal. No cause or blame is read from this run. Of the 54, 5 are still red (FAIL) and 2 more rows are newly red; the 3 SKIPPED rows are not proven by this run; ls-narrow-triggers keeps its earlier note (fixed on main by #5970, the local rerun is recorded above).
