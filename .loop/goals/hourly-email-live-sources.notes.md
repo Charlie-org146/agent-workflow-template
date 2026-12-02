@@ -24,3 +24,16 @@ The hourly email builds NEEDS YOU, TASKS, GOALS, MERGED TODAY and WHAT BLOCKS WH
 
 ## Not in this goal
 The 16:03 email's shape defects (60-column wrap, subject and pool count agreement, NEEDS YOU blocks and ETA cells, the TASKS fallback) go to a separate goal.
+
+## Dropped assertions, by name (C1343 B: the behaviour is intentionally gone)
+Each is named in a comment in the refitted toy where its check stood. The deferred sections (Releases, Missed and slipped, Coming up) now print one fixed line and read no source; merged goals are left out of GOALS (done line 2); the check-in's task and goal tables are no longer read.
+- test-email-hourly.py, "the checked-in tasks are grouped under the release of their task file, with their goals; none is No release; the coming-up lines follow": the Releases and Coming up sections are deferred.
+- test-email-hourly.py, "the section counts are kept: one slipped goal, two release tasks, two coming up and two goals": Missed and slipped, Releases and Coming up are deferred (the goals count is kept in the live-sources toy).
+- test-email-hourly.py, "a goal past its ETA is named under Missed and slipped": Missed and slipped is deferred (the past-ETA red mark in GOALS is kept).
+- test-email-hourly.py, "a task line with a note in brackets is read as a task and its countdown is masked": `check_tasks` parsing of the check-in's Tasks section is no longer read.
+- test-email-structure.py, "a check-in with 18 coming-up lines shows 15 and says '... 3 more' in the body and the attachment": Coming up is deferred.
+- test-email-structure.py, "a release with 45 checked-in tasks lists 40 and says '... 5 more' in the body and the attachment": the Releases list is deferred; tasks no longer come from the check-in.
+- test-email-structure.py, "a task with 30 goal lines shows six and '... 24 more' in the body and the attachment, and a change in the 30th changes the hash input": the checked-in task goal lines are no longer read.
+- test-email-structure.py, "a left-time cell of many spaced durations is read in under two seconds": the check-in's `table()` parser is no longer used.
+- test-email-templates.py (parts of kept titles): the "≈" half of "DONE5 a goal matched to a pull request only by text search is marked ≈; one not found is marked ❓" and the "≈" line of "DONE5 each kind is named in Unknown right now ...": the text-search match is not made by the new source (a goal's pull request comes from one gh answer); and the merged-run third of the next case: a merged goal is left out of GOALS.
+The deferred-section checks above (the Releases and Coming up grouping, section counts, past-ETA under Missed and slipped, the 18 coming-up lines, the 45 tasks and 30 goal lines, the ≈ mark, `check_tasks` parsing) are written into the later goal's deliver-first line.
