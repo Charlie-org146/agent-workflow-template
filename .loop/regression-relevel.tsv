@@ -910,6 +910,12 @@ ci-row-permissions	land	L1	none				default
 ci-row-old-text-dry	land	L1	none				default	
 hem-board4-wording	land	L1	none				default	
 done-hourly-email-match-example-7	covered	L1	none	package-passes			covers	
+hourly-outcome-line	land	L1	none				default	
+hourly-outcome-module	land	L1	none				default	
+hourly-outcome-all-four	land	L1	none				default	
+hourly-outcome-no-names	land	L1	none				default	
+hourly-outcome-unchanged	land	L1	none				default	
+hourly-outcome-file-safe	land	L1	none				default	
 viewer-three-states-1	land	L1	none				default	
 viewer-three-states-2	land	L1	none				default	
 viewer-three-states-3	land	L1	none				default	
