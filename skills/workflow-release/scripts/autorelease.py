@@ -157,7 +157,7 @@ def push_release_commit(top, cfg, state, part, to_branch=False):
         fail(state, "version_file must be a path inside the repo")
       vpath = os.path.join(tree, version_file)
       cur = open(vpath).read().strip() if os.path.exists(vpath) else None
-      version = "0.1.0" if cur is None else release.bump(cur, "minor" if part == "major" and cur.startswith("0.") else part)
+      version = "0.1.0" if cur is None else release.bump(release.base_version(cur, top), "minor" if part == "major" and cur.startswith("0.") else part)
       tag = "v" + version
       try:
         exists = release.origin_has_tag(tag, top)
