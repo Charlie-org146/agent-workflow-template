@@ -19,7 +19,7 @@ import sys
 os.environ.update(GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1", GIT_EDITOR="true", GIT_ASKPASS="true", SSH_ASKPASS="true")  # no prompt ever blocks (DEL-10)
 
 QUICK_CHECKS = "quick-checks"  # the one required check on main: the job name AND the workflow name (a row asserts the yml says it)
-FULL_RUN_SHA = "213bc8b62db7cb8b151ed1f052bb7ad735504e9a"  # sha1 of the generated .github/workflows/regression.yml (`pin` prints it; set by the tool, never typed)
+FULL_RUN_SHA = "ffb112c6272cec3bf0137d923ba7378194ecd516"  # sha1 of the generated .github/workflows/regression.yml (`pin` prints it; set by the tool, never typed)
 ACTIONS_APP = 15368  # the GitHub Actions app id: the one bypass actor of production
 SETTINGS = (
     ("main-required-check", "ruleset on main: require the status check `%s` (integration GitHub Actions) and nothing that runs tests" % QUICK_CHECKS),
