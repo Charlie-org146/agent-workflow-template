@@ -2,7 +2,7 @@
 
 - Slug: v110-codex-workers-text
 - Review: one
-- Touches: docs/wiki/spec-CDX.md, skills/workflow-docs/scripts/spec_data.tsv, docs/wiki/Home.md, README.md, .loop/system-map.tsv, docs/wiki/Viewer.md, docs/wiki/Viewer.html, docs/wiki/system-design-by-principle.svg, docs/wiki/system-design-by-feature.svg
+- Touches: docs/wiki/spec-CDX.md, skills/workflow-docs/scripts/spec_data.tsv, docs/wiki/Home.md, README.md, .loop/system-map.tsv, docs/wiki/Viewer.md, docs/wiki/Viewer.html, docs/wiki/system-design-by-principle.svg, docs/wiki/system-design-by-feature.svg, .loop/kept/v110-codex-workers-text.tsv
 - ETA: 335 active minutes (estimate 265m plus a 25% margin)
 
 ## Done lines
