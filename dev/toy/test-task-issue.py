@@ -521,7 +521,7 @@ def t_guards():
 
 
 # ---- goal.py new itself: the real command in a throwaway repo (the wiring, the refusal text, no branch left on a refusal) -----------
-def e2e(ins, nots, task=True, copy=True, mutate=None, brief_lines=None, done="one"):
+def e2e(ins, nots, task=True, copy=True, mutate=None, brief_lines=None, done="one", touches=None):
     d = tempfile.mkdtemp(dir=TMP)
     top = os.path.join(d, "r")
     run("git", "init", "-q", "-b", "main", top)
@@ -546,6 +546,7 @@ def e2e(ins, nots, task=True, copy=True, mutate=None, brief_lines=None, done="on
     json.dump({"steps": {s: "x" for s in proctree.FLOW}}, open(flow, "w"))
     env = {"PATH": os.environ["PATH"], "HOME": d, "USERPROFILE": d, "LOOP_FLOW": flow, "LOOP_ROLE": "worker", "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull}  # nothing else of the caller's
     cmd = [sys.executable, os.path.join(scripts, "goal.py"), "new", "demo", "--here", "--goal", "g", "--done", done]
+    touches and cmd.extend(["--touches", touches])
     for x in ins:
         cmd += ["--in", x]
     for x in nots:
@@ -581,6 +582,8 @@ TABLE_GOALNEW = [
     ("item-in-both-lists-refused", lambda: e2e(["same"], ["same"]), lambda c: refused_clean(c, "both goal lists")),
     ("goal-on-no-task-file-freezes-as-before", lambda: e2e(["anything"], ["else"], task=False), frozen_ok),
     ("done-line-holding-the-verify-heading-refused-before-any-branch", lambda: e2e(GOAL_IN, GOAL_NOT, done="add a ## Verify by hand note"), lambda c: refused_clean(c, "Verify by hand")),
+    ("touches-value-holding-the-verify-heading-refused-before-any-branch", lambda: e2e(GOAL_IN, GOAL_NOT, touches="a\n## Verify by hand\nb"), lambda c: refused_clean(c, "Verify by hand")),
+    ("touches-value-holding-the-in-heading-refused-before-any-branch", lambda: e2e(GOAL_IN, GOAL_NOT, touches="a\n## In this goal\n- z"), lambda c: refused_clean(c)),
     ("no-lists-given-freezes-as-before", lambda: e2e([], []), frozen_ok),
 ]
 
