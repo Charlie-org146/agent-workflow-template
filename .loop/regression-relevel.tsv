@@ -688,7 +688,7 @@ known-no-block-opens-issue	land	L1	none				default
 restamp-own-idempotent-5797	land	L1	none				src:11b47d1d6c	
 issues-main-only	land	L1	security				risk:security	
 shard-fits-budget	land	L1	none				default	
-cut-complete	land	L1	none				default	
+cut-complete	land	L2	none				default	
 skip-list-approved	land	L1	none				default	
 wiki-front-commit	land	L1	none				default	
 wiki-front-tree	land	L1	private				risk:private	
@@ -931,3 +931,6 @@ task-approval-2-env-4	land	L1	none				default
 task-approval-2-freeze-5	land	L1	none				default	
 task-approval-2-guards-6	land	L1	none				default	
 task-approval-2-goalnew-7	land	L1	none				default	
+task-first-toy-2	land	L1	private				risk:private	
+task-first-toy-3	land	L1	private				risk:private	
+merge-stale-wiki-quiet	land	L1	none				default	

@@ -90,3 +90,5 @@ label	private	private	a label whose name holds this word
 label	privacy	private	a label whose name holds this word
 given	r22-judge	security	given with --risk
 given	r22-checkin	security	given with --risk
+given	task-first-toy-2	private	given with --risk
+given	task-first-toy-3	private	given with --risk
