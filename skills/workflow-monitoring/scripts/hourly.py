@@ -68,7 +68,7 @@ def tick(root, text, test=None, now=None):
     except Exception as err:  # noqa: BLE001 - a template that disagrees (Refused) or any compose error: the bare held line, no hash stored, only the class name is printed
         notify.say("hourly email held: %s" % (err if isinstance(err, mail_template.Refused) else type(err).__name__))
         subject, body, units, digest, full = "Hourly summary held", HELD + "\n", {}, "", False
-    if full and state.get("hash") == digest and not missed:
+    if full and state.get("hash") == digest and not missed and not json.loads(view).get("errs"):  # G5: never "nothing changed" over a source that did not read
         stamp = time.strftime("%H:%M", time.localtime(since))
         subject, body, full, attach = "📊 [%s] %s · nothing changed" % (os.path.basename(os.path.abspath(root)), time.strftime("%H:00", time.localtime(now))), "Nothing changed since %s.\n" % stamp, False, ""
     mail = notify.mailer()

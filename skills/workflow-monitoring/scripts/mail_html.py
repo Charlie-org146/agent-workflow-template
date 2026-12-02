@@ -44,12 +44,13 @@ def hourly(model, parts):
     for heading, cols in parts["parts"]:
         out.append("<h2>%s</h2>" % esc(heading))
         key = heading.split(" ", 1)[1]
+        out += ["<p>%s</p>" % esc(e) for e in (model.get("errs") or {}).get(key, [])]  # a source that did not read, by name
         if key == "CRITICAL PATH":
             out.append("<pre>%s</pre>" % esc("\n".join(model["critical"])))
         elif key == "WHAT BLOCKS WHAT":
             out.append("<pre>%s</pre>" % esc("\n".join(model["tree"])))
         elif key == "NEEDS YOU":
-            out.append(table(cols, [(n["rank"], n["decision"], n["repo"], n["blocks"], "⏱️ " + n["waited"]) for n in model["needs"]]) + ("<p>... %d more in the check-in</p>" % model.get("needs_more") if model.get("needs_more") else ""))
+            out.append(table(cols, [(n["rank"], n["decision"], n["repo"], n["blocks"], "⏱️ " + n["waited"]) for n in model["needs"]]) + ("<p>... %d more in the owner items</p>" % model.get("needs_more") if model.get("needs_more") else ""))
         elif key == "TASKS":
             for rel in model["releases"]:
                 out.append("<h3>%s · %s</h3>" % (esc(rel["rel"]), esc(rel["bar"])))
@@ -57,6 +58,7 @@ def hourly(model, parts):
                 out.append("<p>✅ %d done: %s</p>" % (len(rel["done"]), esc(", ".join(rel["done"]))) if rel["done"] else "")
         elif key == "GOALS":
             out.append(table(cols, [(g["st"], g["goal"], g["repo"], g["mw"], g["step"], g["bar"], g["eta"], g["by"]) for g in model["goals"]]) + ("<p>... %d more</p>" % model.get("n_more") if model.get("n_more") else ""))
+            out += ["<p>%s</p>" % esc(x) for x in (["not running: " + ", ".join(model["idle"])] if model.get("idle") else []) + [model.get("note") or ""] if x]
         elif key == "MERGED TODAY":
             out.append(table(cols, [(m["pr"], m["goal"], m["repo"]) for m in model["merged"]]) + ("<p>... %d more</p>" % model.get("merged_more") if model.get("merged_more") else ""))
         elif key == "UNKNOWN RIGHT NOW":
