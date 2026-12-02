@@ -69,6 +69,37 @@ def mod_problems(root):
     return m.problems(root)
 
 
+def oracle(root):
+    """Independent expected counts (built, credited, missing, total) from the regression rows and spec_data.tsv; never imports viewer."""
+    ids, old = set(), {}
+    for l in read(os.path.join(root, SCR, "spec_data.tsv")).split("\n"):
+        c = l.split("\t")
+        if c[0] == "id" and len(c) > 2:
+            ids.add(c[1])
+        elif c[0] == "old" and len(c) > 3:
+            old[c[1]] = c[2].split(",")
+    toks = []
+    path = os.path.join(root, ".loop/regression.tsv")
+    for l in (read(path).split("\n") if os.path.exists(path) else []):
+        c = l.split("\t")
+        if l.startswith("#") or not l.strip() or len(c) < 5 or not re.match(r"\d{4}-\d\d-\d\d", c[4]):
+            continue
+        toks += [t for t in re.split(r"[,\s]+", c[3]) if t]
+    direct = {t for t in toks if t in ids}
+    via = {t for tok in toks for t in old.get(tok, []) if t in ids and t not in direct}
+    return len(direct), len(via), len(ids) - len(direct) - len(via), len(ids)
+
+
+def totals_ok(root, which):
+    a, b, c, n = oracle(root)
+    want = "Built: %d. Credited through an old ID: %d. Missing: %d. Total: %d." % (a, b, c, n)
+    md_t = [l for l in read(os.path.join(root, "docs/wiki/Viewer.md")).split("\n") if l.startswith("Built: ")]
+    ht_t = [l for l in read(os.path.join(root, "docs/wiki/Viewer.html")).split("\n") if l.startswith("<p>Built: ")]
+    got = {"built": 0, "credited": 1, "missing": 2}[which]
+    pick = lambda line: int(re.search(r"(?:Built|Credited through an old ID|Missing): (\d+)", line.replace("Credited", "X")).group(1)) if False else None
+    return md_t == [want] and ht_t == ["<p>%s</p>" % want], want, md_t
+
+
 def main():
     tmp = tempfile.mkdtemp(prefix="viewer-toy-")
     root, env = fixture(tmp)
@@ -78,6 +109,10 @@ def main():
     viewer(root, env, "write", LANG="C", PYTHONHASHSEED="7")
     say("same-bytes-again", (read(md), read(ht)) == first and viewer(root, env, "check").returncode == 0)
     say("marker-first-line", first[0].split("\n")[0] == "<!-- workflow-docs -->" and "generated, do not edit" in first[0].split("\n")[1])
+    for st in ("built", "credited", "missing"):
+        ok_, want_, got_ = totals_ok(root, st)
+        say("totals-line-%s-count-matches-oracle" % st, ok_, "%s vs %s" % (want_, got_))
+    say("page-defines-three-states", all(t in first[0] for t in ("**built**", "**credited through an old ID**", "**missing**", "this requirement is not tested directly")))
     # (a) the real docs check, with and without the hook, on a stale page
     put(md, first[0].replace("| missing |", "| built |", 1))
     with_hook = docs(root, env)
@@ -122,6 +157,11 @@ def main():
         m = re.match(r"^\| ([A-Z]+-\d+) \| (.*?) \| (built|missing) \|", line)
         if m:
             rows[m.group(1)] = m.group(2).replace("\\|", "|")
+    rows = {}
+    for line in read(md).split("\n"):
+        m = re.match(r"^\| ([A-Z]+-\d+) \| (.*?) \| (built|missing|credited through [^|]+?) \|", line)
+        if m:
+            rows[m.group(1)] = m.group(2).replace("\\|", "|")
     ok = set(rows) == set(spec) and len(spec) > 150
     for rid, cell in rows.items():
         shown = re.sub(r"^\([^)]*\) ", "", cell)
@@ -146,7 +186,12 @@ def main():
               (re.match(r"^\| ([A-Z]+-\d+) \| (.*?) \| (built|missing) \| (.*) \|$", l) for l in read(md).split("\n")) if m}
     htrows = {m.group(1): (m.group(3), sorted(re.findall(r'href="flows/([^"]+)\.svg"', m.group(4)))) for m in
               (re.match(r"^<tr><td>([A-Z]+-\d+)</td><td>(.*?)</td><td>(built|missing)</td><td>(.*)</td></tr>$", l) for l in read(ht).split("\n")) if m}
+    mdrows = {m.group(1): (m.group(3), sorted(re.findall(r"\(flows/([^)]+)\.svg\)", m.group(4)))) for m in
+              (re.match(r"^\| ([A-Z]+-\d+) \| (.*?) \| (built|missing|credited through [^|]+?) \| (.*) \|$", l) for l in read(md).split("\n")) if m}
+    htrows = {m.group(1): (m.group(3), sorted(re.findall(r'href="flows/([^"]+)\.svg"', m.group(4)))) for m in
+              (re.match(r"^<tr><td>([A-Z]+-\d+)</td><td>(.*?)</td><td>(built|missing|credited through [^<]+?)</td><td>(.*)</td></tr>$", l) for l in read(ht).split("\n")) if m}
     texts_md = {m.group(1): m.group(2).replace("\\|", "|") for m in (re.match(r"^\| ([A-Z]+-\d+) \| (.*?) \| (built|missing) \|", l) for l in read(md).split("\n")) if m}
+    texts_md = {m.group(1): m.group(2).replace("\\|", "|") for m in (re.match(r"^\| ([A-Z]+-\d+) \| (.*?) \| (built|missing|credited through [^|]+?) \|", l) for l in read(md).split("\n")) if m}
     texts_ht = {m.group(1): htmlmod.unescape(m.group(2)) for m in (re.match(r"^<tr><td>([A-Z]+-\d+)</td><td>(.*?)</td>", l) for l in read(ht).split("\n")) if m}
     say("md-and-html-requirement-text-agrees", texts_md == texts_ht and len(texts_md) == len(spec))
     olds = {}
@@ -174,6 +219,8 @@ def main():
     viewer(root, env, "write")
     base = read(md)
     state = lambda text, rid: re.search(r"^\| %s \|.*\| (built|missing) \|" % rid, text, re.M).group(1)
+    state = lambda text, rid: re.search(r"^\| %s \|.*\| (built|missing|credited through [^|]+?) \| [^|]*\|$" % rid, text, re.M).group(1)
+    state_or_none = lambda text, rid: (lambda m: m.group(1) if m else None)(re.search(r"^\| %s \|.*\| (built|missing|credited through [^|]+?) \| [^|]*\|$" % rid, text, re.M))
     target = next(r for r in rows if state(base, r) == "missing" and "SIZE" not in r)
     row = lambda goal, red: "x-row\tland\ttrue\t%s\t%s\tGiven a, when b, then c.\tcriterion\t\n" % (goal, red)
     put(reg, regtext + row(target, "") + row("lane-control:7", "2026-01-01"))
@@ -191,15 +238,40 @@ def main():
     before_old = [state(read(md), t) for t in targets]
     put(reg, clean + row("CBS-1", "2026-01-01"))
     viewer(root, env, "write")
-    say("old-id-row-credits-new-id", set(before_old) == {"missing"} and all(state(read(md), t) == "built" for t in targets), str(before_old))
+    say("old-id-row-credits-new-id", set(before_old) == {"missing"} and all(state(read(md), t) == "credited through CBS-1" for t in targets) and not any(state(read(md), t) == "built" for t in targets), str(before_old))
+    say("old-id-mapped-to-two-requirements-both-credited-never-built", len(targets) >= 2 and all(state_or_none(read(md), t) == "credited through CBS-1" for t in targets), str(targets))
     os.remove(reg)
     viewer(root, env, "write")
     say("no-regression-file-all-missing", "| built |" not in read(md))
+    say("no-regression-file-no-credited-cell", "| credited through " not in read(md) and "<td>credited through" not in read(ht))
+    n_ = len(spec)
+    say("no-regression-file-totals-exact", ("Built: 0. Credited through an old ID: 0. Missing: %d. Total: %d." % (n_, n_)) in read(md).split("\n"))
     put(reg, b"\xff\xfe\x00bad".decode("latin-1"))
     open(reg, "wb").write(b"\xff\xfe\x00bad\n")
     bad = viewer(root, env, "write")
     say("unreadable-regression-refused", bad.returncode == 2 and "VIEWER_INPUT" in bad.stdout)
     put(reg, regtext)
+    # old-key rows: shapes, the retired target, a real ID that is also an old key
+    dp = os.path.join(root, SCR, "spec_data.tsv")
+    dtext = read(dp)
+    say("live-retired-row-writes-fine", "\nold\tGRD-2\tretired\t" in dtext and viewer(root, env, "write").returncode == 0)
+    for label, key, tgt in (("url-key", "http://x.test/a", "CBS-1"), ("path-key", "a/b", "CBS-1"), ("wrong-shape-key", "lower-1", "CBS-1"), ("bad-second-target", "ZZOLD-1", "CBS-1,bad/x")):
+        for named in (True, False):
+            put(dp, dtext + "old\t%s\t%s\tplanted\n" % (key, tgt))
+            put(reg, regtext + ("x-row\tland\ttrue\t%s\t2026-01-01\tGiven a, when b, then c.\tcriterion\t\n" % key if named else ""))
+            before = (read(md), read(ht))
+            bad = viewer(root, env, "write")
+            say("old-key-refused:%s:%s" % (label, "named" if named else "unnamed"), bad.returncode == 2 and "VIEWER_INPUT" in bad.stdout and (read(md), read(ht)) == before, bad.stdout[-120:])
+    put(dp, dtext + "old\tZZOLD-1\tCBS-1,retired\tplanted\n")
+    say("target-with-retired-element-passes", viewer(root, env, "write").returncode == 0)
+    # a token that is a real ID and also an old key: own requirement built, mapped targets credited naming the token
+    put(dp, dtext + "old\t%s\t%s\tplanted\n" % (targets[0], targets[1]))
+    put(reg, clean + row(targets[0], "2026-01-01"))
+    viewer(root, env, "write")
+    say("real-id-and-old-key-token", state_or_none(read(md), targets[0]) == "built" and state_or_none(read(md), targets[1]) == "credited through " + targets[0], str([state_or_none(read(md), t) for t in targets[:2]]))
+    put(dp, dtext)
+    put(reg, regtext)
+    viewer(root, env, "write")
     # (g) links and names
     viewer(root, env, "write")
     text = read(md)
