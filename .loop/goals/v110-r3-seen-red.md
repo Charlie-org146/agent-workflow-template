@@ -16,3 +16,15 @@ Frozen. A wrong done line needs a new goal.
 ## Verify by hand
 
 <!-- Numbered steps for a person, each with an Expect: line. A release needs this. -->
+
+1. Run `grep '^r3-task-files' .loop/regression.tsv`.
+   Expect: the fifth field now holds the date 2026-12-02.
+2. Run `python3 skills/workflow-docs/scripts/docs.py check`.
+   Expect: it prints DOCS OK.
+
+## PR notes
+
+- One tool-written field: regression.py red recorded the seen_red date of row r3-task-files; no other field or row changed.
+- The red proof ran in this goal's own worktree, dry, with the store variable unset, with the break that makes task_record.covers return none. The tool printed:
+
+SEEN RED r3-task-files on 2026-12-02
