@@ -17,3 +17,10 @@ Frozen. A wrong done line needs a new goal.
 ## Verify by hand
 
 <!-- Numbered steps for a person, each with an Expect: line. A release needs this. -->
+
+## PR notes
+
+- (a) Done line 3 has no scripted check; it is verified by the console's word-for-word compare of the whole diff, passed at 1276bdf06, plus the review's scripted requirement compare (only FIT-1 to FIT-8 and BOARD-6 are new).
+- (b) Line 4's figures result as run: the docs check prints DOCS OK (22 pages); with DOCS_FIGURES=1 it shows three Confidence-figure STALE lines (README, Home, Principles), identical on origin/main and not caused by this change.
+- (c) The kept stamp covers How-to-use-Documentation and Principles, which did not change.
+- (d) The typed 191 and 99 figures in the Fit page go stale on merge (the Viewer reads 200); the approved text is unchanged.
