@@ -319,7 +319,7 @@ Terms (console C1405, ledger o1301): DL2 is not fully met. #5975 cut-fails-check
 
 ### What the older sections of this file say that is now superseded (after the last fresh read, at 07b1c578e)
 
-- 'No row was run by this goal' (the Sources line and the first note): superseded by the section 'evidence step 2': four cheap read-only runs (test-rows.sh DEL-10 and test-publish-tables.py, each on a suspect commit and its parent). No heavy row was run and none that took over 5 minutes in CI.
+- 'No row was run by this goal' (the Sources line and the first note): superseded by the section 'evidence step 2': four cheap read-only runs (test-rows.sh DEL-10 and test-publish-tables.py, each on a suspect commit and its parent). No heavy row was run; of the rows named in this goal, the two that the rule keeps for a question first (cut-fails-checks and cut-complete) were not run.
 - The headings 'DRAFT comments ... NOT posted' and 'NOT posted' (the drafts section): superseded by 'The comments as posted': they were posted by operation-mac.
 - 'Done line 2 ... no issue is drafted until operation-mac and top agree the list', 'Issues: NONE FILED by this goal' and the older #5975 count of 5 candidates (the earlier count included a commit outside the final window): superseded by the per-row table and the posted comments; the open-issue column of the older table reads 'NONE' for rows that now have issues.
 - 'Done line 3 ... open' in the notes: superseded by the section 'Done line 3: the docs check on clean main 00a06a49': met.
