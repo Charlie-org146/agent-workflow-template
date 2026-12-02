@@ -637,6 +637,13 @@ goes up: a check the size adds must have its CHECK line before ship.
 Read `git diff <base>...HEAD`. For each change, check it does what the plan says, handles errors and empty input,
 keeps every script under 20 KB, adds no private value, name or machine path, and has a test. Fix what is clearly wrong
 and commit; list the rest as findings, one line each, in your reply.
+SCOPE-OPENER: For every diff the reviewer must ask these three questions; a yes to any one fails the review and names the line it breaks.
+SCOPE-Q1: Does the diff do anything the done lines don't ask for?
+SCOPE-Q2: Does it do anything the goal's "Not in this goal" list rules out?
+SCOPE-Q3: Does it do anything a touched feature's Non-goal rules out?
+Read the done lines from the goal file as first committed (git show of the commit that added it, never the working copy), the "Not in this goal" list from the plan file as first committed (the goal file has no such list), and each touched feature's Non-goal from the base (git show <base>:<its wiki page>, section "### Non-goals"; the plan or goal names the page). A diff that edits a done line, the plan's Not-in list or a Non-goals section is itself a finding naming that line. If no page is named, or the page or section is missing, write a finding line saying so; that finding alone does not fail the review.
+SCOPE-PRECEDENCE: A scope break is never fixed, reverted or edited by the reviewer, whatever the first paragraph says about fixing; the reviewer's own commits must not add behaviour the done lines don't ask for. List the break as a finding and end the reply with `STEP: failed <why>`.
+An idea that is not a break goes only in a line `IDEA: <text>` at column 0 (your own words, plain language, never copied from the diff, never about deleting, spending or changing tests); a break goes only in a finding, never in both. Ship's FILE lines are unchanged.
 When sizing is on, first run `python3 skills/workflow-delivery/scripts/sizing.py rule <slug>`, run each check in the form it
 prints and write its `CHECK: <check> <form> <passes>` lines before the STEP line, as the plan section says; a check the size
 added since the plan needs its line before ship.
