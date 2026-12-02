@@ -2,7 +2,7 @@
 
 - Slug: v110-del10-guards
 - Review: one
-- Touches: skills/workflow-monitoring/scripts/email_model.py, skills/workflow-monitoring/scripts/page_send.py
+- Touches: skills/workflow-monitoring/scripts/email_model.py, skills/workflow-monitoring/scripts/page_send.py, .loop/kept/v110-del10-guards.tsv
 - ETA: 265 active minutes (estimate 209m plus a 25% margin)
 
 ## Done lines
