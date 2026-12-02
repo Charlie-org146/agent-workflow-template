@@ -41,22 +41,15 @@ def idea_lines(text):
     return out
 
 
-def idea_keys(runs, slug, state):
-    """The idea keys already filed for this goal; one test (the run record's one_review flag) picks the ledger or the dlf memory. Raises when a file that exists can't be read."""
-    if state.get("one_review"):
-        return {e["key"][7:] for e in decisions.entries(runs, slug) if e.get("kind") == "decision" and str(e.get("key", "")).startswith("choice:idea-")}
-    path = os.path.join(runs, slug + ".dlf.json")
-    if not os.path.exists(path):
-        return set()  # nothing was ever filed
-    with open(path, encoding="utf-8") as handle:
-        held = json.load(handle)
-    if not isinstance(held, dict) or not isinstance(held.get("lines"), dict):
-        raise ValueError("dlf memory is not an object")
-    return {k.split("|choice|other|", 1)[1] for k in held["lines"] if "|choice|other|idea-" in k}
+def idea_keys(runs, slug):
+    """The idea keys already in this goal's decision ledger. Raises when the ledger can't be read."""
+    return {e["key"][7:] for e in decisions.entries(runs, slug) if e.get("kind") == "decision" and str(e.get("key", "")).startswith("choice:idea-")}
 
 
 def record_ideas(state, slug, text):
-    """A review reply's IDEA lines, each filed once as a decision record, never as code. Never raises, never saves; a skipped idea is logged by reason and hash only."""
+    """A review reply's IDEA lines, each written once to the goal's own decision ledger (decisions.add), never as code.
+    Local only: no dlf.file_line, no gh call, nothing posted. A goal with no ledger (not one-review) keeps no idea.
+    Never raises, never saves; a skipped idea is logged by reason and hash only."""
     log = state.setdefault("log", [])
 
     def skip(why, idea=""):
@@ -68,8 +61,10 @@ def record_ideas(state, slug, text):
         every, top, runs = idea_lines(text), _s.root(), _s.state_dir()
         if not every:
             return
+        if not state.get("one_review"):
+            return skip("no decision ledger (not a one-review goal)")
         try:
-            have = idea_keys(runs, slug, state)
+            have = idea_keys(runs, slug)
         except (SystemExit, Exception):
             return skip("count unreadable")
         for extra in every[IDEA_PER_REPLY:]:
@@ -85,9 +80,9 @@ def record_ideas(state, slug, text):
                     skip("names a safety class", idea)
                 elif len(have) >= IDEA_PER_GOAL:
                     skip("the goal already has %d" % IDEA_PER_GOAL, idea)
-                elif _s.dlf.settle(top, runs, slug, "choice", key, idea, "", IDEA_NOTE, cls="other")[0] == "wait":
-                    skip("deliver-first waits", idea)
                 else:
+                    shown = idea if _s.dlf.safe(top, idea) == idea else "text withheld"  # a private name never reaches the ledger
+                    decisions.add(runs, slug, "decision", key="choice:" + key, stop="choice", question=shown, taken=IDEA_NOTE, safety=[], inside=[], files=[])
                     have.add(key)
             except (SystemExit, Exception):
                 skip("refused or failed", idea)

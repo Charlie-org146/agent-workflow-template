@@ -6,9 +6,9 @@
 
 Checks (a), (b), (c) and (a2) prove WORDING only: the built-in review routine and the shared tail carry the scope question, where each
 source is read, the never-fix rule and the IDEA format. No toy that runs no agent can show a reviewer failing a diff, and this one runs
-none. Check (c3) is a static look at cmd_record's wiring. Checks (d) to (d5) run record_ideas for real, in a throwaway repo with its own
-home: the decision entries, the bounds, the hygiene and safety skips, the failure paths. The line filing is a stand-in; no network, no
-agent, no store env. Every check prints PASS: or FAIL:, and an error inside one is a FAIL, never a crash."""
+none. Check (c3) is a static look at cmd_record's wiring. Checks (d) to (d6) run record_ideas for real, in a throwaway repo with its own
+home: the decision entries, the bounds, the hygiene and safety skips, the failure paths, and (d6) that the IDEA path writes locally and
+makes no gh call and files no dlf line. A stand-in for dlf.file_line and for gh fails loudly if it is reached; no network, no agent. Every check prints PASS: or FAIL:, and an error inside one is a FAIL, never a crash."""
 import ast
 import json
 import os
@@ -182,9 +182,19 @@ try:
     import dlf
     import goal_steps
     import safety_scan
-    filed = []
-    dlf.file_line = lambda top, r, slug, rel, stop, subject, occ, what, words, rec: (filed.append((slug, stop, what)) or ("%s-%s-%d" % (slug, stop, len(filed)), ""))
-    dlf.retry = lambda *a: []
+    import private
+    posts = []  # anything that would post, or ask gh: each is recorded and then fails loudly
+
+    def boom(*args, **kwargs):
+        posts.append(args[:4])
+        raise AssertionError("the IDEA path must not post")
+
+    dlf.file_line, dlf.retry, dlf.post, private.gh = boom, boom, boom, boom
+    fakebin = os.path.join(home, "bin")
+    os.makedirs(fakebin)
+    open(os.path.join(fakebin, "gh"), "w").write("#!/bin/sh\ntouch %s\nexit 1\n" % os.path.join(home, "gh-was-called"))
+    os.chmod(os.path.join(fakebin, "gh"), 0o755)
+    os.environ["PATH"] = fakebin + os.pathsep + os.environ.get("PATH", "")
 except Exception as error:  # a main without record_ideas still reaches here with the modules; anything else prints FAIL lines below
     print("note: setup stopped: %s: %s" % (type(error).__name__, error))
     ready = False
@@ -269,18 +279,18 @@ check("(d3) safety and count: a safety-class idea, a mention, a link, an issue r
 
 def d4():
     real, ok = dlf.settle, True
-    dlf.settle = lambda *a, **k: ("wait", "waiting on a setting")
+    dlf.settle = boom  # a deliver-first setting or the line filing is not on this path at all
     try:
-        state = run(fresh("rscope-w"), "IDEA: an idea while deliver-first waits\nSTEP: done\n")
+        state = run(fresh("rscope-w"), "IDEA: an idea while deliver-first would wait\nSTEP: done\n")
     finally:
         dlf.settle = real
-    ok = ok and any("deliver-first waits" in l for l in state["log"]) and not entries("rscope-w") and "while deliver-first" not in " ".join(state["log"])
-    n = len(filed)
+    ok = ok and len(entries("rscope-w")) == 1 and not any(l.startswith("idea not filed") for l in state["log"])
     state = run(fresh("rscope-n", one_review=False), "IDEA: an idea on a goal that is not one-review\nSTEP: done\n")
-    return ok and len(filed) == n + 1 and not os.path.exists(decisions.ledger(runs, "rscope-n")) and not any(l.startswith("idea not filed") for l in state["log"])
+    return ok and not os.path.exists(decisions.ledger(runs, "rscope-n")) and any("no decision ledger" in l for l in state["log"]) and "an idea on a goal" not in " ".join(state["log"])
 
 
-check("(d4) failure paths: a wait is logged by hash and nothing is written; a goal that is not one-review files one dlf line and no decision entry", lambda: ready and d4())
+check("(d4) failure paths: a deliver-first wait cannot hold the local record; a goal that is not one-review keeps no idea and says so", lambda: ready and d4())
 check("(d5) the run folder of the checkout is untouched by the toy", lambda: not [f for f in os.listdir(real_runs) if f.startswith("rscope-")] if os.path.isdir(real_runs) else True)
+check("(d6) nothing posted: the IDEA path made no gh call, no dlf filing and no post, and wrote its decisions locally", lambda: ready and not posts and not os.path.exists(os.path.join(home, "gh-was-called")) and bool(entries("rscope-d")))
 print("ALL PASS" if not failed else "FAILED: %d check(s)" % len(failed))
 sys.exit(1 if failed else 0)
