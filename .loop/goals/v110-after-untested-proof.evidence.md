@@ -283,10 +283,21 @@ Broken by commit 3c31fa075 (Task 2 of v1.1.0: the spec is in). In skills/workflo
 ```
 #5975 cut-fails-checks:
 ```
-Cause unknown. Passed at ab24021ef (scheduled run 46167793301); red from run 46200263921 (14437c760). Commits in ab24021ef..14437c760 that touch the files its toy reads: 70793f3c9, f7b10631a, 97cb6e2fc, 14437c760. The row prints only its last line ("1 FAILED"), so the failing case is not known, and no run at a candidate commit has been made. Source: goal v110-after-untested-proof evidence file.
+Cause unknown. Passed at ab24021ef (scheduled run 46167793301); red from run 46200263921 (14437c760). Commits in ab24021ef..14437c760 that touch the files its toy reads: 70793f3c9, f7b10631a, 97cb6e2fc, 14437c760. The row prints only its last line ("1 FAILED"), so the failing case is not known, and no run at a candidate commit has been made. Follow-up: dlf v110-after-untested-proof-other-1. Source: goal v110-after-untested-proof evidence file.
 ```
 #6045 cut-complete:
 ```
-Cause unknown. Passed at ab24021ef (scheduled run 46167793301) and not red in runs 46206233855 and 46211609760; red in run 46788446261, where the toy ran to the timeout (the issue shows the process list). Commits in 8f5d73ee0..79c700d87 that touch the files its toy reads: 04ffde5be, fe41991cd, 746ee959c, 01fab3528. A slow runner is not ruled out. No run at a candidate commit has been made. Source: goal v110-after-untested-proof evidence file.
+Cause unknown. Passed at ab24021ef (scheduled run 46167793301) and not red in runs 46206233855 and 46211609760; red in run 46788446261, where the toy ran to the timeout (the issue shows the process list). Commits in 8f5d73ee0..79c700d87 that touch the files its toy reads: 04ffde5be, fe41991cd, 746ee959c, 01fab3528. A slow runner is not ruled out. One alone run on clean main 00a06a49 is pending (it runs only when swap is under 85% and free memory is at least 25%); a pass will be read as load and this issue proposed for closing, a fail will name the commit with its evidence. Source: goal v110-after-untested-proof evidence file.
 ```
 #6042 lanes-trace-nightly: no comment (n/a: the row did not exist at ab24021ef).
+
+### #5976 line by line (3c31fa075, read from git; the toy's read file docs.py)
+
+The only changed lines in the toy's read files (wiki.py, criteria.py, docs.py, test-publish-tables.py) between 71ee5f1bb and 3c31fa075 are in skills/workflow-docs/scripts/docs.py (`git diff 71ee5f1bb 3c31fa075 -U0`; its other hunks add `import spec` and touch problems(), contract() and cmd_check):
+- removed: `            and os.path.exists(page_file(root, page)) and not guide(root, page)]`
+- added:   `            and os.path.exists(page_file(root, page)) and not guide(root, page) and page not in spec.pointers(root)]` (inside `def feature_pages(root):`)
+The line they break is the call site, unchanged by 3c31fa075, docs.py line 203: `found += render.stale_blocks(root) + (render.generated(root) if feature_pages(root) else [])`. `render.generated(root)` is what returns `("STALE", "Tests", ...)` for a Tests page that differs from the fresh one (render.py lines 124 to 130). The toy's failing check is test-publish-tables.py line 47: `check("setup: a corrupted Tests page is STALE Tests", any(l.startswith("STALE Tests") for l in stale(tree)))`. With the added condition `feature_pages(root)` is `[]` at 3c31fa075 (all 19 are in `spec.pointers(root)`; at 71ee5f1bb it returns the 19 pages), so render.generated is not called and no STALE Tests line is printed. The row run on both commits (above) agrees. The `FAIL: a stale hand-written page (Automation) still refuses after rerender` in main's run was not run separately.
+
+### DL2 stated plainly for the PR notes
+
+DL2 is NOT fully met: causes are named with evidence for 4 rows (#6041, #6043, #6044 by 993f9dcb2; #5976 by 3c31fa075); #5975 (cut-fails-checks) is cause unknown (follow-up dlf v110-after-untested-proof-other-1) and #6045 (cut-complete) is pending its one alone run on clean main (only when swap is under 85% and free memory is at least 25%; swap was 94.5% at the last check); #6042 is not applicable. DL3 is met (docs.py check on main 00a06a49).
