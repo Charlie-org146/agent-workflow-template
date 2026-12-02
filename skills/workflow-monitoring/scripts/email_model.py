@@ -172,7 +172,7 @@ def lines(model):
         goals.append(two("%s %s" % (g["st"], g["goal"]), "%s · %s · %s %s · %s" % (g["repo"], g["mw"], g["step"], g["bar"], g["eta"])))
     goals += ["... %d more" % model["n_more"]] * bool(model["n_more"])
     idle = model.get("idle") or []
-    goals += [f("not running: " + ", ".join(idle[:12]) + (", … %d more" % (len(idle) - 12) if len(idle) > 12 else ""), 3)] * bool(idle) + [f(model["note"], 2)] * bool(model.get("note"))
+    goals += [f("not running: " + ", ".join(idle[:12]) + (", … %d more" % (len(idle) - 12) if len(idle) > 12 else ""), 3)] * bool(idle) + [f(model.get("note") or "", 2)] * bool(model.get("note"))
     merged = [f("%s %s · %s" % (m["pr"], m["goal"], m["repo"]), 2) for m in model["merged"]] or ["(none)" if model["merged_ok"] else "(not read: gh did not answer)"]
     merged += ["... %d more" % model["merged_more"]] * bool(model["merged_more"])
     later = [two("%s %s — %s" % (t["rank"], t["name"], t["what"]), "%s · %s %s · by %s · blocks %s · %s" % (t["repo"], t["goals"], t["bar"], t["by"], t["blocks"], t["status"])) for t in model["later"]]
