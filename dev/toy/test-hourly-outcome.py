@@ -4,6 +4,7 @@
 """hourly-outcome-log: every hourly run leaves exactly one line in hourly-ticks.log (UTC time, outcome sent|held|quiet|failed, a constant
 code) and never a name, address, subject, text or path; the email, the mail ledger and hourly.json are untouched; a log path that is a
 symlink, hard link, pipe or folder changes nothing. A local mail-service stub stands in for the mail; no real mail, its own HOME.
+`--goal-only` runs only the three one-time checks against the base branch (no land row calls it).
 TOY_MON=<scripts folder> runs the same cases against another copy of the scripts (the old code, to see them red)."""
 import ast
 import hashlib
@@ -22,6 +23,7 @@ top = os.path.abspath(os.path.join(here, "..", ".."))
 MON = os.environ.get("TOY_MON") or os.path.join(top, "skills", "workflow-monitoring", "scripts")
 HOURLY, H, ADDR = os.path.join(MON, "hourly.py"), 3600, "owner.fixture@example.test"
 FAKE_NAME, FAKE_PATH = "Fakename Qx", "/home-fixture/secret-folder"
+GOAL_ONLY = "--goal-only" in sys.argv
 failed, posts, stub = [], [], {"status": 200}
 
 
@@ -102,6 +104,32 @@ with tempfile.TemporaryDirectory() as tmp:
     def last(root):
         got = lines(root)
         return " ".join(got[-1].split()[2:]) if got else "no line"
+
+    if GOAL_ONLY:  # one-time proofs of done lines 2 and 4 against the base branch; run by hand at this goal's review and qa, by no land row
+        base = subprocess.run(["git", "merge-base", "HEAD", "origin/main"], cwd=top, capture_output=True, text=True).stdout.strip() or "HEAD~1"
+        old = os.path.join(tmp, "old")
+        os.makedirs(old)
+        arc = subprocess.run(["git", "archive", base, "skills"], cwd=top, capture_output=True)
+        subprocess.run(["tar", "-x", "-C", old], input=arc.stdout, check=True)
+        out = {}
+        for tag, mon in (("old", os.path.join(old, "skills", "workflow-monitoring", "scripts")), ("new", os.path.join(top, "skills", "workflow-monitoring", "scripts"))):
+            os.makedirs(os.path.join(tmp, "eq-" + tag))
+            r = new_repo(os.path.join(tmp, "eq-" + tag), "same-name")  # the subject names the repo folder, so both copies use one name
+            posts.clear()
+            tick(r, TEXT, T0, mon)
+            tick(r, TEXT, T0 + H, mon)
+            led = os.path.join(r, ".git", "loop", "hourly.json")
+            out[tag] = (json.dumps(posts, sort_keys=True), open(led).read() if os.path.exists(led) else "")
+        for i in (0, 1):
+            out["old"][i] != out["new"][i] and print("   DIFF", i, out["old"][i][:300], "|||", out["new"][i][:300])
+        check(out["old"][0] != "[]" and out["old"] == out["new"], "the emails the stub got and hourly.json are byte-equal between main's code and this code")
+        here_page = open(os.path.join(top, "skills", "workflow-monitoring", "scripts", "page.py"), "rb").read()
+        base_page = subprocess.run(["git", "show", "%s:skills/workflow-monitoring/scripts/page.py" % base], cwd=top, capture_output=True).stdout
+        check(hashlib.sha256(here_page).digest() == hashlib.sha256(base_page).digest(), "page.py is byte-identical to the base branch's")
+        added = subprocess.run(["git", "diff", "--name-status", base, "--", "skills"], cwd=top, capture_output=True, text=True).stdout.split("\n")
+        check(not [x for x in added if x.startswith("A")], "no new file under skills/ since the base branch")
+        print("FAILED: %d" % len(failed) if failed else "ALL PASSED")
+        sys.exit(1 if failed else 0)
 
     # --- done line 1 and 3: each outcome, in a real tick through the command line
     r = new_repo(tmp, "q1")
@@ -197,29 +225,22 @@ with tempfile.TemporaryDirectory() as tmp:
         os.chmod(loop, 0o700)
         check(done.returncode == 0 and open(target, "rb").read() == before, "a log path that is a %s: the run ends normally and the ledger is byte-equal" % kind)
 
-    # the email, the ledger and hourly.json are byte-equal with today's code (main's copy of the scripts, whole folder, beside its siblings)
-    old = os.path.join(tmp, "old")
-    os.makedirs(old)
-    base = subprocess.run(["git", "merge-base", "HEAD", "origin/main"], cwd=top, capture_output=True, text=True).stdout.strip() or "HEAD~1"
-    arc = subprocess.run(["git", "archive", base, "skills"], cwd=top, capture_output=True)
-    subprocess.run(["tar", "-x", "-C", old], input=arc.stdout, check=True)
-    out = {}
-    for tag, mon in (("old", os.path.join(old, "skills", "workflow-monitoring", "scripts")), ("new", os.path.join(top, "skills", "workflow-monitoring", "scripts"))):
-        os.makedirs(os.path.join(tmp, "eq-" + tag))
-        r = new_repo(os.path.join(tmp, "eq-" + tag), "same-name")  # the subject names the repo folder, so both copies use one name
-        posts.clear()
-        tick(r, TEXT, T0, mon)
-        tick(r, TEXT, T0 + H, mon)
-        led = os.path.join(r, ".git", "loop", "hourly.json")
-        out[tag] = (json.dumps(posts, sort_keys=True), open(led).read() if os.path.exists(led) else "")
-    for i in (0, 1):
-        out["old"][i] != out["new"][i] and print("   DIFF", i, out["old"][i][:300], "|||", out["new"][i][:300])
-    check(out["old"][0] != "[]" and out["old"] == out["new"], "the emails the stub got and hourly.json are byte-equal between main's code and this code")
-    here_page = open(os.path.join(top, "skills", "workflow-monitoring", "scripts", "page.py"), "rb").read()
-    base_page = subprocess.run(["git", "show", "%s:skills/workflow-monitoring/scripts/page.py" % base], cwd=top, capture_output=True).stdout
-    check(hashlib.sha256(here_page).digest() == hashlib.sha256(base_page).digest(), "page.py is byte-identical to the base branch's")
-    added = subprocess.run(["git", "diff", "--name-status", base, "--", "skills"], cwd=top, capture_output=True, text=True).stdout.split("\n")
-    check(not [x for x in added if x.startswith("A")] and os.path.getsize(os.path.join(MON, "hourly.py")) < 20480, "no new file under skills/ and hourly.py is under the 20,480-byte line")
+    # a failing log never changes the email or the state: a full send with the log path a folder still sends once and records the hour
+    r = new_repo(tmp, "lg1")
+    os.mkdir(os.path.join(r, ".git", "loop", "hourly-ticks.log"))
+    posts.clear()
+    done = tick(r, TEXT, T0)
+    try:
+        hr = json.load(open(os.path.join(r, ".git", "loop", "hourly.json")))
+    except (OSError, ValueError):
+        hr = {}
+    check(done.returncode == 0 and len(posts) == 1 and hr.get("sent_bucket") == T0 // H, "a log that cannot be written changes nothing: the email still goes once and the hour is recorded")
+
+    # The three checks of --goal-only compare this change with its base branch ("nothing else changed", done lines 2 and 4). They are one-time
+    # proofs for this goal's own review and qa, so no land row calls them: the default run skips them, and `--goal-only` runs only them.
+    # On main or on a later goal they would compare main with main, or go red for that goal's own page.py or email change.
+    print("NOTE: the change-only checks (emails byte-equal with the base's code, page.py identical, no new file under skills/) run with --goal-only, at this goal's review and qa")
+    check(os.path.getsize(os.path.join(MON, "hourly.py")) < 20480, "hourly.py is under the 20,480-byte line")
     tree = ast.parse(open(HOURLY).read())
     fn = [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "_tick"]
     rets = [n for f in fn for n in ast.walk(f) if isinstance(n, ast.Return)]
