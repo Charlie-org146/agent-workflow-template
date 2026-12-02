@@ -16,3 +16,19 @@ Frozen. A wrong done line needs a new goal.
 ## Verify by hand
 
 <!-- Numbered steps for a person, each with an Expect: line. A release needs this. -->
+
+## Verify by hand
+
+1. Run `grep -c GIT_TERMINAL_PROMPT skills/workflow-monitoring/scripts/email_model.py skills/workflow-monitoring/scripts/page_send.py`.
+   Expect: each file prints 1.
+2. Run `bash dev/toy/test-rows.sh DEL-10`.
+   Expect: it prints PASS DEL-10.
+3. Run `python3 skills/workflow-docs/scripts/docs.py check`.
+   Expect: it prints DOCS OK.
+
+## PR notes
+
+- Two files only: each gets the same no-prompt guard block as workflow-health/scripts/issues.py after its imports, and its one subprocess.run call reads stdin from DEVNULL. No toy, row or other file changed.
+- Exactly these two scripts lacked the guard: a scan of skills/*/scripts/*.py for subprocess use without GIT_TERMINAL_PROMPT lists only them.
+- Red on 00a06a491 (a throwaway checkout, the rows run through the regression tool's own environment, no store variable): scripts-no-hang fails with "FAIL DEL-10: email_model.py starts processes without the guard" and "no-hang: a script can prompt"; home-guard-catches-leak fails with the same DEL-10 line. The DEL-10 loop stops at its first miss, so it names only email_model.py.
+- Green on this branch: both rows pass (rc 0), and test-email-page.py and test-email-templates.py print ALL PASS.
