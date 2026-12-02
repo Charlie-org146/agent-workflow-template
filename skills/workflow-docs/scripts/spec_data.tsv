@@ -21,6 +21,7 @@ page	spec-RLS.md	1	40b6ed194814988da66f0656aeccab43675901250407c301be5c4e243ee76
 page	spec-TEST.md	2	9bc35ab435cd23a5a5e1398521310835c349dd1a79d92afa883c59cb5593ed70
 page	spec-HLTH.md	2	e342b7180bf0b1f3a0917d2b470df4ac39f72a35ad58bdc1e332de1add4ebd3f
 page	spec-REVW.md	2	7832654f1185295aa1c69ac25aec14d24d75cb067bb05ca2843a4d9cce36f54b
+page	spec-FIT.md	2	7d4d70c4a9318347a843d3acae9bfc2a9aa178fc0f1d94feb2c7af5f1e2805d8
 page	spec-CLOCK.md	3	7da1f73e694ac679c7e0f73ba21e40f1f6c63c2f2b4876ed9ca1aadf537aae9f
 page	spec-SIZE.md	3	52aedd8d050d09fef14188ab9570cf6ccad2a9c1cf3ae23e2e14336add96c43d
 page	spec-QUICK.md	3	d765210b7edc6cbd3f7a21f656a5fd281b65006599b9c04b2fa8254f8268bf4b
@@ -42,7 +43,7 @@ page	spec-ADAPT.md	7	22fe518d64e6903ac39a7dc448a742d9cd46516ded6b18082f33feda956
 page	spec-DLVR.md	8	41fbedd64f1c07dd6c4d59775d8a862e734af79f5050cb33512a6349cf5f0298
 page	spec-ASK.md	8	a045d1174aa91839220b65446acf0fef80c2c7654294c03597c83edbbf6e7c5e
 page	spec-FIRST.md	8	f96c2c166207e36d46b8afd0f415e1af26cadb5896e7c1663f89c5ce52dbeac6
-page	spec-BOARD.md	8	da243805b9a89d1563b542eb8324e041d356c9bbe79487d765d842cf0d4c5255
+page	spec-BOARD.md	8	4bdebd4fb81e72fcac1ba5712bcd744dac0c5c99e445299b43d3fecd4a6267f0
 page	spec-OPER.md	8	86cd98b4f80adf4e1d4d64e9c7e98ed800a8e8f76b7f1d2355a635066a962dff
 page	spec-DCID.md	9	04568d4e27f8ce0e4b099b50a4e537715e9e65dbbd41a31a4e460d3cdb1f4851
 page	spec-RED.md	9	62531304767687cac255c982bdf4c46de8a7155abfe9922333860fb35f0ace41
@@ -104,6 +105,14 @@ id	REVW-1	spec-REVW.md
 id	REVW-2	spec-REVW.md
 id	REVW-3	spec-REVW.md
 id	REVW-4	spec-REVW.md
+id	FIT-1	spec-FIT.md
+id	FIT-2	spec-FIT.md
+id	FIT-3	spec-FIT.md
+id	FIT-4	spec-FIT.md
+id	FIT-5	spec-FIT.md
+id	FIT-6	spec-FIT.md
+id	FIT-7	spec-FIT.md
+id	FIT-8	spec-FIT.md
 id	CLOCK-1	spec-CLOCK.md
 id	CLOCK-2	spec-CLOCK.md
 id	CLOCK-3	spec-CLOCK.md
@@ -203,6 +212,7 @@ id	BOARD-2	spec-BOARD.md
 id	BOARD-3	spec-BOARD.md
 id	BOARD-4	spec-BOARD.md
 id	BOARD-5	spec-BOARD.md
+id	BOARD-6	spec-BOARD.md
 id	OPER-1	spec-OPER.md
 id	OPER-2	spec-OPER.md
 id	OPER-3	spec-OPER.md

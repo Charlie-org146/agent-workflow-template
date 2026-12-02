@@ -23,7 +23,7 @@ How the loop sits between its owner, its parts and the outside systems it uses; 
 
 **by-principle, 1 Guided:** [GOAL](spec-GOAL), [TASK](spec-TASK), [PRIN](spec-PRIN), [FEAT](spec-FEAT), [RLS](spec-RLS)
 
-**by-principle, 2 Sensed:** [REVW](spec-REVW), [HLTH](spec-HLTH), [TEST](spec-TEST)
+**by-principle, 2 Sensed:** [REVW](spec-REVW), [HLTH](spec-HLTH), [FIT](spec-FIT), [TEST](spec-TEST)
 
 **by-principle, 3 Fast:** [SIZE](spec-SIZE), [CLOCK](spec-CLOCK), [QUICK](spec-QUICK), [PRTS](spec-PRTS), [QUEUE](spec-QUEUE)
 
@@ -44,6 +44,8 @@ How the loop sits between its owner, its parts and the outside systems it uses; 
 **by-feature, The operation:** [OPER](spec-OPER), [FIRST](spec-FIRST), [MACH](spec-MACH), [BOARD](spec-BOARD), [ACCS](spec-ACCS), [ADAPT](spec-ADAPT), [RED](spec-RED), [GUARD](spec-GUARD), [PIC](spec-PIC)
 
 **by-feature, The checks:** [QUICK](spec-QUICK), [PRTS](spec-PRTS), [QUEUE](spec-QUEUE), [HLTH](spec-HLTH), [SCAN](spec-SCAN), [MEANS](spec-MEANS), [FIND](spec-FIND), [COST](spec-COST)
+
+**by-feature, Fit:** [FIT](spec-FIT)
 
 **by-feature, The spec:** [PRIN](spec-PRIN), [FEAT](spec-FEAT), [TEST](spec-TEST), [DCID](spec-DCID), [LIMIT](spec-LIMIT), [CNFG](spec-CNFG), [SAFE](spec-SAFE)
 
@@ -308,6 +310,7 @@ Every requirement with its complete text, grouped by the spec page that holds it
 | [BOARD-3 A check-in follows the board's order and opens with what slipped](spec-BOARD) | A check-in follows the board's order and opens with what slipped. A hook blocks a check-in reply in any other layout. |
 | [BOARD-4 Text is plain and reads on a phone](spec-BOARD) | Text is plain and reads on a phone. One email stream carries the check-ins: a page within 5 minutes for anything waiting on me, naming the goal, task, background, question and what to type where; and every hour the whole picture of releases, tasks and goals with progress and ETAs. I answer by reply. |
 | [BOARD-5 No state on the board is older than `5 minutes`, and each card says when it was read](spec-BOARD) | No state on the board is older than `5 minutes`, and each card says when it was read. |
+| [BOARD-6 The Viewer, one generated page for each repo, shows three levels: every principle, its ](spec-BOARD) | The Viewer, one generated page for each repo, shows three levels: every principle, its features, and each feature's whole page, every section of it as FEAT-1 lists, with each requirement's built, tested and visible marks and each section's checked count. |
 
 #### Pictures
 
@@ -616,6 +619,19 @@ Every requirement with its complete text, grouped by the spec page that holds it
 | [TEST-6 The full test set runs on main every `4 hours` as a scheduled GitHub Actions workflow](spec-TEST) | The full test set runs on main every `4 hours` as a scheduled GitHub Actions workflow. Each run says what it skipped, and a missed run is caught up at the next start. |
 | [TEST-7 A full run finishes within `47 minutes`, and each job carries its limit as its timeout in ](spec-TEST) | A full run finishes within `47 minutes`, and each job carries its limit as its timeout in GitHub Actions. |
 | [TEST-8 The test set stays small: at most `1,300` tests, one for each test file and requirement](spec-TEST) | The test set stays small: at most `1,300` tests, one for each test file and requirement. |
+
+#### Fit
+
+| Requirement | Complete text |
+|---|---|
+| [FIT-1 When I start a task or ask for something, the loop works out every change it needs in the](spec-FIT) | When I start a task or ask for something, the loop works out every change it needs in the principles and in each section of the feature pages, and shows me that with the task's brief as one change. I approve once, for the task, and its goals then start without asking me. |
+| [FIT-2 A task's brief has two lists: "In this task", the requirement IDs it delivers and the suc](spec-FIT) | A task's brief has two lists: "In this task", the requirement IDs it delivers and the success metrics it must move, and "Not in this task", which starts from the Non-goals of every feature it touches. Each goal freezes its own two lists from within them, or it can't freeze. |
+| [FIT-3 The reviewer asks of every diff: does it do anything the done lines don't ask for, or any](spec-FIT) | The reviewer asks of every diff: does it do anything the done lines don't ask for, or anything the task's "Not in this task" list or a touched feature's Non-goal rules out? A yes fails the review. An idea beyond the done lines becomes a decision record, never code in that goal. |
+| [FIT-4 Each requirement states its proof on the real output before the build, and that proof is ](spec-FIT) | Each requirement states its proof on the real output before the build, and that proof is kept as a test that runs again on later changes. Every pull request attaches a sample of that real output beside each requirement it serves. An output-shaped feature keeps one golden sample I approved. |
+| [FIT-5 Before merge, a gap reading marks each requirement the goal names as built, tested and vi](spec-FIT) | Before merge, a gap reading marks each requirement the goal names as built, tested and visible in the real output, with evidence, and checks that every section of each page the goal touched still matches what was built. An empty mark or a mismatch blocks the merge unless I accept it as a known gap. |
+| [FIT-6 Each feature, task and release shows "delivered as written: N of M", computed, never type](spec-FIT) | Each feature, task and release shows "delivered as written: N of M", computed, never typed, on the feature page's header, in the Viewer and in the check-in. A release is not cut while a gap is unlisted. |
+| [FIT-7 Every line of a feature page that promises something, a requirement, a non-goal, a metric](spec-FIT) | Every line of a feature page that promises something, a requirement, a non-goal, a metric or a setting, has a check, or is listed in that page's one open finding. Each page shows "checked: N of M lines" for each section, computed, never typed. |
+| [FIT-8 Every success metric shows today's value, measured by a script that Health runs, and neve](spec-FIT) | Every success metric shows today's value, measured by a script that Health runs, and never typed. A requirement whose value misses its target, or isn't measured, is a gap: it is listed in its page's open finding and counts against "delivered as written". |
 
 ### Principle 5 Small
 

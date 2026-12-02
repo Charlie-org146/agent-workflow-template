@@ -23,6 +23,7 @@ box	by-principle	spec-QUICK
 box	by-principle	spec-PRTS	
 box	by-principle	spec-QUEUE	
 box	by-principle	spec-HLTH	
+box	by-principle	spec-FIT	
 box	by-principle	spec-SCAN	
 box	by-principle	spec-MEANS	
 box	by-principle	spec-FIND	
@@ -57,6 +58,7 @@ box	by-feature	spec-QUICK	The checks
 box	by-feature	spec-PRTS	The checks
 box	by-feature	spec-QUEUE	The checks
 box	by-feature	spec-HLTH	The checks
+box	by-feature	spec-FIT	Fit
 box	by-feature	spec-SCAN	The checks
 box	by-feature	spec-MEANS	The checks
 box	by-feature	spec-FIND	The checks
