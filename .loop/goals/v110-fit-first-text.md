@@ -2,7 +2,7 @@
 
 - Slug: v110-fit-first-text
 - Review: one
-- Touches: docs/wiki/spec-FIT.md, docs/wiki/spec-BOARD.md, skills/workflow-docs/scripts/spec_data.tsv, docs/wiki/Home.md, docs/wiki/system-design-by-principle.svg, docs/wiki/Viewer.md, docs/wiki/Viewer.html, .loop/system-map.tsv, README.md, docs/wiki/system-design-by-feature.svg, docs/wiki/How-to-use-Documentation.md
+- Touches: docs/wiki/spec-FIT.md, docs/wiki/spec-BOARD.md, skills/workflow-docs/scripts/spec_data.tsv, docs/wiki/Home.md, docs/wiki/system-design-by-principle.svg, docs/wiki/Viewer.md, docs/wiki/Viewer.html, .loop/system-map.tsv, README.md, docs/wiki/system-design-by-feature.svg, docs/wiki/How-to-use-Documentation.md, .loop/kept/v110-fit-first-text.tsv
 - ETA: 350 active minutes (estimate 279m plus a 25% margin)
 
 ## Done lines
