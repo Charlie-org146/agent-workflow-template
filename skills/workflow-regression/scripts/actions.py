@@ -18,10 +18,10 @@ SHARDS = 16  # REG-4, REG-7
 ROW_DROP = ("GH_TOKEN", "GITHUB_TOKEN", "GITHUB_STEP_SUMMARY", "GITHUB_ENV", "GITHUB_OUTPUT", "GITHUB_PATH", "GITHUB_STATE",
             "REGRESSION_RESULTS", "REGRESSION_MAP", "RUNNER_TEMP", "SUITE_TIME_FILE",
             "LOOP_ROW_TIMES", "REGRESSION_SHARD", "REGRESSION_LEVELS", "REGRESSION_TARGET", "REGRESSION_CLEANUP")
-LANE_DROP = ("_LOOP_LANE_NOTE", "_LOOP_LANE_QUEUED", "_LOOP_LANE_STARTED")  # the lane runner's own handoff files
-APP_DROP = ("CLAUDE_CODE_HOST_SESSION_ID",)  # app-session names, never set on GitHub, so not mirrored in the workflow
+LANE_DROP = ("_LOOP_LANE_NOTE", "_LOOP_LANE_QUEUED", "_LOOP_LANE_STARTED")  # the lane runner's handoff files
+APP_DROP = ("CLAUDE_CODE_HOST_SESSION_ID",)  # app-session names, never set on GitHub
 GIT_KEEP = ("GIT_TERMINAL_PROMPT", "GIT_EDITOR", "GIT_ASKPASS",  # set above, so no row's git waits
-            "GIT_CEILING_DIRECTORIES")  # a caller's limit; its GIT_CONFIG_ files and settings stay too; other GIT_ names go
+            "GIT_CEILING_DIRECTORIES")  # a caller's limit; other GIT_ names go
 
 
 LANE_ONLY = ("LOOP_FLAKY_FILE", "GITHUB_EVENT_NAME")  # this run's own: no row inherits them
@@ -48,13 +48,15 @@ on:
         type: boolean
 permissions:
   contents: read
-  issues: write
-  pull-requests: read
 concurrency:
   group: regression-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}  # GRD-7
 jobs:
   regression:
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
     runs-on: ubuntu-latest
     timeout-minutes: @BUDGET@
     strategy:

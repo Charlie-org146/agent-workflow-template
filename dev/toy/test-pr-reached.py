@@ -10,11 +10,13 @@ Cases (usage: test-pr-reached.py [reach|yml|missed|cover|main]):
   missed  line 3: a finished run over l1_minutes prints missed: with its three slowest rows and every chosen row ran (a cut row still fails);
   cover   cover.select() claims by the base workflow's text: the reached L1 rows on the new text, every non-skip row on an every-row text, nothing on an old
           or unreviewed text, nothing when the table is not armed here, never a skips row or the L2 row;
-  main    line 5: regression.yml and the push-exclusion patch in lanes_cli.py are as main has them."""
+  main    line 5: regression.yml and lanes_cli.py are as main has them, except the two edits of v110-ci-row-issues (the push
+          exclusion of --live is gone, and issues: write sits on the regression job): all the rest compared whole."""
 import contextlib
 import hashlib
 import io
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -234,14 +236,38 @@ def main():
     if base is None:
         print("NOTE: no main ref in this checkout; the regression.yml and push-patch comparison is not made")
         return
-    check(base.replace("\r\n", "\n") == now.replace("\r\n", "\n"), "line 5: regression.yml is as main has it (the full run and its gate are unchanged)")
+    def same(text):  # the two edits of v110-ci-row-issues taken out of both texts: the permissions blocks and the push exclusion of L
+        text = text.replace("\r\n", "\n").replace(" && github.event_name != 'push'", "")
+        return re.sub(r"^( *)permissions:\n(?:\1  .+\n)+", "", text, flags=re.M)
+    check(same(base) == same(now), "line 5: regression.yml is as main has it, bar the permissions blocks and the push exclusion (the full run and its gate are unchanged)")
+    check("event_name != 'push'" not in now, "line 5: main's push run is live: the written L has no push exclusion")
+
+    def grants(text):  # {"top" or job: its permissions lines}: every permissions block of a workflow, by where it sits
+        text = text.replace("\r\n", "\n")
+        top, _, jobs = text.partition("\njobs:\n")
+        found = {"top": re.findall(r"^permissions:\n((?:  .+\n)+)", top + "\n", re.M)}
+        for part in re.split(r"\n  (?=[A-Za-z0-9_-]+:\n    )", jobs):
+            found[part.split(":", 1)[0].strip()] = re.findall(r"^    permissions:\n((?:      .+\n)+)", part + "\n", re.M)
+        return found
+    got, was = grants(now), grants(base)
+    check(got["top"] == ["  contents: read\n"], "line 5: permissions, workflow level: contents: read and nothing else (%r)" % (got["top"],))
+    check(got["regression"] == ["      contents: read\n      issues: write\n      pull-requests: read\n"],
+          "line 5: permissions, regression job: exactly contents read, issues write, pull-requests read (%r)" % (got["regression"],))
+    others = {job: block for job, block in got.items() if job not in ("top", "regression")}
+    check(others == {job: block for job, block in was.items() if job not in ("top", "regression")},
+          "line 5: permissions: every other job of regression.yml has exactly the grants main gave it, so none gained a write")
+    pr_now = open(os.path.join(ROOT, ".github", "workflows", "regression-pr.yml"), encoding="utf-8", newline="").read()
+    pr_base = git_main(".github/workflows/regression-pr.yml") or ""
+    check(grants(pr_now) == grants(pr_base) and "write" not in "".join(sum(grants(pr_now).values(), [])),
+          "line 5: permissions: regression-pr.yml has the grants main gave it and none is a write")
     old = git_main("skills/workflow-regression/scripts/lanes_cli.py") or ""
     new = open(os.path.join(REG, "lanes_cli.py"), encoding="utf-8", newline="").read()
 
     def patch(text):
         text = text.replace("\r\n", "\n")
+        text = re.sub(r"    text = open\(main_path\).*# a push run is dry.*\n.*\n.*\n", "", text)  # v110-ci-row-issues: the push exclusion is gone
         return text.split("    code = write_main()", 1)[1].split('    path = os.path.join(base, "regression-pr.yml")', 1)[0] if "    code = write_main()" in text else None
-    check(patch(old) is not None and patch(old) == patch(new), "line 5: the push-exclusion patch of regression.yml in lanes_cli.py is as main has it")
+    check(patch(old) is not None and patch(old) == patch(new), "line 5: lanes_cli.py around the regression.yml patches is as main has it, bar the removed push exclusion")
 
 
 if case("reach"):

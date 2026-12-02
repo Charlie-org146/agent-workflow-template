@@ -152,3 +152,4 @@ email-templates-goal-task	hourly-email-match-example	row re-stamped seen red; no
 email-hourly-picture	hourly-email-match-example	row re-stamped seen red; nothing removed or relaxed	changed	11214ad02243	4c95995a3737
 tag-refused	C1259	RLS-1 re-base, free pick plus race refusal	changed	1029dc9d9db8	97a85757eb01
 tag-refused	C1259	RLS-1 re-base, free pick plus race refusal	changed	2dedf542c5ad	97a85757eb01
+pr-reached-rows	C1227 C1236	main-case pins re-based, push exclusion gone, exact permission check	changed	0db609b255d6	78258ceff70f
