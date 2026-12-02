@@ -247,3 +247,46 @@ Each is facts only: the row, the commit, the evidence line.
 - **#5975** (cut-fails-checks): "Passed at ab24021ef (run 46167793301); red from run 46200263921 (14437c760). Commits touching the files its toy reads before that run: 70793f3c9, f7b10631a, 97cb6e2fc, 14437c760. Cause unknown: the row prints only its last line (1 FAILED)."
 - **#6045** (cut-complete): "Passed at ab24021ef (run 46167793301) and not red in runs 46206233855 and 46211609760; red in run 46788446261, where the toy ran to the timeout. Commits since 8f5d73ee0 touching its files: 04ffde5be, fe41991cd, 746ee959c, 01fab3528. Cause unknown; load not ruled out."
 - **#6042** (lanes-trace-nightly): no comment: the row is not in the baseline run's table.
+
+## Done line 2, evidence step 2: the row run on the suspect commit and its parent, and the diff lines
+
+Allowed by top's terms (cheap, read-only; free memory 49% at the time; two isolated detached worktrees per commit, removed after). Each run is the row's own command, or the toy it calls, run once: `bash dev/toy/test-rows.sh DEL-10` and `python3 dev/toy/test-publish-tables.py`. No row that took over 5 minutes in CI was run (cut-fails-checks and cut-complete were not).
+
+**DEL-10 rows (#6041 no-done-line-refused, #6043 scripts-no-hang, #6044 home-guard-catches-leak): 993f9dcb2.**
+- Parent 1099cea9f: `bash dev/toy/test-rows.sh DEL-10` prints `PASS DEL-10`. At 993f9dcb2: it prints `FAIL DEL-10: <tree>/skills/workflow-monitoring/scripts/email_model.py starts processes without the guard`. The same line is in main's run 46788446261.
+- The diff: 993f9dcb2 adds skills/workflow-monitoring/scripts/email_model.py with `import subprocess` (line 7) and `done = subprocess.run([cmd, "pr", "list", ...])` (line 103) and no `GIT_TERMINAL_PROMPT` anywhere in the file; the loop at test-rows.sh lines 66 to 68 (`grep -q "GIT_TERMINAL_PROMPT" "$s" || ! grep -q "^import subprocess\|subprocess\." "$s" || no "$s starts processes without the guard"`) refuses exactly that. page_send.py, added by the same commit, is refused the same way. Their DEL-10 reds in the older runs came from five other scripts, fixed by afd3c8caf; this is a second break.
+- #6043's second output line (`no-hang: a script can prompt`) is not traced here; its first failing line is the same DEL-10 line.
+
+**publish-tables-regen (#5976): 3c31fa075, confirmed.**
+- Parent 71ee5f1bb: `python3 dev/toy/test-publish-tables.py` prints `PASS: setup: a corrupted Tests page is STALE Tests` and `PASS: rerender names the Tests page` and no FAIL. At 3c31fa075 it prints `FAIL: setup: a corrupted Tests page is STALE Tests` and `FAIL: rerender names the Tests page` (the issue's two lines).
+- The diff (skills/workflow-docs/scripts/docs.py, 3c31fa075 against 71ee5f1bb): `feature_pages()` now ends `... and not guide(root, page) and page not in spec.pointers(root)]`. The toy's check is `docs.py check` printing a `STALE Tests` line, and that line comes from `render.generated(root)`, which docs.py line 203 calls only `if feature_pages(root)`. At 71ee5f1bb `docs.feature_pages(root)` returns the 19 feature pages (Automation ... Task-first); at 3c31fa075 it returns `[]`, because all 19 are pointer pages (`spec.pointers(root)` has 19). So the generated-page check is skipped and no `STALE Tests` is printed. The third FAIL in main's run (`a stale hand-written page (Automation) still refuses after rerender`) fits the same cause; it was not run separately here.
+
+**Still CAUSE UNKNOWN: cut-fails-checks (#5975), cut-complete (#6045).** Not run (their toys are the rows that time out or print one line only; the candidate lists are in the table above). They go to operation-mac as an owner question on done line 2.
+
+### Draft comments (exact text; NOT posted; the posting waits for top's word and goes through operation-mac)
+
+#6041 no-done-line-refused:
+```
+Broken by commit 993f9dcb2 (merged by 63269c7f0, #6034, hourly-email-match-example). It adds skills/workflow-monitoring/scripts/email_model.py (and page_send.py), which use subprocess with no GIT_TERMINAL_PROMPT; the DEL-10 case this row runs (dev/toy/test-rows.sh lines 66-68) refuses that: "FAIL DEL-10: .../email_model.py starts processes without the guard". Read-only run: `bash dev/toy/test-rows.sh DEL-10` prints PASS at the parent 1099cea9f and the FAIL line at 993f9dcb2. The row passed at ab24021ef (scheduled run 46167793301). Source: main run 46788446261; goal v110-after-untested-proof evidence file.
+```
+#6043 scripts-no-hang:
+```
+Broken by commit 993f9dcb2 (merged by 63269c7f0, #6034, hourly-email-match-example). Its first failing line, "FAIL DEL-10: .../email_model.py starts processes without the guard", comes from the DEL-10 loop (dev/toy/test-rows.sh lines 66-68): email_model.py and page_send.py, both added by 993f9dcb2, use subprocess without GIT_TERMINAL_PROMPT. Read-only run: DEL-10 prints PASS at the parent 1099cea9f and FAIL at 993f9dcb2. The second line ("no-hang: a script can prompt") was not traced. The row passed at ab24021ef (scheduled run 46167793301). Source: main run 46788446261.
+```
+#6044 home-guard-catches-leak:
+```
+Broken by commit 993f9dcb2 (merged by 63269c7f0, #6034, hourly-email-match-example). This row's command includes `bash dev/toy/test-rows.sh DEL-10`, which prints "FAIL DEL-10: .../email_model.py starts processes without the guard": email_model.py and page_send.py, both added by 993f9dcb2, use subprocess without GIT_TERMINAL_PROMPT. Read-only run: DEL-10 prints PASS at the parent 1099cea9f and FAIL at 993f9dcb2. The other parts of the command pass in the run's output. The row passed at ab24021ef (scheduled run 46167793301). Source: main run 46788446261.
+```
+#5976 publish-tables-regen:
+```
+Broken by commit 3c31fa075 (Task 2 of v1.1.0: the spec is in). In skills/workflow-docs/scripts/docs.py, feature_pages() now excludes pages in spec.pointers(root); all 19 feature pages are pointer pages, so feature_pages(root) returns [] and docs.py line 203 (`render.generated(root) if feature_pages(root)`) skips the generated-page check: `docs.py check` no longer prints "STALE Tests", which this row's toy expects ("FAIL: setup: a corrupted Tests page is STALE Tests", "FAIL: rerender names the Tests page"). Read-only run: `python3 dev/toy/test-publish-tables.py` passes at the parent 71ee5f1bb and fails with those two lines at 3c31fa075. The row passed at ab24021ef (scheduled run 46167793301). Source: main run 46788446261; goal v110-after-untested-proof evidence file.
+```
+#5975 cut-fails-checks:
+```
+Cause unknown. Passed at ab24021ef (scheduled run 46167793301); red from run 46200263921 (14437c760). Commits in ab24021ef..14437c760 that touch the files its toy reads: 70793f3c9, f7b10631a, 97cb6e2fc, 14437c760. The row prints only its last line ("1 FAILED"), so the failing case is not known, and no run at a candidate commit has been made. Source: goal v110-after-untested-proof evidence file.
+```
+#6045 cut-complete:
+```
+Cause unknown. Passed at ab24021ef (scheduled run 46167793301) and not red in runs 46206233855 and 46211609760; red in run 46788446261, where the toy ran to the timeout (the issue shows the process list). Commits in 8f5d73ee0..79c700d87 that touch the files its toy reads: 04ffde5be, fe41991cd, 746ee959c, 01fab3528. A slow runner is not ruled out. No run at a candidate commit has been made. Source: goal v110-after-untested-proof evidence file.
+```
+#6042 lanes-trace-nightly: no comment (n/a: the row did not exist at ab24021ef).
