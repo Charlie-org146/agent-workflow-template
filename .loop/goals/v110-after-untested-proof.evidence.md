@@ -206,3 +206,44 @@ Done line 2 is NOT met by this table: it asks for an issue that names the merged
 - **'28 known' against 26 rows.** The run counts 28 KNOWN rows; the agreed list holds 26 of them. The other 2 known rows are not on the agreed list and were not traced.
 - **Rows 52 and 53 (ls-judge-login, ls-size-budget).** Their 'known #5343' label comes from the earlier table; a reader noted #5343 is also runbook-registry's issue (row 45). The label is unverified here; the open-issue cells (#4096, #4139) are as recorded earlier.
 - **Plan file.** plan.md lines 13, 22 and 30 still say run 46204016522 is the proof and the stand-in is PENDING; they are superseded by TD2955 and TD2989 as the goal file's PR notes say.
+
+## Done line 3: the docs check on clean main 00a06a49
+
+Run once, on a detached worktree of main at 00a06a491 ("Merge pull request #6037 from Charlie-org146/loop/v110-release-free-tag"), from skills/workflow-docs: `python3 scripts/docs.py check`, exit 0, 5 seconds. Output, whole (the SPEC line's page list is cut here at 'Machines, ' as the tool printed it to the tool's line width in the copy I read; nothing else is left out):
+
+```
+NOTE Confidence figures: figures not checked: could not read main's run (DOCS_FIGURES=1 reads it with gh)
+NOTE: docs/wiki/Principles.md: front door kept as it is, owner o1108
+SPEC 35 pages, 191 IDs, 19 pointer pages: Automation, Autonomous-sizing, Cheap-checks, Check-in-and-board, Checks-by-size, Deliver-first, Delivery, Documentation, Fast-checks, Guardrails, Health, Integrations, Machines, Monitoring, Operation, Regression, Release, Setup, Task-first
+DOCS OK: 22 pages
+```
+
+Findings: none. No stale page, no refusal. The two NOTE lines are named above (figures not checked; the Principles front door kept by owner o1108). This is the main of 00a06a49, so it supersedes the older mains named in the notes above for done line 3.
+
+## Done line 2: the commit per row, read-only (no row was run, no bisect by running)
+
+Baseline: scheduled run 46167793301 at ab24021ef (2026-11-28T16:56Z, failure, `720 passed, 1 failed, 26 known, 12 skipped of 759`; the 1 failed row is operate-loop-under-load). Its summary table has PASS for no-done-line-refused, scripts-no-hang, home-guard-catches-leak, cut-fails-checks, publish-tables-regen and cut-complete. lanes-trace-nightly is not in that table (the row did not exist then): line 2 does not apply to it. None of the issues #5975, #5976, #6041 to #6045 names a commit in its body or comments (read with `gh issue view`).
+
+`regression.py reads ID` printed NO TRACE for each row (a trace comes from running the row via check-reads.sh), so the files each row reads are taken from the row's command in .loop/regression.tsv and the `# reads:` line of its toy.
+
+| row (issue) | named commit | evidence |
+|---|---|---|
+| no-done-line-refused (#6041) | 993f9dcb2 (merged by 63269c7f0, #6034, hourly-email-match-example) | The row runs `dev/toy/test-rows.sh DEL-10`; its DEL-10 case fails any `skills/*/scripts/*.py` that uses subprocess without `GIT_TERMINAL_PROMPT` (test-rows.sh lines 57 to 70). On main 00a06a49 exactly two scripts do: skills/workflow-monitoring/scripts/email_model.py and page_send.py. `git log --diff-filter=A` gives 993f9dcb2 for both; neither exists at ab24021ef. The issue's FAIL line names email_model.py. |
+| scripts-no-hang (#6043) | 993f9dcb2 | Same DEL-10 failing line in its output (`FAIL DEL-10: ... email_model.py starts processes without the guard`). Its second output line, `no-hang: a script can prompt`, was not traced here. |
+| home-guard-catches-leak (#6044) | 993f9dcb2 | Its command includes `bash dev/toy/test-rows.sh DEL-10`; the run log prints `FAIL DEL-10 ... email_model.py` for it. The other parts of its command were not shown failing. |
+| publish-tables-regen (#5976) | 3c31fa075 ("Task 2 of v1.1.0: the spec is in", squash) | Passed at ab24021ef (run 46167793301). It is not in the red table of run 46200263921 at 14437c760 (this file's table above) and is red in run 46206233855 at 3c31fa075 and run 46211609760 and run 46788446261. Of the files its toy reads (wiki.py, criteria.py, docs.py, test-publish-tables.py), the only commit in ab24021ef..3c31fa075 that touches them is 3c31fa075; no commit touches them in ab24021ef..14437c760. Failing lines: `FAIL: setup: a corrupted Tests page is STALE Tests`, `FAIL: rerender names the Tests page`, `FAIL: a stale hand-written page (Automation) still refuses after rerender`. The diff of 3c31fa075 was not read line by line. |
+| cut-fails-checks (#5975) | CAUSE UNKNOWN | Passed at ab24021ef; red in run 46200263921 (14437c760). Commits in ab24021ef..14437c760 that touch the files its toy reads: 70793f3c9, f7b10631a, 97cb6e2fc, 14437c760. The output the row prints is the last line only (`1 FAILED`), so the failing case is not known. Later commits that touch the same files: 04ffde5be, fe41991cd, 01fab3528. |
+| cut-complete (#6045) | CAUSE UNKNOWN | Passed at ab24021ef; it is not on the agreed red list, so it was not red in runs 46206233855 and 46211609760; red in run 46788446261 only. The issue's output is a process list at a timeout: the toy ran past its limit. Commits in 8f5d73ee0..79c700d87 that touch the files its toy reads: 04ffde5be, fe41991cd, 746ee959c, 01fab3528. A timeout can also be load; not told apart here. |
+| lanes-trace-nightly (#6042) | not applicable | The row is not in the baseline run's table. |
+
+3 rows have a named commit with read evidence (993f9dcb2 for three rows, 3c31fa075 for one: 4 rows in all), 2 stay CAUSE UNKNOWN, 1 is not applicable. To name a commit for the two unknown rows, a row would have to be run at candidate commits: not done here (heavy, and cut-complete timed out in CI).
+
+## DRAFT comments for the issues (NOT posted; a real-gh write waits for top's word)
+
+Each is facts only: the row, the commit, the evidence line.
+
+- **#6041, #6043, #6044** (one text each, row name changed): "Commit 993f9dcb2 (merged in #6034, hourly-email-match-example) adds skills/workflow-monitoring/scripts/email_model.py and page_send.py. Both use subprocess without GIT_TERMINAL_PROMPT, which the DEL-10 case of dev/toy/test-rows.sh refuses; this row's command runs that case. At ab24021ef the row passed (scheduled run 46167793301) and neither file existed. Source: main run 46788446261 and the DEL-10 loop at test-rows.sh lines 57 to 70."
+- **#5976** (publish-tables-regen): "First red after run 46200263921 (14437c760, where it is not in the red table) and red in run 46206233855 at 3c31fa075. The one commit in that range that touches the files the toy reads is 3c31fa075 (Task 2 of v1.1.0: the spec is in). Passed at ab24021ef (run 46167793301). The diff was not read line by line, so this is the candidate by file, not a proven line."
+- **#5975** (cut-fails-checks): "Passed at ab24021ef (run 46167793301); red from run 46200263921 (14437c760). Commits touching the files its toy reads before that run: 70793f3c9, f7b10631a, 97cb6e2fc, 14437c760. Cause unknown: the row prints only its last line (1 FAILED)."
+- **#6045** (cut-complete): "Passed at ab24021ef (run 46167793301) and not red in runs 46206233855 and 46211609760; red in run 46788446261, where the toy ran to the timeout. Commits since 8f5d73ee0 touching its files: 04ffde5be, fe41991cd, 746ee959c, 01fab3528. Cause unknown; load not ruled out."
+- **#6042** (lanes-trace-nightly): no comment: the row is not in the baseline run's table.
