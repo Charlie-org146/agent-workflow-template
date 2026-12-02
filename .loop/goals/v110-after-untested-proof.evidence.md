@@ -180,3 +180,19 @@ toy-leak-merge-where, orv-checks-stay, spec-old-ids-resolve and mem-start-line-h
 ### What this does and does not show
 
 A PASS here says only that the row passed in this one run at 79c700d87; it does not say the row was repaired (a flaky row can pass once). No row was run by this goal. No cause or blame is read from this run. Of the 54, 5 are still red (FAIL) and 2 more rows are newly red; the 3 SKIPPED rows are not proven by this run; ls-narrow-triggers keeps its earlier note (fixed on main by #5970, the local rerun is recorded above).
+
+### Red rows of run 46788446261 and their open issues
+
+Read with `gh issue view` (state and title only) after operation-mac named the numbers; all seven are OPEN and titled "Regression: <row>". This goal drafts and files no new issue text.
+
+| row | job | on the agreed list | issue |
+|---|---|---|---|
+| no-done-line-refused | regression (0) | yes | #6041 |
+| scripts-no-hang | regression (10) | yes | #6043 |
+| home-guard-catches-leak | regression (14) | yes | #6044 |
+| cut-fails-checks | regression (2) | yes | #5975 |
+| publish-tables-regen | regression (8) | yes | #5976 |
+| lanes-trace-nightly | regression (2) | no (baseline unread) | #6042 |
+| cut-complete | regression (10) | no (baseline unread) | #6045 |
+
+That closes done line 2 as far as this goal goes: every row red in this run has an open issue. The issues' own text was not read or judged here, and no issue names a "merged commit that broke it" through this file (no cause or blame is established above).

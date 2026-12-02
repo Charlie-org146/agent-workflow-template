@@ -15,6 +15,7 @@ Frozen. A wrong done line needs a new goal.
 
 ## PR notes
 
+Release v1.1.1 (moved from v1.1.0: console R26 C1386, ledger o1299)
 TD2955: 46204016522 is a finished full push run at 71ee5f1bb (failure), not the proof; the run read covers 3c31fa075 (46206233855 or the first run finishing at 3c31fa075 or later). plan.md lines 13/22/30 stay as recorded and are superseded by TD2955.
 
 ## Verify by hand
