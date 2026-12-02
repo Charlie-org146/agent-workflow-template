@@ -25,7 +25,7 @@ The hourly email builds NEEDS YOU, TASKS, GOALS, MERGED TODAY and WHAT BLOCKS WH
 ## Not in this goal
 The 16:03 email's shape defects (60-column wrap, subject and pool count agreement, NEEDS YOU blocks and ETA cells, the TASKS fallback) go to a separate goal.
 
-## Dropped assertions, by name (C1343 B: the behaviour is intentionally gone)
+## Dropped assertions, by name (C1343 B, C1362 B, C1401: the behaviour is intentionally gone)
 Each is named in a comment in the refitted toy where its check stood. The deferred sections (Releases, Missed and slipped, Coming up) now print one fixed line and read no source; merged goals are left out of GOALS (done line 2); the check-in's task and goal tables are no longer read.
 - test-email-hourly.py, "the checked-in tasks are grouped under the release of their task file, with their goals; none is No release; the coming-up lines follow": the Releases and Coming up sections are deferred.
 - test-email-hourly.py, "the section counts are kept: one slipped goal, two release tasks, two coming up and two goals": Missed and slipped, Releases and Coming up are deferred (the goals count is kept in the live-sources toy).
@@ -37,3 +37,9 @@ Each is named in a comment in the refitted toy where its check stood. The deferr
 - test-email-structure.py, "a left-time cell of many spaced durations is read in under two seconds": the check-in's `table()` parser is no longer used.
 - test-email-templates.py (parts of kept titles): the "≈" half of "DONE5 a goal matched to a pull request only by text search is marked ≈; one not found is marked ❓" and the "≈" line of "DONE5 each kind is named in Unknown right now ...": the text-search match is not made by the new source (a goal's pull request comes from one gh answer); and the merged-run third of the next case: a merged goal is left out of GOALS.
 The deferred-section checks above (the Releases and Coming up grouping, section counts, past-ETA under Missed and slipped, the 18 coming-up lines, the 45 tasks and 30 goal lines, the ≈ mark, `check_tasks` parsing) are written into the later goal's deliver-first line.
+
+### Dropped assertions: the full list (C1362 B, C1401)
+Eight assertions are dropped outright, found by comparing the check messages of the three refitted toys before and after (the list above names each with its reason). By toy: test-email-hourly.py four, test-email-structure.py four, test-email-templates.py none (only parts of kept titles, listed above). No other assertion is dropped, loosened or reworded.
+
+### Overflow caps (C1401)
+The two old overflow checks, "15 + 3 more" (18 coming-up lines show 15) and "6 + 24 more" (a task with 30 goal lines shows six), are among the dropped assertions: Coming up is deferred and the task's goal lines are no longer read, so those caps are not pinned by any toy. What the toys pin now is the owner-items cap: 15 owner items show 12 and say "... 3 more in the owner items" in the body and the attachment (test-email-structure.py; the old wording said "in the check-in"). Console approved this carrier diff (sha256 6a4c0b78ae7df6a662672ec05c90585a8045bb1cf33af8c0597b909ed313bbad) and the Mac red-proof under C1401.
