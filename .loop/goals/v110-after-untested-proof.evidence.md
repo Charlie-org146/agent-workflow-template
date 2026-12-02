@@ -1,8 +1,29 @@
 # Evidence: v110-after-untested-proof (task 21 goal 1)
 
+## Status (read this first; the sections below are a log, oldest first)
+
+- Done line 1: accepted by operation-top TD2989 (11-28), console C452, on the push-run reading under C351. Push runs were read, not a scheduled run; the local half's one failed row is unnamed.
+- Done line 2: NOT fully met. Rows red in main's run 46788446261 (79c700d87), and the commit that broke each (the baseline passed in the scheduled run 46167793301 at ab24021ef):
+
+| row | issue | breaking commit |
+|---|---|---|
+| no-done-line-refused, scripts-no-hang, home-guard-catches-leak | #6041, #6043, #6044 | 993f9dcb2 (adds email_model.py and page_send.py without the no-prompt guard) |
+| publish-tables-regen | #5976 | 3c31fa075 (feature_pages() skips the generated-page check; other hunks of it not ruled out) |
+| cut-fails-checks | #5975 | cause unknown (follow-up dlf v110-after-untested-proof-other-1) |
+| cut-complete | #6045 | cause unknown; its one alone run on clean main waits for swap under 85% |
+| lanes-trace-nightly | #6042 | not applicable (the row did not exist at ab24021ef) |
+
+- The older DEL-10 reds (memline.py and other scripts) were fixed by afd3c8caf; the 993f9dcb2 break is a second, later one.
+- Done line 3: met (docs.py check on main 00a06a49: DOCS OK: 22 pages).
+- The cause comments are posted on six issues by operation-mac (links in 'The comments as posted').
+
+Glossary: **row** = one regression test row of .loop/regression.tsv. **red / FAIL** = it failed in the run. **KNOWN** = failing but on the tree's known list. **SKIPPED** = not run in CI (machine-bound). **BASELINE UNKNOWN** = no result for ab24021ef was read. **cause unknown** = no commit is named for it, only candidates.
+
 Facts only. Sources: GitHub run 46200263921 (workflow regression, push at 14437c760, completed, conclusion failure, read with `gh run view --log-failed`), the committed record `.loop/regression-runs.tsv` at ab24021ef, and `git log ab24021ef..14437c760` over the files each row's command and toy name. No row was run for this table and no row was run on ab24021ef.
 
 ## Done line 1: the GitHub half
+
+> Old section (written for runs 46200263921 to 46211609760). Done line 1's acceptance is cited in the Status block above; main's run 46788446261 is read below.
 
 - Run 46200263921 (14437c760): completed, failure, **44 red rows** (list below); the 44 match the count operation-mac gave. 14437c760 contains the merges of tasks 20, 3 and 16 (the production gate, #5966) on top of ab24021ef.
 - Run 46204016522 is a FINISHED full push run at 71ee5f1bb, conclusion failure, not the proof (TD2955); the run to read covers 3c31fa075: push run 46206233855, or the first run finishing at 3c31fa075 or later (as relayed by operation-mac; the later read of 46206233855 is below).
@@ -12,6 +33,8 @@ Facts only. Sources: GitHub run 46200263921 (workflow regression, push at 14437c
 - Accepted for done line 1 (TD2989, operation-top's decisions log, 11-28; confirmed by console C452; the push-run reading is C351): the two push runs, under C351 (a push run is named when there is no scheduled one); the 4 rows that did not run, named above; codex-key-commands not run live; the skips run as it is (made before the 8f5d73ee0 merge); plus the ls-narrow-triggers rerun after that merge.
 
 ## Done line 2: red rows, their baseline and candidate commits
+
+> Old section (44 red rows of run 46200263921, cause unknown for all). Superseded for the rows red now by 'Done line 2: the commit per row' and 'evidence step 2' below.
 
 Baseline = the row's status in `.loop/regression-runs.tsv` at ab24021ef (status, date, commit the record was made at). Candidates = commits in ab24021ef..14437c760 that touch a file the row's command or its toy's `# reads:` line names. **A candidate is not a blame**: no diff was read row by row, so every row is listed as cause unknown with its candidates; no issue is drafted from this table until operation-mac and top agree the list.
 
@@ -68,6 +91,8 @@ Baseline = the row's status in `.loop/regression-runs.tsv` at ab24021ef (status,
 
 ## Done line 3: the docs check
 
+
+> Old section (docs check on older mains). Superseded by 'Done line 3: the docs check on clean main 00a06a49' below: met.
 `python3 skills/workflow-docs/scripts/docs.py check` on this tree (main at 71ee5f1bb plus this goal's plan file; run before this evidence file was written), exit 0:
 
 ```
@@ -76,7 +101,7 @@ DOCS OK: 22 pages
 
 No finding: no stale page, no format or link finding. (Nothing from this goal's own files.)
 
-Rerun (TD2989) of the same command at head 50c1aca5688c108e1d27ad8aa5e64fac15a68195, which differs from main 8f5d73ee0 only in this goal's three files under .loop/goals, exit 0, whole output:
+Rerun (TD2989) of the same command at head 50c1aca5688c108e1d27ad8aa5e64fac15a68195, which differs from main 8f5d73ee0 only in this goal's three files under .loop/goals (`git diff --name-only 8f5d73ee0 50c1aca56` lists exactly those three), exit 0, whole output:
 
 ```
 NOTE: docs/wiki/Principles.md: front door kept as it is, owner o1108
@@ -87,6 +112,8 @@ DOCS OK: 22 pages
 It reports no stale page and no finding; it prints the one NOTE line above (docs/wiki/Principles.md).
 
 ## The agreed red list (54 rows; TD2986, TD2987, TD2988)
+
+> Old section (red in runs 46206233855 and 46211609760). Its 'NONE FILED' and open-issue columns are superseded by the issues listed in the Status block.
 
 'red in' is run 46206233855 / run 46211609760. 'real red' means red in both runs with a PASS in the ab24021ef record (a record, not a run); no cause or blame is established. A KNOWN row's reason is the tree's known list and was not re-checked. Open-issue matches come from one list of 548 open issues (title 'Regression: <id>' or the row's marker); closed issues were not searched.
 
@@ -239,6 +266,8 @@ Baseline: scheduled run 46167793301 at ab24021ef (2026-11-28T16:56Z, failure, `7
 3 rows have a named commit with read evidence (993f9dcb2 for three rows, 3c31fa075 for one: 4 rows in all), 2 stay CAUSE UNKNOWN, 1 is not applicable. To name a commit for the two unknown rows, a row would have to be run at candidate commits: not done here (heavy, and cut-complete timed out in CI).
 
 ## DRAFT comments for the issues (NOT posted; a real-gh write waits for top's word)
+
+> Old draft (shorter wording). Superseded by 'Draft comments (exact text)' and 'The comments as posted' below; those texts were posted by operation-mac.
 
 Each is facts only: the row, the commit, the evidence line.
 
