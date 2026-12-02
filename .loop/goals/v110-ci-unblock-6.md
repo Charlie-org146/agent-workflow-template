@@ -19,7 +19,14 @@ Frozen. A wrong done line needs a new goal.
 
 ## Verify by hand
 
-<!-- Numbered steps for a person, each with an Expect: line. A release needs this. -->
+1. Run `python3 dev/toy/test-merge-stale-wiki.py`.
+   Expect: it prints ALL PASS (8 PASS lines), among them that wiki.pending() itself reports no routines.tsv line while release.docs_trouble still reports the two.
+2. Run `python3 dev/toy/test-lanes-trace-nightly.py`.
+   Expect: it prints ALL PASS, and it fails with `FAIL: rows/lanes-trace line changed in ...` when a lanes-trace line is edited.
+3. Run `grep -c . .loop/regression-known.tsv` and look for cut-fails-checks and publish-tables-regen; look for the cut-complete line in .loop/regression-limits.tsv.
+   Expect: both known-red lines name main run 46798406592 and a dlf follow-up; the cut-complete line says nightly.
+4. Run `python3 skills/workflow-docs/scripts/docs.py check`.
+   Expect: it prints DOCS OK.
 
 ## PR notes
 
