@@ -3,3 +3,4 @@
 tables-prep-151	300	recorded GitHub time 196.3 s and cut at the 200 s limit on PR #5859 (run 45220846174); 300 s is 50% over the 200 s it reached, so it can finish; it is the only row whose limit changes
 lanes-trace	1800	provisional: its own limit, 1800 s, until it is measured on the first full run after the merge (a local timing run was cut at 900 s; owner o1197, C345/C346); it runs on the PR shard, no assertion changes
 cut-complete	nightly	it runs a whole nightly lane inside the toy and timed out at 900 s even on main (main run 46798406592, job 143180379258); it still runs nightly and leaves the PR shards; while this stands no PR check runs these DEL-26 cases; speed it up in dlf v110-ci-unblock-6-other-3
+task-first-4	600	about 3m39s locally; over 300 s on PR runners

@@ -153,3 +153,12 @@ email-hourly-picture	hourly-email-match-example	row re-stamped seen red; nothing
 tag-refused	C1259	RLS-1 re-base, free pick plus race refusal	changed	1029dc9d9db8	97a85757eb01
 tag-refused	C1259	RLS-1 re-base, free pick plus race refusal	changed	2dedf542c5ad	97a85757eb01
 pr-reached-rows	C1227 C1236	main-case pins re-based, push exclusion gone, exact permission check	changed	0db609b255d6	78258ceff70f
+known:cut-fails-checks	C1644	known-red: asserts red on main run 46798406592 (job 143180379443), guards DEL-26; reason line and follow-ups dlf v110-ci-unblock-6-other-1 and -other-4 (C1631, C1634); command and assertions unchanged
+known:publish-tables-regen	C1644	known-red: asserts red on main run 46798406592 (job 143180379166), guards AUT-5; reason line and follow-up dlf v110-ci-unblock-6-other-2 (C1631, C1634); command and assertions unchanged
+nightly:cut-complete	C1644	kept out of the PR shards, still runs in the nightly run (it timed out at 900 s on main run 46798406592, job 143180379258); level L2, follow-up dlf v110-ci-unblock-6-other-3 (C1631, C1634); command and assertions unchanged
+limit:task-first-4	o1325	the row's own limit is 600 s (about 3m39s locally; over 300 s on PR runners); command and assertions unchanged
+task-first	C1648	command narrowed to test-task-first.py alone (the chained row split into one row per fast toy: task-first-toy-2 and -3 run the others, task-first-4 stays its own row); id and risk:private kept; seen_red re-proved; assertions unchanged	changed	e2768f30f826	e101829b9b84
+promote-red	C1648	description rewritten into Given/when/then form; command and assertions unchanged	changed	e419a8ff7ff5	655fb62aab49
+promote-skips	C1648	description rewritten into Given/when/then form; command and assertions unchanged	changed	56b741025d53	0015da8ebd41
+promote-not-main	C1648	description rewritten into Given/when/then form; command and assertions unchanged	changed	b74a28eb408c	454f4da45589
+promote-sha-mismatch	C1648	description rewritten into Given/when/then form; command and assertions unchanged	changed	77d0c11d0fc6	c367f2261d1a
