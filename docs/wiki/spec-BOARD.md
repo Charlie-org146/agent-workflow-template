@@ -24,6 +24,7 @@ Principle 8, Autonomous and human-friendly · approved by you on 11-24 · 1 of 2
 - **BOARD-2** (New) Every item is a card with its state and whose ETA it is. A release goal shows one line, one bar, an ETA and at most `5` steps.
 - **BOARD-3** (New) A check-in follows the board's order and opens with what slipped. A hook blocks a check-in reply in any other layout.
 - **BOARD-4** (New) Each check-in email has a plain-text body that reads on a phone and an attached HTML version with tables; both carry the same sections, marked with the same emoji headings. One email stream carries the check-ins: a page within 5 minutes for anything waiting on me, naming the goal, task, background, question and what to type where; and every hour the whole picture of releases, tasks and goals with progress and ETAs. I answer by reply.
+- **BOARD-6** (New) The Viewer, one generated page for each repo, shows three levels: every principle, its features, and each feature's whole page, every section of it as FEAT-1 lists, with each requirement's built, tested and visible marks and each section's checked count.
 
 ### Non-functional requirements
 
@@ -44,6 +45,7 @@ Principle 8, Autonomous and human-friendly · approved by you on 11-24 · 1 of 2
 | BOARD-3 | Check-ins in another layout. | 0 | Not measured yet. |
 | BOARD-4 | Check-ins I couldn't answer by reply. | 0 | Not measured yet. |
 | BOARD-5 | Cards older than the limit that don't show as stale. | 0 | Not measured yet. |
+| BOARD-6 | Feature page sections missing from the Viewer. | 0 | The Viewer shows shortened requirement lines only. |
 
 ### Tests
 
@@ -58,6 +60,7 @@ Principle 8, Autonomous and human-friendly · approved by you on 11-24 · 1 of 2
 | BOARD-3 | A check-in with a missed ETA opens with it. |
 | BOARD-4 | A reply to a check-in email reaches the operation session as my answer. |
 | BOARD-5 | A card whose state is older than the limit shows as stale. |
+| BOARD-6 | A feature page with a Problem, Non-goals, metrics and tests shows every section in the Viewer. |
 
 ### Settings
 
