@@ -25,3 +25,11 @@ Frozen. A wrong done line needs a new goal.
    Expect: it prints DOCS OK.
 4. Run `git diff origin/main --name-only`.
    Expect: only the wiki page, its registry rows, Home, README, the system map, Viewer and the two diagrams, and the goal and plan files; no script, toy, regression row or .loop/config.json.
+
+## PR notes
+
+- Text only: one new feature page, docs/wiki/spec-CDX.md (CDX-1 to CDX-6, principle 4 Cheap), copied byte for byte from the approved draft (sha256 db75db5d05069865c2971f1fc562983e185d7b52a4b58acf37a1380d73e964c9), with its registry rows, the Home and README requirement tables, two system-map boxes and the regenerated Viewer and diagrams.
+- No other requirement's words, numbering or status changed. No code, toy, regression row or .loop/config.json change; the build of the Codex workers arrives in a later goal.
+- The Revisions line is the approved page's own and is kept exactly as written.
+- How-to-use-Documentation and Principles show as stale only because this branch committed; both are stamped kept through the kept file, with no page text changed.
+- Merges after the Fit and principle1 goals (README and Home overlap); a conflict there is regenerated, not hand-merged.
