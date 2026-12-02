@@ -19,7 +19,9 @@ Also here: fixes_lines, one "Fixes #N: test ROW, seen failing DATE, passing" lin
 import argparse
 import glob
 import json
+import importlib.util
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -53,6 +55,21 @@ def own_entry(tree, lines):
     return [l for l in lines if not l.endswith("(entry.py write)")] + ["WOULD FIX %s: regenerate it (entry.py write)" % x for x in bad]
 
 
+def quieted(tree, lines):
+    """C1638: drop the routines.tsv FORMAT lines docs.py check also quiets (the tree's own spec.quiet), here at the merge call site
+    only; a line that does not parse, or a tree whose spec.py is missing or fails to import, keeps every line."""
+    try:
+        path = os.path.join(tree, "skills", "workflow-docs", "scripts", "spec.py")
+        mod = importlib.util.spec_from_file_location("spec_quiet_%d" % id(lines), path)
+        spec = importlib.util.module_from_spec(mod)
+        mod.loader.exec_module(spec)
+        items = {l: ("FORMAT", m[1], m[2]) for l in lines for m in [re.match(r"^REWRITE (routines\.tsv:\d+): FORMAT (.*)$", l)] if m}
+        kept = spec.quiet(tree, list(items.values()))
+    except Exception:
+        return lines
+    return [l for l in lines if l not in items or items[l] in kept]
+
+
 def pending(top, cfg, fix=False, head="HEAD", filer=None):
     """What the docs audit still finds for the goal, one line each; fix mends the mechanical trouble first. A head other than
     HEAD is audited from its own tree and docs scripts (a temporary worktree), not this checkout's (#4208)."""
@@ -70,6 +87,7 @@ def pending(top, cfg, fix=False, head="HEAD", filer=None):
         release.DOCS = docs
         lines = release.untouched(tree, base, release.docs_trouble(tree, base, whole=True), filer)
         lines = own_entry(tree, lines) if tree != top else lines
+        lines = quieted(tree, lines)
         done = run([sys.executable, docs, "check", "--own", head if tree == top else "HEAD"], tree)
     finally:
         release.DOCS = saved
