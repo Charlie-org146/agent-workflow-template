@@ -26,7 +26,7 @@ import re
 import subprocess
 import sys
 
-# Match the subprocess prompt guard used throughout the delivery tools (DEL-10).
+# The delivery tools' prompt guard (DEL-10).
 os.environ.update(GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1", GIT_EDITOR="true", GIT_ASKPASS="true", SSH_ASKPASS="true")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -127,7 +127,7 @@ def events(root, text):
     for run in runs:
         slug, status = run["slug"], run.get("status")
         owns = True
-        if run.get("one_review"):  # DLF-1.3: its stops are the operation's, unless they still wait for the owner
+        if run.get("one_review"):  # DLF-1.3
             import review_view
             owns = review_view.owners(root, run)
         if owns and status in ("stopped", "failed"):
@@ -144,8 +144,10 @@ def events(root, text):
     if any(r.get("start_review") for r in runs):
         import review_view
         out += review_view.start_events(runs)
-    told = {slug for _, kind, slug, _ in out if kind in ("stopped", "past ETA")}
-    return [(key, "covered" if kind == "needs you" and slug in told else kind, slug, action) for key, kind, slug, action in out]
+    if any((r.get("start_answer") or {}).get("task_record") for r in runs):  # a later class's one question; scanned when stored
+        import review_view
+        out += review_view.later_events(os.path.join(lb.loop_dir(root), "runs"), runs)
+    return [(key, "covered" if kind == "needs you" else kind, slug, action) for key, kind, slug, action in out]
 
 
 def save(path, state):
@@ -166,7 +168,7 @@ def cmd_send(args):
     only = getattr(args, "slug", None)
     found = [e for e in found if not only or (e[1] == "start review" and e[2] == only)]
     if not os.path.exists(path):
-        held = [e for e in found if e[1] != "start review"]  # a start review is never part of the baseline: it must go out
+        held = [e for e in found if e[1] not in ("start review", "later class")]  # always mailed
         base = {"sent": {key: "baseline" for key, _, _, _ in held}}
         gate.checkin_event(base, text, needs, args.root, False)
         save(path, base)
@@ -176,7 +178,7 @@ def cmd_send(args):
     state = read_json(path)
     sent = state.setdefault("sent", {})
     new = [e for e in found if e[0] not in sent]
-    for key, kind, _, _ in [e for e in new if e[1] == "covered"]:  # its stopped or past-ETA mail says it
+    for key, kind, _, _ in [e for e in new if e[1] == "covered"]:  # said by another mail
         sent[key] = "covered"
     new = [e for e in new if e[1] != "covered"]
     new += gate.checkin_event(state, text, needs, args.root, not only)
@@ -200,7 +202,7 @@ def cmd_send(args):
     repo = os.path.basename(os.path.abspath(args.root))
     for key, kind, slug, action in new:
         got = True if kind == "check-in" else mailbox.claim(folder, key, flow_path(), args.root)
-        if got is not True:  # one stream: the other machine mailed it (done), or the budget is spent (tried again next time)
+        if got is not True:  # sent elsewhere, or no budget
             got == "sent" and sent.update({key: "covered"})
             say("not sent %s %s: %s" % (kind, slug, "the other machine mailed it" if got == "sent" else "the send budget is spent"))
             continue

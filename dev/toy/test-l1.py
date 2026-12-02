@@ -20,8 +20,9 @@ from lvl_fixture import DELIVERY, REG, RISKS, Repo, check, done, entry, row, sha
 sys.path.insert(0, REG)
 import completion  # noqa: E402
 
-OURS = "# Written by workflow-regression (regression.py workflow). fixture\nname: regression-pr\n"
 FLOW = ".github/workflows/regression-pr.yml"
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", FLOW), newline="") as handle:
+    OURS = handle.read()  # the committed pull request workflow, byte for byte: the cover pins its sha1, so a pasted stand-in is no reviewed text
 
 
 def levelled(specs, armed=True):
@@ -187,7 +188,9 @@ def cover_line():
         got = cover.select(repo.path, {"base": "main"}, names)
         status, text, _ = cover.lane(local_lane, runs_dir, "g", "qa", {}, {"base": "main"})
         claim = cover.load(runs_dir, "g").get("claim") or {}
-        cover.facts = lambda root, cfg: ("DOC", names)
+        cover.facts = lambda root, cfg: ("DOC", names)  # a docs-only diff keeps its claim (cover.py lane: docs = code == "DOC")
+        _, doc_text, _ = cover.lane(local_lane, runs_dir, "i", "qa", {}, {"base": "main"})
+        cover.facts = lambda root, cfg: ("RUNS", names)  # a code that turns the cover off ("DOC" no longer does: a docs-only diff keeps its claim)
         cover.lane(local_lane, runs_dir, "h", "qa", {}, {"base": "main"})
     finally:
         os.chdir(before)
@@ -195,8 +198,8 @@ def cover_line():
         os.environ.update(saved)
         cover.facts = facts
     covered, local, code = got
-    check(code == "" and covered == ["one"] and local == ["two", "zero"],
-          "line 2: the cover claims the L1 row; the L0 row and the L2 row L1 leaves out run locally; no private row is added",
+    check(code == "" and covered == ["hidden", "one", "zero"] and local == [],
+          "line 2: the reached-row cover claims the L0 and L1 rows the change reaches (the old text claimed the L1 row only); none run locally",
           got)
     point = repo.git("rev-parse", "main").stdout.strip()
     repo.git("checkout", "-q", "-b", "moved", point)
@@ -213,12 +216,63 @@ def cover_line():
         os.chdir(before)
         os.environ.clear()
         os.environ.update(saved)
-    check("one" not in later[0] and "one" in later[1] and later[2] in ("", "NONE"),
-          "the cover claims no row the base moved to another level after the branch point", later)
-    check(status == "pass" and "COVERED 1 rows by L1" in text and seen[:1] == ["two,zero"] and claim.get("name") == "L1",
-          "line 2: the test step names L1 as the cover and its local lane runs only the uncovered rows", (text, seen, claim))
+    check(later == (["hidden", "zero"], [], ""),
+          "the cover claims no row the base moved to another level after the branch point (the base's level record, not only this branch's table)", later)
+    repo.git("checkout", "-q", "-b", "nightly", point)  # the base lists a row nightly after the branch point: GitHub's merge ref does not run it on the pull request
+    repo.write(".loop/regression-limits.tsv", "# id\tlimit\treason\none\tnightly\tthe base moves it nightly\n")
+    repo.commit("the base lists a row nightly")
+    repo.git("update-ref", "refs/remotes/origin/main", "nightly")
+    repo.git("checkout", "-q", "loop/l1")
+    try:
+        os.chdir(repo.path)
+        os.environ.update(repo.env)
+        slow = cover.select(repo.path, {"base": "main"}, names)
+    finally:
+        os.chdir(before)
+        os.environ.clear()
+        os.environ.update(saved)
+    check(slow == (["hidden", "zero"], ["one"], ""),
+          "added: a row the base lists nightly after the branch point is not claimed; it runs in the local lane", slow)
+    repo.git("update-ref", "refs/remotes/origin/main", "moved")
+    real_sh = cover.sh  # the base's level record is there but cannot be read: no row may be claimed (LIST), as with the skips lists
+
+    def unread(argv, cwd=None, env=None):
+        if argv[:2] == ["git", "show"] and argv[2] == "origin/main:.loop/regression-relevel.tsv":
+            return 1, ""
+        return real_sh(argv, cwd, env)
+
+    cover.sh = unread
+    try:
+        os.chdir(repo.path)
+        os.environ.update(repo.env)
+        blind = cover.select(repo.path, {"base": "main"}, names)
+    finally:
+        cover.sh = real_sh
+        os.chdir(before)
+        os.environ.clear()
+        os.environ.update(saved)
+    check(blind == ([], [], "LIST"), "added: an unreadable base level record claims no row (LIST)", blind)
+    repo.git("update-ref", "refs/remotes/origin/main", "main")  # the base is unmoved here: only the branch's own table can drop the row
+    repo.git("checkout", "-q", "-b", "own", "loop/l1")  # the branch's own table moves a row: the reached-row cover follows the branch's levels
+    repo.write(".loop/regression-relevel.tsv", repo.read(".loop/regression-relevel.tsv").replace("one\tland\tL1", "one\tland\tL2"))
+    repo.commit("the branch moves a row to L2")
+    try:
+        os.chdir(repo.path)
+        os.environ.update(repo.env)
+        own = cover.select(repo.path, {"base": "main"}, names)
+    finally:
+        os.chdir(before)
+        os.environ.clear()
+        os.environ.update(saved)
+    repo.git("checkout", "-q", "loop/l1")
+    check(own == (["hidden", "zero"], [], ""),
+          "added: a row the branch's own table moves to L2 is not claimed (the reached-row cover follows the branch's levels)", own)
+    check(status == "pass" and "COVERED 3 rows by L1" in text and "running 0 locally" in text and claim.get("name") == "L1",
+          "line 2: the test step names L1 as the cover and its local lane runs only the uncovered rows (none are uncovered)", (text, seen, claim))
+    check("COVERED 3 rows by L1" in doc_text and "running 0 locally" in doc_text,
+          "added: a docs-only diff keeps the L1 claim (the old control used it as a cover-off code)", doc_text)
     check(not [n for n in os.listdir(runs_dir) if "L1" in n], "line 2: no local L1 run is recorded", os.listdir(runs_dir))
-    check(seen[1:] == [None], "control: with the cover off the local lane runs as before, with no row list", seen)
+    check(seen == [None], "control: with the cover off the local lane runs as before, with no row list (the covered goal launched no local lane)", seen)
     repo.close()
 
 
@@ -230,7 +284,7 @@ def pin():
         reviewed = handle.read()
     check(cover.pinned(reviewed), "control: the committed pull request workflow matches the pin")
     edits = (("a comment added", reviewed + "# one more line\n"),
-             ("a changed shard budget", reviewed.replace("B=866", "B=867")),
+             ("a changed shard budget", reviewed.replace("B=-1", "B=866")),
              ("a step added to the affected job", reviewed.replace('      - run: test "${{ needs.shard.result }}" = success',
                                                                   '      - run: echo more\n      - run: test "${{ needs.shard.result }}" = success')))
     for what, changed in edits:
@@ -401,6 +455,23 @@ def workflow_file():
 
 
 if __name__ == "__main__":
+    def quiet(fn):
+        """The cases that start inner regression.py runs: a real memory reading never holds them (MACHINE-5), and each run skips its 60 s memline gap."""
+        def run():
+            keys = ("LOOP_FREE_PCT", "LOOP_MEMLINE_GAP")
+            saved = {k: os.environ.get(k) for k in keys}
+            os.environ.setdefault("LOOP_FREE_PCT", "100")
+            os.environ.setdefault("LOOP_MEMLINE_GAP", "0")
+            try:
+                return fn()
+            finally:
+                for k, v in saved.items():
+                    if v is None:
+                        os.environ.pop(k, None)
+                    else:
+                        os.environ[k] = v
+        return run
+
     for name in sys.argv[1:] or ["select", "cover", "pin", "flaky"]:
-        {"select": lambda: (select(), review_cases()), "cover": cover_line, "pin": pin, "flaky": flaky}[name]()
+        {"select": quiet(lambda: (select(), review_cases())), "cover": cover_line, "pin": pin, "flaky": quiet(flaky)}[name]()
     sys.exit(done())

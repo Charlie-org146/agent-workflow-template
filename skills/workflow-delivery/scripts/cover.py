@@ -3,8 +3,10 @@
 
 usage: cover.py lane SLUG STEP   rerun the local lane for only the uncovered rows of a claimed cover (the command a refusal names)
 
-Per ROW: covered = the rows lanes_cli affected AND tiers.plan both select, minus the base branch's regression-skips.tsv and
-regression-limits.tsv (nightly) rows and the previous lane's failed, skipped and flaky rows; local = every other planned row. Any
+Per ROW: covered = only the rows the pull request really runs on the base workflow's text: the L1 rows the change reaches (tiers.plan with no
+lane record, less off_pr) for the reached-row text, every row but the skips rows for an every-row text, none for an old text; minus the base
+and this branch's regression-skips.tsv rows, the base's regression-limits.tsv (nightly) rows and, for the reached-row text, the rows the base's
+regression-relevel.tsv puts off L0 and L1 (an unreadable list: LIST); local = the skips and nightly rows the change reaches. Any
 unknown means NO cover and the whole lane runs. The claim is made at qa or ship, never granted at pr (a one-way ratchet), kept in
 <runs>/<slug>.cover.json. Printed reasons are codes, never repo names or URLs. Hooks: flow.py (lane), goal_steps.py (need, late,
 pr_part, refresh), lane.py (LOOP_COVER_IDS), sizing.py (rule_fix), flow_steps.py (prompt)."""
@@ -18,6 +20,8 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import cover_claims  # noqa: E402  the PLAN text, mode_of and select (kept apart: this file stays under the 20 KB script cap)
+PLAN = cover_claims.PLAN
 os.environ.update(GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1", GIT_EDITOR="true", GIT_ASKPASS="true", SSH_ASKPASS="true")  # no prompt ever blocks (DEL-10)
 REG = os.path.join(HERE, os.pardir, os.pardir, "workflow-regression", "scripts")
 APP, BOUND, NAME = 15368, 30, "L1"  # the GitHub Actions app id; seconds per call
@@ -28,30 +32,15 @@ PIN = ("name: regression-pr\n", "  pull_request:\n  merge_group:\n    types: [ch
        "\n  small:\n", "cutgate.py", 'test "${{ needs.shard.result }}" = success')
 JOB = {"shard": "github.event_name != 'merge_group'", "affected": "always() && github.event_name != 'merge_group'",
        "small": "github.event_name == 'merge_group'"}  # each job's own if: (a disabled pull_request job is no cover)
-# sha1 of the base's regression-pr.yml as reviewed: any edit turns the cover off. Exactly four generated texts are reviewed (TD2357, QUICK-5):
-WF_SHA = ("533fbed6f28fac049a2bd2c45eaa3bdbffed1ac6",  # the text with the `run nightly --reuse --tier goal` line (a table that is not armed)
-          "19b5c86b5523cea9c2219fb081e82592e9f48370",  # the text with the `run L1 --reuse --tier goal` line (an armed table)
-          "9dba8a9fce3c69f87dcf261ac0044c6295c81496",  # the every-row text of main until this goal merges (QUICK-5, o1180)
-          "77972d73c18a9235c1a3774cd88e68494871e095")  # the every-row text with the shard job's timeout-minutes 45 (C346, provisional)
+# sha1 of the base's regression-pr.yml as reviewed: any edit turns the cover off. Exactly five generated texts are reviewed (TD2357, QUICK-5):
+WF_SHA = ("533fbed6f28fac049a2bd2c45eaa3bdbffed1ac6",  # the old text with the `run nightly --reuse --tier goal` line (a table that is not armed): claims nothing
+          "19b5c86b5523cea9c2219fb081e82592e9f48370",  # the old text with the `run L1 --reuse --tier goal` line and the 866 s budget: claims nothing
+          "9dba8a9fce3c69f87dcf261ac0044c6295c81496",  # the every-row text (QUICK-5, o1180): claims every row but the skips rows
+          "77972d73c18a9235c1a3774cd88e68494871e095",  # the every-row text with the shard job's timeout-minutes 45 (C346): claims every row but the skips rows
+          "0aae2127ac20abd5bba0f4d77ebd38259a9324ad")  # the reached-row text (`run L1 --reuse --tier goal`, B=-1; task 23): claims the L1 rows the change reaches
+CLAIMS = {WF_SHA[0]: "none", WF_SHA[1]: "none", WF_SHA[2]: "every", WF_SHA[3]: "every", WF_SHA[4]: "reached"}  # what a pull request on that text really runs
 WF_FIX = ". Fix: python3 skills/workflow-regression/scripts/regression.py workflow, then commit .github/workflows/regression-pr.yml and merge it"
 SILENT = ("GH", "RUNS")
-PLAN = r"""
-import json, sys
-sys.path.insert(0, sys.argv[1]); sys.dont_write_bytecode = True
-import regression, tiers, lanes, runs, levels_gate, completion
-root = regression.top(); levels_gate.check_read(root); rows = regression.read_rows(root)
-def planned(word):
-    class A: tier, target, kind, reuse = "goal", word, None, True
-    picked = [r for r in tiers.kinds(regression.chosen(rows, tiers.target(root, A)), None) if r["level"] not in ("draft", "covered")]
-    return picked, tiers.plan(root, picked, lanes.record_path(root))
-armed = completion.armed(root)
-pr = planned("L1")[1][0] if armed else None  # armed: what the pull request's L1 run selects
-picked, (todo, reused, old, why) = planned("land")  # the local goal lane's plan, as before
-bad = [k for k, v in ((old or {}).get("rows") or {}).items() if v.get("status") in ("FAIL", "SKIPPED", "LEFT") or v.get("flaky")]
-bad += runs.unproven(root, picked, regression.SEEN)  # a row with no seen-failing date fails the lane wherever it runs
-todo += [k for k in bad if k in {r["id"] for r in picked} and k not in todo]  # a cut, failed, skipped or flaky row runs here, never reused
-print(json.dumps({"todo": todo, "bad": bad, "l0": sorted(levels_gate.l0_ids(root)), "pr": pr}))
-"""
 
 
 def sh(argv, cwd=None, env=None):
@@ -134,34 +123,18 @@ def ids_of(text, col=0, only=None):
     return {r[col] for r in rows if only is None or r[1:2] == [only]}
 
 
+def mode_of(root, base):
+    return cover_claims.mode_of(root, base, sh, CLAIMS)  # the base workflow's claim mode: see cover_claims.py
+
+
 def select(root, cfg, names):
-    """(covered, local, code): QUICK-5. The pull request runs every row but the skips rows, so local = the skips rows the change reaches
-    (all of them when the change is unmapped) and covered = every other row; code when something is unknown (REACH, LIST)."""
-    base = cfg.get("base", "main")
-    rc, out = sh([sys.executable, "-B", os.path.join(REG, "lanes_cli.py"), "affected", "--root", root, "--"] + names, root)
-    found = re.search(r"^AFFECTED \d+ of \d+ rows \((.*)\)", out, re.M)
-    unmapped = bool(re.search(r"^(UNMAPPED|DELETED) ", out, re.M))
-    if rc or not (found or unmapped):
-        return [], [], "REACH"
-    reach = (set(found.group(1).split(", ")) - {"none", ""}) if found else set()
-    skips = set()
-    for ref in ("origin/%s" % base, "HEAD"):  # GitHub reads the merge ref: a row on either the base's or this branch's list is not run there
-        rc, out = sh(["git", "show", "%s:.loop/regression-skips.tsv" % ref], root)
-        if rc and sh(["git", "ls-tree", ref, "--", ".loop/regression-skips.tsv"], root) != (0, ""):
-            return [], [], "LIST"  # the list is there (or unknown) but unread: no row may be claimed
-        skips |= ids_of(out, 0)
-    rc, out = sh(["git", "show", "HEAD:.loop/regression.tsv"], root)
-    if rc:
-        return [], [], "LIST"
-    rows = [x.split("\t") for x in out.splitlines() if x.strip() and x[0] != "#"]
-    everything = {r[0] for r in rows if r[1:2] and r[1] not in ("draft", "covered")}
-    local = sorted(skips & everything if unmapped else skips & reach)
-    covered = sorted(everything - skips)
-    return covered, local, ""
+    """(covered, local, code): the rows a claim may name, by the base workflow's text (cover_claims.select, QUICK-5)."""
+    return cover_claims.select(root, cfg, names, sh, ids_of, REG, CLAIMS)
 
 
 def route_line(why):
-    """The record's route (done line 3): `route: github (why: ...)` while the pull request's run proves every other row."""
+    """The record's route (done line 3): `route: github (why: ...)`. The pull request's run proves the rows it ran; L2 rows get proof only
+    from main's full run after the merge, so a green pull request run never means every row passed (QUICK-5)."""
     return "route: github (why: %s)" % why
 
 
@@ -169,7 +142,8 @@ def route_local(code):
     meaning = {"GH": "gh did not answer or the origin is not GitHub", "RUNS": "Actions is not the run source", "FETCH": "the base could not be fetched",
                "WF": "the base's pull request workflow is not a reviewed text", "RULE": "the required checks are not set on the base", "PRIV": "the repository is private",
                "DIFF": "the diff could not be read", "GHDIR": "the change edits the workflow files", "TOOL": "the change edits a regression tool",
-               "REACH": "the rows the change reaches could not be worked out", "LIST": "a row list could not be read"}.get(code, code)
+               "REACH": "the rows the change reaches could not be worked out", "LIST": "a row list could not be read",
+               "OLD": "the base's pull request workflow runs rows the cover cannot name", "UNARMED": "the table is not armed on this branch, so the rows the pull request runs cannot be named"}.get(code, code)
     return "route: local (why: %s: %s)" % (code, meaning)
 
 

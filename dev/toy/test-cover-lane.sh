@@ -2,7 +2,7 @@
 # reads: skills/workflow-delivery/scripts/cover.py skills/workflow-delivery/scripts/cover_text.py skills/workflow-delivery/scripts/lane.py skills/workflow-delivery/scripts/lane_run.py
 # reads: skills/workflow-delivery/scripts/lanekit.py skills/workflow-delivery/scripts/role.py skills/workflow-delivery/scripts/goal_steps.py skills/workflow-regression/scripts/tiers.py
 # reads: skills/workflow-regression/scripts/regression.py skills/workflow-regression/scripts/lanes.py skills/workflow-regression/scripts/row_reach.py
-# reads: .github/workflows/regression-pr.yml dev/toy/fakegh/gh dev/toy/fakegh/fake.py dev/toy/make.sh dev/toy/reap.sh
+# reads: dev/toy/regression-pr-every-row.fixture.txt dev/toy/fakegh/gh dev/toy/fakegh/fake.py dev/toy/make.sh dev/toy/reap.sh
 # Proves the L1 cover's lane certificates and its fail-safes, the checks its review rounds added (split from test-cover.sh): a
 # narrowed lane runs only the rows the standing claim lists and its pass counts only while the claim lists exactly them; a cut,
 # failed, skipped, flaky or unproven row stays local; the whole base workflow is pinned; an unread list or a refusal that is not
@@ -37,7 +37,7 @@ printf '# id\tlevel\tcommand\tgoal\tseen_red\tdescription\tcategory\tlink\n' > .
 for r in a b c s n; do printf '%s\tland\tbash dev/%s.sh\tX-1\t2026-01-01\t%s works.\tcriterion\t\n' "$r" "$r" "$r" >> .loop/regression.tsv; done
 printf 's\tmacOS only: GitHub runs Ubuntu\nt\tmacOS only: GitHub runs Ubuntu\n' > .loop/regression-skips.tsv
 printf 'n\tnightly\tkept out of the PR shards\n' > .loop/regression-limits.tsv
-cp "$here/.github/workflows/regression-pr.yml" .github/workflows/
+cp "$here/dev/toy/regression-pr-every-row.fixture.txt" .github/workflows/regression-pr.yml  # the base text these claims assume: every row but the skips rows run on the pull request
 python3 - <<'PY'
 import json
 c = json.load(open(".loop/config.json")); c["regression_runs"] = "actions"; c["base"] = "main"; c["min_free_memory_gb"] = 0
@@ -84,29 +84,34 @@ echo "== the fail-safes the review rounds added (whole workflow pin, unread list
 off() { reset; out=$(cov lane qa); echo "--- $1"; echo "$out" | head -3
   check "$1: the whole lane runs (no ids)" 'grep -q "^CALLS \[\"\"\]" <<<"$out" && ! grep -q "^COVERED" <<<"$out"'
   [ -z "${2:-}" ] || check "$1: the code printed is $2, never a name or a URL" 'grep -Eq "^COVER OFF: '"$2"'\. (private repo: no cover\. )?Nothing is lost: the local lane runs in full; rerun flow.py g1 qa" <<<"$out"'; }
-wf() { git switch -q main; python3 -c "
+VARIANT=0  # 1 only while a committed variant sits on main: a variant whose text is not in the base workflow FAILs and changes nothing, so unwf never reverts the workflow commit
+wf() { VARIANT=0; git switch -q main; python3 -c "
 import sys; p='.github/workflows/regression-pr.yml'; t=open(p).read(); a,b=sys.argv[1],sys.argv[2]
-assert a in t, a
-open(p,'w').write(t.replace(a,b,1))" "$1" "$2"; git commit -qam "variant"; git push -q origin main; git switch -q feat; }
-unwf() { git switch -q main; git revert --no-edit HEAD >/dev/null; git push -q origin main; git switch -q feat; }
-wf "run L1 --reuse --tier goal" "run L1 --reuse --tier goal --kind defect"; off "a shard narrowed by another argument" WF; unwf
+if a not in t: sys.exit(1)
+open(p,'w').write(t.replace(a,b,1))" "$1" "$2" || { bad "variant text not in the base workflow: $1"; git switch -q feat; return; }
+git commit -qam "variant"; git push -q origin main; VARIANT=1; git switch -q feat; }
+unwf() { [ "$VARIANT" = 1 ] || return 0; git switch -q main; git revert --no-edit HEAD >/dev/null; git push -q origin main; git switch -q feat; VARIANT=0; }
+wf "regression.py ids --but-skips)" "regression.py ids --but-skips --kind defect)"; off "a shard narrowed by another argument" WF; unwf
 wf '$R --budget $B --timeout 300' '$R --budget $B --timeout 300 --kind defect'; off "one shard call narrowed by another argument" WF; unwf
 wf "      - run: python3 skills/workflow-regression/scripts/cutgate.py 's/shard-[0-7]/t.tsv' all.tsv .loop/regression-skips.tsv 8
 " ""; off "no aggregate check of the shards" WF; unwf
-wf "    timeout-minutes: 30
-" "    timeout-minutes: 30
+wf "    timeout-minutes: 45
+" "    timeout-minutes: 45
     continue-on-error: true
 "; off "a shard job allowed to fail" WF; unwf
 wf "shard: [0, 1, 2, 3, 4, 5, 6, 7, tree]" "shard: [0, 1, 2, 3, 4, 5, 6, 7]"; off "a matrix without the whole-tree shard" WF; unwf
 # a skip or limit list that is there but cannot be read is an unknown; a list that is not there is empty
 mkdir -p "$d/gitw"; printf '#!/bin/bash
-[ "$1 $2" = "show origin/main:.loop/regression-limits.tsv" ] && exit 1
+[ "$1 $2" = "show origin/main:.loop/${GITW_FILE:-regression-limits.tsv}" ] && exit 1
 [ "$1" = ls-tree ] && [ -n "${GITW_MISSING:-}" ] && exit 0
 exec %s "$@"
 ' "$(command -v git)" > "$d/gitw/git"; chmod +x "$d/gitw/git"
 PATH="$d/gitw:$PATH" off "an unread limit list on the base" LIST
 reset; out=$(GITW_MISSING=1 PATH="$d/gitw:$PATH" cov lane qa)
 check "control: a limit list that is not on the base reads as empty, and the cover still holds" 'grep -q "^COVERED " <<<"$out" && ! grep -q "COVER OFF" <<<"$out"'
+GITW_FILE=regression-skips.tsv PATH="$d/gitw:$PATH" off "an unread skips list on the base" LIST
+reset; out=$(GITW_FILE=regression-skips.tsv GITW_MISSING=1 PATH="$d/gitw:$PATH" cov lane qa)
+check "control: a skips list that is not on the base reads as empty, and the cover still holds" 'grep -q "^COVERED " <<<"$out" && ! grep -q "COVER OFF" <<<"$out"'
 
 echo "== a refusal that is not about the lane passes through"
 reset; cov lane qa >/dev/null
@@ -190,8 +195,9 @@ check "a row left unrun by a narrowed run stays local, never planned as reused" 
 fresh; o10=$(reg run land --reuse --tier goal --ids s 2>&1); echo "$o10" | grep -E "^(SELECTED|REUSED|ROWS|RESULT)"
 # a row that passes but has no seen-failing date stays local: it is never waived
 git switch -q -c unp feat; printf 'u\tland\tbash dev/u.sh\tX-1\t\tu works.\tcriterion\t\n' >> .loop/regression.tsv; printf 'echo u >> "$TOY_LOG"\n' > dev/u.sh; git add -A; git commit -qm "An unproven row"
-reset; reg run land --reuse --tier goal --ids u >/dev/null 2>&1; o11=$(cov lane qa); git switch -q feat; echo "$o11" | head -1
-check "a row that passes but is unproven stays local, never waived" 'grep -Eq "^COVERED [0-9]+ rows by L1; running [0-9]+ locally: .*\bu\b" <<<"$o11"'
+reset; reg run land --reuse --tier goal --ids u >/dev/null 2>&1; o11=$(cov lane qa); o12=$(reg run land --reuse --tier goal --ids u 2>&1); st12=$?; git switch -q feat; echo "$o11"; echo "$o12" | grep -E "^(UNPROVEN|RESULT)"
+check "a row that passes but is unproven is claimed by the pull request run, which fails it there (runs.unproven), and stays out of the local rows" 'grep -q "^COVERED 4 rows by L1; running 2 locally: n, s (" <<<"$o11" && ! grep -Eq "locally: .*\bu\b" <<<"$o11"'
+check "added: a run that picks the unproven row u fails it (UNPROVEN, 1 unproven, exit 1), so the claim leaves it failed there and never waived" '[ "$st12" = 1 ] && grep -q "^UNPROVEN u: never seen failing" <<<"$o12" && grep -q "1 unproven" <<<"$o12"'
 check "the narrowed run after a LEFT record runs that row again, never reuses it" 'grep -q "^s$" "$TOY_LOG" && grep -q "^SELECTED s: skipped last time" <<<"$o10" && ! grep -q "^REUSED" <<<"$o10"'
 SH=$(cat <<'PYEND'
 import json, os, sys

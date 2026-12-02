@@ -9,6 +9,10 @@ import urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import private  # noqa: E402
+try:
+    import owner_gate
+except Exception:
+    owner_gate = None
 
 LABEL, ISSUE = "deliver-first", "repos/{owner}/{repo}/issues"
 KEY = re.compile(r"<!-- dlf key=(\S+) id=(\S+) -->")
@@ -141,16 +145,24 @@ def cap_line(top, runs, slug, rel, spend, estimate, old, new):
 
 
 # stop table (DLF-1.1, DLF-1.3)
-SAFETY = ("deleting what cannot be restored", "money", "security and sandbox settings", "private data", "steward merges",
-          "a change to what a feature promises", "a test loosened or deleted")
+ALL_SAFETY = ("deleting what cannot be restored", "money", "security and sandbox settings", "private data", "steward merges",
+              "a change to what a feature promises", "a test loosened or deleted")
+# the classes that stop a goal (retire-safe): money, deleting what cannot be restored, and a test loosened or deleted
+SAFETY = (ALL_SAFETY[0], ALL_SAFETY[1], ALL_SAFETY[6])
+# the three that left; the page-review item class (PROMISE, ALL_SAFETY[5]) stays an accepted item class, not aliased, and is not a safety class
+RETIRED = (ALL_SAFETY[2], ALL_SAFETY[3], ALL_SAFETY[4])
+ALIAS = dict.fromkeys(RETIRED, "other")
+WITHHELD = ALL_SAFETY[3]  # a refused private name or key-shaped value still waits with its text withheld; no longer a class
 STOPS = ("break", "plan", "cap", "budget", "test", "choice")
-WORDS = dict(zip(SAFETY, (r"force[- ]push|rm -rf|drop (table|database)|delete (the |a )?(repo|branch|backup|release|history)|hard reset",
-                          r"\b(payment|refund|invoice|billing|purchase)s?\b|\$\d",
-                          r"\bsandbox|permission mode|bypass ?permissions|settings\.json|allowlist|credential|api[_ -]?key|secret|password",
-                          r"private[- ]name|private data|\bleak|personal data|\bpii\b", r"steward|auto[- ]?merge|merge queue",
-                          r"what (the |a )?feature promises|\bpromises?\b|requirement text|done line",
-                          r"loosen|weaken|\bxfail\b|skip(s|ped)? (a |the )?test|delete[sd]? (a |the )?test")))
-PATHS = {SAFETY[2]: r"(^|/)(\.claude/|permissions\.tsv|\.github/workflows/|settings[^/]*\.json$)", SAFETY[5]: r"^docs/wiki/[^/]*\.md$"}
+ALL_WORDS = dict(zip(ALL_SAFETY, (r"force[- ]push|rm -rf|drop (table|database)|delete (the |a )?(repo|branch|backup|release|history)|hard reset",
+                                  r"\b(payment|refund|invoice|billing|purchase)s?\b|\$\d",
+                                  r"\bsandbox|permission mode|bypass ?permissions|settings\.json|allowlist|credential|api[_ -]?key|secret|password",
+                                  r"private[- ]name|private data|\bleak|personal data|\bpii\b", r"steward|auto[- ]?merge|merge queue",
+                                  r"what (the |a )?feature promises|\bpromises?\b|requirement text|done line",
+                                  r"loosen|weaken|\bxfail\b|skip(s|ped)? (a |the )?test|delete[sd]? (a |the )?test")))
+ALL_PATHS = {ALL_SAFETY[2]: r"(^|/)(\.claude/|permissions\.tsv|\.github/workflows/|settings[^/]*\.json$)", ALL_SAFETY[5]: r"^docs/wiki/[^/]*\.md$"}
+WORDS = {name: ALL_WORDS[name] for name in SAFETY}
+PATHS = {}
 TESTS = r"(^|/)(tests?/|dev/toy/test-)|\.loop/regression\.tsv|\.test\.|_test\."
 SECRET = r"AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|sk-[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----"
 SKIP = r"\b(skip|xfail)\b|expectedFailure|\|\| true"
@@ -167,15 +179,14 @@ def loosened(diff):
 
 
 def classify(stop, text="", paths=(), diff="", label="", cls="", template=False):
-    """A stop's subject; a label only raises it; unclassifiable waits."""
+    """A stop's subject; a label only raises it; unclassifiable waits. A retired class name or the page-review class is `other` here."""
+    cls = ALIAS.get(cls, "other" if cls == ALL_SAFETY[5] else cls)
     if diff is None or stop not in STOPS or cls and cls not in SAFETY + ("other",) or stop in ("break", "plan", "choice") and not (cls or paths or diff) or stop == "test" and not diff:
         return "unclassifiable"
     if cls in SAFETY or label in SAFETY:
         return cls if cls in SAFETY else label
     if loosened(diff):
-        return SAFETY[6]
-    if re.search(SECRET, diff + text):
-        return SAFETY[3]
+        return SAFETY[2]
     for subject, pattern in PATHS.items():
         if any(re.search(pattern, p) for p in list(paths) + re.findall(r"^\+\+\+ (\S+)", diff, re.M)):
             return subject
@@ -246,12 +257,12 @@ def settle(top, runs, slug, stop, occ, what, words, rec, **ctx):
         retry(top, runs, slug)
         return outcomes.settle(top, runs, held, stop, occ, what, words, rec, ctx)
     retry(top, runs, slug)
-    subject = SAFETY[3] if safe(top, what) != what else classify(stop, what, ctx.get("paths", ()), ctx.get("diff", ""), ctx.get("label", ""), ctx.get("cls", ""), ctx.get("template", False))
+    subject = WITHHELD if safe(top, what) != what else classify(stop, what, ctx.get("paths", ()), ctx.get("diff", ""), ctx.get("label", ""), ctx.get("cls", ""), ctx.get("template", False))
     ask = "the operation answers it (goal.py answer %s)" % slug
     if not on:
         return "wait", wait_line(slug, "setting off", "deliver-first is off for %s %s" % (scope, slug), ask)
-    if subject in SAFETY or subject == "unclassifiable":
-        return "wait", wait_line(slug, subject, "text withheld" if subject == SAFETY[3] else safe(top, what)[:120], ask)
+    if subject in SAFETY or subject in (WITHHELD, "unclassifiable"):
+        return "wait", wait_line(slug, subject, "text withheld" if subject == WITHHELD else safe(top, what)[:120], ask)
     lid, status = file_line(top, runs, slug, brief(top, slug)[1], stop, subject, occ, what[:200], words, rec)
     if status == "local":
         return "wait", wait_line(slug, "private data", "the line failed the private-name scan", "remove the name, then " + ask)
@@ -318,11 +329,41 @@ def choices(g, state, pending, step):
                       )[0] == "continue" for i, p in enumerate(pending, 1))
 
 
+def owner_call(g, items):
+    try:
+        return owner_gate.owner_call(g, items) is not False  # only a real False goes on
+    except Exception:  # no helper, or it raised: hold
+        return True
+
+
+def safety_named(items):
+    try:
+        return owner_gate.safety_named(items) is not False  # only a real False goes on
+    except Exception:  # no helper, or it raised: hold
+        return True
+
+
+def unplaced(g, state, items):
+    diff = g.fit.branch_diff(g) if items else ""
+    return any(classify("choice", i, state.get("touches") or (), diff) == "unclassifiable" for i in items)
+
+
 def autoapprove(g, state, pending, step, cfg, result="", why=""):
-    if result == "pending" and not (pending or why) and setting(g.root(), state["slug"])[0]:
-        return False  # no decision text: fails closed, files no placeholder line
+    items = [i for i in list(pending or []) + [why] * (result == "pending") if i]
+    if result == "pending" and not items or items and (owner_call(g, items) or safety_named(items) or unplaced(g, state, items)):
+        return False
     held = choices(g, state, pending or [why] * (result == "pending"), step)
-    return cfg.get("auto_approve") is True or g.fit.plan_ahead(state, g.state_dir(), step) if held is None else held
+    return cfg.get("auto_approve") is True or ahead_ok(g, state, step, pending, why) if held is None else held
+
+
+def ahead_ok(g, state, step, pending, why):
+    """The owner's recorded 'approve ahead' answer approves a PENDING only when it is classifiable and not a safety class."""
+    if not g.fit.plan_ahead(state, g.state_dir(), step):
+        return False
+    text = "; ".join(pending or []) or why or ""
+    if safe(g.root(), text) != text:  # a key-shaped or private-name PENDING is never approved ahead
+        return False
+    return classify("choice", text, state.get("touches") or (), g.fit.branch_diff(g)) not in SAFETY + ("unclassifiable",)
 
 
 def round_stop(g, state, what):

@@ -34,6 +34,8 @@ import criteria
 import entry
 import render
 import spec
+import viewer
+import sysmarks
 import pageformat
 import deployments
 from deployments import slurp
@@ -170,6 +172,7 @@ def problems(root, base):
     folder = wiki_dir(root)
     rows = deployments.mapped(root, read_map(root), folder)
     merged = from_base(root, base)
+    pointers = spec.pointers(root)
     for page, paths in sorted(rows.items()):
         if page in pageformat.GENERATED:
             continue
@@ -181,9 +184,11 @@ def problems(root, base):
         text = slurp(full)
         if PLACEHOLDER in text or (len(text.replace(MARKER, "").split()) < 10 and not deployments.linked(root, page, text)):
             found.append(("UNWRITTEN", page, rel))
+        if page in pointers:
+            continue  # a pointer page holds only moved lines: no edit clears a STALE (v110-pointer-stale)
         if page == "Home" and render.home_fresh(root, feature_pages(root)):
             continue  # DOC-4 Home: generated only (#4608)
-        seen = git("rev-list", "--no-merges", "HEAD", "--", rel, cwd=root, check=False).split()
+        seen = git("rev-list", "--no-merges", "--full-history", "HEAD", "--", rel, cwd=root, check=False).split()
         seen += git("log", "--no-merges", "--format=%H", "-G^%s\t" % page, "HEAD", "--", ".loop/kept/", cwd=root, check=False).split()
         if not seen:
             continue
@@ -200,7 +205,7 @@ def problems(root, base):
             if name.endswith(".md") and name[:-3] not in rows and name[:-3] not in pageformat.GENERATED and name[:-3] not in spec.names(root):
                 found.append(("UNMAPPED", name[:-3], "not in .loop/docs.tsv" + (" (a How-to-use page whose feature has no page: an orphan)" if name.startswith(deployments.HOWTO) else "")))
     if config(root).get("criteria"):
-        found += render.stale_blocks(root) + (render.generated(root) if feature_pages(root) else [])
+        found += render.stale_blocks(root) + (render.generated(root) if feature_pages(root) else []) + viewer.problems(root)
     return found
 
 
@@ -283,6 +288,7 @@ def cmd_check(args):
     point = entry.problems(root)
     notes = [item for item in point if item[0] in ("LAG", "SKIPPED")]
     found = problems(root, args.base) + contract(root) + counts(root) + [i for i in point if i not in notes]
+    found += [c for c in render.sysmap.problems(root) if c[0] != "NOTE"]
     bad, memo = spec.check(root), spec.notes(root)
     found = spec.quiet(root, found)
     notes += [i for i in found if i[0] == "NOTE"]
@@ -335,6 +341,7 @@ def cmd_publish(args):
         render.refresh(root)
     found = problems(root, None) + [c for c in contract(root) if c[0] not in ("CHANGED", "NOTE")]
     found += [c for c in counts(root) if c[1].startswith(wiki_dir(root) + "/")]
+    found += [c for c in render.sysmap.problems(root) if c[0] != "NOTE"]
     if found:
         for kind, page, detail in found:
             print("%s %s: %s" % (kind, page, detail))
@@ -345,7 +352,7 @@ def cmd_publish(args):
         wiki = os.path.join(temp, "wiki")
         clone(url, wiki)
         before = git("rev-parse", "HEAD", cwd=wiki)
-        changed = []
+        changed, over = [], sysmarks.marked(root)
         made = [name for name in pageformat.GENERATED if os.path.exists(os.path.join(root, wiki_dir(root), name + ".md"))]
         for page in sorted(set(rows) | set(made)):
             text = slurp(page_file(root, page))
@@ -358,12 +365,13 @@ def cmd_publish(args):
                 if not old.startswith(MARKER) and page not in args.adopt:
                     sys.exit("REFUSED: the wiki already has %s, and this tool didn't write it. Nothing was published. "
                              "Fix: rename your page, or pass --adopt %s to replace it." % (page, page))
+            text = over[page](old) if page in over else text
             if old != text:
                 changed.append(page)
                 if not args.dry_run:
                     with open(target, "w") as handle:
                         handle.write(text)
-        changed += counting.copy_images(root, wiki_dir(root), set(rows) | set(made), wiki, args.dry_run)
+        changed += counting.copy_images(root, wiki_dir(root), set(rows) | set(made), wiki, args.dry_run, over)
         for page in changed:
             print("%s %s" % ("WOULD WRITE" if args.dry_run else "WROTE", page))
         if args.dry_run or not changed:

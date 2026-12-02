@@ -28,6 +28,7 @@ import graph  # noqa: E402
 import schedule_load as sl  # noqa: E402
 import replan as lim  # noqa: E402
 import proctree  # noqa: E402
+import review_view  # noqa: E402
 from batch import agent_command  # noqa: E402
 from worker import now  # noqa: E402
 try:
@@ -214,6 +215,11 @@ def launch(state, prompt, cfg):
     command, agent = agent_command(cfg, state)
     if not command:
         sys.exit("REFUSED: no agent_command in .loop/config.json.")
+    # DLF-1.3 at a task's start: the task's record opens this goal's start; an uncovered goal keeps the typed start
+    try:
+        os.environ.get("LOOP_ROLE") != "worker" and subprocess.run([sys.executable, beside("../../workflow-delivery/scripts/goal.py"), "task-start", state["slug"]], cwd=state["worktree"], capture_output=True)  # never from a worker
+    except OSError:
+        pass  # no worktree to run in: the typed start stays
     graph.keep_stop(record_path(state["slug"]), dict(state, status="running"))  # before any process starts
     env = dict(os.environ, LOOP_BATCH="1", LOOP_ROLE="worker")
     if os.path.exists(beside("worker.py")):
@@ -257,7 +263,7 @@ def freeze(goal, cfg):
     review.frozen_twice(root(), "refs/heads/" + branch, slug)
     state = {"slug": slug, "goal": goal["goal"], "status": "queued", "step": "", "tries": 0, "flow": {},
              "branch": branch, "worktree": tree, "touches": goal["touches"], "pid": None, "pr": "", "batch": True,
-             "done_sha": hashlib.sha256("\n".join(lines).encode()).hexdigest(),
+             "done_sha": hashlib.sha256("\n".join(lines).encode()).hexdigest(), "reads_from": 1,
              "release": goal.get("release", ""), "waiting": None, "finding": "", "log": [],
              "waits_on": goal["depends"], "rules_at": {"idea": known_rules()}, **({"schedule": goal["sched"]} if goal.get("sched") else {})}
     graph.stamp(state)
@@ -414,19 +420,6 @@ def cmd_go(args):
     return 0
 
 
-def tell(seen, told):
-    for state in runs():
-        now_is = (state.get("status"), state.get("step"), state.get("pr"))
-        if seen.get(state["slug"]) != now_is:
-            seen[state["slug"]] = now_is
-            print("%s %s step=%s pr=%s" % (state["slug"], now_is[0], now_is[1] or "-", now_is[2] or "-"), flush=True)
-        ask = state.get("waiting")
-        if state.get("status") == "waiting" and ask and state["slug"] not in told:
-            told.add(state["slug"])
-            print("WAITS ON YOU %s: %s Type: %s" % (state["slug"], ask.get("ask"), " or ".join(ask.get("words", []))),
-                  flush=True)
-
-
 def cmd_watch(args):
     cfg = config()
     seen, told = {}, set()
@@ -435,7 +428,7 @@ def cmd_watch(args):
         found, why = pool()
         refresh()
         if found is None:  # unknown ownership: no mend, start, assign
-            tell(seen, told)
+            review_view.tell(runs, seen, told)
             print(graph.pool_fix(why), flush=True)
             if args.once:
                 break
@@ -443,7 +436,7 @@ def cmd_watch(args):
             continue
         pending = keep_moving(cfg, args.skill_dir)
         begun, _ = start_round(args, cfg)
-        tell(seen, told)
+        review_view.tell(runs, seen, told)
         if args.once or not (begun or pending or any(state.get("status") == "running" and graph.holds_slot(state, taken()) for state in runs())):
             break
         time.sleep(interval)

@@ -99,13 +99,17 @@ def image_trouble(root, folder, pages):
              "embed its bare file name" % (path, folder, folder)) for page, path, here in images(root, folder, pages) if not here]
 
 
-def copy_images(root, folder, pages, wiki, dry):
+def copy_images(root, folder, pages, wiki, dry, over={}):
     out = []
     for img in sorted({path for _, path, here in images(root, folder, pages) if here}):
         src, dst = os.path.join(root, folder, img), os.path.join(wiki, img)
-        if not os.path.exists(dst) or open(src, "rb").read() != open(dst, "rb").read():
+        old = open(dst, "rb").read() if os.path.exists(dst) else None
+        new = open(src, "rb").read()
+        if img in over:
+            new = over[img](old and old.decode("utf-8", "replace")).encode()
+        if old != new:
             out.append(img)
-            dry or shutil.copyfile(src, dst)
+            dry or open(dst, "wb").write(new)
     return out
 
 

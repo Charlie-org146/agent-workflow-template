@@ -55,7 +55,7 @@
   "memory_start_line": "25% free",
   "memory_swap_stop": 95,
   "govern_hook": true,
-  "digest_mail": "cloudflare",
+  "digest_mail": "smtp",
   "test_budget_minutes": 15,
   "step_budget_minutes": 30,
   "prep_budget_minutes": 25,

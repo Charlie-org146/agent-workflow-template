@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """DLF-1.3 after the start. A marked goal's stop never waits on the owner: it is a recorded decision. With no safety class
-the recommendation is taken and filed; inside an approved item it goes on under that item; otherwise a finding is open at
-once and the safe option applies. pr and merge refuse while a finding is open, and open one for each class and file of the
-branch diff that no approved item or earlier finding covers. Only operation closes a finding. Imported by the delivery,
-monitoring and release scripts. Standard library only."""
+the recommendation is taken and filed; inside an approved item it goes on under it; otherwise a finding is open at once and
+the safe option applies. pr and merge refuse while a finding is open, and open one for each class and file of the branch diff
+no approved item or earlier finding covers. Only operation closes a finding. Standard library only."""
 import hashlib
 import json
 import os
@@ -13,6 +12,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import decisions  # noqa: E402
 import dlf  # noqa: E402
+import ruled as rl  # noqa: E402
+from ruled import hand_note  # noqa: E402,F401  (moved whole: this file is at its byte cap)
 import safety_scan  # noqa: E402
 import start_answer  # noqa: E402
 
@@ -28,8 +29,8 @@ def git(top, *args):
 
 
 def off(top, state):
-    """Why deliver-first is off for this goal, or "". Off wins: the committed base config, the working copy and an
-    always-ask record each turn it off, and a branch can't turn it back on (E16)."""
+    """Why deliver-first is off for this goal, or "". Off wins: the base config, the working copy and an always-ask record
+    each turn it off; a branch can't turn it back on (E16)."""
     slug = state["slug"]
     here, scope = dlf.setting(top, slug)
     if not here:
@@ -68,8 +69,8 @@ def voided(entries):
 
 
 def covering(state, kind, files, gone=()):
-    """The approved item that covers this class and every one of these files. A stop that names files is never inside an
-    item that names none, and one that names no files is inside nothing: its action can't be matched by a program."""
+    """The approved item that covers this class and all these files. A stop naming files is never inside an item that names
+    none; one naming no files is inside nothing (its action can't be matched by a program)."""
     if (state.get("start_answer") or {}).get("verdict") != "approve" or not files:
         return None
     for item in state["start_answer"].get("items") or []:
@@ -101,9 +102,8 @@ def settle(top, runs, state, stop, occ, what, words, rec, ctx):
                             "again", "ONE_REVIEW_DIFF")
     files = safety_scan.diff_classes(diff) if diff else {}
     label = next((ctx.get(k) for k in ("cls", "label") if ctx.get(k) in dlf.SAFETY), "")
-    classes = set(safety_scan.text_classes(what, label=label)) | set(files)
+    classes = set(safety_scan.item_classes(what, label=label)) | set(files)
     private = dlf.safe(top, what) != what or dlf.safe(top, rec) != rec
-    private and classes.add(safety_scan.PRIVATE)
     classes = [name for name in dlf.SAFETY if name in classes]
     question, advice = (WITHHELD, WITHHELD) if private else (" ".join(what.split())[:300], " ".join(rec.split())[:300])
     items = {name: covering(state, name, files.get(name) or [], voided(found)) for name in classes}
@@ -113,6 +113,9 @@ def settle(top, runs, state, stop, occ, what, words, rec, ctx):
     if outside:
         number = next((e["n"] for e in found if e["kind"] == "finding" and e.get("key") == key), None) or note(
             runs, slug, key, classes=outside, files=named, question=question, source="stop", head=head_of(top))
+    if outside and (state.get("start_answer") or {}).get("task_record"):  # DLF-1.3 at a task's start: one question for the unlisted class
+        import task_start
+        task_start.later_record(top, runs, state, outside, {name: files.get(name) or [] for name in outside}, dlf.safe)
     taken = ("safe option, finding %d: fix it in the build, or drop that part" % number if outside else
              "inside approved item %s: %s" % (", ".join(str(i["n"]) for i in items.values()), advice) if classes else advice)
     entry = decisions.add(runs, slug, "decision", key=key, stop=stop, question=question, taken=taken, safety=classes,
@@ -124,13 +127,6 @@ def settle(top, runs, state, stop, occ, what, words, rec, ctx):
     return "continue", lid or status or "decision %d" % entry
 
 
-def hand_note(cfg, state):
-    """What pr says where the merge won't go through merge.py: its holds can't be enforced on a merge by hand."""
-    if not state.get("one_review") or cfg.get("auto_merge") is True and state.get("release") != "ask":
-        return ""
-    return "NOTE: a merge done by hand doesn't run merge.py's one-review checks, so they are not enforced on it"
-
-
 def owners_wait(top, state):
     """The waits a one-review goal still leaves with the owner: the release choice, and deliver-first off or always ask."""
     return state.get("release") == "ask" and state.get("step") == "release" or bool(off(top, state))
@@ -139,17 +135,17 @@ def owners_wait(top, state):
 def answered(top, runs, slug, asked):
     """An operation hold's answer is a listed decision like any other; a safety question also leaves an open finding."""
     question = WITHHELD if dlf.safe(top, asked) != asked else " ".join(asked.split())[:300]
-    classes = safety_scan.text_classes(asked)
+    classes = safety_scan.item_classes(asked)
     classes and note(runs, slug, "hold:%s:%s" % (decisions.stamp(), question[:40]), classes=classes, files=[], question=question,
                      source="hold", head=head_of(top))
     decisions.add(runs, slug, "decision", key="hold:%s:%s" % (decisions.stamp(), question[:40]), stop="hold", question=question,
-                  taken="the operation answered it and the goal went on", safety=safety_scan.text_classes(question), inside=[], files=[])
+                  taken="the operation answered it and the goal went on", safety=safety_scan.item_classes(question), inside=[], files=[])
 
 
 def findings(entries):
     """(open, closed) findings by number; a close entry carries how."""
     every = {e["n"]: e for e in entries if e["kind"] == "finding"}
-    closed = {e["finding"]: dict(every[e["finding"]], how=e["how"], files=e["files"], at_fix=e.get("head")) for e in entries
+    closed = {e["finding"]: dict(every[e["finding"]], how=e["how"], files=e["files"], at_fix=e.get("head"), record=e.get("record"), orig=every[e["finding"]]["files"]) for e in entries
               if e["kind"] == "close" and e["finding"] in every}
     return {n: e for n, e in every.items() if n not in closed}, closed
 
@@ -208,7 +204,7 @@ def blockers(top, runs, state, base, head):
 
 def reopened(top, item, point, head):
     """Why a closed finding is open again at `head`, or ""."""
-    if item["how"] in ("drop", "not-taken"):
+    if item["how"] in ("drop", "not-taken") and not item.get("record"):
         back = changed(top, point, head, item["files"])
         return "%s changed after it was closed" % ", ".join(back) if back else ""
     if item["how"] != "fix":
@@ -234,7 +230,7 @@ def rescan(top, point, head, names, classes):
     return sorted(set(safety_scan.diff_classes(text)) & set(classes))
 
 
-def proven_fix(top, item, number, slug, names, base, row, reader):
+def proven_fix(top, item, number, slug, names, base, row, reader, record=""):
     """E14: what shows a finding was fixed in the build; returns the commit and the verdict's seal."""
     def no(why):
         refuse("finding %d is not closed as fixed: %s" % (number, why), "ONE_REVIEW_CLOSE")
@@ -244,7 +240,9 @@ def proven_fix(top, item, number, slug, names, base, row, reader):
     git(top, "merge-base", "--is-ancestor", since, now)[0] and no("the commit it was opened on has left the branch")
     changed(top, since, now, names) or no("no commit after the finding changes %s" % ", ".join(names))
     left = rescan(top, point, now, names, item["classes"])
-    left and no("the rescan still matches %s; a class that matches by its path closes only by drop or stop" % ", ".join(left))
+    ruled = set(left) == {safety_scan.TESTS}  # a ruled fix: only a loosened or deleted test, with an approving record
+    left and not ruled and no("the rescan still matches %s; a class that matches by its path closes only by drop or stop" % ", ".join(left))
+    left and ruled and not record and no("the rescan still matches %s; a test change closes as fixed only with --record naming an approving record, else by drop or stop" % ", ".join(names))
 
     def rows(ref):
         code, text = git(top, "cat-file", "blob", ref + ":.loop/regression.tsv")
@@ -259,12 +257,18 @@ def proven_fix(top, item, number, slug, names, base, row, reader):
             said = handle.read()
     except (OSError, TypeError):
         no("--reader names a fresh reader's reply that ends VERDICT: FIXED")
+    proof = {}
+    if left and ruled:  # after the row and red-run checks, before the reader's verdict is read
+        import ruled as rl
+        rl.one_files(top, names, now, point)
+        again = [f for f in names if rescan(top, point, now, [f], item["classes"])]
+        proof = {"record": rl.check(top, slug, list(item.get("orig") or item["files"]), again, record)}
     lines = said.decode("utf-8", "replace").strip().split("\n")
     lines[-1].strip() == "VERDICT: FIXED" or no("the reader's last line is not VERDICT: FIXED")
-    return {"head": now, "row": row, "reader": hashlib.sha256(said).hexdigest()}
+    return dict(proof, head=now, row=row, reader=hashlib.sha256(said).hexdigest())
 
 
-def close(top, runs, state, number, how, why, files, base, by, save=None, row="", reader=""):
+def close(top, runs, state, number, how, why, files, base, by, save=None, row="", reader="", record=""):
     """Close one open finding by its fix, by dropping its part, as an asked action not taken, or by stopping the goal."""
     slug = state["slug"]
     still, closed = findings(decisions.require(runs, state))
@@ -276,13 +280,16 @@ def close(top, runs, state, number, how, why, files, base, by, save=None, row=""
     why = " ".join(why.split())
     why and dlf.safe(top, why) == why or refuse("give a --why the private-name scan passes", "ONE_REVIEW_CLOSE")
     names = sorted(set(item["files"]) | set(files))  # files are added, never removed
-    if how == "not-taken":
-        item["source"] == "pr diff" and refuse("this finding is in the branch, not an asked action: drop it or stop", "ONE_REVIEW_CLOSE")
+    owned = how == "not-taken" and item["source"] == "pr diff" and bool(record) and rl.not_taken(top, slug, item, record, files)
+    if how == "not-taken" and item["source"] == "pr diff" and not owned:
+        refuse("this finding is in the branch, not an asked action: drop it or stop (a tests finding closes with --record)", "ONE_REVIEW_CLOSE")
     if how == "drop" and not names:
         refuse("finding %d names no files: add them with --files, or use not-taken for an action that was asked about, or stop"
                % number, "ONE_REVIEW_CLOSE")
-    proof = proven_fix(top, item, number, slug, names, base, row, reader) if how == "fix" else {}
-    if how in ("drop", "not-taken") and names:
+    record and how != "fix" and not owned and refuse("--record goes only with --how fix", "ONE_REVIEW_CLOSE")
+    proof = proven_fix(top, item, number, slug, names, base, row, reader, record) if how == "fix" else {}
+    owned and proof.update(record=record)  # a close with a record id is not reopened by its files
+    if how in ("drop", "not-taken") and names and not owned:
         left = changed(top, base_point(top, base, "HEAD"), "HEAD", names)
         left and refuse("the part is still in the branch: %s differs from the base. Take it out, commit, then close it" % ", ".join(left),
                         "ONE_REVIEW_CLOSE")
@@ -304,7 +311,7 @@ def cmd_close(g, args):
     state = g.load(args.slug)
     files = [f.strip() for f in args.files.split(",") if f.strip()]
     close(g.root(), g.state_dir(), state, args.number, args.how, args.why, files, "origin/" + g.config()["base"], "operation", save=g.save,
-          row=args.row, reader=args.reader)
+          row=args.row, reader=args.reader, record=args.record)
     print("CLOSED finding %d of %s: %s" % (args.number, args.slug, args.how))
     return 0
 
@@ -314,7 +321,10 @@ def cmd_decide(g, args):
     g.guards.operation_only(g, "record a finding of", args.slug)
     state = g.load(args.slug)
     state.get("one_review") or refuse("%s is not a one-review goal" % args.slug, "ONE_REVIEW_DECIDE")
-    args.cls in dlf.SAFETY or refuse("--class is one of: %s" % "; ".join(dlf.SAFETY), "ONE_REVIEW_DECIDE")
+    if args.cls in dlf.RETIRED:
+        print("%s is no longer a safety class: no finding opened" % args.cls)
+        return
+    args.cls in dlf.SAFETY + (safety_scan.PROMISE,) or refuse("--class is one of: %s" % "; ".join(dlf.SAFETY + (safety_scan.PROMISE,)), "ONE_REVIEW_DECIDE")
     files = [f.strip() for f in args.files.split(",") if f.strip()]
     text = WITHHELD if dlf.safe(g.root(), args.finding) != args.finding else " ".join(args.finding.split())[:300]
     number = note(g.state_dir(), args.slug, "decide:%s:%s" % (args.cls, text), classes=[args.cls], files=files, question=text,

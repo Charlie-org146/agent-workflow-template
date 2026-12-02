@@ -98,7 +98,8 @@ with tempfile.TemporaryDirectory() as TMP:
         with open(checkin, "w") as f:
             f.write(text)
         done = subprocess.run([sys.executable, NOTIFY, "send", "--checkin", checkin], cwd=boxes[name], env=env_of(name), capture_output=True, text=True)
-        return done.stdout + done.stderr
+        paged = subprocess.run([sys.executable, NOTIFY.replace("notify.py", "page.py"), "send", "--text-stdin", "--test-mail-env", env_file], input=text, cwd=boxes[name], env=env_of(name), capture_output=True, text=True)  # email-page: Needs you items are paged
+        return done.stdout + done.stderr + paged.stdout + paged.stderr
 
     def record(name, slug, **fields):
         with open(os.path.join(boxes[name], ".git", "loop", "runs", slug + ".json"), "w") as f:
@@ -119,7 +120,7 @@ with tempfile.TemporaryDirectory() as TMP:
     texts = [p.get("text", "") for p in POSTS]
     ask = next((t for t in texts if "ask-goal" in t), "")
     check(len(POSTS) == 3, "a new Needs-you item and a merged release each give one mail (%d)" % len(POSTS))
-    check("1. keep (recommended)" in ask and "2. drop" in ask, "the question has numbered options and a recommendation")
+    check("1 keep ⭐ recommended" in ask and "2 drop" in ask, "the question has numbered options and a recommendation")
     check(any("released as v2.0.0" in t and "1. noted, nothing to do (recommended)" in t for t in texts), "the release mail has the report and an option")
     check(all("Question id: q-" in t for t in texts), "every mail carries its question id")
     POSTS.clear()

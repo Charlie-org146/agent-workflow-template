@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # windows: ok
-# reads: skills/workflow-monitoring/scripts/sessions.py skills/workflow-monitoring/scripts/worker.py
+# reads: skills/workflow-monitoring/scripts/sessions.py skills/workflow-monitoring/scripts/worker.py skills/workflow-monitoring/scripts/pause_view.py
 """#3868: a goal's pull request merges only through its own merge.py, never as a side effect of a report.
 
 Two goals sit at pr in a repo with auto_merge on. A session report for one of them (waiting, or merged for a PR that is
@@ -89,6 +89,8 @@ with tempfile.TemporaryDirectory() as tmp:
     report("goal2", "waiting", "PR open, wait for the go", hold=True)  # wording says nothing about holding
     held2 = sessions.load("goal2")
     check(worker.held_by_operation(held2), "report --hold holds a goal whatever the report says")
+    import pause_view  # done line 4 of v110-gate-hygiene, option B: a derived view; the status field itself is left alone
+    check(pause_view.line(held2).startswith("PAUSED goal2 since ") and pause_view.line(sessions.load("goal1")) == "", "a held goal reads PAUSED since <time>; one that is not held reads nothing")
     del calls[:]
     worker.release_step(dict(held2, release=""))
     check(not calls, "the worker's exit fallback skips a goal held with --hold")

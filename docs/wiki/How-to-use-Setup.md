@@ -173,7 +173,7 @@ Every repo setting from the template's settings reference, with this repo's valu
 | `judge_env` | No longer read. | set "judge_env" in .loop/config.json | `ANTHROPIC_API_KEY` | default |
 | `judge_setup` | No longer read; old configs stay valid. | set "judge_setup" in .loop/config.json | `(empty)` | default |
 | `digest_owner` | Who the digest comment mentions; empty is the repo owner (an organisation: none). | set "digest_owner" in .loop/config.json | `(empty)` | default |
-| `digest_mail` | How the round's digest is mailed: cloudflare, smtp or off; keys stay in Actions secrets. | set "digest_mail" in .loop/config.json | `cloudflare` | default |
+| `digest_mail` | How the round's digest is mailed: cloudflare, smtp or off; keys stay in Actions secrets. | set "digest_mail" in .loop/config.json | `cloudflare` | **overridden:** `smtp` |
 | `smtp_host` | The SMTP server digest_mail smtp uses (with the DIGEST_SMTP_* secrets). | set "smtp_host" in .loop/config.json | `smtp.gmail.com` | default |
 | `smtp_port` | 465 (TLS) or 587 (STARTTLS) for digest_mail smtp. | set "smtp_port" in .loop/config.json | `465` | default |
 | `review_depth` | full runs the whole plan and review pipeline and refuses a condensed run; condensed allows one. | set "review_depth" in .loop/config.json | `full` | default |
@@ -187,7 +187,7 @@ Every repo setting from the template's settings reference, with this repo's valu
 | `machine_setup` | Machine setup items (allow, routine, secret, connector) machine.py applies on adoption. | set "machine_setup" in .loop/config.json | `[]` | default |
 | `automation` | Routines the Automation table lists: {name, does, cadence, runs}. | set "automation" in .loop/config.json | `[]` | **overridden:** `[{"name": "health", "does": "Checks the repo, files findings.", "cadence": "47 */4 * * *", "runs": "mac:agent-workflow-template-health-regression"}, {"name": "regression", "does": "Runs the regression rows.", "cadence": "17 */4 * * *", "runs": "mac:agent-workflow-template-health-regression"}, {"name": "digest email", "does": "Mails the round's digest.", "cadence": "with each health round", "runs": "mac:agent-workflow-template-health-regression"}]` |
 | `deliver_first` | Default on. {goal: {ID: false}, task: {...}, release: {...}} turns it off for a scope (most specific wins); set only with dlf.py set deliver_first off --scope S --id ID --owner-record R. | set "deliver_first" in .loop/config.json | `{}` | default |
-| `one_review` | true: a goal asks the owner once, at its start (DLF-1.3). Read from committed config. false: later stops wait again; open findings stay. | set "one_review" in .loop/config.json | `false` | **overridden:** `true` |
+| `one_review` | true: a task asks the owner once, at its start, and its goals start by themselves (DLF-1.3). Read from committed config. false: later stops wait again; open findings stay. | set "one_review" in .loop/config.json | `false` | **overridden:** `true` |
 | `topics` | Home's Topic column: {topic: [feature pages]} in order; unlisted pages go under Other; empty: no column. | set "topics" in .loop/config.json | `{}` | **overridden:** `{"Build loop": ["Delivery", "Monitoring", "Operation", "Check-in-and-board", "Deliver-first", "Checks-by-size", "Autonomous-sizing"], "Quality": ["Regression", "Health", "Guardrails", "Fast-checks", "Cheap-checks"], "Operations": ["Automation", "Setup", "Machines", "Task-first"], "Docs": ["Documentation"]}` |
 | `ci_levels` | Target of scheduled and tag regression runs: nightly (every row) or land. | set "ci_levels" in .loop/config.json | `nightly` | default |
 | `l1_minutes` | L1's time goal on a pull request, in minutes; a longer run prints missed: and why. | set "l1_minutes" in .loop/config.json | `10` | default |
@@ -219,6 +219,7 @@ Every repo setting from the template's settings reference, with this repo's valu
 | `full_auto` | Off keeps every gate; true lets the operation session take a worker's recommended option, safety ones wait. | set "full_auto" in .loop/config.json | `false` | **overridden:** `true` |
 | `pool_size` | Idle worker sessions the pool keeps; low, the operation session asks you for more. | set "pool_size" in .loop/config.json | `20` | default |
 | `silent_minutes` | Minutes of silence before a worker shows under Needs you; LOOP_SESSION_QUIET (s) overrides. | set "silent_minutes" in .loop/config.json | `30` | default |
+| `console` | Console: its lists file (empty = no console) and rule numbers. | set "console" in .loop/config.json | `{"file": "", "ready_wait": 10, "late_factor": 2, "merge_within": 15, "gate_stale": 30}` | default |
 | `feature_labels` | true tags each health and regression issue feature:<Page>, creating the label. | set "feature_labels" in .loop/config.json | `false` | default |
 | `workers` | app: no background process; an untaken goal waits for sessions.py bind. auto: a background agent if no session can start. | set "workers" in .loop/config.json | `(empty)` | **overridden:** `app` |
 <!-- settings:end -->

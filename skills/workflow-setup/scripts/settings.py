@@ -8,6 +8,8 @@ import os
 import re
 import subprocess
 import sys
+sys.path.append(os.path.dirname(__file__))
+from update import DEPTHS, check_depth, splice
 
 os.environ.update(GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1", GIT_EDITOR="true", GIT_ASKPASS="true", SSH_ASKPASS="true")
 
@@ -49,7 +51,7 @@ TABLE = [
     ("machine_setup", REPO, [], "Machine setup items (allow, routine, secret, connector) machine.py applies on adoption."),
     ("automation", REPO, [], "Routines the Automation table lists: {name, does, cadence, runs}."),
     ("deliver_first", REPO, {}, "Default on. {goal: {ID: false}, task: {...}, release: {...}} turns it off for a scope (most specific wins); set only with dlf.py set deliver_first off --scope S --id ID --owner-record R."),
-    ("one_review", REPO, False, "true: a goal asks the owner once, at its start (DLF-1.3). Read from committed config. false: later stops wait again; open findings stay."),
+    ("one_review", REPO, False, "true: a task asks the owner once, at its start, and its goals start by themselves (DLF-1.3). Read from committed config. false: later stops wait again; open findings stay."),
     ("topics", REPO, {}, "Home's Topic column: {topic: [feature pages]} in order; unlisted pages go under Other; empty: no column."),
     ("ci_levels", REPO, "nightly", "Target of scheduled and tag regression runs: nightly (every row) or land."),
     ("l1_minutes", REPO, 10, "L1's time goal on a pull request, in minutes; a longer run prints missed: and why."),
@@ -81,6 +83,7 @@ TABLE = [
     ("full_auto", REPO, False, "Off keeps every gate; true lets the operation session take a worker's recommended option, safety ones wait."),
     ("pool_size", REPO, 20, "Idle worker sessions the pool keeps; low, the operation session asks you for more."),
     ("silent_minutes", REPO, 30, "Minutes of silence before a worker shows under Needs you; LOOP_SESSION_QUIET (s) overrides."),
+    ("console", REPO, {"file": "", "ready_wait": 10, "late_factor": 2, "merge_within": 15, "gate_stale": 30}, "Console: its lists file (empty = no console) and rule numbers."),
     ("feature_labels", REPO, False, "true tags each health and regression issue feature:<Page>, creating the label."),
     ("workers", REPO, "", "app: no background process; an untaken goal waits for sessions.py bind. auto: a background agent if no session can start."),
     ("command", PRIVATE, ["claude", "-p"], "Flow file: the agent command that runs each flow step unattended."),
@@ -104,7 +107,6 @@ TABLE = [
     ("notify_budget", PRIVATE, 20, "Daily mail budget."),
 ]
 FLOW_KEYS = ("command", "allowed_tools", "model", "suite", "steps", "overrides", "env", "probe", "probe_expect", "full_markers", "limit")
-DEPTHS = ("full", "condensed")
 
 
 def keys(home):
@@ -189,11 +191,6 @@ def repo_defaults():
 RETIRED = ("criteria_max", "max_regression_rows", "health_script_bytes", "health_skill_lines")
 
 
-def check_depth(held, path):
-    if "review_depth" in held and held["review_depth"] not in DEPTHS:
-        sys.exit("REFUSED: review_depth is %r in %s. Fix: full or condensed." % (held["review_depth"], path))
-
-
 def repo_help(held):
     found = held.get("_help") if isinstance(held.get("_help"), dict) else {}
     return dict({k: t for k, _, _, t in TABLE if k in ("review_depth",)}, **found)
@@ -237,7 +234,6 @@ def health_path():
 
 @functools.lru_cache(None)
 def names():
-    """The owner's private-name patterns, from private.py."""
     try:
         path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "workflow-delivery", "scripts", "private.py")
         spec = importlib.util.spec_from_file_location("private_names", path)
@@ -256,7 +252,6 @@ def private_value(text):
 
 
 def resolve(repo):
-    """[(setting, value, layer, home)]."""
     held, flow, health = load(os.path.join(repo, ".loop", "config.json")), load(private_path()), load(health_path())
     named = lambda var, path: "$" + var if os.environ.get(var) else path.replace(os.path.expanduser("~"), "~")
     homes = {"flow": named("LOOP_FLOW", private_path()), "health": named("LOOP_HEALTH", health_path())}
@@ -317,9 +312,8 @@ def main():
     if args.command == "reference":
         text = reference()
         if args.write:
-            path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "references", "settings.md")
-            with open(path, "w") as handle:
-                handle.write(text)
+            path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "loop-files.md")
+            splice(path, text)
             print("WROTE " + os.path.normpath(path))
         else:
             print(text, end="")

@@ -47,6 +47,19 @@ os.environ.update(GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1", GIT_EDITOR="t
 STAMP, KEPT = "workflow-package.json", ".workflow-kept"
 SHARED = ("loop-files.md",)
 CAP = 20 * 1024 * 1024
+DEPTHS = ("full", "condensed")
+
+
+def check_depth(held, path):
+    if "review_depth" in held and held["review_depth"] not in DEPTHS:
+        sys.exit("REFUSED: review_depth is %r in %s. Fix: full or condensed." % (held["review_depth"], path))
+
+
+def splice(p, t):
+    s = open(p, newline="").read()
+    i = s.rfind("\n# ") + 1
+    s.startswith("# Settings reference\n", i) and s.count("\n# Settings reference\n") == 1 or sys.exit("SETTINGS_WRITE_HEADING")
+    open(p, "w", newline="").write(s[:i] + t)
 
 
 def version_key(text):
@@ -114,7 +127,7 @@ def commit(repo, message, files):
     try:
         out = proc.communicate()[0]
     except BaseException:
-        stop(proc, signal.SIGTERM)  # TERM first, so git removes its index.lock (a KILL leaves it)
+        stop(proc, signal.SIGTERM)
         try:
             proc.wait(timeout=10)
         except subprocess.TimeoutExpired:
@@ -240,7 +253,7 @@ def fetch(name, where, tag, into):
     try:
         tag = tag or gh("release", "view", "--repo", name, "--json", "tagName", "-q", ".tagName").stdout.strip()
         done = tag and gh("release", "download", tag, "--repo", name, "--pattern", "*.zip", "--dir", into)
-        if tag and (done.returncode or not os.listdir(into)):  # none: the source archive
+        if tag and (done.returncode or not os.listdir(into)):
             done = gh("release", "download", tag, "--repo", name, "--archive", "zip", "--dir", into)
     except FileNotFoundError:
         refuse("gh not found on PATH", "UPDATE_NO_GH", "install gh, or run update --from <ZIP|DIR>")

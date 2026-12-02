@@ -150,7 +150,7 @@ def chain(parent, path):
     return " -> ".join(reversed(links))
 
 
-NARROW = """# Written by workflow-regression (regression.py workflow). The rows a change reaches; the full suite runs on the schedule only.
+NARROW = """# Written by workflow-regression (regression.py workflow). A pull request runs the rows its change reaches at L0 and L1; main's full run proves every other row.
 name: regression-pr
 on:
   pull_request:
@@ -188,8 +188,7 @@ jobs:
           trap 'c=$?; echo "end $(date +%s) $c" >> "$S"' EXIT
           T=${{ runner.temp }}/t.tsv
           touch all.tsv; cat .github/workflows/row-times.tsv all.tsv 2>/dev/null | awk -F'\t' -v OFS='\t' '$3!="CUT"{$3=""}1' >$T; rm all.tsv  # o852: committed times, the cache's over them
-          IDS=$(python3 skills/workflow-regression/scripts/regression.py ids --but-skips) || exit 1  # QUICK-5: every row but the local-only ones, on every pull request
-          R="python3 skills/workflow-regression/scripts/regression.py run --ids $IDS"
+          R="python3 skills/workflow-regression/scripts/regression.py run @LEVELS@ --reuse --tier goal"  # QUICK-5: the rows the change reaches at L0 and L1
           B=-1  # no budget, nothing LEFT
           [ "${{ matrix.shard }}" != tree ] || { LOOP_ROW_TIMES=$T $R --tree --timeout 300 --budget -1 && python3 skills/workflow-regression/scripts/cutgate.py $T tree.tsv .loop/regression-skips.tsv; exit $?; }
           LOOP_ROW_TIMES=$T LOOP_PR_SHARD=${{ matrix.shard }}/8 $R --budget $B --timeout 300
@@ -305,9 +304,6 @@ def workflow(root, given, write_main):
     text = open(main_path).read() if ours(main_path) else ""  # task 16: every push to main gets the full run a promotion reads
     if text and "  push:\n    branches: [main]\n" not in text:
         open(main_path, "w").write(text.replace("\non:\n", "\non:\n  push:\n    branches: [main]\n", 1))
-    text = open(main_path).read() if ours(main_path) else ""  # a push run is dry: no --live (a pull_request or dispatch run keeps its own)
-    if "&& github.event_name != 'push' && '--live'" not in text and "github.ref == 'refs/heads/main' && '--live'" in text:
-        open(main_path, "w").write(text.replace("github.ref == 'refs/heads/main' && '--live'", "github.ref == 'refs/heads/main' && github.event_name != 'push' && '--live'"))
     path = os.path.join(base, "regression-pr.yml")
     if not os.path.exists(os.path.join(root, "skills", "workflow-regression", "scripts", "regression.py")):
         print("NOT WRITTEN: regression-pr.yml needs skills/workflow-regression/ in this repo (an adopting repo without it keeps the embedded runner)")

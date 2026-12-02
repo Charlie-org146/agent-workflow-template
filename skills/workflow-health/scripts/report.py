@@ -25,7 +25,7 @@ GROUPS = (
      ("private", "scan-hook", "hooks", "workflow-permissions")),
     ("size", "Size", "a maintainer's angle: can someone still read this?", ()),  # principle 5: no rules by design
     ("hygiene", "Hygiene", "a janitor's angle: is anything left lying around?",
-     ("findings", "waiting", "branches", "eta-missing", "eta-extended", "eta-overrun", "eta-unmarked", "eta-missed", "eta-rate", "statement-wrong", "worktrees", "local-branches", "idle-sessions")),
+     ("findings", "waiting", "branches", "console-timer", "eta-missing", "eta-extended", "eta-overrun", "eta-unmarked", "eta-missed", "eta-rate", "statement-wrong", "worktrees", "local-branches", "idle-sessions")),
     ("adoption", "Adoption", "another repo's angle: would this work installed fresh?",
      ("config", "checks-run-tests", "template-version", "scheduled", "machine", "no-fit", "agent-tools", "prompt-pointer", "migration", "milestones", "matrix")),
     ("controls", "Controls", "the checker's own angle: can each rule fire?", ()),

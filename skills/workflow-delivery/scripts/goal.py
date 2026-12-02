@@ -3,8 +3,8 @@
 
 usage: goal.py <command> <slug> [options]
 
-  new SLUG --here --goal TEXT --done LINE [--touches A,B] [--release R]
-  queue SLUG --goal TEXT --done LINE [--touches A,B] [--depends-on A,B]
+  new SLUG --here --goal TEXT --done LINE [--touches A,B ...] [--release R]
+  queue SLUG --goal TEXT --done LINE [--touches A,B ...] [--depends-on A,B]
   step SLUG NAME [--note TEXT] [--tokens N]
   record SLUG STEP --file REPLY [--in-session] [--tokens N|unknown]
   pr SLUG
@@ -193,7 +193,7 @@ def cmd_answer(args):
 
 
 cmd_adopt = lambda args: fit.cmd_adopt(ME, args)
-cmd_queue = lambda args: fit.cmd_queue(ME, args)
+cmd_queue = lambda args: fit.cmd_queue(ME, argparse.Namespace(**dict(vars(args), touches=",".join(args.touches))))  # batch.py reads one string
 cmd_set = lambda args: fit.cmd_set(ME, args)
 cmd_touches = lambda args: guards.cmd_touches(ME, args)
 
@@ -204,11 +204,17 @@ def valid(args):
     flow_set() or no(NO_FLOW)
 
 
+def touches_of(flags):
+    """--touches may repeat and each value may hold A,B: every path is kept once, in order."""
+    return list(dict.fromkeys(item.strip() for flag in flags for item in flag.split(",") if item.strip()))
+
+
 def cmd_new(args):
     slug = args.slug
     if not args.here:
         no("one session governs. Fix: use workflow-monitoring go, or --here if no agent can run it.")
     valid(args)
+    re.fullmatch(r"[1-9]\d{0,3}", args.task or "1") or no("--task is a plain task number. Fix: pass digits, e.g. --task 26.")
     fit.main_here(ME, args)
     if os.path.exists(state_path(slug)):
         no("%s already exists. Fix: pick a new slug." % slug)
@@ -216,7 +222,7 @@ def cmd_new(args):
     review = fit.start_review()
     review.frozen_twice(root(), "HEAD", slug)
     fit.nag(ME, args)
-    touches = [item.strip() for item in args.touches.split(",") if item.strip()]
+    touches = touches_of(args.touches)
     branch = "loop/" + slug
     current = git("branch", "--show-current")
     if current == cfg["base"]:
@@ -229,13 +235,14 @@ def cmd_new(args):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     text = TEMPLATE.format(goal=" ".join(args.goal.split()), slug=slug,
                            touches=", ".join(touches) or "not declared", eta=fit.eta_line(fields), done="\n".join(lines))
+    text = text.replace("- Slug: %s\n" % slug, "- Slug: %s\n- Task: %s\n" % (slug, args.task), 1) if args.task else text  # the TEMPLATE keeps its fields
     one = review.setting_at(root(), "HEAD")  # the committed setting, never the working copy's
     write(path, review.marked_text(text) if one else text)
     git("add", path)
     git("commit", "-m", "Goal: %s" % slug, "--", path)
-    state = {"slug": slug, "goal": args.goal, "status": "running", "step": "idea", "tries": 0, "flow": {},
+    state = {"slug": slug, "goal": args.goal, "status": "running", "step": "idea", "tries": 0, "flow": {}, "reads_from": 1,
              "branch": branch, "worktree": root(), "touches": touches, "pid": None, "pr": "",
-             "batch": bool(os.environ.get("LOOP_BATCH")), "done_sha": done_sha(lines),
+             "batch": bool(os.environ.get("LOOP_BATCH")), "done_sha": done_sha(lines), "task": int(args.task or 0) or None,
              "release": args.release, "waiting": None, "finding": "", "log": []}
     state.update(fields)
     one and state.update(review.mark(state_dir(), slug, "goal.py new", done_sha(lines)))
@@ -309,16 +316,18 @@ def main():
         for flag, kinds in options:
             item.add_argument(flag, **kinds)
     goal = (("--goal", {"required": True}), ("--done", {"action": "append", "default": []}),
-            ("--touches", {"default": ""}), ("--release", {"default": ""}))
-    add("new", cmd_new, *goal, ("--here", {"action": "store_true"}))
+            ("--touches", {"action": "append", "default": []}), ("--release", {"default": ""}))
+    add("new", cmd_new, *goal, ("--here", {"action": "store_true"}), ("--task", {"default": ""}))
     add("queue", cmd_queue, *goal, ("--depends-on", {"default": ""}))
     add("adopt", cmd_adopt)
     add("recover", lambda args: fit.start_review().recover(ME, args))
     add("start-items", lambda args: fit.start_answer().cmd_items(ME, args), ("--file", {"required": True}))
     add("start-review", lambda args: fit.start_answer().cmd_show(ME, args))
     add("start", lambda args: fit.start_answer().cmd_start(ME, args), ("--owner-record", {"required": True}))
+    add("task-start", lambda args: fit.task_start().cmd_task_start(ME, args))
+    add("later-answer", lambda args: fit.task_start().cmd_later_answer(ME, args), ("--owner-record", {"required": True}))
     add("finding-close", lambda args: fit.outcomes().cmd_close(ME, args), ("number", {"type": int}), ("--how", {"required": True, "choices": ("fix", "drop", "not-taken", "stop")}),
-        ("--why", {"required": True}), ("--files", {"default": ""}), ("--row", {"default": ""}), ("--reader", {"default": ""}))
+        ("--why", {"required": True}), ("--files", {"default": ""}), ("--row", {"default": ""}), ("--reader", {"default": ""}), ("--record", {"default": ""}))
     add("revert", lambda args: fit.reverts().cmd_revert(ME, args), ("number", {"type": int}), ("--met", {"default": ""}), ("--cannot", {"default": ""}))
     add("hold-clear", lambda args: fit.reverts().cmd_hold_clear(ME, args), ("number", {"type": int}), ("--commit", {"required": True}))
     add("decide", lambda args: fit.outcomes().cmd_decide(ME, args), ("--finding", {"required": True}), ("--class", {"dest": "cls", "required": True}), ("--files", {"default": ""}))

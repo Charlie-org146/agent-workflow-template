@@ -34,7 +34,8 @@ def publish(name, path, base, rows, deps, at, setting_of, write):
     """Write one repo's cards and views into its own board folder; returns a refusal line or ''."""
     found = board_cards.card_list(rows, deps, at, [(name, path, base)], setting_of)
     cards = json.dumps(found, indent=2, sort_keys=True) + "\n"
-    views = views_text([c for c in found if c.get("kind") != "error"])
+    import session_budget  # task 24 (COST-4): what each session has cost, against its budget
+    views = views_text([c for c in found if c.get("kind") != "error"]) + "\n".join(session_budget.board_view())
     said = notify_gate.outgoing_refusal({"cards": cards, "views": views}, strict=False)
     if said:
         return "BOARD_REFUSED %s: the private-name scan refused %s; nothing was written" % (name, said)

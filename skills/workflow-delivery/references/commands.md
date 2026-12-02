@@ -35,7 +35,7 @@ person can see, proves it before the pull request.
 ### Goal steps
 
 ```text
-new SLUG --here --goal TEXT --done LINE [--touches A,B] [--release R]
+new SLUG --here --goal TEXT --done LINE [--touches A,B] [--release R] [--task N]
 queue SLUG --goal TEXT --done LINE [--touches A,B] [--depends-on A,B]
 flow SLUG STEP [--note TEXT] [--again]
 record SLUG STEP --file REPLY
@@ -322,6 +322,10 @@ Proof: toy tests (test-guards.sh).
 | `LATE_INPUTS` | After a late cover loss, the second bookkeeping commit changed a file a test may read | `goal.py pr SLUG` runs the whole lane on the new head |
 | `COVER_MOVED` | The open PR's head moved or could not be read after the push, so the cover is dropped | `goal.py pr SLUG` reruns the pr step on the current head, with the whole lane |
 | `COVER_NOBATCH` | merge.py was asked to batch a goal that ran with a cover | `merge.py SLUG` alone |
+| `REVIEW_UNREAD` | A CHECK line names a review (plan-review, review) but the goal has no recorded read of it: `the <review> named in the CHECK line has no recorded read at this head (<sha7>)`, at merge as a refusal that fails the goal | Run the review again, end its reply with `READ: <40-hex head> full`, record it |
+| `REVIEW_NOT_FULL` | A review's last recorded read says `partial`: `the <review> read <sha7> (not full)` | Run the review again over the full diff |
+| `REVIEW_STALE` | A review's last read is older than a change to the branch's own files: `the <review> read <sha7>; the branch's own files differ at <head7>: <up to 3 paths and N more>`. A merge of main, a docs restamp, a run record, the tool's own VERSION bump or regen, and the tool's touches commit do not stale a read | Run the review again at the head |
+| `READ_LINE` | A finished plan or review reply has a READ line that is not `READ: <40-hex> full` (or `partial`), whose sha is not a commit HEAD contains, or (for a goal started after reads_from) has none: no try is used | Add `READ: <40-hex of git rev-parse HEAD> full`, record again |
 | `WAITING_OWNER` | The goal waits for the owner | The operation answers |
 | `NOT_WORKER` | A goal step outside a worker | Run it in the bound session as `LOOP_ROLE=worker ...` (the refusal prints it) |
 | `WORKER_SELF_REPAIR` | A worker ran resume or touches | Ask the operation session |
