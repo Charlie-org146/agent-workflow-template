@@ -924,3 +924,6 @@ viewer-three-states-4	land	L1	none				default
 viewer-three-states-5	land	L1	none				default	
 viewer-three-states-6	land	L1	none				default	
 viewer-three-states-7	land	L1	none				default	
+task-first-toy-2	land	L1	private				risk:private	
+task-first-toy-3	land	L1	private				risk:private	
+merge-stale-wiki-quiet	land	L1	none				default	
