@@ -30,13 +30,16 @@ KINDS = ("STOP", "BUDGET", "STUCK", "TIMEOUT")
 
 def _end(ran, root, now, outcome, code):
     ran["done"] = 1
+    who, nofollow = getattr(os, "getuid", None), getattr(os, "O_NOFOLLOW", None)  # neither exists on Windows: the file could not be shown to be ours and no link, so no line is written (fails closed)
     try:
+        if not who or not nofollow:
+            return 0
         folder = lb.loop_dir(root)
         os.makedirs(folder, 0o700, exist_ok=True)
-        fd = os.open(os.path.join(folder, "hourly-ticks.log"), os.O_WRONLY | os.O_APPEND | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
+        fd = os.open(os.path.join(folder, "hourly-ticks.log"), os.O_WRONLY | os.O_APPEND | os.O_CREAT | nofollow | getattr(os, "O_NONBLOCK", 0), 0o600)
         try:
             info = os.fstat(fd)
-            if stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid() and info.st_nlink == 1:  # never a link to another file, a pipe or a folder
+            if stat.S_ISREG(info.st_mode) and info.st_uid == who() and info.st_nlink == 1:  # never a link to another file, a pipe or a folder
                 os.write(fd, ("%s hourly %s %s\n" % (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now)), outcome, code)).encode())
         finally:
             os.close(fd)
