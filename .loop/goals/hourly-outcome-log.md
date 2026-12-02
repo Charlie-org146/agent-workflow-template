@@ -28,3 +28,15 @@ Frozen. A wrong done line needs a new goal.
 - The `unchanged` flag's clear at the private-scan swap cannot be seen red: _out() tests `why` before `unchanged`, so the clear is belt-and-braces with no behaviour behind it (kept on purpose).
 - Seven per-code "no planted name or path" checks are in the toy but not in the rows' greps (only SEND_ERROR_OTHER and the whole-log search are); on the old code they pass vacuously.
 - Test side (rule 7, console record C1250): the toy and six rows were committed as approved; each row was seen red on a recorded break and a do-nothing break stayed green on all six. 38 checks pass on this code; against main's scripts 21 behaviour cases fail and 17 guard cases pass.
+- Done lines 2 and 4 are review-time evidence: the proofs that page.py is unchanged, no file was added under skills/ and the emails and hourly.json are byte-equal with main's code compare this change with its base, so they live in PASS: the emails the stub got and hourly.json are byte-equal between main's code and this code
+PASS: page.py is byte-identical to the base branch's
+PASS: no new file under skills/ since the base branch
+ALL PASSED, which no regression row, workflow or other toy calls (patch #3, console C1295). Run at code head 7a43bf3269f8c4c26ae5d1ae85a09e9478a2e859 (the only commit after it is this goal-file commit), verbatim:
+      PASS: the emails the stub got and hourly.json are byte-equal between main's code and this code
+      PASS: page.py is byte-identical to the base branch's
+      PASS: no new file under skills/ since the base branch
+      ALL PASSED
+- The default toy and the six land rows keep only lasting checks (the lasting half of done line 4: a log that cannot be written changes nothing). Review notes kept: an absent loop folder is made even on the early exits; the log is silently absent on Windows (toy skips); a Cut or Ctrl-C after the claim logs ; the file-safe row ticks only the quiet exit (the send path is covered by the lasting check); one failing check reds all six rows because each runs the whole toy.
+- QA finding, not fixed: a send the mail service refuses is printed  by page.py, which is not in KINDS, so it logs ; adding REFUSED and ANSWERED to KINDS is a one-word follow-up.
+- qa ran the tool's lane at b973d7548: 9 passed, 2 known (ls-judge-login, ls-size-budget: #5343), 0 failed; 844 rows are claimed covered by L1 and rest on the PR's GitHub run.
+
