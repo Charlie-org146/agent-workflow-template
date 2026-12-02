@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # windows: skip
-# reads: skills/workflow-monitoring/scripts/email_model.py skills/workflow-monitoring/scripts/mail_html.py skills/workflow-monitoring/scripts/page_send.py skills/workflow-monitoring/scripts/page_text.py skills/workflow-monitoring/scripts/hourly.py skills/workflow-monitoring/scripts/page.py skills/workflow-monitoring/templates/structure.txt skills/workflow-monitoring/templates/hourly.txt skills/workflow-monitoring/templates/page.txt skills/workflow-health/scripts/mail.py
+# reads: skills/workflow-monitoring/scripts/email_sources.py skills/workflow-monitoring/scripts/email_model.py skills/workflow-monitoring/scripts/mail_html.py skills/workflow-monitoring/scripts/page_send.py skills/workflow-monitoring/scripts/page_text.py skills/workflow-monitoring/scripts/hourly.py skills/workflow-monitoring/scripts/page.py skills/workflow-monitoring/templates/structure.txt skills/workflow-monitoring/templates/hourly.txt skills/workflow-monitoring/templates/page.txt skills/workflow-health/scripts/mail.py
 """hourly-email-match-example: both emails in the approved structure. A fixture check-in is rendered into the plain-text body and the attached HTML page and every
 heading, column and mark is checked against templates/structure.txt, in order, with a distinct sentinel in each column; the attachment rides the SMTP message and the
 Cloudflare JSON and nothing changes for a caller that sends none; a name only in the attachment holds the mail; the hash holds an hour, a day and 30 days later and moves with
@@ -49,7 +49,7 @@ class Stub(http.server.BaseHTTPRequestHandler):
 server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Stub)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 CHECKIN = ("2 running, 1 waiting on you, 3 queued; pool: 45 free, 29 busy\nMachine: RAM 4.7 GB\n  goals\n\nAll sessions\n| session | repo | for | status | progress | left | latest |\n|---|---|---|---|---|---|---|\n"
-           "| background | tpl | Fix the flag (fix-flag) | running | build 3/8 | 1h10m, ETA 14:30 | step build |\n| background | tpl | A late goal (late-one) | holding | plan 2/8 | 2h, ETA passed | held |\n%s"
+           "%s"  # hourly-email-live-sources: no goal row; the goals (fix-flag, late-one) exist only as run records, so only the live source can name them
            "\nTasks\n\nNeeds you\n1. fix-flag asks: keep the old flag?; options: \"keep\" / \"drop\"; recommended: keep [blocks nothing]\n\nComing up\n- Release v1.2: finish pr, then release\n")
 
 with tempfile.TemporaryDirectory() as tmp:
@@ -67,8 +67,10 @@ with tempfile.TemporaryDirectory() as tmp:
     open(os.path.join(tmp, "flow.json"), "w").write(json.dumps({"notify_email": True}))
     open(gh, "w").write("#!/bin/sh\necho '[]'\n")
     os.chmod(gh, 0o755)
-    env = dict(os.environ, HOME=tmp, USERPROFILE=tmp, LOOP_FLOW=os.path.join(tmp, "flow.json"), LOOP_PRIVATE_NAMES=names, LOOP_HOURLY_GH=gh, DIGEST_MAIL_RETRY_SECONDS="0", DIGEST_MAIL_API="http://127.0.0.1:%d" % server.server_address[1])
-    for key in ("DIGEST_TO", "DIGEST_FROM", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_EMAIL_TOKEN", "LOOP_ROLE", "LOOP_MAIL_ENV", "GIT_DIR"):
+    items = os.path.join(tmp, "owner-items.txt")
+    env = dict(os.environ, HOME=tmp, USERPROFILE=tmp, LOOP_FLOW=os.path.join(tmp, "flow.json"), LOOP_PRIVATE_NAMES=names, LOOP_HOURLY_GH=gh, DIGEST_MAIL_RETRY_SECONDS="0", DIGEST_MAIL_API="http://127.0.0.1:%d" % server.server_address[1],
+               LOOP_OWNER_ITEMS=items, LOOP_MACHINE_NAME="mac")
+    for key in ("DIGEST_TO", "DIGEST_FROM", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_EMAIL_TOKEN", "LOOP_ROLE", "LOOP_MAIL_ENV", "GIT_DIR", "LOOP_POD_ID", "LOOP_SESSION_QUIET", "CLAUDE_SESSION_ID"):
         env.pop(key, None)
     os.environ.update(env)
     sys.path.insert(0, MON)
@@ -78,7 +80,28 @@ with tempfile.TemporaryDirectory() as tmp:
     import mail as mailmod  # noqa: E402
     T0 = 1_800_000_000 // H * H + 120
 
-    def body_and_html(text=None, now=T0, root=repo):
+    # The live sources (hourly-email-live-sources): goals are run records stamped relative to each call's `now`, needs the file
+    # LOOP_OWNER_ITEMS names; the check-in text gives the header line only.
+    iso = lambda at: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(at))
+    LIVE = {"fix-flag": dict(goal="Fix the flag", step="build", eta=100, spent=30), "late-one": dict(goal="A late goal", step="plan", eta=60, spent=90)}
+    NEED = '1. repo fix-flag asks: keep the old flag?; options: "keep" / "drop"; recommended: keep [blocks nothing]\n'
+    made = set()
+
+    def sources(now, goals, need):
+        runs = os.path.join(repo, ".git", "loop", "runs")
+        for slug in made - set(goals):
+            os.path.exists(os.path.join(runs, slug + ".json")) and os.remove(os.path.join(runs, slug + ".json"))
+        made.clear()
+        for slug, g in goals.items():
+            rec = dict(slug=slug, goal=g["goal"], status="running", step=g["step"], worker="session", session={"name": "w-" + slug}, updated=iso(now - 60),
+                       log=[iso(now - g.get("spent", 10) * 60) + " start " + g["step"]], **g.get("more", {}))
+            g.get("eta") and rec.update(eta={"minutes": g["eta"]})
+            open(os.path.join(runs, slug + ".json"), "w").write(json.dumps(rec))
+            made.add(slug)
+        open(items, "w").write(need)
+
+    def body_and_html(text=None, now=T0, root=repo, goals=None, need=None):
+        root == repo and sources(now, LIVE if goals is None else goals, NEED if need is None else need)
         subject, body, html, view = em.hourly(text or CHECKIN % "", now, root, True)
         return subject, body, html, view
 
@@ -141,13 +164,13 @@ with tempfile.TemporaryDirectory() as tmp:
     check(em.bar(3, 10).startswith("▓▓▓░░░░░░░ 30%") and em.bar(0, 0) == "—" and len(em.bar(1, 3).split(" ")[0]) == 10, "a progress bar is 10 blocks of ▓ and ░ with its percentage, a dash with nothing to count")
     check(all(m in st["marks"]["status"] for m in ("🟢", "🔴", "🟡")) and "🔴" in body and "🟢" in body and st["marks"]["rank"] in body, "the status marks and the rank mark of structure.txt are the ones the body uses")
     check(max(em.cols(x) for x in body.splitlines()) <= 60 and em.cols("🔥") == 2 and em.cols("⚠️") == 2 and em.cols("⏸️") == 2, "every body line is at most 60 display columns (an emoji counts 2, a variation selector 0)")
-    hostile = CHECKIN % ("| background | tpl | Pi|pe 🔥🔥 " + "N" * 90 + ' <script>alert(1)</script> " (hos-1) | running | build 1/8 | 1h, ETA 15:00 | s |\n')
-    s2, b2, h2, v2 = body_and_html(hostile)
+    hostile = dict(LIVE, **{"hos-1": dict(goal="Pi|pe 🔥🔥 " + "N" * 90 + ' <script>alert(1)</script> "', step="build")})
+    s2, b2, h2, v2 = body_and_html(goals=hostile)
     check(max(em.cols(x) for x in b2.splitlines()) <= 60 and "<script>alert" not in h2 and "&lt;script&gt;" in h2 and "&quot;" in h2, "a hostile goal name stays within 60 columns, and its tag and quote are escaped in the HTML")
-    many = CHECKIN % "".join("| background | tpl | Goal %d (g-%d) | running | build 3/8 | 1h, ETA 15:00 | s |\n" % (i, i) for i in range(300))
-    s3, b3, h3, v3 = body_and_html(many)
+    many = dict(LIVE, **{"g-%d" % i: dict(goal="Goal %d" % i, step="build") for i in range(300)})
+    s3, b3, h3, v3 = body_and_html(goals=many)
     check(b3.count("\n") < 400 and "... 262 more" in b3 and len(h3) < 262144, "a long list is cut to 40 rows with a '... N more' row, and the HTML stays under 256 KB")
-    check("<p>... 262 more</p>" in h3 and h3.count("(g-") == 38, "the attached HTML writes the same '... N more' row as the body under a cut goals list")
+    check("<p>... 262 more</p>" in h3 and h3.count("(g-") == 39, "the attached HTML writes the same '... N more' row as the body under a cut goals list")
     m5 = em.build(CHECKIN % "", T0, repo, True)
     m5["merged"], m5["merged_more"], m5["later_more"] = m5["merged"][:1] or [dict(pr="#1", goal="g — t", repo="r")], 7, 3
     h5 = mh.render("hourly", m5)
@@ -174,29 +197,22 @@ with tempfile.TemporaryDirectory() as tmp:
             stk and stk[-1] == tag and stk.pop() or bad.append(tag)
     Bal().feed(hb)
     check(not stk and not bad, "a cut attachment ends in balanced tags: every opened element is closed in order")
-    needs15 = CHECKIN.replace("1. fix-flag asks:", "".join("%d. need-%d asks: pick %d?; options: \"a\" / \"b\"; recommended: a [blocks nothing]\n" % (i, i, i) for i in range(1, 15)) + "15. fix-flag asks:")
-    s7, b7, h7, v7 = body_and_html(needs15)
+    needs15 = NEED.replace("1. repo fix-flag asks:", "".join("%d. repo need-%d asks: pick %d?; options: \"a\" / \"b\"; recommended: a [blocks nothing]\n" % (i, i, i) for i in range(1, 15)) + "15. repo fix-flag asks:")
+    s7, b7, h7, v7 = body_and_html(need=needs15)
     need_sec = b7.split("⚠️ NEEDS YOU")[1].split("🔗 WHAT")[0]
-    check("... 3 more in the check-in" in need_sec and need_sec.count("asks:") == 12 and "<p>... 3 more in the check-in</p>" in h7, "a check-in with 15 owner items shows 12 and says '... 3 more in the check-in' in the body and the attachment")
-    check(body_and_html(needs15.replace("need-14 asks: pick 14?", "need-14 asks: pick 99?"))[3] != v7, "a change in an owner item past the cut changes the hash input, so it is mailed")
-    g_a = body_and_html(many)[3]
-    g_b = body_and_html(many.replace("| Goal 250 (g-250) | running", "| Goal 250 (g-250) | holding"))[3]
-    check(g_a != g_b and g_a == body_and_html(many)[3], "a goal past the 40-row cut that changes state changes the hash input, and the same check-in hashes the same")
-    comes = CHECKIN.replace("- Release v1.2: finish pr, then release\n", "".join("- coming %d: finish pr, then release\n" % i for i in range(18)))
-    s8, b8, h8, v8 = body_and_html(comes)
-    check("coming up: ... 3 more" in b8 and "<li>... 3 more</li>" in h8 and b8.count("coming up: coming") == 15, "a check-in with 18 coming-up lines shows 15 and says '... 3 more' in the body and the attachment")
-    many_tasks = CHECKIN.replace("\nTasks\n\n", "\nTasks\n" + "".join("- Loose %d: running, 0 of 1 goals finished, ETA -\n" % i for i in range(45)) + "\n")
-    s9, b9, h9, v9 = body_and_html(many_tasks)
-    check("... 5 more" in b9.split("📦 RELEASES AND COMING UP")[1] and "<li>... 5 more</li>" in h9 and b9.count("- Loose") == 40, "a release with 45 checked-in tasks lists 40 and says '... 5 more' in the body and the attachment")
+    check("... 3 more in the owner items" in need_sec and need_sec.count("asks:") == 12 and "<p>... 3 more in the owner items</p>" in h7, "a check-in with 15 owner items shows 12 and says '... 3 more in the check-in' in the body and the attachment")
+    check(body_and_html(need=needs15.replace("need-14 asks: pick 14?", "need-14 asks: pick 99?"))[3] != v7, "a change in an owner item past the cut changes the hash input, so it is mailed")
+    g_a = body_and_html(goals=many)[3]
+    g_b = body_and_html(goals=dict(many, **{"g-250": dict(many["g-250"], more={"hold_at": iso(T0 - 600)})}))[3]
+    check(g_a != g_b and g_a == body_and_html(goals=many)[3], "a goal past the 40-row cut that changes state changes the hash input, and the same check-in hashes the same")
+    # hourly-email-live-sources (C1310 c, C1297 3): no new-source equivalent, so this case is named here and not checked: 'a check-in with 18 coming-up lines shows 15 and says '... 3 more' in the body and the attachment' (Coming up prints the deferred line)
+    # hourly-email-live-sources (C1310 c, C1297 3): no new-source equivalent, so this case is named here and not checked: 'a release with 45 checked-in tasks lists 40 and says '... 5 more' in the body and the attachment' (Releases prints the deferred line)
     real_asks = em.plan_view.asks
     em.plan_view.asks = lambda root, now: [("o%d" % i, "ask %d" % i) for i in range(20)]
     s10, b10, h10, v10 = body_and_html()
     em.plan_view.asks = real_asks
     check("... 5 more" in b10.split("🗣️ TODAY YOU ASKED FOR")[1].split("⏰")[0] and "<li>... 5 more</li>" in h10, "twenty asks of the day show 15 and say '... 5 more' in the body and the attachment")
-    run_file = os.path.join(repo, ".git", "loop", "runs", "fix-flag.json")
-    open(run_file, "w").write(json.dumps({"slug": "fix-flag", "goal": "Fix the flag", "status": "running", "step": "build", "worker": "session", "pid": os.getpid(), "task": 3, "updated": "2026-12-01T00:00:00Z"}))
-    s11, b11, h11, v11 = body_and_html()
-    os.remove(run_file)
+    s11, b11, h11, v11 = body_and_html(goals=dict(LIVE, **{"fix-flag": dict(LIVE["fix-flag"], more={"task": 3})}))
     check("goal fix-flag records task 3, but task 1 lists it" in " ".join(b11.split("❓ UNKNOWN RIGHT NOW")[1].split("🗣️")[0].split()), "a goal whose run record names another task than the task file that lists it is named under Unknown right now")
     keep_plan2 = open(plan_file).read()
     open(plan_file, "w").write("".join("%d. Task %d | Gives %d | v1.2.0\n" % (i, i, i) for i in range(1, 46)))
@@ -237,13 +253,7 @@ with tempfile.TemporaryDirectory() as tmp:
     for n, txt in saved.items():
         open(os.path.join(tasks_dir, n), "w").write(txt)
     check("blocks 2, 3, 4, 5, 6, 7 … 2 more" in " ".join(b13.split()) and "2, 3, 4, 5, 6, 7 … 2 more" in h13, "a task that holds up eight others shows six and '… 2 more' in its Blocks cell, in the body and the attachment")
-    runs_dir = os.path.join(repo, ".git", "loop", "runs")
-    for i in range(10):
-        open(os.path.join(runs_dir, "m%d.json" % i), "w").write(json.dumps({"slug": "m%d" % i, "goal": "Mark goal %d" % i, "status": "running", "step": "pr", "worker": "session", "pid": os.getpid(), "updated": "2026-12-01T00:00:00Z"}))
-    mrows = "".join("| background | tpl | Mark goal %d (m%d) | running | pr 7/8 | 1h, ETA 15:00 | s |\n" % (i, i) for i in range(10))
-    s14, b14, h14, v14 = body_and_html(CHECKIN % mrows)
-    for i in range(10):
-        os.remove(os.path.join(runs_dir, "m%d.json" % i))
+    s14, b14, h14, v14 = body_and_html(goals=dict(LIVE, **{"m%d" % i: dict(goal="Mark goal %d" % i, step="pr") for i in range(10)}))
     check("no pull request found for: m0, m1, m2, m3, m4, m5, m6, m7 … 2 more" in " ".join(b14.split()), "ten goals with no pull request show eight names and '… 2 more' under Unknown right now")
     kept = hb.count("</tr>") + hb.count("</li>")
     cut_n = re.search(r"\.\.\. (\d+) more rows are cut at 256 KB", hb)
@@ -252,21 +262,11 @@ with tempfile.TemporaryDirectory() as tmp:
     whole = mh.render("hourly", big)
     mh.MAX_BYTES = old_max
     check(bool(cut_n) and int(cut_n.group(1)) > 0 and int(cut_n.group(1)) + kept == whole.count("</tr>") + whole.count("</li>"), "the 256 KB cut notice counts exactly the rows it dropped")
-    goal_lines = "".join("    goal-%d building\n" % i for i in range(30))
-    many_goals = CHECKIN.replace("\nTasks\n\n", "\nTasks\n- Big task: running, 0 of 30 goals finished, ETA awaiting merge\n" + goal_lines + "\n")
-    s15, b15, h15, v15 = body_and_html(many_goals)
-    rel_part = b15.split("📦 RELEASES AND COMING UP")[1]
-    check(rel_part.count("* goal-") == 6 and "... 24 more" in rel_part and "<li>... 24 more</li>" in h15 and v15 != body_and_html(many_goals.replace("goal-29 building", "goal-29 stuck"))[3], "a task with 30 goal lines shows six and '... 24 more' in the body and the attachment, and a change in the 30th changes the hash input")
+    # hourly-email-live-sources (C1310 c, C1297 3): no new-source equivalent, so this case is named here and not checked: 'a task with 30 goal lines shows six and '... 24 more' in the body and the attachment, and a change in the 30th changes the hash input' (the check-in's Tasks lines feed the deferred Releases)
     machine_text = "pool " + "45 free of 64 slots " * 6 + "disk 80 percent used"
     m_mach = em.lines(dict(m5, mach=machine_text))["machine"]
     check(max(em.cols(x) for x in m_mach.split("\n")) <= 60 and len(m_mach.split("\n")) <= 3 and m_mach.startswith("   Mac: pool"), "a long machine line is wrapped to at most three lines of 60 columns")
-    slow_code = "import sys; sys.path.insert(0, %r); import email_model as em; em.table(sys.stdin.read())" % MON
-    try:
-        subprocess.run([sys.executable, "-c", slow_code], input=CHECKIN % ("| background | tpl | Slow (slow-1) | running | build 3/8 | " + "1d   " * 14 + "x | s |\n"), capture_output=True, text=True, timeout=2)
-        slow_ok = True
-    except subprocess.TimeoutExpired:
-        slow_ok = False
-    check(slow_ok, "a left-time cell of many spaced durations is read in under two seconds")
+    # hourly-email-live-sources (C1310 c, C1297 3): no new-source equivalent, so this case is named here and not checked: 'a left-time cell of many spaced durations is read in under two seconds' (the check-in's goals table is read by no code now: email_model.table is gone)
     import page_text as pt_mod
     try:
         mdl = pt_mod.model(repo, "fix-flag", "keep it? options: \"a\" / \"b\"; recommended: a", "q1", "toyrepo", 0, "not-a-number", T0)
@@ -300,11 +300,15 @@ with tempfile.TemporaryDirectory() as tmp:
     check(len(set(views)) == 1, "the hash input holds an hour, a day and 30 days later on the same check-in")
     check(len({body_and_html(now=T0 + d)[3] for d in (0, H, 2 * H)}) == 1, "the hash input holds an hour and two hours later on an unchanged board")
     base_v = body_and_html()[3]
-    changed = {"an absolute ETA edit": CHECKIN.replace("ETA 14:30", "ETA 15:00") % "", "a step count": CHECKIN.replace("build 3/8", "build 4/8") % "", "a goal appearing": CHECKIN % "| background | tpl | New (new-1) | running | build 1/8 | 1h, ETA 16:00 | s |\n",
-               "a new need": CHECKIN.replace("Coming up", "2. x asks: ok?; options: \"go\"\n\nComing up") % ""}
-    for what, text in changed.items():
-        check(body_and_html(text)[3] != base_v, "the hash input changes with %s" % what)
-    check(body_and_html(CHECKIN.replace("1h10m, ETA 14:30", "0h10m, ETA 14:30") % "")[3] == base_v and body_and_html(CHECKIN.replace("1h10m, ETA 14:30", "3d 2h, ETA 14:30") % "")[3] == base_v,
+    flag = lambda **k: dict(LIVE, **{"fix-flag": dict(LIVE["fix-flag"], **k)})
+    changed = {"an absolute ETA edit": dict(goals=flag(eta=130)), "a step count": dict(goals=flag(step="review")), "a goal appearing": dict(goals=dict(LIVE, **{"new-1": dict(goal="New", step="build", eta=160)})),
+               "a new need": dict(need=NEED + '2. repo x asks: ok?; options: "go"\n')}
+    for what, kw in changed.items():
+        check(body_and_html(**kw)[3] != base_v, "the hash input changes with %s" % what)
+    # each board's check-in row says what its run record says: the time left and the absolute ETA it gives at T0 (a row no section reads)
+    left = lambda cell: CHECKIN % ("| background | tpl | Fix the flag (fix-flag) | running | build 3/8 | %s | step build |\n" % cell)
+    base_t = body_and_html(left("1h10m, ETA 14:30"))[3]
+    check(base_t == base_v and body_and_html(left("0h10m, ETA 13:30"), goals=flag(spent=90))[3] == base_t and body_and_html(left("1h30m, ETA 14:50"), goals=flag(spent=10))[3] == base_t,
           "a time left that shrinks or grows (0h10m, 3d 2h) leaves the hash input alone")
     # --- mail.py: the attachment
     att = {"name": "hourly-email.html", "type": "text/html", "text": "<p>ATTBODY é</p>"}
