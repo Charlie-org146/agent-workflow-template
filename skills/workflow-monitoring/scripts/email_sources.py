@@ -157,11 +157,11 @@ def goals(root, now, prs, cfg, found):
     pr = {str(p.get("headRefName")): str(p.get("state")) for p in prs or []}
     limit, quiet, here = stale_after(cfg), graph.silent_limit(cfg), graph.machine_name()
     runs, err = found
-    seen = []
+    seen, folder = [], os.path.join(lb.loop_dir(root), "runs")
     for run in runs:
-        eta_of = auto.eta_seen(root, run)
+        eta_of = auto.eta_seen(root, run) if os.path.exists(os.path.join(folder, "%s.extra.json" % run["slug"])) else run  # the sidecar's eta_extend, when there is one
         eta = auto.eta_minutes(eta_of)
-        seen.append(dict(slug=run["slug"], goal="%s (%s)" % (plan_view.clean(str(run.get("goal") or run["slug"]))[:80], run["slug"]), status=run.get("status"),
+        seen.append(dict(slug=run["slug"], goal="%s (%s)" % (plan_view.clean(str(run.get("goal") or run["slug"])), run["slug"]), status=run.get("status"),
                          machine=os.path.basename(str(run.get("machine") or here).rstrip("/")), worker=lb.worker_of(run), step=run.get("step"),
                          paused=pause_view.paused(run), quiet=not machines.live(run, None, at, cfg), eta=eta, merged=graph.merged(run),
                          spent=bs.active_minutes(eta_of, at, cfg) if eta else 0, pr=pr.get("loop/" + run["slug"])))
