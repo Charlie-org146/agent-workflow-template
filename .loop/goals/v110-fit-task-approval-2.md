@@ -2,7 +2,7 @@
 
 - Slug: v110-fit-task-approval-2
 - Review: one
-- Touches: not declared
+- Touches: skills/workflow-delivery/scripts/task_issue.py, skills/workflow-delivery/scripts/task_lists.py, skills/workflow-delivery/scripts/task_record.py, skills/workflow-delivery/scripts/task_start.py, skills/workflow-delivery/scripts/goal.py, skills/workflow-delivery/SKILL.md, skills/workflow-delivery/references/commands.md, dev/toy/test-task-issue.py, .loop/regression.tsv
 - ETA: 395 active minutes (estimate 315m plus a 25% margin, rough)
 
 ## Done lines
