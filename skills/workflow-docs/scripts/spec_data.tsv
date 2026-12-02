@@ -29,6 +29,7 @@ page	spec-QUEUE.md	3	96d10f810b1df719b17ff208973879e6f19eba22488c87d9942484ccc19
 page	spec-BDGT.md	4	0cf99ecb77c34104f16eb677f56ed5caa62f73d53142aefc57d687176c351f1d
 page	spec-COST.md	4	9ea9a79d6e7383f0e6ce26592e6487399a1cabdeaf7ec80b5b8e1c2a66c754f3
 page	spec-MEANS.md	4	14322d6b8febc7080f98f4e32808a8c1c3436f8850221895971877413f3a52a4
+page	spec-CDX.md	4	db75db5d05069865c2971f1fc562983e185d7b52a4b58acf37a1380d73e964c9
 page	spec-LIMIT.md	5	69609d83708acaf044506fc0d562f08d6a182ac8180ccd794f73039da64e7ee4
 page	spec-SCAN.md	6	4a4dac6460ea5f61f5b8587c5b4090afb587457525826de101660b72fa35fda9
 page	spec-ACCS.md	6	71fcae379eb0042c88bfb8c87312b57afbdc8c8b0ea0a19e61e056faceacd034
@@ -142,6 +143,12 @@ id	COST-4	spec-COST.md
 id	COST-5	spec-COST.md
 id	MEANS-1	spec-MEANS.md
 id	MEANS-2	spec-MEANS.md
+id	CDX-1	spec-CDX.md
+id	CDX-2	spec-CDX.md
+id	CDX-3	spec-CDX.md
+id	CDX-4	spec-CDX.md
+id	CDX-5	spec-CDX.md
+id	CDX-6	spec-CDX.md
 id	LIMIT-1	spec-LIMIT.md
 id	LIMIT-2	spec-LIMIT.md
 id	LIMIT-3	spec-LIMIT.md
