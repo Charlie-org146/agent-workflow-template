@@ -27,3 +27,6 @@ Frozen. A wrong done line needs a new goal.
 - Known reds, the same on main: test-statuses.sh 3, test-cover.sh 38 and test-cover-lane.sh 33 FAIL lines. The qa lane's one known row is guards-resume (#4104).
 - Line 4 holds for one-review goals; for other goals an idea is logged by reason and hash only; follow-up v110-fit-review-scope-other-5.
 - The merge of main 54e698d14 into this branch is a pure union: 4 lines added and none removed in each of the two test-limit files.
+- For this goal a reader's full read means every changed line of the diff, plus new and small changed files whole, with the unchanged remainder of large files read as hunks plus context. The tool defines no scope; the reader's own word is recorded.
+- The reads at this head, in the readers' own words: plan-review A full, plan-review B partial, plan-review C full, the red-team partial, the review full. All five passed with no blocker.
+- The red-team and review marked full at 16:44Z and 16:45Z on 3 December did not read the toy source, the kept record or the goal-file diff, so those two full marks were false. They were replaced by the reads above, made from 17:19Z.
