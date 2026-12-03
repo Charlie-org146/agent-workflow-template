@@ -16,4 +16,16 @@ Frozen. A wrong done line needs a new goal.
 
 ## Verify by hand
 
-<!-- Numbered steps for a person, each with an Expect: line. A release needs this. -->
+1. Run `python3 dev/toy/test-wiki-publish-quiet.py`.
+   Expect: it prints ALL PASS (5 PASS lines): publish no longer reports the two routines.tsv lines or refuses on them, release.docs_trouble still reports them, and a routine not on a pointer page still refuses publish.
+2. Run `python3 -c "import json;print(len(json.load(open('scripts/public-origins.json'))['origins']))"`.
+   Expect: it prints 21 (8 before, 13 added).
+3. Run `python3 skills/workflow-docs/scripts/docs.py check`.
+   Expect: it prints DOCS OK.
+
+## PR notes
+
+- docs.py publish now applies the same spec.quiet that docs.py check applies (one line, before its "REFUSED: fix the pages above first." check). It drops only the LINKS lines on spec pages and the routines.tsv FORMAT lines for routines on pointer pages; every other finding still refuses publish. The cut gate, the reviewer and release.docs_trouble are unchanged (the toy shows release.docs_trouble still reports the two lines).
+- Every caller of docs.py publish: wiki.py publish (wiki.py line 179: run in a clean checkout of origin/<base> after the merge; this is how the merging publish gets through: with the quiet it no longer refuses on the two routines lines, the way the merge of #6064 recorded a wiki_error); enforce.py (MIG_WIKI_STALE fix text, no call); skills/workflow-docs/SKILL.md and references/commands.md (documentation); toys test-docs.sh, test-migration.sh, test-sysmap-check.py, test-sysmap-logs.py, test-sysmap-noai.py, test-sysmap-publish.py, test-settings-table.sh, test-merge-where.py, test-wiki.sh, test-wiki-images.sh, test-delivery-release.sh run docs.py publish or its dry run.
+- The 13 origins added to scripts/public-origins.json are exactly the done line's (the last is https://pytest-cov.readthedocs.io).
+- Existing toys: test-sysmap-logs.py passes here; the shell toys fail in this environment on main too (a baseline of failures that does not change with this change); see the report for each.
