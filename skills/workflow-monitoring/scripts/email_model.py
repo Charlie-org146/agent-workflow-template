@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 import time
+os.environ.update(GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1", GIT_EDITOR="true", GIT_ASKPASS="true", SSH_ASKPASS="true")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -100,7 +101,7 @@ def merged(root, now, test=None, since=0):
     global BRANCHES
     BRANCHES, cmd = None, (os.environ.get("LOOP_HOURLY_GH") if test else None) or "gh"
     try:
-        done = subprocess.run([cmd, "pr", "list", "--state", "merged", "--limit", "100", "--json", "number,headRefName,mergedAt"], cwd=root, capture_output=True, text=True, timeout=GH)
+        done = subprocess.run([cmd, "pr", "list", "--state", "merged", "--limit", "100", "--json", "number,headRefName,mergedAt"], cwd=root, capture_output=True, text=True, timeout=GH, stdin=subprocess.DEVNULL)
         data = json.loads(done.stdout) if done.returncode == 0 else None
     except (OSError, subprocess.SubprocessError, ValueError):
         data = None
