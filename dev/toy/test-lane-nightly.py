@@ -151,6 +151,22 @@ def lane_cases():
         os.environ["PATH"] = saved_path
     check(kept == set() and len(said) == 1 and said[0].startswith("KEPT every nightly row in the lane"),
           "R: only the base's level record unreadable (this branch's own is readable): the lane keeps EVERY nightly row and says so once (fail closed)", (kept, said))
+    gitw2 = os.path.join(repo.top, "gitw2")  # the same, for THIS branch's own record (HEAD): the base is readable
+    os.makedirs(gitw2)
+    with open(os.path.join(gitw2, "git"), "w") as handle:
+        handle.write('#!/bin/bash\n[ "$1" = show ] && [ "$2" = "HEAD:.loop/regression-relevel.tsv" ] && exit 1\nexec %s "$@"\n' % real_git)
+    os.chmod(os.path.join(gitw2, "git"), 0o755)
+    said3, saved_path = [], os.environ.get("PATH", "")
+    os.environ["PATH"] = gitw2 + os.pathsep + SAFE_PATH
+    try:
+        try:
+            kept3 = left_out(repo.path, said3.append)
+        except TypeError:  # main's function has no say argument: the red case prints its own FAIL line
+            kept3 = "no say argument"
+    finally:
+        os.environ["PATH"] = saved_path
+    check(kept3 == set() and len(said3) == 1 and said3[0].startswith("KEPT every nightly row in the lane") and "HEAD" in said3[0],
+          "R: HEAD's OWN level record unreadable (the base's is readable): the lane keeps EVERY nightly row and says so once (fail closed)", (kept3, said3))
     sys.path.insert(0, DELIVERY)
     import cover
     real_sh, cover.sh = cover.sh, lambda argv, cwd=None, env=None: (1, "") if argv[:3] == ["git", "show", "origin/main:.loop/regression-relevel.tsv"] else real_sh(argv, cwd, env)
