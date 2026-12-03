@@ -27,6 +27,7 @@ box	by-principle	spec-SCAN
 box	by-principle	spec-MEANS	
 box	by-principle	spec-FIND	
 box	by-principle	spec-COST	
+box	by-principle	spec-CDX	
 box	by-principle	spec-PRIN	
 box	by-principle	spec-FEAT	
 box	by-principle	spec-TEST	
@@ -61,6 +62,7 @@ box	by-feature	spec-SCAN	The checks
 box	by-feature	spec-MEANS	The checks
 box	by-feature	spec-FIND	The checks
 box	by-feature	spec-COST	The checks
+box	by-feature	spec-CDX	The checks
 box	by-feature	spec-PRIN	The spec
 box	by-feature	spec-FEAT	The spec
 box	by-feature	spec-TEST	The spec
