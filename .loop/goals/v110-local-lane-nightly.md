@@ -2,7 +2,7 @@
 
 - Slug: v110-local-lane-nightly
 - Review: one
-- Touches: skills/workflow-delivery/scripts/lane.py, skills/workflow-regression/scripts/regression.py, dev/toy/test-lane-nightly.py, .loop/regression.tsv, .loop/regression-relevel.tsv, .loop/regression-risk.tsv, dev/toy/approved-row-changes.tsv, skills/workflow-delivery/scripts/cover_claims.py, dev/toy/test-cover.sh, dev/toy/test-cover-lane.sh, dev/toy/test-l1.py, dev/toy/test-tiers.sh
+- Touches: skills/workflow-delivery/scripts/lane.py, skills/workflow-regression/scripts/regression.py, dev/toy/test-lane-nightly.py, .loop/regression.tsv, .loop/regression-relevel.tsv, .loop/regression-risk.tsv, dev/toy/approved-row-changes.tsv, skills/workflow-delivery/scripts/cover_claims.py, dev/toy/test-cover.sh, dev/toy/test-cover-lane.sh, dev/toy/test-l1.py, dev/toy/test-tiers.sh, skills/workflow-regression/scripts/completion.py
 - ETA: 325 active minutes (estimate 260m plus a 25% margin)
 
 ## Done lines
