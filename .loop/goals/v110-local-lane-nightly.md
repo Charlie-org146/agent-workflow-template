@@ -29,6 +29,8 @@ The lane is stricter than the shards, on purpose: the shards use `off_pr` ("exce
 
 Review notes carried: (3) a NEW row listed nightly in the same goal skips the never-seen-failing (UNPROVEN) check in the goal lane; the nightly run still fails on it (toy case). (4) `LOOP_COVER_IDS` can no longer name a nightly row, because the cover's claim never lists one; the notes' limits-edit gap (a goal adding its own nightly entry, dlf break-3) also covers retagging, which the levels gate refuses unless an owner record covers it.
 
+In this repo today the L1 goal lane does not pick `cut-complete` (an L2 row), so no LEFT OUT line prints for it in the qa lane; the filter bites when an L0 or L1 row is listed nightly. What this goal changes for the cover: the cover's `local` set no longer carries a base-nightly row (it kept one only if protected), which is what unblocks goals such as #6050. The lane and the cover read the level records through one helper (`completion.reader`/`tagged`) and fail closed: a record that exists but can't be read keeps every nightly row in the lane (one KEPT line) and makes the cover claim nothing (LIST); a record that is not there adds no tags. `tagged()` reads the committed HEAD record, so an uncommitted tag does not protect its row in the lane.
+
 Existing toys changed under rule 7 (console C1703): `test-cover.sh`, `test-cover-lane.sh` (one added case keeps the launch ids' order-insensitivity tested) and `test-l1.py`; every edited assertion is itemised in the console inbox (local-lane-nightly-items.md).
 
 ## Verify by hand
