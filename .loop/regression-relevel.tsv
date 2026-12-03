@@ -924,6 +924,10 @@ viewer-three-states-4	land	L1	none				default
 viewer-three-states-5	land	L1	none				default	
 viewer-three-states-6	land	L1	none				default	
 viewer-three-states-7	land	L1	none				default	
+review-scope-opener	land	L1	none				default	
+review-scope-unrequested	land	L1	none				default	
+review-scope-nongoal	land	L1	none				default	
+review-scope-idea-record	land	L1	none				default	
 task-approval-2-issue-1	land	L1	none				default	
 task-approval-2-route-2	land	L1	none				default	
 task-approval-2-ast-3	land	L1	none				default	
