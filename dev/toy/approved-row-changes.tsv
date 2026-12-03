@@ -162,3 +162,4 @@ promote-red	C1648	description rewritten into Given/when/then form; command and a
 promote-skips	C1648	description rewritten into Given/when/then form; command and assertions unchanged	changed	56b741025d53	0015da8ebd41
 promote-not-main	C1648	description rewritten into Given/when/then form; command and assertions unchanged	changed	b74a28eb408c	454f4da45589
 promote-sha-mismatch	C1648	description rewritten into Given/when/then form; command and assertions unchanged	changed	77d0c11d0fc6	c367f2261d1a
+r3-task-files	C1767	seen_red set empty to 2026-12-02, byte-identical to PR 6049's line	changed	324d6c694607	90533fe07522

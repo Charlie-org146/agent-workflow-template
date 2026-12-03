@@ -492,6 +492,8 @@ with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "
 def fake(args, root):
     if "affected" in args:
         return 0, "AFFECTED 2 of 2 rows (alpha, beta)"
+    if "-c" in args and cover.cover_claims.TAGS in args:  # the protected-row set, read in the regression skill's own process: no row is tagged here
+        return 0, json.dumps({"tagged": [], "broke": []})
     if "-c" in args:
         return 0, json.dumps({"todo": ["alpha", "beta"], "bad": [], "l0": ["alpha"], "pr": ["alpha", "beta"]})
     if args[:2] == ["git", "show"] and args[2] == "origin/main:.github/workflows/regression-pr.yml":

@@ -9,6 +9,8 @@ import re
 import sys
 import time
 
+os.environ.update(GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1", GIT_EDITOR="true", GIT_ASKPASS="true", SSH_ASKPASS="true")  # no prompt ever blocks (DEL-10), as in regression.py; lane_left_out and reader start git
+
 
 def limits(root):
     got = {}
@@ -138,6 +140,71 @@ def at_level(rows, level, record):
 def protected(root):
     """Ids tagged security or private, on an armed table."""
     return {k for k, v in entries(root).items() if v[1] in ("security", "private")} if armed(root) else set()
+
+
+def tagged(base, show):
+    """Ids tagged security or private in the level record of origin/<base> or of HEAD, armed table or not: a tag removed on this
+    branch never unprotects a row. show(ref) -> (rc, text) reads `.loop/regression-relevel.tsv` at that ref; a record it can't read
+    adds none. The goal lane and the cover (cover_claims.select) both read this set; off_pr and the shard line do not (not changed)."""
+    out = set()
+    for ref in ("origin/%s" % base, "HEAD"):
+        rc, text = show(ref)
+        if not rc:
+            out |= {c[0] for c in (x.split("\t") for x in text.splitlines() if x[:1] != "#") if len(c) > 3 and c[3] in ("security", "private")}
+    return out
+
+
+def reader(git, broke):
+    """show(ref) for tagged(): reads `.loop/regression-relevel.tsv` at ref through git(*args) -> (rc, stdout). (0, text) read; (1, "")
+    the ref (rev-parse exit 1) or the record is not there (adds no tags, no failure); (2, "") the record is there (confirmed by ls-tree, as the cover
+    does for the limits file) and could not be read, or git failed or timed out: the ref is appended to broke. Both the goal lane
+    and the cover (cover_claims.select) read through this one helper."""
+    import subprocess
+    path = ".loop/regression-relevel.tsv"
+
+    def show(ref):
+        try:
+            if ref != "HEAD":
+                gone = git("rev-parse", "--verify", "--quiet", ref + "^{commit}")[0]
+                if gone == 1:  # `rev-parse --verify --quiet` exits 1 for a ref that is not there; any other failure (128, a broken git) is a failed read
+                    return 1, ""
+                if gone:
+                    broke.append(ref)
+                    return 2, ""
+            rc, out = git("ls-tree", "--full-tree", ref, "--", path)  # --full-tree: the path is read from the repository root, whatever directory git runs in
+            if not rc and not out.strip():
+                return 1, ""
+            if not rc:
+                rc, out = git("show", "%s:%s" % (ref, path))
+        except (OSError, ValueError, subprocess.SubprocessError):
+            rc, out = 1, ""
+        if rc:
+            broke.append(ref)
+            return 2, ""
+        return 0, out
+    return show
+
+
+def lane_left_out(root, say=None):
+    """The rows the goal lane (run land --reuse --tier goal) leaves out: listed nightly in regression-limits.tsv, and outside tagged().
+    Fail closed, and only on a read that FAILED: when a level record that exists (origin/<base>'s or HEAD's) cannot be read, nothing
+    is left out (the lane keeps every nightly row) and say(text) is told so. A record that is not there adds no tags."""
+    import json
+    import subprocess
+    try:
+        base = (json.load(open(os.path.join(root, ".loop", "config.json"))) or {}).get("base") or "main"
+    except (OSError, ValueError, AttributeError):
+        base = "main"
+
+    def git(*args):
+        got = subprocess.run(["git"] + list(args), cwd=root, capture_output=True, text=True, timeout=30)
+        return got.returncode, got.stdout
+    broke = []
+    tags = tagged(base, reader(git, broke))
+    if broke:
+        say and say("KEPT every nightly row in the lane: the level record of %s exists but could not be read, so no row's protection can be judged" % ", ".join(sorted(set(broke))))
+        return set()
+    return {k for k, v in limits(root).items() if v == "nightly"} - tags
 
 
 def all_private(picked, why, broad):
