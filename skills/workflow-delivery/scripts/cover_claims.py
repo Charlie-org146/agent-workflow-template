@@ -8,6 +8,8 @@ import os
 import re
 import sys
 
+os.environ.update(GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1", GIT_EDITOR="true", GIT_ASKPASS="true", SSH_ASKPASS="true")  # no prompt ever blocks (DEL-10), as in cover.py; the TAGS child below inherits it
+
 TAGS = r"""
 import json, subprocess, sys
 sys.path.insert(0, sys.argv[1]); sys.dont_write_bytecode = True
