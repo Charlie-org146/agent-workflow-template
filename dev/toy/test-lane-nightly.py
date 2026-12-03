@@ -11,6 +11,7 @@ no variable of the caller reaches a row."""
 import os
 import re
 import shutil
+import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -167,6 +168,15 @@ def lane_cases():
         os.environ["PATH"] = saved_path
     check(kept3 == set() and len(said3) == 1 and said3[0].startswith("KEPT every nightly row in the lane") and "HEAD" in said3[0],
           "R: HEAD's OWN level record unreadable (the base's is readable): the lane keeps EVERY nightly row and says so once (fail closed)", (kept3, said3))
+    sub = os.path.join(repo.path, "sub")  # git run from a subdirectory: the record still exists at the base and must be READ, not dropped as "absent"
+    os.makedirs(sub)
+    def git_in_sub(*args):
+        got = subprocess.run(["git"] + list(args), cwd=sub, capture_output=True, text=True, timeout=30, env=repo.env)
+        return got.returncode, got.stdout
+    broke_sub = []
+    from_sub = completion.tagged("main", completion.reader(git_in_sub, broke_sub))
+    check(from_sub == {"hidden"} and not broke_sub,
+          "R: git run from a subdirectory (the root is not the working directory): the base's level record is READ and its tag counts, not dropped as absent", (from_sub, broke_sub))
     sys.path.insert(0, DELIVERY)
     import cover
     real_sh, cover.sh = cover.sh, lambda argv, cwd=None, env=None: (1, "") if argv[:3] == ["git", "show", "origin/main:.loop/regression-relevel.tsv"] else real_sh(argv, cwd, env)
