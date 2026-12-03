@@ -8,7 +8,7 @@ Cases (usage: test-lanes-trace-nightly.py [pr|nightly|rows|control]):
   pr       line 1: what a pull request selects, worked out with the tool's own commands from the committed regression-pr.yml's own run line, does not
            hold lanes-trace (whole ids), on the shard step that feeds all 8 shards and the tree job; the old text (ids --but-skips) holds it: that is the red;
   nightly  line 2: the nightly (L2) selection still holds lanes-trace, its limit is still 1800 and its known line is the pinned one;
-  rows     line 3: the limits, known, relevel and row tables are the base's text (merge-base of origin/main) except this goal's one new line;
+  rows     line 3 (C1636): only the lanes-trace lines of the limits, known, relevel and row tables are compared with the base (merge-base of origin/main), by exact id; each side must hold exactly one;
   control  the detectors catch what they should (whole ids, no vacuous selection, an unrecognized or doubled step).
 A tool that fails is "tool failed rc=N" and exits 3: a crash never reads as the red."""
 import hashlib
@@ -165,8 +165,21 @@ def lines_of(text):
     return got[:-1] if got[-1:] == [""] else got
 
 
+def lt_lines(text):
+    """The lanes-trace lines of a table: the lines whose id is exactly lanes-trace (not the prefix: lanes-trace-check and lanes-trace-nightly are other rows)."""
+    return [x for x in lines_of(text) if x.split(TAB)[0] == "lanes-trace"]
+
+
+def lt_verdict(path, mine, base):
+    """'' when the head's lanes-trace line is the base's, else why not: exactly one such line on each side (so nothing is compared with nothing), and the same text."""
+    if len(mine) != 1 or len(base) != 1:
+        return "lanes-trace needs exactly one line in %s on each side (head %d, base %d)" % (path, len(mine), len(base))
+    return "" if mine == base else "lanes-trace line changed in %s: %s" % (path, mine[0])
+
+
 def case_rows():
-    for path, drop in ((".loop/regression-limits.tsv", ""), (".loop/regression-known.tsv", ""), (".loop/regression-relevel.tsv", NEW), (".loop/regression.tsv", NEW)):
+    """line 3 (C1636): only the lanes-trace rows, their exact text and level, are compared with the base; other table edits do not matter."""
+    for path in (".loop/regression-limits.tsv", ".loop/regression-known.tsv", ".loop/regression-relevel.tsv", ".loop/regression.tsv"):
         base = base_text(path)
         if base is None:
             if os.environ.get("GITHUB_EVENT_NAME") in ("pull_request", "push", "merge_group"):
@@ -175,11 +188,8 @@ def case_rows():
                 print("SKIP: rows/%s (no base ref)" % path)
                 RAN.append("rows")
             continue
-        mine = lines_of(read(os.path.join(ROOT, path)))
-        gone = [x for x in mine if drop and x.split(TAB)[0] == drop]
-        # once this goal has merged the base holds the line too: drop it from both sides, and ask for exactly one in the working file
-        ok = len(gone) == (1 if drop else 0) and [x for x in mine if x not in gone] == [x for x in lines_of(base) if not (drop and x.split(TAB)[0] == drop)]
-        check("rows", path + " is the base's text" + (" plus exactly the one new line" if drop else ""), ok)
+        why = lt_verdict(path, lt_lines(read(os.path.join(ROOT, path))), lt_lines(base))
+        check("rows", why or path + " keeps its lanes-trace line as the base has it", not why)
 
 
 def case_control():
@@ -200,6 +210,11 @@ def case_control():
     two = new.replace("  # why", NL + "          python3 x/regression.py run L2 --reuse --tier goal")
     check("control", "a second level in the step is unrecognized", step(two)[0] == "bad")
     check("control", "a second level anywhere in the workflow is found", other_levels(new + "  other:" + NL + "          python3 x/regression.py run L2" + NL, "L1") == ["L2"])
+    same = [TAB.join(["lanes-trace", "land", "x"])]
+    check("control", "an unchanged lanes-trace line passes", lt_verdict("t", same, list(same)) == "")
+    check("control", "a changed lanes-trace line is caught", lt_verdict("t", [same[0] + "y"], same).startswith("lanes-trace line changed in t:"))
+    check("control", "a missing lanes-trace line is caught, never compared with nothing", lt_verdict("t", [], []).startswith("lanes-trace needs exactly one line"))
+    check("control", "a lanes-trace-nightly or lanes-trace-check line is not a lanes-trace line", lt_lines(NL.join(["lanes-trace-nightly" + TAB + "x", "lanes-trace-check" + TAB + "x", ""])) == [])
 
 
 for name, fn in (("pr", case_pr), ("nightly", case_nightly), ("rows", case_rows), ("control", case_control)):
