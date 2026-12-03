@@ -169,7 +169,7 @@ def reader(git, broke):
                 if gone:
                     broke.append(ref)
                     return 2, ""
-            rc, out = git("ls-tree", ref, "--", path)
+            rc, out = git("ls-tree", "--full-tree", ref, "--", path)  # --full-tree: the path is read from the repository root, whatever directory git runs in
             if not rc and not out.strip():
                 return 1, ""
             if not rc:

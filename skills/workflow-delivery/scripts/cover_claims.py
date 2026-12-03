@@ -58,11 +58,11 @@ def select(root, cfg, names, sh, ids_of, reg, claims):
     skips = set()
     for ref in ("origin/%s" % base, "HEAD"):  # GitHub reads the merge ref: a row on either the base's or this branch's list is not run there
         rc, out = sh(["git", "show", "%s:.loop/regression-skips.tsv" % ref], root)
-        if rc and sh(["git", "ls-tree", ref, "--", ".loop/regression-skips.tsv"], root) != (0, ""):
+        if rc and sh(["git", "ls-tree", "--full-tree", ref, "--", ".loop/regression-skips.tsv"], root) != (0, ""):
             return [], [], "LIST"  # the list is there (or unknown) but unread: no row may be claimed
         skips |= ids_of(out, 0)
     rc, out = sh(["git", "show", "origin/%s:.loop/regression-limits.tsv" % base], root)  # GitHub runs the merge ref: a row the base lists nightly may be off the pull request (a protected one runs there too); it also runs here, never claimed alone
-    if rc and sh(["git", "ls-tree", "origin/%s" % base, "--", ".loop/regression-limits.tsv"], root) != (0, ""):
+    if rc and sh(["git", "ls-tree", "--full-tree", "origin/%s" % base, "--", ".loop/regression-limits.tsv"], root) != (0, ""):
         return [], [], "LIST"
     nightly = set() if rc else {c[0] for c in (x.split("\t") for x in out.splitlines() if x[:1] != "#") if len(c) == 3 and c[1] == "nightly"}
     rc, out = sh(["git", "show", "HEAD:.loop/regression.tsv"], root)
@@ -92,7 +92,7 @@ def select(root, cfg, names, sh, ids_of, reg, claims):
     if pr is None:
         return [], [], "UNARMED"  # the table is not armed on this branch: the base's `run L1` line and this table disagree
     rc, record = sh(["git", "show", "origin/%s:.loop/regression-relevel.tsv" % base], root)  # GitHub runs the merge ref: a row the base moved off L0 and L1 is not run there
-    if rc and sh(["git", "ls-tree", "origin/%s" % base, "--", ".loop/regression-relevel.tsv"], root) != (0, ""):
+    if rc and sh(["git", "ls-tree", "--full-tree", "origin/%s" % base, "--", ".loop/regression-relevel.tsv"], root) != (0, ""):
         return [], [], "LIST"  # the record is there (or unknown) but unread: no row may be claimed
     moved = set() if rc else {r[0] for r in (x.split("\t") for x in record.splitlines() if x and x[0] != "#") if len(r) > 2 and r[2] not in ("L0", "L1")}
     return sorted(set(pr) & everything - held - moved), local, ""
