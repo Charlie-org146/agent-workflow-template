@@ -178,6 +178,10 @@ check "the real lane with a claim listing exactly those ids launches --ids s and
 check "the real lane with ids the claim does not list launches without --ids (the whole lane)" 'grep -q "^STATUS pass" <<<"$o3" && grep -q "^ARGS ARGV: " <<<"$o3" && ! grep -q -- "--ids" <<<"$o3" && grep -q "^OK HEAD$" <<<"$o3"'
 check "a narrowed lane that leaves rows unrun records no pass: LANE_LEFT names the cut row and the budget, no .ok" 'grep -q "^STATUS fail" <<<"$o4" && grep -q "LANE_LEFT: the lane narrowed to s left s unrun" <<<"$o4" && grep -q "raise test_budget_minutes" <<<"$o4" && grep -q "^OK none$" <<<"$o4"'
 check "control: a whole lane cut by the budget still passes as before" 'grep -q "^STATUS pass" <<<"$o5" && ! grep -q -- "--ids" <<<"$o5" && grep -q "^OK HEAD$" <<<"$o5"'
+# the two-id narrowed lane that leaves a row unrun (the n,s case this toy had before the nightly row left the claim): no pass, LANE_LEFT names both ids
+reset; cov lane qa >/dev/null; python3 -B -c "import sys; sys.path.insert(0, '$D'); sys.dont_write_bytecode=True; import cover; runs='$common/loop/runs'; d=cover.load(runs, 'g1'); d['claim']['local']=['s', 't']; cover.save(runs, 'g1', d)"
+o13=$(LOOP_COVER_IDS=s,t TOY_LEFT=1 real)
+check "a narrowed lane over two claimed ids that leaves a row unrun records no pass: LANE_LEFT names both ids and the cut row, no .ok" 'grep -q "^STATUS fail" <<<"$o13" && grep -q "LANE_LEFT: the lane narrowed to s,t left s unrun" <<<"$o13" && grep -q "^OK none$" <<<"$o13"'
 reset; cov lane qa >/dev/null; LOOP_COVER_IDS=s real >/dev/null; reset
 st=$(python3 -B -c "import sys; sys.path.insert(0, '$D'); sys.dont_write_bytecode=True; import lane; print('STATE', lane.lane_status('$common/loop/runs', 'g1', 'qa')[0])" 2>&1); echo "$st"
 check "the status of a narrowed pass whose claim is gone is not pass (lane-wait never answers it)" '[ "$st" != "STATE pass" ] && grep -q "^STATE " <<<"$st"'

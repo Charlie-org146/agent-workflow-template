@@ -39,8 +39,8 @@ def minimal(repo):
     return repo
 
 
-def levelled(specs):
-    """A repository whose rows each name their own data file. specs: (id, level, risk)."""
+def levelled(specs, armed=True):
+    """A repository whose rows each name their own data file. specs: (id, level, risk). armed False writes no pull request workflow."""
     rows, entries = [], []
     for key, level, risk in specs:
         rows.append(row(key, "land", command="test -f data/%s" % key))
@@ -51,7 +51,8 @@ def levelled(specs):
     repo = minimal(Repo(rows, entries, [x for x in RISKS if not x.startswith("row")]))
     for r in rows:
         repo.write("data/" + r["id"], r["id"])
-    repo.write(FLOW, OURS)
+    if armed:
+        repo.write(FLOW, OURS)
     repo.commit()
     repo.git("checkout", "-q", "-b", "loop/nl")
     return repo
@@ -65,8 +66,8 @@ SPECS = [("zero", "L0", "none"), ("one", "L1", "none"), ("hidden", "L1", "privat
 GOAL = ("run", "land", "--reuse", "--tier", "goal")
 
 
-def limited(specs, listed="one\thidden"):
-    repo = levelled(specs)
+def limited(specs, listed="one\thidden", armed=True):
+    repo = levelled(specs, armed)
     repo.write(".loop/regression-limits.tsv", "# id\tlimit\treason\n" + "".join("%s\tnightly\tfixture\n" % k for k in listed.split("\t")))
     repo.commit("limits")
     for r in repo.rows().values():
@@ -108,6 +109,35 @@ def lane_cases():
     rc, said = repo.run("run", "nightly", "--reuse", "--tier", "goal")
     check(rc == 1 and "UNPROVEN unp" in said, "run nightly still fails on an UNPROVEN row (a dropped nightly row is not what it fails on)", (rc, said))
     repo.close()
+
+    repo = limited(SPECS, armed=False)  # no armed table: a security or private row listed nightly still stays in the goal lane
+    rc, said = repo.run(*GOAL)
+    check("hidden" in ran(said) and "one" not in ran(said) and "LEFT OUT 1 nightly rows" in said and said.count("hidden") >= 1,
+          "U: with the table not armed, the goal lane still runs the private row listed nightly and leaves out only the untagged one", said)
+    repo.close()
+
+    repo = levelled(SPECS)  # retag: the base tags hidden private; this branch removes the tag, and the row is listed nightly
+    repo.git("update-ref", "refs/remotes/origin/main", "main")
+    repo.write(".loop/regression-limits.tsv", "# id\tlimit\treason\none\tnightly\tfixture\nhidden\tnightly\tfixture\n")
+    entries = repo.entries()
+    entries["hidden"]["risk"] = "none"
+    repo.record(list(entries.values()))
+    for r in repo.rows().values():
+        repo.write("data/" + r["id"], r["id"] + " changed\n")
+    repo.commit("this branch lists two rows nightly, removes hidden's tag and touches every row")
+    rc, said = repo.run(*GOAL)
+    check(rc != 0 and "LEVELS_LOWERED hidden" in said and not ran(said),
+          "R: a branch that removes a base-tagged row's tag is refused by the levels gate (LEVELS_LOWERED), so the goal lane never goes green without the row", (rc, said))
+    sys.path.insert(0, lvl_fixture.REG)
+    import completion
+    left_out = getattr(completion, "lane_left_out", None)  # main has none: the red case prints its own FAIL line
+    check(left_out is not None and left_out(repo.path) == {"one"},
+          "R: on that same repository (the base tags the row, this branch removes the tag, the row is listed nightly) lane_left_out returns only the untagged row: the base lookup is real", left_out and left_out(repo.path))
+    repo.close()
+    tags = {"origin/main": "# id\told\tlevel\trisk\nhidden\tland\tL1\tprivate\nplain\tland\tL1\tnone\n", "HEAD": "hidden\tland\tL1\tnone\nplain\tland\tL1\tnone\n"}
+    tagged = getattr(completion, "tagged", None)  # main has none: the red case prints its own FAIL line
+    check(tagged is not None and tagged("main", lambda ref: (0, tags[ref])) == {"hidden"} and tagged("main", lambda ref: (1, "")) == set(),
+          "R: the shared protected set is the base's tags united with this branch's (a tag removed here never unprotects a row), and an unreadable record adds none")
 
     repo = limited([("one", "L1", "none"), ("two", "L1", "none")], "one\ttwo")
     rc, said = repo.run(*GOAL)
