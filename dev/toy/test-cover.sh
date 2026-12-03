@@ -83,7 +83,7 @@ echo "== the claim: covered rows run no local row, the rest run as a partial lan
 reset; out=$(cov lane qa); echo "$out"
 check "a covered goal's qa names L1 as the cover and runs only the uncovered rows" 'grep -q "^COVERED 3 rows by L1; running 1 locally: s (claimed; pending PR recheck and GitHub execution)" <<<"$out" && grep -q "^CALLS \[\"s\"\]" <<<"$out"'
 check "no covered row (a, b, c) is in the local lane's ids" '! grep -Eq "^CALLS .*\"[^\"]*\b[abc]\b" <<<"$out"'
-check "the skip-listed row s stays local; the nightly-limited row n is left out of the lane (the nightly run proves it)" 'grep -q "running 1 locally: s (claimed" <<<"$out"'
+check "the skip-listed row s stays local; the nightly-limited row n is left out of the lane (the nightly run proves it)" 'grep -q "running 1 locally: s (claimed" <<<"$out" && ! grep -Eq "locally: .*\bn\b" <<<"$out"'
 check "the claim is kept in the run folder, naming L1, the covered rows and the local rows" 'python3 -c "
 import json; d=json.load(open(\"$common/loop/runs/g1.cover.json\"))[\"claim\"]
 raise SystemExit(0 if d[\"name\"]==\"L1\" and d[\"covered\"]==[\"a\",\"b\",\"c\"] and d[\"local\"]==[\"s\"] else 1)"'

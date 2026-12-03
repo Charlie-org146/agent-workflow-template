@@ -99,6 +99,16 @@ def lane_cases():
           "h: the release step's lane form (run nightly --reuse --tier goal) keeps the nightly-listed row", said)
     repo.close()
 
+    repo = limited(SPECS)  # an unproven row (no seen-failing date) still fails the nightly run, and the goal lane too
+    table = repo.read(".loop/regression.tsv")
+    repo.write(".loop/regression.tsv", table + "\t".join(row("unp", command="test -f data/unp", seen="").values()) + "\n")
+    repo.record(list(repo.entries().values()) + [entry("unp")])
+    repo.write("data/unp", "unp changed\n")
+    repo.commit("an unproven row")
+    rc, said = repo.run("run", "nightly", "--reuse", "--tier", "goal")
+    check(rc == 1 and "UNPROVEN unp" in said, "run nightly still fails on an UNPROVEN row (a dropped nightly row is not what it fails on)", (rc, said))
+    repo.close()
+
     repo = limited([("one", "L1", "none"), ("two", "L1", "none")], "one\ttwo")
     rc, said = repo.run(*GOAL)
     check(rc == 0 and ran(said) <= {"lvl-armed"} and "LEFT OUT 2 nightly rows" in said,
