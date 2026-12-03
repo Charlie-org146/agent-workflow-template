@@ -221,6 +221,11 @@ def cmd_run(args):
             row["level"] == "covered" and print("SKIP %s: covered" % row["id"])
         else:
             picked.append(row)
+    if args.target == "land" and args.reuse and args.tier and not ids:  # the goal lane leaves out what a PR shard leaves out: rows nightly in regression-limits.tsv (they still run nightly)
+        nightly = completion.off_pr(root)
+        left = [row["id"] for row in picked if row["id"] in nightly]
+        picked = [row for row in picked if row["id"] not in nightly]
+        left and print("LEFT OUT %d nightly rows (regression-limits.tsv; they still run in the nightly run): %s" % (len(left), ", ".join(left)))
     head, record, unclean = git("rev-parse", "HEAD"), lanes.record_path(root), lanes.dirty(root)
     todo, reused, why = [row["id"] for row in picked], [], ""
     if args.reuse and picked and args.tier:

@@ -13,16 +13,16 @@ import json, sys
 sys.path.insert(0, sys.argv[1]); sys.dont_write_bytecode = True
 import regression, tiers, lanes, runs, levels_gate, completion
 root = regression.top(); levels_gate.check_read(root); rows = regression.read_rows(root)
-def planned(word, record=0):
+def planned(word, record=0, drop=()):
     class A: tier, target, kind, reuse = "goal", word, None, True
-    picked = [r for r in tiers.kinds(regression.chosen(rows, tiers.target(root, A)), None) if r["level"] not in ("draft", "covered")]
+    picked = [r for r in tiers.kinds(regression.chosen(rows, tiers.target(root, A)), None) if r["level"] not in ("draft", "covered") and r["id"] not in drop]
     return picked, tiers.plan(root, picked, lanes.record_path(root) if record == 0 else record)
 armed = completion.armed(root)
 pr = None
 if armed:  # what the pull request's `run L1 --reuse --tier goal` runs on a runner: no lane record, no off_pr row (cmd_run drops it on a shard)
     off = completion.off_pr(root)
     pr = [k for k in planned("L1", None)[1][0] if k not in off]
-picked, (todo, reused, old, why) = planned("land")  # the local goal lane's plan, as before
+picked, (todo, reused, old, why) = planned("land", drop=completion.off_pr(root))  # the local goal lane's plan: it leaves out the rows nightly in regression-limits.tsv, as cmd_run does (a protected row stays)
 bad = [k for k, v in ((old or {}).get("rows") or {}).items() if v.get("status") in ("FAIL", "SKIPPED", "LEFT") or v.get("flaky")]
 bad += runs.unproven(root, picked, regression.SEEN)  # a row with no seen-failing date fails the lane wherever it runs
 todo += [k for k in bad if k in {r["id"] for r in picked} and k not in todo]  # a cut, failed, skipped or flaky row runs here, never reused
@@ -41,8 +41,8 @@ def mode_of(root, base, sh, claims):
 def select(root, cfg, names, sh, ids_of, reg, claims):
     """(covered, local, code): QUICK-5, claimed by the base workflow's text (mode_of). The reached-row text runs only the L1 rows the change reaches
     (the PLAN's `pr`: tiers.plan with no lane record, less off_pr), so covered = those rows less the skips rows, the base's nightly rows and the rows the base's level record puts off L0 and L1; the every-row
-    texts run every row but the skips rows (less the base's nightly rows); an old text claims nothing (OLD); a table that is not armed here claims nothing (UNARMED). local = the skips and base-nightly rows the change
-    reaches (all of them when it is unmapped). code when something is unknown (REACH, LIST). A row is never claimed unless the pull request runs it."""
+    texts run every row but the skips rows (less the base's nightly rows); an old text claims nothing (OLD); a table that is not armed here claims nothing (UNARMED). local = the skips rows and the protected (security or private) base-nightly rows the change
+    reaches (all of them when it is unmapped); the other base-nightly rows are left out of the goal lane (cmd_run) and proved by the nightly run. code when something is unknown (REACH, LIST). A row is never claimed unless the pull request runs it."""
     base = cfg.get("base", "main")
     mode = mode_of(root, base, sh, claims)
     if mode == "none":
@@ -70,8 +70,13 @@ def select(root, cfg, names, sh, ids_of, reg, claims):
         return [], [], "LIST"
     rows = [x.split("\t") for x in out.splitlines() if x.strip() and x[0] != "#"]
     everything = {r[0] for r in rows if r[1:2] and r[1] not in ("draft", "covered")}
-    held = skips | nightly  # the rows the pull request does not run: they run here
-    local = sorted(held & everything if unmapped else held & reach)
+    held = skips | nightly  # the rows the pull request does not run
+    tagged = set()
+    for ref in ("origin/%s" % base, "HEAD"):  # a security or private row listed nightly stays in the lane (completion.off_pr): it stays local
+        rc, out = sh(["git", "show", "%s:.loop/regression-relevel.tsv" % ref], root)
+        tagged |= set() if rc else {c[0] for c in (x.split("\t") for x in out.splitlines() if x[:1] != "#") if len(c) > 3 and c[3] in ("security", "private")}
+    ran = skips | (nightly & tagged)  # what the lane runs of them: the skips rows and a protected nightly row; the other nightly rows are left out of the lane and proved by the nightly run
+    local = sorted(ran & everything if unmapped else ran & reach)
     if mode == "every":
         return sorted(everything - held), local, ""
     rc, out = sh([sys.executable, "-B", "-c", PLAN, reg], root)
