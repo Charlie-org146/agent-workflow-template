@@ -10,6 +10,7 @@ Every repository is a temporary one with its own HOME, a stand-in gh, no network
 no variable of the caller reaches a row."""
 import os
 import re
+import shutil
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -133,11 +134,67 @@ def lane_cases():
     left_out = getattr(completion, "lane_left_out", None)  # main has none: the red case prints its own FAIL line
     check(left_out is not None and left_out(repo.path) == {"one"},
           "R: on that same repository (the base tags the row, this branch removes the tag, the row is listed nightly) lane_left_out returns only the untagged row: the base lookup is real", left_out and left_out(repo.path))
+    gitw = os.path.join(repo.top, "gitw")  # a git that cannot read the base's level record, though the ref and the record are there
+    os.makedirs(gitw)
+    real_git = shutil.which("git", path=SAFE_PATH)
+    with open(os.path.join(gitw, "git"), "w") as handle:
+        handle.write('#!/bin/bash\n[ "$1" = show ] && [ "$2" = "origin/main:.loop/regression-relevel.tsv" ] && exit 1\nexec %s "$@"\n' % real_git)
+    os.chmod(os.path.join(gitw, "git"), 0o755)
+    said, saved_path = [], os.environ.get("PATH", "")
+    os.environ["PATH"] = gitw + os.pathsep + SAFE_PATH
+    try:
+        try:
+            kept = left_out(repo.path, said.append)
+        except TypeError:  # main's function has no say argument: the red case prints its own FAIL line
+            kept = "no say argument"
+    finally:
+        os.environ["PATH"] = saved_path
+    check(kept == set() and len(said) == 1 and said[0].startswith("KEPT every nightly row in the lane"),
+          "R: only the base's level record unreadable (this branch's own is readable): the lane keeps EVERY nightly row and says so once (fail closed)", (kept, said))
+    sys.path.insert(0, DELIVERY)
+    import cover
+    real_sh, cover.sh = cover.sh, lambda argv, cwd=None, env=None: (1, "") if argv[:3] == ["git", "show", "origin/main:.loop/regression-relevel.tsv"] else real_sh(argv, cwd, env)
+    before, saved = os.getcwd(), dict(os.environ)
+    try:
+        os.chdir(repo.path)
+        os.environ.clear()
+        os.environ.update(repo.env)
+        got = cover.select(repo.path, {"base": "main"}, ["data/hidden", "data/one"])
+    finally:
+        cover.sh = real_sh
+        os.chdir(before)
+        os.environ.clear()
+        os.environ.update(saved)
+    check(got == ([], [], "LIST"), "R: the cover agrees: a base record that is there but unreadable claims no row (LIST)", got)
+    absent = repo.git("commit-tree", "4b825dc642cb6eb9a060e54bf8d69288fbee4904", "-m", "a base with no level record").stdout.strip()
+    repo.git("update-ref", "refs/remotes/origin/main", absent)  # the ref is there, the record is not: no tags from it, and no failure
+    said2 = []
+    try:
+        gone = left_out(repo.path, said2.append)
+    except TypeError:  # main's function has no say argument: the same call without it
+        gone = left_out(repo.path)
+    check(gone == {"one", "hidden"} and not said2,
+          "R: a base that has no level record at all adds no tags and is no failure: the untagged rows (this branch's own record tags none) are still left out", (gone, said2))
     repo.close()
     tags = {"origin/main": "# id\told\tlevel\trisk\nhidden\tland\tL1\tprivate\nplain\tland\tL1\tnone\n", "HEAD": "hidden\tland\tL1\tnone\nplain\tland\tL1\tnone\n"}
     tagged = getattr(completion, "tagged", None)  # main has none: the red case prints its own FAIL line
     check(tagged is not None and tagged("main", lambda ref: (0, tags[ref])) == {"hidden"} and tagged("main", lambda ref: (1, "")) == set(),
           "R: the shared protected set is the base's tags united with this branch's (a tag removed here never unprotects a row), and an unreadable record adds none")
+
+    repo = minimal(Repo([row("one"), row("two")], None, None))  # a repository with NO level record at all, at either ref
+    repo.write(".loop/regression-limits.tsv", "# id\tlimit\treason\none\tnightly\tfixture\n")
+    repo.commit()
+    repo.git("update-ref", "refs/remotes/origin/main", repo.git("commit-tree", "4b825dc642cb6eb9a060e54bf8d69288fbee4904", "-m", "empty").stdout.strip())
+    sys.path.insert(0, lvl_fixture.REG)
+    import completion
+    absent = []
+    try:
+        gone = completion.lane_left_out(repo.path, absent.append)
+    except TypeError:  # main's function has no say argument: the same call without it
+        gone = completion.lane_left_out(repo.path)
+    check(gone == {"one"} and not absent,
+          "b: a level record truly absent at BOTH refs is no failure: the untagged nightly row is still left out and no KEPT line is printed", (gone, absent))
+    repo.close()
 
     repo = limited([("one", "L1", "none"), ("two", "L1", "none")], "one\ttwo")
     rc, said = repo.run(*GOAL)
