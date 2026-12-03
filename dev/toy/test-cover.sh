@@ -81,12 +81,12 @@ reset() { rm -f "$common"/loop/runs/g1.cover.json; }
 if [ "$part" = all ] || [ "$part" = cover ]; then
 echo "== the claim: covered rows run no local row, the rest run as a partial lane"
 reset; out=$(cov lane qa); echo "$out"
-check "a covered goal's qa names L1 as the cover and runs only the uncovered rows" 'grep -q "^COVERED 3 rows by L1; running 2 locally: n, s (claimed; pending PR recheck and GitHub execution)" <<<"$out" && grep -q "^CALLS \[\"n,s\"\]" <<<"$out"'
+check "a covered goal's qa names L1 as the cover and runs only the uncovered rows" 'grep -q "^COVERED 3 rows by L1; running 1 locally: s (claimed; pending PR recheck and GitHub execution)" <<<"$out" && grep -q "^CALLS \[\"s\"\]" <<<"$out"'
 check "no covered row (a, b, c) is in the local lane's ids" '! grep -Eq "^CALLS .*\"[^\"]*\b[abc]\b" <<<"$out"'
-check "the skip-listed row s and the nightly-limited row n stay local" 'grep -q "running 2 locally: n, s" <<<"$out"'
+check "the skip-listed row s stays local; the nightly-limited row n is left out of the lane (the nightly run proves it)" 'grep -q "running 1 locally: s (claimed" <<<"$out"'
 check "the claim is kept in the run folder, naming L1, the covered rows and the local rows" 'python3 -c "
 import json; d=json.load(open(\"$common/loop/runs/g1.cover.json\"))[\"claim\"]
-raise SystemExit(0 if d[\"name\"]==\"L1\" and d[\"covered\"]==[\"a\",\"b\",\"c\"] and d[\"local\"]==[\"n\",\"s\"] else 1)"'
+raise SystemExit(0 if d[\"name\"]==\"L1\" and d[\"covered\"]==[\"a\",\"b\",\"c\"] and d[\"local\"]==[\"s\"] else 1)"'
 check "the printed cover line never says SKIPPED, NOTRUN or ENV (lane.py and fit.py parse those words)" '! grep -Eq "^(NOTRUN|SKIPPED|ENV) " <<<"$out"'
 
 echo "== every unknown keeps the whole lane (the cover is off, nothing is lost)"
@@ -162,7 +162,7 @@ git switch -q feat
 echo "== the record: a covered row is waived, an uncovered row still needs its own pass"
 reset; cov lane qa >/dev/null
 out=$(cov need qa); echo "$out"
-check "uncovered rows (n, s) with no passing local lane are refused: LANE_MISSING_UNCOVERED, naming the rows" 'grep -q "LANE_MISSING_UNCOVERED" <<<"$out" && grep -q "n, s have no passing local lane" <<<"$out" && grep -q "skills/workflow-delivery/scripts/cover.py lane g1 qa" <<<"$out"'
+check "uncovered row (s) with no passing local lane are refused: LANE_MISSING_UNCOVERED, naming the rows" 'grep -q "LANE_MISSING_UNCOVERED" <<<"$out" && grep -q "s have no passing local lane" <<<"$out" && grep -q "skills/workflow-delivery/scripts/cover.py lane g1 qa" <<<"$out"'
 out=$(HAVE_OK=1 cov need qa); check "the lane's own pass for the uncovered rows is accepted" 'grep -q "^NEED null" <<<"$out"'
 git switch -q -c feat2 feat; printf 't\tland\tbash dev/t.sh\tX-1\t2026-01-01\tt works.\tcriterion\t\n' >> .loop/regression.tsv; printf 'echo t >> "$TOY_LOG"; grep -q ok src/t.txt\n' > dev/t.sh; printf 'ok\n' > src/t.txt; git add -A; git commit -qm "A new reachable row"
 out=$(HAVE_OK=1 cov need qa); echo "$out"
@@ -173,7 +173,7 @@ check "local rows that grew drop the earlier partial pass" '[ ! -e "$(lb qa).ok"
 git switch -q feat
 git switch -q -c allc main; for r in a b c; do printf 'again\n' > "src/$r.txt"; done; git add -A; git commit -qm "Only covered rows change"
 git switch -q feat; reset; cov lane qa >/dev/null; git switch -q allc; cov lane ship >/dev/null; out=$(cov part)
-check "the PR text keeps every row that ran locally at any step, though the last step planned none" 'grep -q "Run locally: 2 rows (n, s)" <<<"$out"'
+check "the PR text keeps every row that ran locally at any step, though the last step planned none" 'grep -q "Run locally: 1 rows (s)" <<<"$out"'
 out=$(python3 -B "$D/cover.py" lane g1 qa 2>&1); rc=$?
 check "the lane command with nothing left to run locally says so and starts no lane" '[ $rc = 0 ] && grep -q "^COVERED: every selected row is covered by L1; nothing is left to run locally" <<<"$out"'
 reset; out=$(cov lane qa); echo "$out" | head -3
@@ -185,7 +185,7 @@ reset; out=$(cov need qa); check "no claim: the record is exactly what role.need
 echo "== the final head: a late loss, the PR text, the prompt, the lane command"
 reset; cov lane qa >/dev/null; out=$(cov late pr); check "the cover still holds on the final head: no late loss" 'grep -q "^LATE False" <<<"$out"'
 out=$(cov part pr); echo "$out"
-check "the PR text names L1, says pending GitHub execution, lists both sets and an estimate" 'grep -q "Covered by L1, the PR.s pull_request run (regression-pr), pending GitHub execution, head [0-9a-f]\{12\}: 3 rows (a, b, c)" <<<"$out" && grep -q "Run locally: 2 rows (n, s)" <<<"$out" && grep -q "estimated avoided: unavailable" <<<"$out"'
+check "the PR text names L1, says pending GitHub execution, lists both sets and an estimate" 'grep -q "Covered by L1, the PR.s pull_request run (regression-pr), pending GitHub execution, head [0-9a-f]\{12\}: 3 rows (a, b, c)" <<<"$out" && grep -q "Run locally: 1 rows (s)" <<<"$out" && grep -q "estimated avoided: unavailable" <<<"$out"'
 git switch -q -c rr feat; mkdir -p skills/workflow-regression/scripts; printf '#\n' > skills/workflow-regression/scripts/row_reach.py; git add -A; git commit -qm "moves the reach finder"
 out=$(cov part pr); git switch -q feat
 check "the PR that moves the reach finder states its limits: cold first runs, Ubuntu-only cover for platform rows, its own cover off, the two untested paths" 'grep -q "first PRs after this merges run cold" <<<"$out" && grep -q "not on the skip list are covered on Ubuntu only" <<<"$out" && grep -q "its own cover is off" <<<"$out" && grep -q "flow.py qa end to end" <<<"$out"'
@@ -195,11 +195,11 @@ git switch -q main; git revert --no-edit HEAD >/dev/null; git push -q origin mai
 reset; cov lane qa >/dev/null
 LANE='The regression lane (label regression, command `x`) already passed on this content: reuse that run through your own check of recorded test runs instead of running the suite again; if your own test step runs that exact command, it reuses the record and returns at once.'
 out=$(python3 -B -c "import sys; sys.path.insert(0,'$D'); sys.dont_write_bytecode=True; import cover; print(cover.prompt('a. $LANE b.', '$common/loop/runs', 'g1'))")
-check "the qa and ship prompt says the covered rows are covered and the rest run by flow.py" 'grep -q "^a. 3 rows are covered by L1 (claimed; pending PR recheck and GitHub execution); the 2 other rows run by flow.py; run no suite yourself. b.$" <<<"$out"'
+check "the qa and ship prompt says the covered rows are covered and the rest run by flow.py" 'grep -q "^a. 3 rows are covered by L1 (claimed; pending PR recheck and GitHub execution); the 1 other rows run by flow.py; run no suite yourself. b.$" <<<"$out"'
 out=$(python3 -B -c "import sys; sys.path.insert(0,'$D'); sys.dont_write_bytecode=True; import cover; print(cover.prompt('a. $LANE b.', '$common/loop/runs', 'nope'))")
 check "with no claim the prompt is byte for byte as today" 'grep -q "already passed on this content" <<<"$out"'
 RULE_TXT='  full-test-run: form full, 1 pass. Covers: the full test run passes. Run: python3 skills/workflow-regression/scripts/regression.py run'
 out=$(python3 -B -c "import sys; sys.path.insert(0,'$D'); sys.dont_write_bytecode=True; import cover; print(cover.rule_fix('$RULE_TXT', '$common/loop/runs', 'g1'))")
-check "the sizing rule's full-test-run line says what L1 covers and what still runs locally" 'grep -q "Run: covered by L1 (claimed; pending PR recheck and GitHub execution): 3 rows; the other 2 rows still run locally$" <<<"$out"'
+check "the sizing rule's full-test-run line says what L1 covers and what still runs locally" 'grep -q "Run: covered by L1 (claimed; pending PR recheck and GitHub execution): 3 rows; the other 1 rows still run locally$" <<<"$out"'
 fi
 exit $((fails > 0))

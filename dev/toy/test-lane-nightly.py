@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+# reads: skills/workflow-regression/scripts/regression.py skills/workflow-regression/scripts/completion.py
+# reads: skills/workflow-delivery/scripts/cover_claims.py skills/workflow-delivery/scripts/cover.py dev/toy/lvl_fixture.py
+"""v110-local-lane-nightly: the goal lane (`run land --reuse --tier goal`) leaves out the rows regression-limits.tsv lists nightly,
+as the pull request shards do, and says which; the nightly run, an explicit --ids list and the release step's lane keep them; a
+protected row stays; the cover claims no nightly row as local.
+usage: test-lane-nightly.py   (TOY_SCRIPTS_FROM=<a checkout> points it at another tree's scripts: the red run on main uses a separate clone)
+
+Every repository is a temporary one with its own HOME, a stand-in gh, no network and an environment built from scratch (TD3581):
+no variable of the caller reaches a row, and no private-settings variable is named or matched here."""
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+TREE = os.environ.get("TOY_SCRIPTS_FROM") or os.path.abspath(os.path.join(HERE, "..", ".."))  # the tree whose scripts run
+sys.path.insert(0, HERE)
+sys.dont_write_bytecode = True
+import lvl_fixture  # noqa: E402
+
+lvl_fixture.REG = os.path.join(TREE, "skills", "workflow-regression", "scripts")
+lvl_fixture.DELIVERY = os.path.join(TREE, "skills", "workflow-delivery", "scripts")
+from lvl_fixture import DELIVERY, RISKS, Repo, check, done, entry, row, sha  # noqa: E402
+
+FLOW = ".github/workflows/regression-pr.yml"
+with open(os.path.join(TREE, FLOW), newline="") as handle:
+    OURS = handle.read()  # the tree's own pull request workflow, byte for byte: the cover pins its sha1
+
+SAFE_PATH = os.pathsep.join([os.path.dirname(sys.executable), "/usr/bin", "/bin", "/usr/local/bin", "/opt/homebrew/bin"])
+
+
+def minimal(repo):
+    """The repository's environment, rebuilt from scratch: only what a row, git and the lane need (TD3581)."""
+    repo.env = {"PATH": os.pathsep.join([os.path.join(repo.top, "bin"), SAFE_PATH]), "HOME": repo.home, "LVL_GH": repo.answers,
+                "PYTHONDONTWRITEBYTECODE": "1", "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.test",
+                "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.test", "GIT_CONFIG_GLOBAL": os.devnull,
+                "GIT_TERMINAL_PROMPT": "0", "LOOP_PRIVATE_NAMES": os.devnull, "LOOP_LANES_DIR": os.path.join(repo.top, "lanes"),
+                "LOOP_FREE_PCT": "100", "LOOP_MEMLINE_GAP": "0"}
+    return repo
+
+
+def levelled(specs):
+    """A repository whose rows each name their own data file. specs: (id, level, risk)."""
+    rows, entries = [], []
+    for key, level, risk in specs:
+        rows.append(row(key, "land", command="test -f data/%s" % key))
+        timed = dict(seconds="1.0", cmdhash=sha("test -f data/%s" % key), reason="time:1.0") if level == "L0" else {}
+        entries.append(entry(key, "land", level, risk, **timed))
+    rows.append(row("lvl-armed", command="test -f data/lvl-armed"))
+    entries.append(entry("lvl-armed"))
+    repo = minimal(Repo(rows, entries, [x for x in RISKS if not x.startswith("row")]))
+    for r in rows:
+        repo.write("data/" + r["id"], r["id"])
+    repo.write(FLOW, OURS)
+    repo.commit()
+    repo.git("checkout", "-q", "-b", "loop/nl")
+    return repo
+
+
+def ran(said):
+    return {m for m in re.findall(r"^(?:PASS|FAIL|KNOWN) ([A-Za-z0-9-]+)$", said, re.M)}
+
+
+SPECS = [("zero", "L0", "none"), ("one", "L1", "none"), ("hidden", "L1", "private")]
+GOAL = ("run", "land", "--reuse", "--tier", "goal")
+
+
+def limited(specs, listed="one\thidden"):
+    repo = levelled(specs)
+    repo.write(".loop/regression-limits.tsv", "# id\tlimit\treason\n" + "".join("%s\tnightly\tfixture\n" % k for k in listed.split("\t")))
+    repo.commit("limits")
+    for r in repo.rows().values():
+        repo.write("data/" + r["id"], r["id"] + " changed\n")
+    repo.commit("touch every row")
+    return repo
+
+
+def lane_cases():
+    repo = limited(SPECS)
+    rc, said = repo.run(*GOAL)
+    check("one" not in ran(said) and {"zero", "lvl-armed"} <= ran(said),
+          "a: the goal lane leaves out the row listed nightly, and the other rows still run", said)
+    check(re.search(r"^LEFT OUT 1 nightly rows \(regression-limits.tsv; they still run in the nightly run\): one$", said, re.M) is not None,
+          "a: the goal lane says which row it left out and why (the LEFT OUT line)", said)
+    check("hidden" in ran(said) and "UNPROVEN one" not in said and "one" not in ran(said),
+          "b: a protected (private) row listed nightly stays in the lane, and the dropped row is not reported unproven", said)
+    repo.close()
+
+    repo = limited(SPECS)
+    rc, said = repo.run("run", "L1")
+    check("one" in ran(said) and "LEFT OUT" not in said, "c: a typed level run (the nightly side) still runs the nightly-listed row", said)
+    rc, said = repo.run(*GOAL, "--ids", "one")
+    check("one" in ran(said) and "LEFT OUT" not in said, "d: an explicit --ids list keeps naming the nightly-listed row", said)
+    repo.close()
+
+    repo = limited(SPECS)  # a fresh repository: no earlier run's reuse record
+    rc, said = repo.run("run", "nightly", "--reuse", "--tier", "goal")
+    check("one" in ran(said) and "LEFT OUT" not in said,
+          "h: the release step's lane form (run nightly --reuse --tier goal) keeps the nightly-listed row", said)
+    repo.close()
+
+    repo = limited([("one", "L1", "none"), ("two", "L1", "none")], "one\ttwo")
+    rc, said = repo.run(*GOAL)
+    check(rc == 0 and ran(said) <= {"lvl-armed"} and "LEFT OUT 2 nightly rows" in said,
+          "every row nightly: the lane leaves them out and ends cleanly", (rc, said))
+    repo.close()
+
+
+def cover_cases():
+    sys.path.insert(0, DELIVERY)
+    import cover
+    repo = levelled(SPECS)
+    repo.git("update-ref", "refs/remotes/origin/main", "main")
+    for key in ("zero", "one", "hidden"):
+        repo.write("data/" + key, key + " changed\n")
+    repo.commit("touch")
+    names = ["data/zero", "data/one", "data/hidden"]
+    point = repo.git("rev-parse", "main").stdout.strip()
+    repo.git("checkout", "-q", "-b", "base-nightly", point)
+    repo.write(".loop/regression-limits.tsv", "# id\tlimit\treason\none\tnightly\tfixture\nhidden\tnightly\tfixture\n")
+    repo.commit("the base lists two rows nightly")
+    repo.git("update-ref", "refs/remotes/origin/main", "base-nightly")
+    repo.git("checkout", "-q", "loop/nl")
+    before, saved = os.getcwd(), dict(os.environ)
+    try:
+        os.chdir(repo.path)
+        os.environ.clear()
+        os.environ.update(repo.env)
+        got = cover.select(repo.path, {"base": "main"}, names)
+    finally:
+        os.chdir(before)
+        os.environ.clear()
+        os.environ.update(saved)
+    covered, local, code = got
+    check(code == "" and "one" not in covered and "one" not in local,
+          "f: a row the base lists nightly is neither covered nor local (the goal lane no longer runs it; the nightly run proves it)", got)
+    check("hidden" in local and "hidden" not in covered,
+          "f: a protected row listed nightly, tagged private in both the base's and this branch's level record, stays a local row", got)
+    repo.close()
+
+
+if __name__ == "__main__":
+    lane_cases()
+    cover_cases()
+    sys.exit(done())

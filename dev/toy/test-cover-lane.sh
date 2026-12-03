@@ -121,8 +121,8 @@ echo "== the lane command, the certificates, the real lane, cut and unproven row
 lane1() { (cd "$D" && LOOP_COVER_IDS=n,s python3 -B -c "import sys; sys.dont_write_bytecode=True; import lane; print($1)") 2>&1; }
 check "LOOP_COVER_IDS alone narrows no lane command: lane_argv never reads it" 'o=$(lane1 "lane.lane_argv(), lane.lane_argv(5)"); [ "${o:0:1}" = "[" ] && ! grep -q -- "--ids" <<<"$o"'
 cid() { (cd "$D" && LOOP_COVER_IDS=$1 python3 -B -c "import sys; sys.dont_write_bytecode=True; import lane; print('IDS=' + lane.cover_ids('$common/loop/runs', 'g1'))") 2>&1; }
-reset; a=$(cid n,s); cov lane qa >/dev/null; b=$(cid n,s); c=$(cid s,n); e=$(cid n); f=$(cid a,b,c,n,s)
-check "the launch honours LOOP_COVER_IDS only while the cover claim lists exactly those ids" '[ "$a" = IDS= ] && [ "$b" = IDS=n,s ] && [ "$c" = IDS=n,s ] && [ "$e" = IDS= ] && [ "$f" = IDS= ]'
+reset; a=$(cid s); cov lane qa >/dev/null; b=$(cid s); c=$(cid s,n); e=$(cid n); f=$(cid a,b,c,n,s)
+check "the launch honours LOOP_COVER_IDS only while the cover claim lists exactly those ids" '[ "$a" = IDS= ] && [ "$b" = IDS=s ] && [ "$c" = IDS= ] && [ "$e" = IDS= ] && [ "$f" = IDS= ]'
 NL=$(cat <<'PYEND'
 import os, sys
 sys.path.insert(0, sys.argv[1]); sys.dont_write_bytecode = True
@@ -139,11 +139,15 @@ print("NEED", got[2] if got else None)
 PYEND
 )
 okneed() { python3 -B -c "$NL" "$D" "$common/loop/runs" "$1" 2>&1; }
-reset; r1=$(okneed n,s); cov lane qa >/dev/null; r2=$(okneed n,s); r3=$(okneed n); r4=$(okneed ""); reset; r5=$(okneed "")
+reset; r1=$(okneed s); cov lane qa >/dev/null; r2=$(okneed s); r3=$(okneed n); r4=$(okneed ""); reset; r5=$(okneed "")
 echo "$r1 | $r2 | $r3 | $r4 | $r5"
 check "a lane .ok narrowed to ids is refused at record without a cover claim listing exactly those ids: LANE_MISSING" '[ "$r1" = "NEED LANE_MISSING" ] && [ "$r3" = "NEED LANE_MISSING" ]'
 check "a narrowed lane .ok whose ids the cover claim lists exactly is accepted" '[ "$r2" = "NEED None" ]'
 check "control: a full lane .ok (HEAD only, no ids) still passes, with or without a claim" '[ "$r4" = "NEED None" ] && [ "$r5" = "NEED None" ]'
+# the claim lists two non-nightly ids; LOOP_COVER_IDS given in reverse order is still honoured (the launch ids are order-insensitive), and the lane .ok written in the claim's own order is accepted
+reset; cov lane qa >/dev/null; python3 -B -c "import sys; sys.path.insert(0, '$D'); sys.dont_write_bytecode=True; import cover; runs='$common/loop/runs'; d=cover.load(runs, 'g1'); d['claim']['local']=['s', 't']; cover.save(runs, 'g1', d)"
+r6=$(okneed s,t); c2=$(cid t,s)
+check "a claim listing two non-nightly ids honours them given in reverse order (LOOP_COVER_IDS t,s launches the claim's s,t) and accepts the lane .ok in the claim's order" '[ "$r6" = "NEED None" ] && [ "$c2" = IDS=s,t ]'
 w=$(cd "$D" && python3 -B -c "import sys; sys.dont_write_bytecode=True; import lane_run; print(lane_run.ok_text({'head': 'h', 'ids': 'n,s'}) + '|' + lane_run.ok_text({'head': 'h', 'ids': ''}))" 2>&1)
 check "a passing lane's .ok holds HEAD then the ids of a narrowed lane, and HEAD alone for a full lane" '[ "$w" = "h n,s|h" ]'
 # The real lane under a stub recorder: what the launch passes, and what a pass records.
@@ -166,15 +170,15 @@ print("OK", open(base + ".ok").read().replace(head, "HEAD") if os.path.exists(ba
 PYEND
 )
 real() { python3 -B -c "$RL" "$D" "$common/loop/runs" "$d/rec.sh" 2>&1; }
-reset; o1=$(LOOP_COVER_IDS=n,s real); cov lane qa >/dev/null; o2=$(LOOP_COVER_IDS=n,s real); o3=$(LOOP_COVER_IDS=n real)
-o4=$(LOOP_COVER_IDS=n,s TOY_LEFT=1 real); reset; o5=$(TOY_LEFT=1 real)
+reset; o1=$(LOOP_COVER_IDS=s real); cov lane qa >/dev/null; o2=$(LOOP_COVER_IDS=s real); o3=$(LOOP_COVER_IDS=n real)
+o4=$(LOOP_COVER_IDS=s TOY_LEFT=1 real); reset; o5=$(TOY_LEFT=1 real)
 printf '%s\n--\n' "$o1" "$o2" "$o3" "$o4" "$o5"
 check "the real lane with LOOP_COVER_IDS and no claim launches without --ids and records HEAD alone" 'grep -q "^STATUS pass" <<<"$o1" && grep -q "^ARGS ARGV: " <<<"$o1" && ! grep -q -- "--ids" <<<"$o1" && grep -q "^OK HEAD$" <<<"$o1"'
-check "the real lane with a claim listing exactly those ids launches --ids n,s and records HEAD then the ids" 'grep -q "^STATUS pass" <<<"$o2" && grep -q "^ARGS ARGV: .* --ids n,s$" <<<"$o2" && grep -q "^OK HEAD n,s$" <<<"$o2"'
+check "the real lane with a claim listing exactly those ids launches --ids s and records HEAD then the ids" 'grep -q "^STATUS pass" <<<"$o2" && grep -q "^ARGS ARGV: .* --ids s$" <<<"$o2" && grep -q "^OK HEAD s$" <<<"$o2"'
 check "the real lane with ids the claim does not list launches without --ids (the whole lane)" 'grep -q "^STATUS pass" <<<"$o3" && grep -q "^ARGS ARGV: " <<<"$o3" && ! grep -q -- "--ids" <<<"$o3" && grep -q "^OK HEAD$" <<<"$o3"'
-check "a narrowed lane that leaves rows unrun records no pass: LANE_LEFT names the cut row and the budget, no .ok" 'grep -q "^STATUS fail" <<<"$o4" && grep -q "LANE_LEFT: the lane narrowed to n,s left s unrun" <<<"$o4" && grep -q "raise test_budget_minutes" <<<"$o4" && grep -q "^OK none$" <<<"$o4"'
+check "a narrowed lane that leaves rows unrun records no pass: LANE_LEFT names the cut row and the budget, no .ok" 'grep -q "^STATUS fail" <<<"$o4" && grep -q "LANE_LEFT: the lane narrowed to s left s unrun" <<<"$o4" && grep -q "raise test_budget_minutes" <<<"$o4" && grep -q "^OK none$" <<<"$o4"'
 check "control: a whole lane cut by the budget still passes as before" 'grep -q "^STATUS pass" <<<"$o5" && ! grep -q -- "--ids" <<<"$o5" && grep -q "^OK HEAD$" <<<"$o5"'
-reset; cov lane qa >/dev/null; LOOP_COVER_IDS=n,s real >/dev/null; reset
+reset; cov lane qa >/dev/null; LOOP_COVER_IDS=s real >/dev/null; reset
 st=$(python3 -B -c "import sys; sys.path.insert(0, '$D'); sys.dont_write_bytecode=True; import lane; print('STATE', lane.lane_status('$common/loop/runs', 'g1', 'qa')[0])" 2>&1); echo "$st"
 check "the status of a narrowed pass whose claim is gone is not pass (lane-wait never answers it)" '[ "$st" != "STATE pass" ] && grep -q "^STATE " <<<"$st"'
 o6=$(REDO=0 real)
@@ -189,14 +193,14 @@ lanes.save(path, root, old["command"], [{"id": "s", "state": "LEFT", "seconds": 
 print("LEFT", lanes.load(path, root)[0]["rows"]["s"]["status"])
 PYEND
 )
-reset; reg run land --reuse --tier goal --ids n,s >/dev/null 2>&1; o7=$(cov lane qa); o8=$(python3 -B -c "$LR" "$S" 2>&1); o9=$(cov lane qa)
+reset; reg run land --reuse --tier goal --ids s >/dev/null 2>&1; o7=$(cov lane qa); o8=$(python3 -B -c "$LR" "$S" 2>&1); o9=$(cov lane qa)
 echo "$o7" | head -1; echo "$o8"; echo "$o9" | head -1
 check "a row left unrun by a narrowed run stays local, never planned as reused" 'grep -q "^LEFT LEFT$" <<<"$o8" && grep -Eq "^COVERED [0-9]+ rows by L1; running [0-9]+ locally: .*\bs\b" <<<"$o9"'
 fresh; o10=$(reg run land --reuse --tier goal --ids s 2>&1); echo "$o10" | grep -E "^(SELECTED|REUSED|ROWS|RESULT)"
 # a row that passes but has no seen-failing date stays local: it is never waived
 git switch -q -c unp feat; printf 'u\tland\tbash dev/u.sh\tX-1\t\tu works.\tcriterion\t\n' >> .loop/regression.tsv; printf 'echo u >> "$TOY_LOG"\n' > dev/u.sh; git add -A; git commit -qm "An unproven row"
 reset; reg run land --reuse --tier goal --ids u >/dev/null 2>&1; o11=$(cov lane qa); o12=$(reg run land --reuse --tier goal --ids u 2>&1); st12=$?; git switch -q feat; echo "$o11"; echo "$o12" | grep -E "^(UNPROVEN|RESULT)"
-check "a row that passes but is unproven is claimed by the pull request run, which fails it there (runs.unproven), and stays out of the local rows" 'grep -q "^COVERED 4 rows by L1; running 2 locally: n, s (" <<<"$o11" && ! grep -Eq "locally: .*\bu\b" <<<"$o11"'
+check "a row that passes but is unproven is claimed by the pull request run, which fails it there (runs.unproven), and stays out of the local rows" 'grep -q "^COVERED 4 rows by L1; running 1 locally: s (" <<<"$o11" && ! grep -Eq "locally: .*\bu\b" <<<"$o11"'
 check "added: a run that picks the unproven row u fails it (UNPROVEN, 1 unproven, exit 1), so the claim leaves it failed there and never waived" '[ "$st12" = 1 ] && grep -q "^UNPROVEN u: never seen failing" <<<"$o12" && grep -q "1 unproven" <<<"$o12"'
 check "the narrowed run after a LEFT record runs that row again, never reuses it" 'grep -q "^s$" "$TOY_LOG" && grep -q "^SELECTED s: skipped last time" <<<"$o10" && ! grep -q "^REUSED" <<<"$o10"'
 SH=$(cat <<'PYEND'
