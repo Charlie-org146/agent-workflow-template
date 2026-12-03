@@ -17,8 +17,6 @@ Frozen. A wrong done line needs a new goal.
 
 <!-- Numbered steps for a person, each with an Expect: line. A release needs this. -->
 
-## Verify by hand
-
 1. Run `grep -c GIT_TERMINAL_PROMPT skills/workflow-monitoring/scripts/email_model.py skills/workflow-monitoring/scripts/page_send.py`.
    Expect: each file prints 1.
 2. Run `bash dev/toy/test-rows.sh DEL-10`.
