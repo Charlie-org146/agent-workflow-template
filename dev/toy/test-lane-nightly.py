@@ -7,7 +7,7 @@ protected row stays; the cover claims no nightly row as local.
 usage: test-lane-nightly.py   (TOY_SCRIPTS_FROM=<a checkout> points it at another tree's scripts: the red run on main uses a separate clone)
 
 Every repository is a temporary one with its own HOME, a stand-in gh, no network and an environment built from scratch (TD3581):
-no variable of the caller reaches a row, and no private-settings variable is named or matched here."""
+no variable of the caller reaches a row."""
 import os
 import re
 import sys
