@@ -140,6 +140,36 @@ def protected(root):
     return {k for k, v in entries(root).items() if v[1] in ("security", "private")} if armed(root) else set()
 
 
+def tagged(base, show):
+    """Ids tagged security or private in the level record of origin/<base> or of HEAD, armed table or not: a tag removed on this
+    branch never unprotects a row. show(ref) -> (rc, text) reads `.loop/regression-relevel.tsv` at that ref; a record it can't read
+    adds none. The goal lane and the cover (cover_claims.select) both read this set; off_pr and the shard line do not (not changed)."""
+    out = set()
+    for ref in ("origin/%s" % base, "HEAD"):
+        rc, text = show(ref)
+        if not rc:
+            out |= {c[0] for c in (x.split("\t") for x in text.splitlines() if x[:1] != "#") if len(c) > 3 and c[3] in ("security", "private")}
+    return out
+
+
+def lane_left_out(root):
+    """The rows the goal lane (run land --reuse --tier goal) leaves out: listed nightly in regression-limits.tsv, and outside tagged()."""
+    import json
+    import subprocess
+    try:
+        base = (json.load(open(os.path.join(root, ".loop", "config.json"))) or {}).get("base") or "main"
+    except (OSError, ValueError, AttributeError):
+        base = "main"
+
+    def show(ref):
+        try:
+            got = subprocess.run(["git", "show", "%s:.loop/regression-relevel.tsv" % ref], cwd=root, capture_output=True, text=True, timeout=30)
+        except (OSError, subprocess.SubprocessError):
+            return 1, ""
+        return got.returncode, got.stdout
+    return {k for k, v in limits(root).items() if v == "nightly"} - tagged(base, show)
+
+
 def all_private(picked, why, broad):
     """A change that reaches no private row runs every private row. A row in broad (it runs on any change) and a rerun of
     an old failure, skip or flip are not the change reaching a row."""

@@ -22,7 +22,7 @@ pr = None
 if armed:  # what the pull request's `run L1 --reuse --tier goal` runs on a runner: no lane record, no off_pr row (cmd_run drops it on a shard)
     off = completion.off_pr(root)
     pr = [k for k in planned("L1", None)[1][0] if k not in off]
-picked, (todo, reused, old, why) = planned("land", drop=completion.off_pr(root))  # the local goal lane's plan: it leaves out the rows nightly in regression-limits.tsv, as cmd_run does (a protected row stays)
+picked, (todo, reused, old, why) = planned("land", drop=completion.lane_left_out(root))  # the local goal lane's plan: it leaves out the rows nightly in regression-limits.tsv, as cmd_run does (a protected row stays)
 bad = [k for k, v in ((old or {}).get("rows") or {}).items() if v.get("status") in ("FAIL", "SKIPPED", "LEFT") or v.get("flaky")]
 bad += runs.unproven(root, picked, regression.SEEN)  # a row with no seen-failing date fails the lane wherever it runs
 todo += [k for k in bad if k in {r["id"] for r in picked} and k not in todo]  # a cut, failed, skipped or flaky row runs here, never reused
@@ -71,10 +71,10 @@ def select(root, cfg, names, sh, ids_of, reg, claims):
     rows = [x.split("\t") for x in out.splitlines() if x.strip() and x[0] != "#"]
     everything = {r[0] for r in rows if r[1:2] and r[1] not in ("draft", "covered")}
     held = skips | nightly  # the rows the pull request does not run
-    tagged = set()
-    for ref in ("origin/%s" % base, "HEAD"):  # a security or private row listed nightly stays in the lane (completion.off_pr): it stays local
-        rc, out = sh(["git", "show", "%s:.loop/regression-relevel.tsv" % ref], root)
-        tagged |= set() if rc else {c[0] for c in (x.split("\t") for x in out.splitlines() if x[:1] != "#") if len(c) > 3 and c[3] in ("security", "private")}
+    sys.path.insert(0, reg)
+    sys.dont_write_bytecode = True
+    import completion  # the one set of protected rows the goal lane also reads
+    tagged = completion.tagged(base, lambda ref: sh(["git", "show", "%s:.loop/regression-relevel.tsv" % ref], root))
     ran = skips | (nightly & tagged)  # what the lane runs of them: the skips rows and a protected nightly row; the other nightly rows are left out of the lane and proved by the nightly run
     local = sorted(ran & everything if unmapped else ran & reach)
     if mode == "every":

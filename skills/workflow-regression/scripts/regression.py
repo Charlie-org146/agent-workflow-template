@@ -222,7 +222,7 @@ def cmd_run(args):
         else:
             picked.append(row)
     if args.target == "land" and args.reuse and args.tier and not ids:  # the goal lane leaves out what a PR shard leaves out: rows nightly in regression-limits.tsv (they still run nightly)
-        nightly = completion.off_pr(root)
+        nightly = completion.lane_left_out(root)  # not off_pr: the lane keeps every security or private row, armed table or not, from the base's or this branch's tags
         left = [row["id"] for row in picked if row["id"] in nightly]
         picked = [row for row in picked if row["id"] not in nightly]
         left and print("LEFT OUT %d nightly rows (regression-limits.tsv; they still run in the nightly run): %s" % (len(left), ", ".join(left)))
