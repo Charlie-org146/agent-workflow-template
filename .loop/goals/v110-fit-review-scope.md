@@ -25,5 +25,5 @@ Frozen. A wrong done line needs a new goal.
 - Done lines 2 and 3 are met by the toy dev/toy/test-review-scope.py, which prints ALL PASS (13 lines); the rows review-scope-opener, review-scope-unrequested, review-scope-nongoal and review-scope-idea-record were seen red and then green, and a clean copy of main printed 12 FAIL lines from the toy at a6b7a4224. The toy proves the review routine's wording and wiring, not a real model's review of a diff; the FIT-5 measured reading is a later check.
 - The plan's residuals R-01 to R-22 are in the file v110-fit-review-scope.plan-residuals.txt in the loop's runs folder.
 - Known reds, the same on main: test-statuses.sh 3, test-cover.sh 38 and test-cover-lane.sh 33 FAIL lines. The qa lane's one known row is guards-resume (#4104).
-- Line 4 holds for one-review goals; for other goals an idea is logged by reason and hash only; follow-up v110-fit-review-scope-other-4.
+- Line 4 holds for one-review goals; for other goals an idea is logged by reason and hash only; follow-up v110-fit-review-scope-other-5.
 - The merge of main 54e698d14 into this branch is a pure union: 4 lines added and none removed in each of the two test-limit files.
