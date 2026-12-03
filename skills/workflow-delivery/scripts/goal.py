@@ -221,6 +221,17 @@ def cmd_new(args):
     cfg = config()
     review = fit.start_review()
     review.frozen_twice(root(), "HEAD", slug)
+    lists = bool(args.ins or args.nots)
+    if lists:  # FIT-2: both lists, inside the brief of any task file that lists this goal, checked before any branch exists
+        import task_lists
+        import task_record
+        try:
+            (args.ins and args.nots) or task_lists.need(False, "give both --in and --not-in")
+            task_lists.sections_text(task_lists.write_sections(TEMPLATE.format(goal=" ".join(args.goal.split()), slug=slug, touches=", ".join(touches_of(args.touches)) or "not declared", eta="x",
+                                                      done="\n".join("%d. %s" % (n, " ".join(x.split())) for n, x in enumerate(args.done, 1))), args.ins, args.nots))  # the real template, touches and done lines, before any branch
+            task_lists.freeze_check(root(), slug, args.ins, args.nots)
+        except (task_lists.Refused, task_record.Refused, OSError) as why:
+            no(str(why))
     fit.nag(ME, args)
     touches = touches_of(args.touches)
     branch = "loop/" + slug
@@ -237,7 +248,9 @@ def cmd_new(args):
                            touches=", ".join(touches) or "not declared", eta=fit.eta_line(fields), done="\n".join(lines))
     text = text.replace("- Slug: %s\n" % slug, "- Slug: %s\n- Task: %s\n" % (slug, args.task), 1) if args.task else text  # the TEMPLATE keeps its fields
     one = review.setting_at(root(), "HEAD")  # the committed setting, never the working copy's
-    write(path, review.marked_text(text) if one else text)
+    text = task_lists.write_sections(text, args.ins, args.nots) if lists else text
+    text = review.marked_text(text) if one else text
+    write(path, text)
     git("add", path)
     git("commit", "-m", "Goal: %s" % slug, "--", path)
     state = {"slug": slug, "goal": args.goal, "status": "running", "step": "idea", "tries": 0, "flow": {}, "reads_from": 1,
@@ -245,6 +258,7 @@ def cmd_new(args):
              "batch": bool(os.environ.get("LOOP_BATCH")), "done_sha": done_sha(lines), "task": int(args.task or 0) or None,
              "release": args.release, "waiting": None, "finding": "", "log": []}
     state.update(fields)
+    lists and state.update(lists_sha=task_lists.sha_of(task_lists.sections_text(text)[0]))
     one and state.update(review.mark(state_dir(), slug, "goal.py new", done_sha(lines)))
     guards.stamp(state, "idea")
     pods and pods.stamp(state)
@@ -317,7 +331,8 @@ def main():
             item.add_argument(flag, **kinds)
     goal = (("--goal", {"required": True}), ("--done", {"action": "append", "default": []}),
             ("--touches", {"action": "append", "default": []}), ("--release", {"default": ""}))
-    add("new", cmd_new, *goal, ("--here", {"action": "store_true"}), ("--task", {"default": ""}))
+    add("new", cmd_new, *goal, ("--here", {"action": "store_true"}), ("--task", {"default": ""}),
+        ("--in", {"action": "append", "default": [], "dest": "ins"}), ("--not-in", {"action": "append", "default": [], "dest": "nots"}))
     add("queue", cmd_queue, *goal, ("--depends-on", {"default": ""}))
     add("adopt", cmd_adopt)
     add("recover", lambda args: fit.start_review().recover(ME, args))

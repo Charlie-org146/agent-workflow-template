@@ -32,6 +32,12 @@ marked block is resolved by taking either side, running `entry.py write`, and co
 Done lines are frozen when the goal starts. A wrong one needs a new goal. Write each one so a test, or what a
 person can see, proves it before the pull request.
 
+A goal may also carry two lists in its body, `## In this goal` and `## Not in this goal` (`goal.py new --in ITEM --not-in ITEM`, both
+given, never on line 1). They are the task's lists the goal works inside. Paste each item whole and as written from the task's brief
+(whitespace collapses over ASCII space and tab, a final period is dropped, case and punctuation count, a non-breaking space never
+matches): every In item must be one of the brief's "In this task" items, and every "Not in this task" item must appear in the
+goal's Not-in list (the refusal prints the line to paste). A goal that lists nothing freezes as before.
+
 ### Goal steps
 
 ```text
@@ -123,6 +129,33 @@ flowchart LR
 Status: built and proven: Refuse without --here, a done line or a skill flow; Write the goal file and branch; Freeze the done lines. Built only: none. Planned: none.
 Stops for the owner: none.
 Proof: toy tests. A background agent skips this command, so real goals freeze through Monitoring.
+
+`--in` and `--not-in` (repeatable, both or neither): when a task file lists the goal and carries a `Brief:` line, the freeze checks the
+lists against that brief and refuses naming the first item beyond it, before any branch exists; a missing briefs copy, section or sha
+also refuses (the copy is kept on the machine that freezes). A goal added to a task AFTER its freeze, with lists beyond the brief, is
+stopped only at start (a known gap, C1513). The lists' text is hashed into the goal's run state as `lists_sha`; an edit after the
+freeze, or a goal frozen without lists, gets the typed start. Goals started through Monitoring `go` carry no lists.
+
+#### `task-issue`
+
+`task_issue.py open FILE --task N --title TITLE --owner-record ID [--repo OWNER/NAME]` opens one GitHub issue from the approved briefs
+file (`## <repo>, milestone <v>` sections holding `### N. Title` tasks). Only a `## Template, milestone <v>` section opens: the issue's
+title is TITLE (it must equal the heading's), its body the section's lines after the heading to the next `## ` or `### ` line, its
+milestone the section's. Every check runs before any `gh` call: the briefs file is at most 200,000 bytes with no BOM and no CR, the
+superseded copy (sha256 starting 910836ef) is refused, the title and body pass the private-name scan (no names list is never clean),
+and the owner's row passes. The row is ONE row of the ledger written as the owner's own words (`sessions.py owner-words --from owner`:
+its writer is `operation`, `operation-mac` or `operation-pc`), not a console record, naming `task-N` and a `sha256:` of 16 or more hex
+digits of FILE. The writer column is the only proof: any process that can set the operation session could write such a row. The
+same row also approves the starts of goals inside the brief once the question-free start is turned on (it is OFF: the line
+`BRIEF_STARTS = False` in `task_record.py`, decided only from `refs/remotes/origin/main`'s committed text, never from a checkout or a
+config). A closed, edited or never-opened issue changes nothing at start. The repo is origin's (github.com only), printed to stderr; the
+milestone must exist; one exact-title duplicate check (any state, fewer than 1000 issues, sequential only: a deleted or renamed issue
+lets the same row open again). Every `gh` and `git` call times out after 60 seconds. A failed or killed create may have made the
+issue: look before a rerun. The first line on stdout is the issue URL.
+
+Status: built and proven: the owner-row, section, private-name, milestone and duplicate checks; the issue is created once. Built only: none. Planned: none.
+Stops for the owner: the owner's typed row, and the first use on the public repo (a Verify step).
+Proof: `dev/toy/test-task-issue.py issue` with a fake `gh`; no network.
 
 #### `queue`
 
