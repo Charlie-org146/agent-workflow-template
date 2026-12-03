@@ -154,7 +154,7 @@ def tagged(base, show):
 
 def reader(git, broke):
     """show(ref) for tagged(): reads `.loop/regression-relevel.tsv` at ref through git(*args) -> (rc, stdout). (0, text) read; (1, "")
-    the ref or the record is not there (adds no tags, no failure); (2, "") the record is there (confirmed by ls-tree, as the cover
+    the ref (rev-parse exit 1) or the record is not there (adds no tags, no failure); (2, "") the record is there (confirmed by ls-tree, as the cover
     does for the limits file) and could not be read, or git failed or timed out: the ref is appended to broke. Both the goal lane
     and the cover (cover_claims.select) read through this one helper."""
     import subprocess
@@ -162,8 +162,13 @@ def reader(git, broke):
 
     def show(ref):
         try:
-            if ref != "HEAD" and git("rev-parse", "--verify", "--quiet", ref + "^{commit}")[0]:
-                return 1, ""
+            if ref != "HEAD":
+                gone = git("rev-parse", "--verify", "--quiet", ref + "^{commit}")[0]
+                if gone == 1:  # `rev-parse --verify --quiet` exits 1 for a ref that is not there; any other failure (128, a broken git) is a failed read
+                    return 1, ""
+                if gone:
+                    broke.append(ref)
+                    return 2, ""
             rc, out = git("ls-tree", ref, "--", path)
             if not rc and not out.strip():
                 return 1, ""
