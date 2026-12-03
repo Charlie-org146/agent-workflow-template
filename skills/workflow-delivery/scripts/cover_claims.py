@@ -74,7 +74,10 @@ def select(root, cfg, names, sh, ids_of, reg, claims):
     sys.path.insert(0, reg)
     sys.dont_write_bytecode = True
     import completion  # the one set of protected rows the goal lane also reads
-    tagged = completion.tagged(base, lambda ref: sh(["git", "show", "%s:.loop/regression-relevel.tsv" % ref], root))
+    broke = []
+    tagged = completion.tagged(base, completion.reader(lambda *args: sh(["git"] + list(args), root), broke))
+    if broke:
+        return [], [], "LIST"  # a level record that is there could not be read (the lane keeps every nightly row then): no row may be claimed
     ran = skips | (nightly & tagged)  # what the lane runs of them: the skips rows and a protected nightly row; the other nightly rows are left out of the lane and proved by the nightly run
     local = sorted(ran & everything if unmapped else ran & reach)
     if mode == "every":

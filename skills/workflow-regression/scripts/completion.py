@@ -152,8 +152,36 @@ def tagged(base, show):
     return out
 
 
-def lane_left_out(root):
-    """The rows the goal lane (run land --reuse --tier goal) leaves out: listed nightly in regression-limits.tsv, and outside tagged()."""
+def reader(git, broke):
+    """show(ref) for tagged(): reads `.loop/regression-relevel.tsv` at ref through git(*args) -> (rc, stdout). (0, text) read; (1, "")
+    the ref or the record is not there (adds no tags, no failure); (2, "") the record is there (confirmed by ls-tree, as the cover
+    does for the limits file) and could not be read, or git failed or timed out: the ref is appended to broke. Both the goal lane
+    and the cover (cover_claims.select) read through this one helper."""
+    import subprocess
+    path = ".loop/regression-relevel.tsv"
+
+    def show(ref):
+        try:
+            if ref != "HEAD" and git("rev-parse", "--verify", "--quiet", ref + "^{commit}")[0]:
+                return 1, ""
+            rc, out = git("ls-tree", ref, "--", path)
+            if not rc and not out.strip():
+                return 1, ""
+            if not rc:
+                rc, out = git("show", "%s:%s" % (ref, path))
+        except (OSError, ValueError, subprocess.SubprocessError):
+            rc, out = 1, ""
+        if rc:
+            broke.append(ref)
+            return 2, ""
+        return 0, out
+    return show
+
+
+def lane_left_out(root, say=None):
+    """The rows the goal lane (run land --reuse --tier goal) leaves out: listed nightly in regression-limits.tsv, and outside tagged().
+    Fail closed, and only on a read that FAILED: when a level record that exists (origin/<base>'s or HEAD's) cannot be read, nothing
+    is left out (the lane keeps every nightly row) and say(text) is told so. A record that is not there adds no tags."""
     import json
     import subprocess
     try:
@@ -161,13 +189,15 @@ def lane_left_out(root):
     except (OSError, ValueError, AttributeError):
         base = "main"
 
-    def show(ref):
-        try:
-            got = subprocess.run(["git", "show", "%s:.loop/regression-relevel.tsv" % ref], cwd=root, capture_output=True, text=True, timeout=30)
-        except (OSError, subprocess.SubprocessError):
-            return 1, ""
+    def git(*args):
+        got = subprocess.run(["git"] + list(args), cwd=root, capture_output=True, text=True, timeout=30)
         return got.returncode, got.stdout
-    return {k for k, v in limits(root).items() if v == "nightly"} - tagged(base, show)
+    broke = []
+    tags = tagged(base, reader(git, broke))
+    if broke:
+        say and say("KEPT every nightly row in the lane: the level record of %s exists but could not be read, so no row's protection can be judged" % ", ".join(sorted(set(broke))))
+        return set()
+    return {k for k, v in limits(root).items() if v == "nightly"} - tags
 
 
 def all_private(picked, why, broad):
