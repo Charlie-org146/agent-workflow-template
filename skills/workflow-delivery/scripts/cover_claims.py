@@ -8,6 +8,18 @@ import os
 import re
 import sys
 
+TAGS = r"""
+import json, subprocess, sys
+sys.path.insert(0, sys.argv[1]); sys.dont_write_bytecode = True
+import completion
+def git(*args):
+    got = subprocess.run(["git"] + list(args), capture_output=True, text=True, timeout=30)
+    return got.returncode, got.stdout
+broke = []
+tags = completion.tagged(sys.argv[2], completion.reader(git, broke))
+print(json.dumps({"tagged": sorted(tags), "broke": sorted(set(broke))}))
+"""
+
 PLAN = r"""
 import json, sys
 sys.path.insert(0, sys.argv[1]); sys.dont_write_bytecode = True
@@ -71,11 +83,14 @@ def select(root, cfg, names, sh, ids_of, reg, claims):
     rows = [x.split("\t") for x in out.splitlines() if x.strip() and x[0] != "#"]
     everything = {r[0] for r in rows if r[1:2] and r[1] not in ("draft", "covered")}
     held = skips | nightly  # the rows the pull request does not run
-    sys.path.insert(0, reg)
-    sys.dont_write_bytecode = True
-    import completion  # the one set of protected rows the goal lane also reads
-    broke = []
-    tagged = completion.tagged(base, completion.reader(lambda *args: sh(["git"] + list(args), root), broke))
+    rc, out = sh([sys.executable, "-B", "-c", TAGS, reg, base], root)  # the one set of protected rows the goal lane also reads, in the regression skill's own process (no cross-skill import here)
+    try:
+        got = json.loads(out.splitlines()[-1])
+        tagged, broke = set(got["tagged"]), got["broke"]
+    except (ValueError, KeyError, IndexError):
+        return [], [], "REACH"
+    if rc:
+        return [], [], "REACH"
     if broke:
         return [], [], "LIST"  # a level record that is there could not be read (the lane keeps every nightly row then): no row may be claimed
     ran = skips | (nightly & tagged)  # what the lane runs of them: the skips rows and a protected nightly row; the other nightly rows are left out of the lane and proved by the nightly run
