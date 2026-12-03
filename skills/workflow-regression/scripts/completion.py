@@ -9,6 +9,8 @@ import re
 import sys
 import time
 
+os.environ.update(GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1", GIT_EDITOR="true", GIT_ASKPASS="true", SSH_ASKPASS="true")  # no prompt ever blocks (DEL-10), as in regression.py; lane_left_out and reader start git
+
 
 def limits(root):
     got = {}
