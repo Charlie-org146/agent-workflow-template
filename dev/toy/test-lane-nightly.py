@@ -33,7 +33,7 @@ SAFE_PATH = os.pathsep.join([os.path.dirname(sys.executable), "/usr/bin", "/bin"
 
 def minimal(repo):
     """The repository's environment, rebuilt from scratch: only what a row, git and the lane need (TD3581)."""
-    repo.env = {"PATH": os.pathsep.join([os.path.join(repo.top, "bin"), SAFE_PATH]), "HOME": repo.home, "LVL_GH": repo.answers,
+    repo.env = {"PATH": os.pathsep.join([os.path.join(repo.top, "bin"), SAFE_PATH]), "HOME": repo.home, "USERPROFILE": repo.home, "LVL_GH": repo.answers,
                 "PYTHONDONTWRITEBYTECODE": "1", "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.test",
                 "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.test", "GIT_CONFIG_GLOBAL": os.devnull,
                 "GIT_TERMINAL_PROMPT": "0", "LOOP_PRIVATE_NAMES": os.devnull, "LOOP_LANES_DIR": os.path.join(repo.top, "lanes"),
