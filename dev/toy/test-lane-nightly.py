@@ -179,15 +179,14 @@ def lane_cases():
           "R: git run from a subdirectory (the root is not the working directory): the base's level record is READ and its tag counts, not dropped as absent", (from_sub, broke_sub))
     sys.path.insert(0, DELIVERY)
     import cover
-    real_sh, cover.sh = cover.sh, lambda argv, cwd=None, env=None: (1, "") if argv[:3] == ["git", "show", "origin/main:.loop/regression-relevel.tsv"] else real_sh(argv, cwd, env)
-    before, saved = os.getcwd(), dict(os.environ)
+    before, saved = os.getcwd(), dict(os.environ)  # the cover reads the records in the regression skill's own process: the git that cannot read the base's record is the same wrapper as above, first on PATH
     try:
         os.chdir(repo.path)
         os.environ.clear()
         os.environ.update(repo.env)
+        os.environ["PATH"] = gitw + os.pathsep + SAFE_PATH
         got = cover.select(repo.path, {"base": "main"}, ["data/hidden", "data/one"])
     finally:
-        cover.sh = real_sh
         os.chdir(before)
         os.environ.clear()
         os.environ.update(saved)
