@@ -30,4 +30,4 @@ Frozen. A wrong done line needs a new goal.
 - Exactly these two scripts lacked the guard: a scan of skills/*/scripts/*.py for subprocess use without GIT_TERMINAL_PROMPT lists only them.
 - Red on 00a06a491 (a throwaway checkout, the rows run through the regression tool's own environment, no store variable): scripts-no-hang fails with "FAIL DEL-10: email_model.py starts processes without the guard" and "no-hang: a script can prompt"; home-guard-catches-leak fails with the same DEL-10 line. The DEL-10 loop stops at its first miss, so it names only email_model.py.
 - Green on this branch: both rows pass (rc 0), and test-email-page.py and test-email-templates.py print ALL PASS.
-- regression-runs.tsv took main's version at the take-in; #6050's rows were re-recorded by pr
+- regression-runs.tsv took main's version at the take-in; #6050's rows were re-recorded by pr.
