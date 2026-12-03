@@ -23,6 +23,12 @@ The fix site is `regression.py cmd_run`'s tier path (the filter on `picked`, bef
 
 Known gap (recorded, not fixed here; dlf v110-local-lane-nightly-break-3): a goal can add its own nightly entry to `regression-limits.tsv` and take a row out of the PR shards and, after this goal, its local lane; no code checks the `nightly:<id>` approval line in `dev/toy/approved-row-changes.tsv` (it is human review at the rule-7 console only). This exists today for the PR shards; this goal extends it to the local lane; a later goal (not this one) makes both honour a nightly entry only with its approval line. Also: a row the base lists nightly but the head un-lists runs nowhere before merge (the PR job on the merge ref runs it afterwards).
 
+Beyond rev5 (a build step the adversarial review forced): the lane's filter and the cover's `local` set read ONE helper, `completion.lane_left_out` / `completion.tagged` (two NEW functions in completion.py, nothing else there changes): a row is left out only if it is listed nightly AND not tagged security or private in the level record of `origin/<base>` or of HEAD, armed table or not. `completion.protected()`, `off_pr()` and the shard line (regression.py:252) are NOT changed.
+
+The lane is stricter than the shards, on purpose: the shards use `off_pr` ("except a protected one", and only on an armed table, HEAD tags only); the lane keeps every protected row whatever the table state and whoever edited the tags. Pre-existing gaps on main for the PR shards, not fixed here (dlf v110-local-lane-nightly-break-7): `protected()` is empty when the table is not armed, and it reads HEAD's tags only. A branch that removes a base-tagged row's tag is refused by the levels gate (LEVELS_LOWERED) unless an owner record covers it.
+
+Review notes carried: (3) a NEW row listed nightly in the same goal skips the never-seen-failing (UNPROVEN) check in the goal lane; the nightly run still fails on it (toy case). (4) `LOOP_COVER_IDS` can no longer name a nightly row, because the cover's claim never lists one; the notes' limits-edit gap (a goal adding its own nightly entry, dlf break-3) also covers retagging, which the levels gate refuses unless an owner record covers it.
+
 Existing toys changed under rule 7 (console C1703): `test-cover.sh`, `test-cover-lane.sh` (one added case keeps the launch ids' order-insensitivity tested) and `test-l1.py`; every edited assertion is itemised in the console inbox (local-lane-nightly-items.md).
 
 ## Verify by hand
