@@ -376,7 +376,7 @@ except TypeError as e:
 # the real repo: 34 pages, 181 IDs, every old ID resolves, every old page a pointer (wiki present only after the build)
 real = os.path.join(root, "docs", "wiki")
 n = len([x for x in os.listdir(real) if re.match(r"spec-[A-Z]+\.md$", x)]) if os.path.isdir(real) else 0
-check(n == 35, "the repo has 35 spec pages (found %d)" % n)
+check(n == 36, "the repo has 36 spec pages (found %d)" % n)
 f = spec.check(root)
 check(f == [] or all(x.startswith("NOTE") for x in f), "spec.check on the repo has no finding: %s" % f[:3])
 
