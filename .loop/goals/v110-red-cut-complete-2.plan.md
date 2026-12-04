@@ -19,7 +19,9 @@ C2397: NO toy case and no widen. The skip branch is proved indirectly: by done 4
 ## The new row and its level entry
 Added with the row tool, never by hand. operation-mac runs `regression.py add cut-complete-memory-6045 --level land --command '<below>' --goal DEL-26 --describe '<below>' --category defect --link https://github.com/Charlie-org146/agent-workflow-template/issues/6045` FIRST in step 2, on operation-top's GO. The add makes one read-only `gh api` label read of #6045. If the label read fails, the add STOPS and reports; no `--risk none` or any other --risk without a real owner record ID. The command holds single quotes, each written `'\''` in the argument; the tool stores the unescaped text. A hand entry with reason `default` would make the levels check exit 2, so none is typed. `regression.py level <id> --refresh` is the repair.
 After the add, check the diff: .loop/regression.tsv is a pure addition and no existing relevel line changes (done 5); otherwise stop and report. Check the same after `red` (step 3(c)). Check the stored command: pipe the added row's command cell and the plan's command text each through `shasum -a 256` and compare (no file). Then operation-mac sends the written relevel line to the console, and pool-2 commits the ROW only after the console's rule-7 word.
-- id: cut-complete-memory-6045; level: land; goal: DEL-26; category defect; link the full issue URL.
+- id: cut-complete-memory-6045; level: land; goal: DEL-26; category defect; link the full issue URL. DEL-26 is still defined on docs/wiki/Principles.md:57 and README.md:68, so the row-requirement check (skills/workflow-health/scripts/defects.py:118-124 flags a goal no page defines) should find it as written; its live id PRTS-1 is on docs/wiki/spec-PRTS.md:22. By reading, not run. Rule 1 for #6096: the link cell holds one URL, #6045; no row links #6096 (defects.py reads only the link column), so:
+PENDING: Rule 1 for #6096: which row links #6096 (a second defect row, with its own console record, or none), or the PR does not say "Fixes #6096"; for the console.
+Rule 7: the PR notes name the console's rule-7 record for the new row (C2339 (c)). The regression.py fix is the goal's own code change in Touches, not a test change.
 - command, byte for byte (one line, no tabs, as stored):
 `{ timeout --version 2>&1 | grep -q GNU || { echo "SKIP: no GNU timeout"; exit 77; }; } && out=$(LOOP_TOY_ONLY=over-budget timeout 120 python3 dev/toy/test-cut-complete.py 2>&1); rc=$?; [ $rc -eq 0 ] || { printf '%s\n' "$out" | tail -20; if [ $rc -eq 124 ]; then echo "toy exit 124 (124: past 120 s)"; else echo "toy exit $rc"; fi; exit 1; }; printf '%s\n' "$out" | grep -qF "PASS: control: the same rows within the budget end green"`
 - What wraps done 2's literal `LOOP_TOY_ONLY=over-budget timeout 120 python3 dev/toy/test-cut-complete.py` (Rule 2's form, not a done-line change): the GNU-timeout check ahead of it (exit 77 only where GNU timeout is missing); ` 2>&1` and the `out=$(...)` capture; `rc=$?`; a failure branch that prints the output's tail and a never-blank line naming the real rc ("(124: past 120 s)" only when rc is 124) and ends `exit 1`, so a PR shard reads FAIL, not a time cut (regression.py:269-272 moves rc 124 rows to cut); the fixed-string grep of the PASS line (test-cut-complete.py:241) after exit 0. The PR notes name this wrapper.
@@ -37,7 +39,17 @@ Limits:
 No LOOP_PR_SHARD, so on a runner it waits once (60 s in a fresh repo). Not calculated; an estimate from main's cut-complete time before 04ffde5be plus one 60 s wait is read from history by operation-mac (no local run); done 3's dispatch alone proves the 900 s fit.
 
 ## Hold (C2399 part 1; C2415 (2))
-The hold is `goal.py wait <slug> --ask "<ask naming the console's merge word>" --words "<that word>"`. It holds `goal.py record` and `pr` only (guards.py:303-308; goal_steps.py:97 and :184). Until the console's merge word I do none of: `sessions.py report --status running`; `sessions.py report --status waiting` with --pr and no --ask; `goal.py finding`; `board.py retire`. The ETA wait can replace the ask (auto.py:288-298); nobody answers its words without the console's merge word, and if it is replaced the wait is set again. I never run `goal.py answer` (it clears a wait with no word check, guards.py:290-300); only the operation session runs it, on the console's merge word. Real merge guards: R19, no `gh pr merge` without the console's merge word; no GitHub auto-merge on the PR, checked before it opens; merge.py ONE_REVIEW_UNANSWERED (:228-229) holds merge.py but not route A. C2415 (2): no worker runs a tool step headless (flow.py or claude -p) before it is bound and holds its brief. C2379 (2), as relayed by operation-mac 23:11: "YES: "A PR shard" is read the way regression.py:258 defines it: n > 1 or --tree, and the tree case also needs GITHUB_ACTIONS. LOOP_PR_SHARD=0/1 is not a PR shard, so dev/toy/test-github-tests.py:81 and done 5 hold."
+The hold is `goal.py wait <slug> --ask "<ask naming the console's merge word>" --words "<that word>"`. It holds `goal.py record` and `pr` only (guards.py:303-308; goal_steps.py:97 and :184). Until the console's merge word I do none of: `sessions.py report --status running`; `sessions.py report --status waiting` with --pr and no --ask; `goal.py finding`; `board.py retire`. The ETA wait can replace the ask (auto.py:288-298); nobody answers its words without the console's merge word, and if it is replaced the wait is set again. I never run `goal.py answer` (it clears a wait with no word check, guards.py:290-300); only the operation session runs it, on the console's merge word. Real merge guards: R19, no `gh pr merge` without the console's merge word; no GitHub auto-merge on the PR, checked before it opens; merge.py ONE_REVIEW_UNANSWERED (:228-229) holds merge.py but not route A. C2415 (2): no worker runs a tool step headless (flow.py or claude -p) before it is bound and holds its brief. C2379 (2), as relayed by operation-mac 23:11: "YES: "A PR shard" is read the way regression.py:258 defines it (the condition is at regression.py:250 in this file, not :258): n > 1 or --tree, and the tree case also needs GITHUB_ACTIONS. LOOP_PR_SHARD=0/1 is not a PR shard, so dev/toy/test-github-tests.py:81 and done 5 hold."
+
+Hold list, word for word:
+- (1c): Until the console's merge word, the worker also does not run: `sessions.py report --status merged` or `--status failed`; any stop or close command that posts publicly; flow.py; `goal.py step`. The C2407 after-merge list still runs `--status merged` AFTER the merge, by the operation.
+- (1c+): Until the merge word, the worker also does not run: `sessions.py report --status waiting --ask`; any stop or resume command; `goal.py set --eta-choice`.
+- (1d): fail_stop (guards.py:238-246) calls write_finding. write_finding commits .loop/findings.md and runs `git push -u origin HEAD` (:233) whenever the scan passes. fail_stop runs at the try limit (failed_try :265), when done lines have changed (goal.py:158), and on `goal.py finding` (:278). At any "TRY n OF m FAILED" line, STOP and report. Never rerun toward the limit. Never edit a done line. `goal.py finding` stays under the hold.
+- (1e): the tool reads PENDING lines from the reply text only (goal_steps.py cmd_record :115-119, guards.pending_items), and with auto_approve it can auto-approve them; a plan file's PENDING lines hold nothing in the tool. So: each plan PENDING is answered by its owner (the owner, the console or operation-top, as its class needs) and logged BEFORE the plan reply is written; the reply restates each answer with its record number; the reply is written only on operation-top's word; any AUTO-APPROVED line counts for nothing (#5733); ONE WAIT SLOT: the route A hold is set only when `waiting` is null, and operation-mac checks that before the worker runs goal.py wait; only the operation runs goal.py answer, and only on the logged word that answers that item.
+- C2415 (2): no worker runs a tool step headless (flow.py or claude -p) before it is bound and holds its brief.
+When the hold is set: only after the plan record, once the draft PR opens and `waiting` is null. A wait set before step 2's record would refuse it, and goal.md:5 would never be rewritten.
+
+Rows this change reaches that must never run here (C1975): codex-key-commands (.loop/regression.tsv:235, reached through test-codex.sh's `# reads: skills/`) and the launchd rows of test-local-schedule.sh (:104-112 ls-plist, ls-private-tick and neighbours, :140 aut-email-secrets, :306). They are screened out of every lane. Route A runs no local skips lane (C2268), so merge.py's required local skips run never happens; the Gap list names this.
 
 ## Steps and ETAs (active minutes). Committers: pool-2 commits plan and goal files, the new row (step 2) and the regression.py fix (step 4), each under the console's rule-7 record. operation-mac runs `regression.py add` and `red` and every push, dispatch, `gh` read, PR edit and Touches commit on operation-top's GO.
 1. Goal-file sections and plan. Done. ETA 15m.
@@ -45,16 +57,19 @@ The hold is `goal.py wait <slug> --ask "<ask naming the console's merge word>" -
 3. Seen-red (C2296): (a) one extra push of the red head by one explicit refspec after the private scan of its per-commit diffs and the sha sent to operation-top (R20); (b) one dispatch, target cut-complete-memory-6045; wait for it; (c) operation-mac runs `regression.py red cut-complete-memory-6045 --off-platform --runner linux-ci --commit <red sha>` (writes .loop/regression-red.tsv and seen_red; no network), diff-checks, and commits both. If the dispatch is green, stop and report. ETA 25m + 24m wait.
 4. pool-2 commits the regression.py fix (one line) and the PR notes section with what is known then (first line, the reading of "a PR shard", red sha, red run id, red record line, rows changed by name, the wrapper around done 2's command). Rewrite pair for .loop/regression-red.tsv (24 lines, 23 newlines, blank line 17, last line format-home with no newline): `-` blank 17; `-` format-home ("\ No newline at end of file"); `+` format-home with a newline; `+` the new row's line. ETA 35m.
 5. Fix push, one explicit refspec (the second and last), after the per-commit scan and R20. Then the dispatch at the fix head, target cut-complete (done 3), not while the red run is in progress. ETA 25m wait.
-6. The ONLY step that opens the PR (checked first: no GitHub auto-merge): by hand from the goal file's notes after the private scan of the exact body text; the body takes the fix head's sha, the rows not run by PR checks (cut-complete among them) with the dispatch run id that did run it, the fix-head run ids and "## Gap list". Gap list: row cut-complete's command (.loop/regression.tsv:691) requires no exit status; .loop/regression-limits.tsv:5's reason goes stale; skills/loop-files.md:863 still says a land or nightly run waits for memory, which a runner's shard or tree run no longer does; no case covers a --tree run without GITHUB_ACTIONS or a machine n > 1 run; the goal file's 345 is not 274 x 1.25 (342.5), a rounding. Then check done 2's green half on the PR's shards: the new row PASS at the fix head (stop and report if red, LEFT or not reached by tiers.plan). ETA 36m + PR run 27m (max 52m).
+6. The ONLY step that opens the PR (checked first: no GitHub auto-merge): by hand from the goal file's notes after the private scan of the exact body text; the body takes the fix head's sha, the rows not run by PR checks (cut-complete among them) with the dispatch run id that did run it, the fix-head run ids and "## Gap list". Gap list: row cut-complete's command (.loop/regression.tsv:691) requires no exit status; .loop/regression-limits.tsv:5's reason goes stale; skills/loop-files.md:863 still says a land or nightly run waits for memory, which a runner's shard or tree run no longer does; no case covers a --tree run without GITHUB_ACTIONS or a machine n > 1 run; the goal file's 345 is not 274 x 1.25 (342.5), a rounding; the existing rows with no exit check (.loop/regression.tsv:691 cut-complete, :814-818 the github-* rows, :827 pr-reached-rows) stay unchanged; pr-reached-rows (:827) runs the real shard step with no memory fake, so it waits today and drops after the fix (the one PR-reached toy that shows the change in a row time); relevel :691 (cut-complete at L2) stays; skills/loop-files.md:863's garbled sentence is outside Touches and goes to a follow-up; the rows this change reaches that must never run here (Hold section); the PR does not say "Fixes #6096" unless a row links it (PENDING above). Then check done 2's green half on the PR's shards: the new row PASS at the fix head (stop and report if red, LEFT or not reached by tiers.plan). ETA 36m + the PR run at its 52m maximum = 88m.
 7. Compare and the PR-body edit. Done 4: per-row times, state RAN, one value per row, same method on baseline run 47155325032 and the fix head's PR run (`gh run download` both; check the baseline's artifacts still exist, incl. span.txt: no retention-days, upload ignores a missing file; if expired stop and report). If the total is not lower, stop and report to operation-top (a new done line is needed), "Fixes #6096" stays out, and the board.py note still records the stop. If lower, ONE PR-body edit adds "Fixes #6096" and the rows whose time drops (an outward write, on operation-top's GO, the edited body scanned again), then the board.py note with the PR url and head. ETA 25m.
 After merge: operation-top reads main's next scheduled run (cron every 4 h) and reopens #6045 if cut-complete is red. ETA 10m.
-ETA sum in step order: 15+30+49+35+25+63+25+10 = 252m; with the 25% margin 315m. goal.md:9's tool freeze estimate is 274m, 345m with margin (274 x 1.25 = 342.5; the Gap list names the rounding). Checked against 342.5: 315m is under it. The one-row dispatch (24m) is from full-level history, unmeasured; GO waits are not counted.
+ETA sum in step order with the PR run's 52m maximum: 15+30+49+35+25+88+25+10 = 277m; with the 25% margin 346.25m. goal.md:9's freeze estimate is 274m, 345m with margin (274 x 1.25 = 342.5; the Gap list names the rounding). 346.25 is over 345 and over 342.5; the config step budget is not read here.
+PENDING: the plan's ETA is 277m, 346.25m with the 25% margin (PR run at its 52m maximum), over the goal header's 345m and 274 x 1.25 = 342.5; for the console. The one-row dispatch (24m) is from full-level history, unmeasured; GO waits are not counted.
 
 ## Proof
-GitHub's checks at the exact head plus the two dispatches. Nothing runs locally (C2268). Done 1: per-row times start after a shard's memory wait (regression.py:261 runs before runs.execute; runs.py:187), so they cannot show the removed wait. The proof is each leg's uploaded span.txt (regression-pr.yml:35-36, :48-49): (end - start) minus the sum of that leg's RAN row seconds, as cutgate.py:134-183 reads it ("the legs took X minutes (rows Y)"), for the eight numbered legs and the tree leg, at the fix head against baseline run 47155325032. A broken tree half shows as the tree leg's outside-row time not dropping by about one 60 s wait; that is the check that catches it. If the baseline's span.txt is gone, stop and report. Done 4's per-row compare covers rows only. Network reads (operation-mac, on GO): the `add` label read, dispatch run ids, `gh run download`, the PR's checks.
+GitHub's checks at the exact head plus the two dispatches. Nothing runs locally (C2268). Done 1's per-leg figure, defined exactly (cutgate.py:162-181 gives only a whole-run figure past l1_minutes; it does not compute this). For each of the nine legs (shard-0 to shard-7 and shard-tree) of a run, from that leg's two uploaded files (regression-pr.yml:35-36, :48-49): S = (end - start) seconds from span.txt (`start <epoch>` is written when the leg's run step begins, `end <epoch> <rc>` by its EXIT trap); R = the sum of field 2 (seconds) over the lines of t.tsv whose field 3 is RAN; outside-rows = S - R. It includes the memory wait (what #6096 removes), planning, the slot step and bookkeeping, and, for the tree leg only, the cutgate call that shares its step. It leaves out runner setup, checkout, cache restore, artifact upload and the summary job's cutgate (all outside the span), and every non-RAN line (SEL, LEFT, CUT, SKIP, NOTRUN carry no counted seconds). A check that each leg ran: every leg must have a span.txt with both marks and at least one RAN line, in the fix-head run and in the baseline run 47155325032; a leg with no RAN line or no end mark fails the check, which is how a broken or empty tree half is caught. Whether the tree leg has a RAN row on a PR is not known here; if it has none, the tree half is not shown by this figure. No probe or new toy case is used (C2397): operation-mac reads the artifacts with pipes. The threshold, how much lower outside-rows must be at the fix head than at the baseline per leg, is not in the frozen goal (its numbers are 864 rows, 145.5 min and 37 rows over 60 s, none about waits), and I invent none:
+PENDING: done 1's threshold for the per-leg outside-rows figure (and whether the tree leg has a RAN row to show) is not in the frozen goal, so done 1 cannot be shown on GitHub's checks without a number from the console; a re-freeze question for the console.
+If the baseline's span.txt is gone, stop and report. Done 4's per-row compare covers rows only. Network reads (operation-mac, on GO): the `add` label read, dispatch run ids, `gh run download`, the PR's checks.
 
-## Reads (Rule 4)
-Plan-review passes 1-3 (plan-review notes) each read the goal file whole (53 of 53 lines) and the plan file whole (50 of 50 lines at that time) and had no diff to read; their code reads were partial (regression.py 119-135 lines of 380 each, listed in the notes). The red-team passes state their own diff lines. Pass 6 (full) reads this commit; each plan-review READ mark states diff lines read and total.
+## Reads (Rule 4, C2100): counts stated true
+Plan-review passes 1-3 read the goal file whole (53 of 53 lines) and the plan file whole (50 of 50 lines; its 50 added lines were the whole diff); their code reads were partial: regression.py lines 200-319 (120 of 380), 163-215 and 240-270 (84 of 380), 205-339 (135 of 380). Every red-team pass read partly; each states its own diff lines. None is a full read, so the form is not met and no "full" is claimed; the form is not waived.
 
 ## Safety items (rule 7)
 - regression.py: one changed line, a runner's numbered shard or tree job.
@@ -71,7 +86,7 @@ See the goal file's Searched and Adopts lines. No network here, so they could no
 - 1: fixed: failure branch ends `exit 1`, real rc in the echo (row section).
 - 2: fixed: failure branch ends `exit 1`, real rc in the echo (row section).
 - 3: correct; trace kept (Fix).
-- 4: fixed: skip branch proved indirectly under C2397; no toy case (Fix); the span check (done 1 proof) covers the tree half.
+- 4: fixed: indirect proof under C2397, named in the Fix section (last paragraph) and the Proof section (per-leg figure); done 1's threshold is a PENDING.
 - 5: limit: stated under Limits; the row is green on a machine only with LOOP_FREE_GB, LOOP_MACHINE or LOOP_MEMLINE_GAP=0 set.
 - 6: goal-level, waits for operation-top: the machine-lane state has no issue or known-red entry.
 - 7: limit: self-hosted runners, restored under Limits.
@@ -84,7 +99,7 @@ See the goal file's Searched and Adopts lines. No network here, so they could no
 - 14: fixed: where and when the to-do issue opens (Limits).
 - 15: fixed: where and when the to-do issue opens (Limits).
 - 16: fixed: no PENDING left, step 2 reworded.
-- 17: fixed: done 1 proof by span.txt minus row seconds (Proof); done 2 green half in step 6.
+- 17: fixed: done 1 by the per-leg figure (Proof), done 2's green half in step 6; done 1's threshold is a PENDING, so done 1 is open until the console answers.
 - 18: correct (steps 3, 5).
 - 19: fixed: the first recorded advance rewrites goal.md:5; the Touches commit comes before step 3(a) (step 2).
 - 20: correct; relevel check after red kept.
@@ -96,7 +111,7 @@ See the goal file's Searched and Adopts lines. No network here, so they could no
 - 26: correct; stop if the red dispatch is green.
 - 27: fixed: baseline download named; the compare is done 4 only; done 1 uses the span check.
 - 28: limit: not calculated; estimate from main's cut-complete time before 04ffde5be plus one 60 s wait, read by operation-mac.
-- 29: Rule 4: fixed: Reads section; Rule 1 for #6096: goal-level.
+- 29: Rule 1 for #6096: PENDING (row section); Rule 2: row 691 etc. in the Gap list; Rule 3: step 2; Rule 4: the Reads section.
 - 30: goal-level, waits for operation-top: Searched links unverified (no network).
 - 31: fixed: done 2's green half is step 6, after the PR opens, with a stop-and-report.
 - 32: fixed: done 2's green half is step 6, after the PR opens, with a stop-and-report.
@@ -117,7 +132,7 @@ See the goal file's Searched and Adopts lines. No network here, so they could no
 - 47: correct: only wait_memory is skipped, and only on a runner.
 - 48: correct: the runner-gated condition.
 - 49: correct: the runner-gated condition.
-- 50: fixed: the console words are quoted in Hold: C2379 (2) as relayed 23:11: "YES: "A PR shard" is read the way regression.py:258 defines it: n > 1 or --tree, and the tree case also needs GITHUB_ACTIONS. LOOP_PR_SHARD=0/1 is not a PR shard, so dev/toy/test-github-tests.py:81 and done 5 hold."; C2392 (3) quoted there too.
+- 50: fixed: the console words are quoted in Hold: C2379 (2) as relayed 23:11: "YES: "A PR shard" is read the way regression.py:258 defines it (the condition is at regression.py:250 in this file, not :258): n > 1 or --tree, and the tree case also needs GITHUB_ACTIONS. LOOP_PR_SHARD=0/1 is not a PR shard, so dev/toy/test-github-tests.py:81 and done 5 hold."; C2392 (3) quoted there too.
 - 51: fixed: to-do issue where and when (Limits).
 - 52: fixed: operation-mac runs `add` (step 2).
 - 53: correct: the -/+ pair (step 4).
@@ -135,23 +150,23 @@ See the goal file's Searched and Adopts lines. No network here, so they could no
 - 65: correct.
 - 66: fixed: the stored command checked by piping the added row's command cell and plan text each through shasum -a 256 (row section).
 - 67: fixed: the silent PASS case reruns the toy with greps turned to `| cat`, up to 120 s more (Limits).
-- 68: correct; stop if the red dispatch is green.
+- 68: correct: the claim that the red log shows the toy's lines stays dropped (row section, red proof).
 - 69: correct; stop if the red dispatch is green.
 - 70: goal-level, waits for operation-top: C2339 (c) is not fixed by the items named.
 - 71: fixed: diff check after add and after red.
 - 72: correct.
-- 73: fixed: quoting rule and the sha check.
+- 73: correct: the -/+ pair for .loop/regression-red.tsv matches the file (step 4).
 - 74: fixed: the Touches premise corrected (step 2).
 - 75: fixed: the baseline download is named (step 7).
 - 76: limit: no runner-minute or token budget exists for the two dispatches and the PR run.
-- 77: correct; regression-flaky narrower (line 41).
-- 78: correct; regression-flaky narrower (line 41).
+- 77: correct: dispatch mechanics re-checked (steps 3 and 5).
+- 78: correct: the 23 inner runs and their counts are kept (Cause).
 - 79: correct; regression-flaky narrower (line 41).
 - 80: fixed: ETA order.
 - 81: goal-level: limits:5 (line 42).
 - 82: goal-level: Rule 1 for #6096.
 - 83: limit: the tree half is checked by the tree leg's span; a --tree run without GITHUB_ACTIONS and a machine n > 1 run have no case: in the Gap list.
-- 84: fixed: Reads section.
+- 84: open: the CHECK lines now state counts true, 0 full reads (Reads section); the form is not waived.
 - 85: limit: qa, ship and pr stay unrecorded (DEL-19).
 - 86: correct.
 - 87: fixed.
@@ -170,8 +185,8 @@ See the goal file's Searched and Adopts lines. No network here, so they could no
 - Fix (1)-(8) lines: fixed or correct as above; Rule 3: fixed (step 2); new row label-read failure: fixed (add STOPS); commit owners: fixed.
 - THE HOLD: fixed (Hold). goal draft r5's "tool's stop": goal-level, waits for operation-top.
 - Weak spots: C2392 quote fixed; C2339 (c), 0/1, machine-lane, PR-notes heading, limits:5, Searched links: goal-level as above.
-- Description parenthetical: fixed. SKIPPED row on a PR shard: limit. Principle 6: no new private surface. DEL-19: limit. DEL-28: limit. HLT-4 tracking of open findings: goal-level, waits for operation-top. Eight items parked with no ETA: goal-level; the 0/1 reading and PR-notes heading are settled by the code and the frozen lines (Fix).
+- Description parenthetical: fixed. SKIPPED row on a PR shard: limit. Principle 6: no new private surface. DEL-19: limit. DEL-28: limit. HLT-4 tracking of open findings: goal-level, waits for operation-top. Eight items parked with no ETA: goal-level; the 0/1 reading and PR-notes heading are parked for the console, not settled (Fix).
 
 ## Checks (sizing rule, size large)
-CHECK: plan-review full 3
-CHECK: red-team full 2
+CHECK: plan-review full 0 (3 passes ran, all partial; form not waived)
+CHECK: red-team full 0 (6 passes ran, all partial; form not waived)
