@@ -1,6 +1,7 @@
 # Plan: v110-red-lanes-trace-nightly-2 (#6042)
 
 Searched: none needed (fixes our own code; builds no tool).
+Searched, for the clone harness in the new row (a few shell words in a test row, not a tool): alternatives considered were a --shared clone (adopted), a scratch worktree and a dispatch on a branch whose diff reaches no row; no online search was run (no network).
 
 Cause (by code, red-team reply): the toy's selection() returns cover_claims.PLAN's "pr" list, the diff-based todo, which is empty on main where HEAD equals origin/main; so the pr and nightly cases fail at that one shared check. The job log holds only "FAILED: nightly, pr"; nothing more is needed.
 
@@ -14,46 +15,54 @@ Classes: a test change (the toy's selection), a new test row, its levels line, o
 
 ## Safety items (named for the console's rule-7 record C2339 (a))
 
-- Test file edited: dev/toy/test-lanes-trace-nightly.py, selection() only, exactly three lines, byte for byte (4-space indent each):
+- Test file edited: dev/toy/test-lanes-trace-nightly.py, selection() only, exactly two lines change, byte for byte (4-space indent each):
   line 96 becomes: `    assert 'pr = [k for k in planned("L1", None)[1][0] if k not in off]' in base_plan, "cover_claims.PLAN no longer holds the pr line this toy replaces"`
   line 97 becomes: `    plan = base_plan.replace('pr = [k for k in planned("L1", None)[1][0] if k not in off]', 'pr = [r["id"] for r in planned("%s", None)[0]]' % level)`
-  line 98 stays as written (`    assert level == "L1" or plan != base_plan`); it keeps no force of its own after the whole-line replace and is left alone.
-  The effect inside cover_claims.PLAN: `    pr = [k for k in planned("L1", None)[1][0] if k not in off]` becomes `    pr = [r["id"] for r in planned("<LEVEL>", None)[0]]` (the ids of planned(LEVEL, None)[0], exactly as done line 1 reads, no off filter; the armed guard around it stays). The 100-row floor, the lanes-trace-check check, verdict() and every check() stay as written. "Nothing else changes" means no other toy line changes; lines 96 and 97 are changed assertions and replace call, not unchanged: see PENDING below. C2339 (a): "the toy's selection reads planned(LEVEL, None)[0], not the diff todo. Assertions, the 100-row floor and the lanes-trace-check check stay unchanged. New defect row #6042 and its relevel line. APPROVED, a test change, not a loosening." It stands only if the diff matches the frozen lines; if it does not stand at review, the build stops and asks operation-top for a new record.
-- Row added through the tool in .loop/regression.tsv, with exactly this call (the command text is read from CMD, so nothing is escaped by hand; the row is level land, category defect):
-  CMD=$(cat <<'EOF'
-  ( for v in $(env | sed -n 's/^\(GIT_[A-Za-z0-9_]*\)=.*/\1/p'); do case $v in GIT_CONFIG_*|GIT_CEILING_DIRECTORIES) ;; *) unset "$v" ;; esac; done; d=$(mktemp -d) || exit 1; trap 'rm -rf "$d"' EXIT; git clone -q --shared . "$d/c" && git -C "$d/c" update-ref refs/remotes/origin/main "$(git rev-parse HEAD)" && { out=$(cd "$d/c" && python3 dev/toy/test-lanes-trace-nightly.py 2>&1) || { printf '%s\n' "$out" | grep -v '^PASS'; false; }; } && printf '%s\n' "$out" | tail -1 | grep -qx "ALL PASS" )
-  EOF
-  )
-  python3 skills/workflow-regression/scripts/regression.py add lanes-trace-nightly-main-6042 --level land --command "$CMD" --goal v110-red-lanes-trace-nightly-2:1 --describe "Given a clone of HEAD whose origin/main is HEAD (main's empty diff), when the lanes-trace-nightly toy runs there, then it exits 0 and prints ALL PASS." --category defect --link https://github.com/Charlie-org146/agent-workflow-template/issues/6042
-  The command prints, on a failing toy, only the toy's non-PASS lines (its FAIL lines, any "tool failed rc=" line and the FAILED line), so they fall inside the last 20 lines regression.yml shows; it still requires the toy's exit 0 and the ALL PASS line (rule 2). The GIT_* clearing and the trap are row toy-leak-config-keep's own form. The clone has its own .git (--shared writes an alternates file inside it); no ref in the shared repo moves. A row killed by SIGKILL at a timeout (regression.yml killpg) runs no EXIT trap and leaves the clone behind; on a runner it is gone with the job; on a machine it is a directory named by mktemp -d under $TMPDIR holding a "c" clone: found with `ls -d "${TMPDIR:-/tmp}"/tmp.*/c` and removed by deleting its parent directory by hand after looking at it.
+  line 98 stays as written (`    assert level == "L1" or plan != base_plan`); its force is EQUAL: it could never fail before and cannot now.
+  Byte reading of the effect (red-team pass 3, reply lines 2-6): toy:96 STRONGER (the new needle contains the old one); toy:97 MIXED: toy:112 WEAKER (the floor and lanes-trace-check now pass on any table with 100 L1 picks including lanes-trace-check, which is the goal's intent), toy:114 STRONGER (fails whenever lanes-trace is picked at L1), toy:145 WEAKER (passes whenever lanes-trace is a land or nightly row, no diff needed), toy:110-111 EQUAL (the armed guard is outside the replaced text); toy:98 EQUAL.
+  The effect inside cover_claims.PLAN: `    pr = [k for k in planned("L1", None)[1][0] if k not in off]` becomes `    pr = [r["id"] for r in planned("<LEVEL>", None)[0]]` (the ids of planned(LEVEL, None)[0], exactly as done line 1 reads, no off filter; the armed guard stays). C2339 (a): "the toy's selection reads planned(LEVEL, None)[0], not the diff todo. Assertions, the 100-row floor and the lanes-trace-check check stay unchanged. New defect row #6042 and its relevel line. APPROVED, a test change, not a loosening." It stands only if the diff matches the frozen lines; if it does not stand at review, the build stops and asks operation-top for a new record. See PENDING 1 and the OWNER PENDING.
+- Row added through the tool in .loop/regression.tsv, with exactly this call; drop any indent when copying (the heredoc's EOF line must start in column 1). The command is read from CMD, so nothing is escaped by hand; the stored cell is the 494 bytes of the CMD line; the row is level land, category defect:
+
+```bash
+CMD=$(cat <<'EOF'
+( for v in $(env | sed -n 's/^\(GIT_[A-Za-z0-9_]*\)=.*/\1/p'); do case $v in GIT_CONFIG_*|GIT_CEILING_DIRECTORIES) ;; *) unset "$v" ;; esac; done; d=$(mktemp -d) || exit 1; trap 'rm -rf "$d"' EXIT; git clone -q --shared . "$d/c" && git -C "$d/c" update-ref refs/remotes/origin/main "$(git rev-parse HEAD)" && { out=$(cd "$d/c" && python3 dev/toy/test-lanes-trace-nightly.py 2>&1) || { printf '%s\n' "$out" | grep -v '^PASS'; false; }; } && printf '%s\n' "$out" | tail -1 | grep -qx "ALL PASS" )
+EOF
+)
+python3 skills/workflow-regression/scripts/regression.py add lanes-trace-nightly-main-6042 --level land --command "$CMD" --goal v110-red-lanes-trace-nightly-2:1 --describe "Given a clone of HEAD whose origin/main is HEAD (main's empty diff), when the lanes-trace-nightly toy runs there, then it exits 0 and prints ALL PASS." --category defect --link https://github.com/Charlie-org146/agent-workflow-template/issues/6042
+```
+
+  On a failing toy the command prints only the toy's non-PASS lines: "FAIL: pr/... selection too small ...", "FAIL: nightly/...", and "FAILED: nightly, pr" (3 lines, inside the 20 lines regression.yml shows); it still requires the toy's exit 0 and the ALL PASS line (rule 2). The GIT_* clearing and the trap are row toy-leak-config-keep's own form. The clone has its own .git (--shared writes an alternates file inside it); no ref in the shared repo moves. A row killed by SIGKILL (regression.yml's killpg on a runner, lanes.py on a machine) runs no EXIT trap and leaves the clone behind; on a runner it is gone with the job. On a machine, find only this row's clones: `ls -d "$(dirname "$(mktemp -u)")"/tmp.*/c/.git/objects/info/alternates` (a --shared clone writes that file; row toy-leak-config-keep's `git init` repo has none; mktemp -u names the per-user temp folder macOS uses before TMPDIR); check that no process has its cwd under the directory; the removal of its parent directory is operation-top's call, on its GO, never by hand on a guess.
   seen_red: written by regression.py red at step 3, never by hand. After step 3(a) and before step 4 the branch carries two heads for the row: the red head (row, no seen_red date) and the fix head (row, date, fix).
-- Levels record line in .loop/regression-relevel.tsv: written by the same `add` call (reason src:<fingerprint>, expected src:7491b73008, re-derived by the red-team reader), never by hand. No levels check runs at the red head: no workflow runs on a push to a non-main branch; the line is exercised only inside the row (the toy's PLAN child calls levels_gate.check_read; a fault there is "tool failed rc=3"). The `add` call reads #6042's labels with `gh api repos/<owner>/<repo>/issues/6042` (a network read; it waits for operation-top and is not run now). If the tool refuses LEVELS_NEEDS_RISK, the build stops and asks operation-top; an owner record (--risk none --owner-record) would be one more record under these safety items.
-- Record file written by the tool: .loop/regression-red.tsv (regression.py red --off-platform; it keeps only non-empty lines of the other ids and appends the new one, so the blank line 17 disappears and an EOF newline is added to the last existing row, which has none: the diff the reviewer sees is -blank, last row now newline-terminated, +new row). The tool also rewrites the goal file's "- Touches:" line from the run record at step advance; step 2 names the advance and the commit that picks it up.
+- Levels record line in .loop/regression-relevel.tsv: written by the same `add` call (reason src:<fingerprint>, expected src:7491b73008), never by hand. No levels check runs at the red head: no workflow runs on a push to a non-main branch; the line is exercised only inside the row (the toy's PLAN child calls levels_gate.check_read; a fault prints "tool failed rc=<N>" with the child's own code, for example rc=2). The `add` call reads #6042's labels with `gh api repos/<owner>/<repo>/issues/6042` (a network read; it waits for operation-top and is not run now). If the tool refuses LEVELS_NEEDS_RISK, the build stops and asks operation-top; the routes are `--risk none --owner-record <ID>` (adds an "owner:<ID>" token to the reason, so the line is no longer the plain src: line) or `--risk security|private` (pins a line in .loop/regression-risk.tsv, a file in neither Touches nor Files: a Touches widen for the console, PENDING 5, never done by the worker); and if the labels read as security or private the risk cell is no longer none.
+- Record file written by the tool: .loop/regression-red.tsv (regression.py red --off-platform; it keeps only non-empty lines of the other ids and appends the new one, so the blank line 17 disappears and an EOF newline is added to the last existing row, which has none). The tool also rewrites the goal file's "- Touches:" line from the run record at step advance; step 2 names the advance and the commit that picks it up.
 - The existing row lanes-trace-nightly (no exit check; 127 other rows share the pattern) and every other row stay as they are; goal-level, waits for operation-top.
 
 ## PENDING for the console
 
-PENDING: C2339 (a) says "Assertions ... stay unchanged", but the toy's assert at line 96 and the replace call at line 97 change (byte for byte above, line 98 untouched); does the record stand for that diff?
-PENDING: the pushed GitHub checks run on the pull request's merge ref, not on "the fix head" named in done lines 2 and 3 (frozen text); wording stays, the Proof says "on the merge ref".
-PENDING: on a machine lane the clone's checkout can run the caller's global git hooks (a core.hooksPath in the caller's config applies to the clone; only GIT_CONFIG_* is kept); on GitHub's runner there are none. The plan names no way to neutralize them: no core.hooksPath and no hook bypass of any kind is allowed, so it stays, stated.
-PENDING: the plan's "CHECK" marks are partial (file lines only; no reader states diff lines read of the diff, C2229 rule 4); operation-top decides whether the form's 3 plan-review and 2 red-team passes are met.
+PENDING 1: C2339 (a) says "Assertions ... stay unchanged", but the assert at toy:96 changes (STRONGER: the new needle contains the old one, so it accepts only texts the old one accepts); line 98 is untouched. Does the record stand for that diff?
+PENDING 2 (answered by P2, kept as a statement): "at the fix head" in done lines 2 and 3 means the PR's checks at the fix head's merge ref, as #6072 did; the PR notes state it, and that the pushed head is the notes commit after the fix commit, so the merge ref is built from that later commit.
+PENDING 3: the option to start the row with `[ -n "$GITHUB_ACTIONS" ] || exit 77` (no machine runs the clone, so no caller hook runs and no SIGKILL leftover lands on a machine; the row then proves nothing on a machine lane and `red --off-platform` matches its documented use). It changes the row command and the safety text, so it is not adopted without the console.
+PENDING 4: the form names 3 plan-review and 2 red-team passes. The three plan-review readers marked file lines only (no diff lines of the diff read); red-team passes 1 and 2b did state diff lines (243/243 and 209/209); pass 3 marked partial (292/292 of the diff); this plan has had red-team passes 1, 2, 2b and 3. operation-top decides whether the form is met.
+PENDING 5: Touches widen, if `regression.py add` refuses LEVELS_NEEDS_RISK and the `--risk security|private` route is taken: .loop/regression-risk.tsv is not in Touches; the worker does not widen it.
+OWNER PENDING (queued for the morning, owner item 9): the weaker toy:112 and toy:145 checks through the wider selection (toy:97 MIXED; reading in red-team pass 3, reply lines 2-6: toy:96 STRONGER; toy:97 MIXED (toy:112 WEAKER, toy:114 STRONGER, toy:145 WEAKER, toy:110-111 EQUAL); toy:98 EQUAL). Default if unanswered: no build.
+HOLD: the PENDING lines above are to be answered, not auto-approved: an AUTO-APPROVED line counts for nothing (#5733), and a record at an older plan sha does not cover a head that embeds a new reply.
 
 ## Steps (ETA per step, active minutes; history: full regression.yml dispatches took 20 to 24 min (11 of 12, 2026-11-23); no one-row dispatch has been measured, so the one-row ETA rests on full-run history (DEL-17); a regression-pr run took 24 to 27 min, 52 at most)
 
 1. Commit the plan and goal-file sections (5m). Done (this plan's commits).
-2. Build the red head (25m, includes the wait for operation-top's gh read): run the row-add call above through the tool (waits for operation-top); then advance the step with the tool, which stamps the goal file's "- Touches:" line from the run record; before any push check that the committed "- Touches:" line holds four files (the toy, regression.tsv, regression-relevel.tsv, regression-red.tsv), and commit that line in the same commit as the row (rule 3); the console's record C2339 exists. No PR exists at this head and no workflow runs on a push to a non-main branch: the proof at the red head is the dispatch only.
-3. Seen-red step (C2296), each push and dispatch on operation-top's GO (40m): (a) one extra push of the red head by one explicit refspec to this goal's own branch; (b) one dispatch of regression.yml on that branch with target set to the row id only; the gate is a line the log shows: regression.yml prints only the last 20 lines of a failing row's output, so the log must show the toy's "FAIL: pr/..." line (it contains "selection too small") and the last line "FAILED: nightly, pr", and no "tool failed rc=" line; a "tool failed rc=3" line (clone, update-ref or tool failure) is not accepted as the red; (b2) read-only, on operation-top's GO, before step (c): `gh run view <run id> --json headSha` must equal the red sha, and the PR notes name that check (the tool checks only that the sha is a commit); this check is not run now; (c) `regression.py red lanes-trace-nightly-main-6042 --off-platform --runner linux-ci --commit <red sha>` (a route documented for rows a platform skips; its truth here rests on the dispatch run id; it writes .loop/regression-red.tsv and the seen_red date). The PR notes name the extra push and the dispatch run id. The 300 s row limit is read from the dispatch job's step duration on GitHub's run page (the one-row dispatch prints no time); a time over 300 s is a finding.
+2. Build the red head (25m, not counting the wait for operation-top's gh read): run the row-add call above through the tool (waits for operation-top); then advance the step with the tool's step advance (the one guards.py runs, which calls sync_touches and stamps the goal file's "- Touches:" line from the run record); before any push check that the committed "- Touches:" line holds four files (the toy, regression.tsv, regression-relevel.tsv, regression-red.tsv), and commit that line in the same commit as the row (rule 3); the console's record C2339 exists. If `add` refuses LEVELS_NEEDS_RISK, stop (PENDING 5). No PR exists at this head and no workflow runs on a push to a non-main branch: the proof at the red head is the dispatch only.
+3. Seen-red step (C2296), each push and dispatch on operation-top's GO (40m, GO waits not counted): (a) one extra push of the red head by one explicit refspec to this goal's own branch; (b) one dispatch of regression.yml on that branch with target set to the row id only; the gate is a line the log shows: regression.yml prints only the last 20 lines of a failing row's output, so the log must show the toy's "FAIL: pr/..." line (it contains "selection too small") and the last line "FAILED: nightly, pr", and neither a "tool failed rc=<N>" line (the toy prints the child's own code: rc=2 for a levels fault, rc=1 for a crash, rc=0 for no JSON) nor a git "fatal:" line (a clone or update-ref failure prints git's own error and no toy line); (b2) read-only, on operation-top's GO, before step (c): `gh run view <run id> --json headSha` must equal the red sha, and the PR notes name that check (the tool checks only that the sha is a commit; the log gate (b) is the check of what the run ran); this check is not run now; (c) `regression.py red lanes-trace-nightly-main-6042 --off-platform --runner linux-ci --commit <red sha>` (a route documented for rows a platform skips; its truth here rests on the dispatch run id; it writes .loop/regression-red.tsv and the seen_red date). The PR notes name the extra push and the dispatch run id. The 300 s row limit: open shard 0's job on the run page (a single wanted row lands on shard 0) and read the duration of the step "Run the rows, and keep one issue per failing row"; it is an upper bound (it also lists the whole table and reads issues live), so under 300 s proves the row fits, and over 300 s means "measure at the PR", not a finding.
 4. Build the fix (20m): the toy edit named byte for byte above; commit it together with the tool's own .loop/regression.tsv and .loop/regression-red.tsv edits before the fix push. A red at the fix head is investigated first, not treated as a toy bug.
-5. Write "## PR notes" in the goal file and commit before the fix push (10m): first line Fixes #6042; the red sha, extra push, dispatch run id and the headSha check, the red record line; the C2339 record; the test and row changes by name; the not-run-here list; the board.py note line; and these sentences: the toy reads the ids of planned(LEVEL, None)[0] with no off filter; the 100-row floor and the lanes-trace-check check now run over every L0/L1 row of the record, the pr case's docstring (toy:8-9), selection()'s docstring (toy:86) and row 903's description describe a diff-based reach the toy no longer computes (those texts stay, done line 3), so the pr case is an upper bound over the level word, no longer a computation of what a pull request runs. The fix head's own sha cannot sit in a commit it names: the PR body carries the pushed head's sha, and the notes name the fix commit and say the pushed head is the notes commit that follows.
-6. Review (60m, one pass): the reviewer checks the new row names #6042 (rule 1), matches the toy diff to the three byte-for-byte lines above, does the checks goal.py pr would have done (the owed defect-test check, the review gap, the committed Touches line with four files), and its read mark states diff lines read and diff lines total (rule 4). An auto-approved PENDING counts for nothing (#5733): a record at an older plan sha does not cover this head.
-7. Route A (60m, regression-pr run 24 to 27 min; the PR checks run on the pull request's merge ref, and this is the first run of the row in the detached merge-ref checkout form, so a clone failure there costs the fix push): the PR body carries a "## Gap list" section before any merge ask (C2329): every gap between the diff and the pages the change touches, or "No gaps"; a safety or privacy gap stops the merge and goes to operation-top at once. Push the named head by one explicit refspec on operation-top's GO (R20), never --no-verify or any hook bypass; open the PR by hand from the goal file's "## PR notes" after the private scan on the exact body text; "Fixes #6042"; the PR names "not run here" the 13 ids of .loop/regression-skips.tsv read at the fix head (aut-email-secrets, codex-key-commands, grd7-round-cost, ls-judge-login, ls-log-bounded, ls-narrow-triggers, ls-nothing-in-repo, ls-plist, ls-private-no-workflow, ls-private-tick, ls-size-budget, ls-usage-steps, package-rows-tracked), and names cut-complete apart as off the pull request by regression-limits.tsv, not local-only; a board.py note with the PR url and head; qa, ship and pr stay unrecorded in the tool.
+5. Write "## PR notes" in the goal file and commit before the fix push (10m): first line Fixes #6042; "at the fix head" means the PR's checks at the fix head's merge ref, as #6072 did, and the pushed head is the notes commit after the fix commit; the red sha, extra push, dispatch run id and the headSha check, the red record line; the C2339 record; the test and row changes by name; the not-run-here list; the board.py note line; and these sentences: the toy reads the ids of planned(LEVEL, None)[0] with no off filter; the 100-row floor and the lanes-trace-check check now run over every L0/L1 row of the record plus every security or private row at any level, the pr case's docstring (toy:8-9), selection()'s docstring (toy:86) and row 903's description describe a diff-based reach the toy no longer computes (those texts stay, done line 3), so the pr case is an upper bound over the level word, no longer a computation of what a pull request runs. The fix head's own sha cannot sit in a commit it names: the PR body carries the pushed head's sha, and the notes name the fix commit.
+6. Review (60m, one pass): the reviewer checks the new row names #6042 (rule 1), matches the toy diff to the two byte-for-byte lines above, does the checks goal.py pr would have done (the owed defect-test check, the review gap, the committed Touches line with four files), and its read mark states diff lines read and diff lines total (rule 4). An auto-approved PENDING counts for nothing (#5733): a record at an older plan sha does not cover this head.
+7. Route A (60m, regression-pr run 24 to 27 min; the PR checks run on the pull request's merge ref, and this is the first run of the row in the detached merge-ref checkout form, so a clone failure there costs the fix push): the PR body carries a "## Gap list" section before any merge ask (C2329): every gap between the diff and the pages the change touches, or "No gaps", and this gap line: on a machine lane the row's clone runs under the caller's global git config, so a global core.hooksPath runs its post-checkout hook at the clone's checkout, its reference-transaction hook on each ref the clone writes and on the update-ref, and an init.templateDir copies its hooks into the clone's .git/hooks where they run too; on GitHub's runner there are none by the image's default (unverified); no core.hooksPath and no hook bypass of any kind is used; a safety or privacy gap stops the merge and goes to operation-top at once. Push the named head by one explicit refspec on operation-top's GO (R20), never --no-verify or any hook bypass; open the PR by hand from the goal file's "## PR notes" after the private scan on the exact body text; "Fixes #6042"; the PR names "not run here" the 13 ids of .loop/regression-skips.tsv read at the fix head (aut-email-secrets, codex-key-commands, grd7-round-cost, ls-judge-login, ls-log-bounded, ls-narrow-triggers, ls-nothing-in-repo, ls-plist, ls-private-no-workflow, ls-private-tick, ls-size-budget, ls-usage-steps, package-rows-tracked), and names cut-complete apart as off the pull request by regression-limits.tsv, not local-only; a board.py note with the PR url and head; qa, ship and pr stay unrecorded in the tool.
 8. After merge (wait, not active time): open main's first regression.yml push run; row lanes-trace-nightly must be green. If it is red, operation-top, on its own GO, reopens #6042 by hand; "Fixes #6042" closes the issue at merge and regression.yml then files a new "Regression: lanes-trace-nightly" issue instead of reopening it.
 
-Total ETA: 160 active minutes (5+25+40+20+10+60) before route A; with route A's 60, 220 active. The goal's 285 is 226 plus the 25% margin (282.5) and is not the sum of these steps; the GO waits, the merge queue and main's push run are waits and not counted. Step 3's 40m and the dispatch ETA rest on full-run history.
+Total ETA: 160 active minutes (5+25+40+20+10+60) before route A; with route A's 60, 220 active. The goal's 285 is its 226 estimate plus the 25% margin (282.5) and is not the sum of these steps; no reason is claimed for 220 against 226. The GO waits (steps 2 and 3), the merge queue and main's push run are waits and are not counted in any step. Step 3's 40m and the dispatch ETA rest on full-run history.
 
 ## Proof
 
-Never locally (C2268). GitHub's checks at the exact pushed head pass (on the merge ref); the seen-red dispatch shows the new row failed with the toy's FAIL line at the red head and it passes at the fix head; main's first push run after merge shows lanes-trace-nightly green. A green PR alone proves nothing about main, since the PR's own table edit makes the old toy pass.
+Never locally (C2268). GitHub's checks at the exact pushed head pass (on the merge ref, as #6072 did); the seen-red dispatch shows the new row failed with the toy's FAIL line at the red head and it passes at the fix head; main's first push run after merge shows lanes-trace-nightly green. A green PR alone proves nothing about main, since the PR's own table edit makes the old toy pass.
 
 ## Plan step notes: the three readers' replies, verbatim (Sonnet, read-only, no network, nothing run)
 
@@ -267,7 +276,7 @@ A: After the fix, done line 1 holds by code: planned("L1", None)[0] is every L0/
 A: The clone moves no ref in the shared repository by reading: git clone only reads the source and the update-ref runs with -C "$d/c" (plan.md:20); the clone lives in mktemp -d's temp dir (/tmp on a runner) and is never removed; this holds only while no absolute GIT_DIR is inherited (see the GIT_* line below).
 A: Rules 1 and 2 hold on the plan's text: id lanes-trace-nightly-main-6042, level land, goal v110-red-lanes-trace-nightly-2:1, category defect, the full https issue URL (plan.md:18-25), exit 0 and ALL PASS both required (plan.md:20), added through the row-add tool (plan.md:33), which appends the row at the table's end (regression.py:104-110), not beside lanes-trace-nightly as the design reader said (plan.md:119).
 A: Rule 3 holds only in substance: operation-mac, not the worker, wrote and committed the "Touches added" line (1d6ed5f0e, goal.md:7); no local refs/remotes/origin/loop/v110-red-lanes-trace-nightly-2 exists (git for-each-ref), so no push is known to precede it, but the remote was not read (no network).
-A: "CHECK: plan-review full 3 (marks partial: file lines only, rule 4 not met)" and "CHECK: red-team full 2 (marks partial: pass 1, 2, 2b)" (plan.md:176-177) claim full reads the readers' own lines do not support under C2100: CEO read cover_claims.py 25-115 and not regression.yml (plan.md:86), design read regression.tsv "line 903, plus grep hits" (plan.md:134), engineering read tiers.py about 150 of 380 and completion.py about 12 of 442 (plan.md:174), and the earlier red-team reply marks itself partial (operation-mac-2026-12-03-redteam-lanes-trace-nightly-reply.txt:32).
+A: "CHECK: plan-review full 3" and "CHECK: red-team full 2" (plan.md:176-177) claim full reads the readers' own lines do not support under C2100: CEO read cover_claims.py 25-115 and not regression.yml (plan.md:86), design read regression.tsv "line 903, plus grep hits" (plan.md:134), engineering read tiers.py about 150 of 380 and completion.py about 12 of 442 (plan.md:174), and the earlier red-team reply marks itself partial (operation-mac-2026-12-03-redteam-lanes-trace-nightly-reply.txt:32).
 A: The readers read a 48-line plan and a 52-line goal (plan.md:86); the fixes were applied after them in b6fffcf28 and changed again in 8d44b108c and 1d6ed5f0e; no reader read the head, and "All are applied above" (plan.md:51) is unchecked: the mktemp cleanup (design minor 1, plan.md:113) is not in the command (plan.md:20).
 A: The draft's freeze route retires the -1 goal (draft:59, "board.py retire v110-red-lanes-trace-nightly"); the plan has no such step and the local branch refs/heads/loop/v110-red-lanes-trace-nightly is still at 2aedee577 (git for-each-ref); whether the retire was done is unread here.
 A: Earlier findings the plan answers, by reading: the cause (reply:1, plan.md:5), no relay step (reply:2), the seen-red route through a dispatch and red --off-platform (reply:5-6, plan.md:34), a PR notes section (reply:7, goal.md:39-45), the row's fields (reply:9), the relevel line in Touches (reply:15, goal.md:5), the post-merge line (reply:18, goal.md:16), the classes (reply:19, goal.md:26), the diff-free selection (reply:16-17, 29); the plan-review readers' ids, off_pr, armed guard, tool add and seen_red commit (plan.md:16, 33, 35).
@@ -311,98 +320,154 @@ C: Take the not-run-here list from regression-skips.tsv's 13 ids (regression-ski
 C: Commit the tool's Touches-line rewrite (guards.py:332-336) with step 2's commit, and add .loop/regression-red.tsv to the plan's Files lines (plan.md:7-9) and Safety items, so the pushed heads and the plan agree with the run record.
 READ: 1d6ed5f0ed204d9ded189b35580946f0bb64b11c partial: input 369/369; prompt 46/46; git diff 94026a662..1d6ed5f0e 243/243; .loop/goals/v110-red-lanes-trace-nightly-2.md 54/54; .loop/goals/v110-red-lanes-trace-nightly-2.plan.md 177/177; goal draft 59/59; earlier red-team reply 32/32; dev/toy/test-lanes-trace-nightly.py 226/226; .loop/regression.tsv column scan of all 941 rows (id, level, goal, seen_red, category, link, field count); rows lanes-trace-nightly read whole, commands of package-passes, home-sandbox-4859, toy-leak-config-keep read, header read (942 lines); .loop/regression-relevel.tsv field-count and level, risk and reason column scans of all 942 lines; lines of lanes-trace-check, lanes-trace, lanes-trace-hook-173, lanes-trace-nightly, history-rows-fail-closed, flow-home-5955 and 14 not-run-here ids read whole; .loop/regression-red.tsv 23/23; .loop/regression-limits.tsv 6/6; .loop/regression-skips.tsv 15/15; .loop/regression-known.tsv 2/35 (lines 11-12); skills/workflow-delivery/scripts/cover_claims.py 115/115; skills/workflow-regression/scripts/completion.py 222/442; tiers.py 217/380; regression.py 205/380; runs.py 138/392; levels_write.py 285/285; levels_read.py 93/429; levels.py 30/313; levels_gate.py 21/247; level_words.py 10/207; lanes.py 19/420; actions.py 9/365; skills/workflow-delivery/scripts/guards.py 98/452; goal_steps.py 21/294; fit_budget.py 61/190; .github/workflows/regression.yml 684/1570 (1-140, 449-860, 1229-1260, 1408-1416, 1480-1570); .github/workflows/regression-pr.yml 95/95; other workflows' on: blocks only; partial because .loop/regression.tsv (500 KB) and .loop/regression-relevel.tsv are edited files read by column scan, not whole
 
-## Red-team pass 2b: my answers, one per reply line (own notes, separate; N is the line number of the reply below)
+## Red-team pass 3: my answers, one per reply line (own notes; the reply is not copied here: 146 lines, sha256 7ab5e923b5a07ef8fca0c4f37fe66552a7b1985833acc4fa8ceb895bb1873dbb)
 
-N1 a limit, stated: step 0 held at 52d8961dc.
-N2 a limit, stated: noted.
-N3 fixed: Safety items (the command prints non-PASS lines) and step 3(b): the gate rests on the FAIL line and the last line inside the 20 lines the log shows. This changes no text a done line fixes.
-N4 a limit, stated: noted, nothing to change.
-N5 fixed: Safety items and step 2, no levels check runs at the red head.
-N6 fixed: Safety items, the exact add call, with the command read from CMD.
-N7 fixed: step 3, the 300 s limit is read from the dispatch job's step duration on GitHub's run page.
-N8 a limit, stated: the dispatch runs the branch form; the PR is the first run of the detached merge-ref form (step 7).
-N9 goal-level, waits for operation-top: PENDING above.
-N10 a limit, stated: noted.
-N11 fixed: Safety items, lines 96, 97 and 98 byte for byte; the "nothing else changes" wording is corrected.
-N12 a limit, stated: noted.
-N13 fixed: steps header and Total ETA state the one-row dispatch rests on full-run history.
-N14 a limit, stated: noted, confirmed by the reader.
-N15 fixed: step 3(b), the last line plus the FAIL line tell a real red from "tool failed rc=3".
-N16 a limit, stated: noted.
-N17 fixed: Safety items state the SIGKILL leftover and how it is found and removed.
-N18 a limit, stated: noted.
-N19 fixed: step 2 names the advance and the four-file Touches check before any push.
-N20 fixed: the CHECK lines state the partial marks; PENDING above.
-N21 fixed: the stale "off_pr kept" and "a red PR run is expected" sentences in my notes are corrected.
-N22 goal-level, waits for operation-top: the retire of the -1 goal.
-N23 a limit, stated: noted.
-N24 fixed: the goal file's PR notes bullet now says no off filter; the plan's own notes say so too.
-N25 fixed: step 5 carries the floor, docstring and row 903 sentence.
-N26 goal-level, waits for operation-top: PENDING above (C2339 (a) and the changed assertion).
-N27 fixed: step 6 says an auto-approved PENDING counts for nothing (#5733) and an older-sha record does not cover this head.
-N28 fixed: step 2.
-N29 fixed: Safety items state the EOF newline.
-N30 fixed: step 3(b2), the read-only headSha check on operation-top's GO.
-N31 fixed: Safety items, SIGKILL leftover.
-N32 fixed: Safety items, the GIT_* clearing is written out in full.
-N33 a limit, stated: noted; goal.md:16's "reopened" is frozen text, step 8 names the actor.
-N34 a limit, stated: noted.
-N35 fixed: stale text corrected.
-N36 a limit, stated: noted.
-N37 goal-level, waits for operation-top: row 903's missing exit check.
-N38 a limit, stated: the duplicate run on main is the cost of a proof that can fail.
-N39 a limit, stated: an unrelated red in the PR's checks goes to operation-top.
-N40 fixed: step 6, the reviewer does goal.py pr's checks by hand.
-N41 goal-level, waits for operation-top: DEL-19 form of done lines 2 and 3, route A.
-N42 a limit, stated: resolved by the ruling.
-N43 a limit, stated: the Searched line is the console's wording (C2328) and the goal file is frozen; the reason is in the plan: the clone is a few shell words in a test row, not a tool; alternatives considered: a --shared clone (adopted), a scratch worktree, a dispatch on a branch whose diff reaches no row; no online search was run (no network).
-N44 fixed: same as N3.
-N45 fixed: the false claims named are corrected (no mktemp left behind on a kill; ETA basis; no levels check at the red head; stale text).
-N46 a limit, stated: reader marks give file lines; rule 4 is carried by step 6; PENDING above.
-N47 fixed: Total ETA restated with the 226 and 282.5 arithmetic.
-N48 a limit, stated: unmeasured; step 3 reads the duration.
-N49 goal-level, waits for operation-top: no token budgets exist for this plan.
-N50 fixed: the trap, GIT_* and the Touches check are written out.
-N51 PENDING above: hooks on a machine lane stay stated, no bypass.
-N52 fixed: same as N3.
-N53 fixed: adopted in Safety items.
-N54 fixed: adopted, written in full.
-N55 fixed: adopted.
-N56 fixed: the three assert and replace lines are byte for byte.
-N57 fixed: adopted per the ruling.
-N58 fixed: adopted.
-N59 fixed: adopted.
-N60 fixed: adopted.
-N61 fixed: step 2 checks four files.
-N62 a limit, stated: noted.
-N63 fixed: same as N3.
-N64 fixed: adopted (grep -v '^PASS').
-N65 fixed: same as N5.
-N66 fixed: same as N21.
-N67 fixed: same as N24.
-N68 fixed: same as N11.
-N69 fixed: same as N6.
-N70 fixed: same as N30.
-N71 fixed: same as N7.
-N72 fixed: same as N29.
-N73 fixed: Safety items state the two heads.
-N74 fixed: step 5 states the pr case is an upper bound.
-N75 fixed: Safety items name the possible owner record.
-N76 a limit, stated: step 7 names the first merge-ref run and that a clone failure there costs the fix push.
-N77 fixed: same as N20.
-N78 fixed: same as N13.
-N79 a limit, stated: no cheaper proof that can fail; the clone row stays.
-N80 a limit, stated: confirmed, nothing to change.
-N81 a limit, stated: confirmed, nothing to change.
-N82 a limit, stated: confirmed, nothing to change.
-N83 a limit, stated: confirmed, nothing to change.
-N84 a limit, stated: confirmed, nothing to change.
-N85 a limit, stated: confirmed, nothing to change.
-N86 a limit, stated: confirmed, nothing to change.
-N87 goal-level, waits for operation-top: as listed by the reader.
-N88 a limit, stated: confirmed, nothing to change.
-N89 fixed: same as N17.
-N90 a limit, stated: the reader's mark is partial; see PENDING.
+P3-1 noted: step 0 held at 6dcfad2aa.
+P3-2 fixed: Safety items and OWNER PENDING, the byte reading is cited.
+P3-3 fixed: OWNER PENDING (toy:96 STRONGER).
+P3-4 fixed: OWNER PENDING, toy:97 read byte for byte.
+P3-5 fixed: OWNER PENDING (toy:97 MIXED: toy:112 WEAKER, toy:114 STRONGER, toy:145 WEAKER, toy:110-111 EQUAL).
+P3-6 fixed: Safety items, toy:98 EQUAL and never had force of its own; the wording says so.
+P3-7 noted: the gate count (30 lines, 3 after the filter) is confirmed.
+P3-8 noted: the 3 lines fit the log's 20.
+P3-9 noted: no done-line text changes.
+P3-10 fixed: Safety items and step 3(b), the real failure texts.
+P3-11 fixed: Safety items levels bullet; the local record write by `regression.py red` runs the tool's own check, on operation-top's GO.
+P3-12 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-13 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-14 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-15 fixed: the add call is in a fenced block, flush left, with 'drop any indent'.
+P3-16 a limit, stated: headSha compares the sha only; the log gate (b) is the check of what ran.
+P3-17 fixed: step 3 names shard 0's job and the step duration as an upper bound.
+P3-18 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-19 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-20 fixed: the CHECK lines are back to the tool's grammar; read marks are on their own lines.
+P3-21 fixed: the pass-1 block is restored byte for byte from the reply file; its sha256 matches the heading.
+P3-22 fixed: Gap list line (checkout, reference-transaction and template-directory hooks); the exit-77 option is PENDING for the console.
+P3-23 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-24 fixed: the leftover pattern, macOS temp folder, who removes it and on whose GO.
+P3-25 fixed: PENDING 1 says the new assert is stronger.
+P3-26 fixed: P2 stated; the notes-commit half is stated in step 5.
+P3-27 fixed: the Gap list line.
+P3-28 fixed: PENDING 4 corrected.
+P3-29 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-30 fixed: same as 21.
+P3-31 fixed: same as 10.
+P3-32 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-33 fixed: same as 10 (rc=2 for a levels fault).
+P3-34 fixed: same as 15.
+P3-35 fixed: same as 17.
+P3-36 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-37 fixed: P2 (the PR's checks at the fix head's merge ref, as #6072 did); the notes commit is stated.
+P3-38 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-39 fixed: toy:98 wording.
+P3-40 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-41 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-42 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-43 fixed: same as 10.
+P3-44 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-45 fixed: same as 24.
+P3-46 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-47 fixed: step 2 names the advance (guards advance, sync_touches).
+P3-48 fixed: same as 20.
+P3-49 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-50 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-51 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-52 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-53 fixed: step 5 adds the security and private rows to the L1 pick sentence.
+P3-54 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-55 fixed: step 6 and the hold line say a record at an older plan sha does not cover a head that embeds a new reply.
+P3-56 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-57 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-58 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-59 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-60 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-61 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-62 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-63 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-64 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-65 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-66 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-67 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-68 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-69 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-70 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-71 a limit, stated: the reason for the clone harness is now in the plan's Searched lines; goal.md:6 is frozen.
+P3-72 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-73 fixed: same as 10, 24 and 20.
+P3-74 fixed: same as 28.
+P3-75 fixed: Total ETA says why 220 differs from 226 (it does not claim a reason) and that GO waits are not counted in step 2.
+P3-76 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-77 a limit, stated: the plan is long because replies are embedded; the pass-2b answers are replaced, not added to.
+P3-78 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-79 fixed: same as 22.
+P3-80 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-81 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-82 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-83 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-84 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-85 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-86 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-87 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-88 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-89 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-90 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-91 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-92 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-93 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-94 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-95 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-96 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-97 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-98 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-99 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-100 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-101 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-102 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-103 fixed: Safety items and PENDING 5 (owner: token, .loop/regression-risk.tsv, a changed risk cell).
+P3-104 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-105 fixed: same as 20.
+P3-106 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-107 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-108 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-109 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-110 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-111 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-112 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-113 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-114 fixed: same as 55.
+P3-115 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-116 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-117 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-118 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-119 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-120 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-121 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-122 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-123 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-124 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-125 fixed: the hold line: the PENDING lines are to be answered, an AUTO-APPROVED line counts for nothing (#5733).
+P3-126 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-127 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-128 a limit, stated: noted, the reader finds it correct; nothing to change.
+P3-129 goal-level, waits for operation-top: done lines 2-3 and route A.
+P3-130 fixed: Searched lines.
+P3-131 fixed: same as 21 and 10.
+P3-132 fixed: same as 20 and 28.
+P3-133 fixed: same as 75 and 17.
+P3-134 a limit, stated: no token budget exists for this plan; goal-level.
+P3-135 fixed: same as 24; no hand removal without operation-top's GO.
+P3-136 fixed: same as 22.
+P3-137 fixed: same as 24, 15 and 22.
+P3-138 fixed: same as 20 and 125.
+P3-139 fixed: same as 20 and 21.
+P3-140 fixed: same as 15.
+P3-141 fixed: same as 10.
+P3-142 fixed: same as 17.
+P3-143 PENDING for the console: the exit-77 option is not adopted; it changes the row command and the safety text.
+P3-144 fixed: same as 24.
+P3-145 fixed: steps 2 and Total ETA, and PENDING 5.
+P3-146 a limit, stated: noted, the reader finds it correct; nothing to change.
 
 ## Red-team pass 2b reply, verbatim (sha256 2208abab43e5dcc29109762dbf3bfbdc8218c32b593f4d6da00acf0be2369496, 90 lines)
 
@@ -497,5 +562,7 @@ A: Does the toy still fail on main before the fix: yes by code (the cover_claims
 A: Clone and refs, pass-2 checks: the clone is `git clone -q --shared .` into mktemp -d under GIT_* cleared and a trap; no ref of the source repo or its worktrees moves; it is removed on every exit but a SIGKILL cut (regression.yml:613-614), which the plan does not state.
 READ: 52d8961dc4b98d02cc1c6118a427d5ebc20a28f8 partial under C2100 (the plan, the pass-1 diff, the goal file and the toy are each read whole): plan .loop/goals/v110-red-lanes-trace-nightly-2.plan.md 302/302 (60-line chunks); pass-1 diff 1d6ed5f0e..52d8961dc 209/209 (lines 121-209 seen width-cut at 300 and 400 characters, the same text read uncut as plan lines 241-299 and the reply's sha256 matches); goal file 54/54; dev/toy/test-lanes-trace-nightly.py 226/226; diff 94026a662..52d8961dc 368 lines (its content is the goal file 54 and the plan 302, both read whole; the raw diff was shown to line 80 of the non-plan part only); goal draft 59/59; pass-1 reply 61/61 (as the plan's embedded copy; file sha256 checked); earlier partial pass-2 reply 68/68 (long lines read in full); input file 134/494 (lines 361-494, the principles and format; lines 1-360 repeat the goal, plan and pass-1 reply and were skipped, with their headings matched at 1, 57, 294, 361); .loop/regression.tsv column scan of all 942 rows (field count 8 on all, 1 comment line, id duplicates none), rows toy-leak-config-keep (751) and lanes-trace-nightly (903) read whole, rows lanes-trace and lanes-trace-check by id, `tail -1 | grep` counts; .loop/regression-relevel.tsv lines 1-3, 82, 83, 826, 903 of 942; .loop/regression-red.tsv 24/24 (whole); .loop/regression-limits.tsv 6/6; .loop/regression-skips.tsv ids 13 of 15 lines; row-times.tsv three grep lines; cover_claims.py 1-60 of 115; completion.py 30-60 and 88-150 of 442; tiers.py 40-75 of 380; runs.py 235-246 and 265-330 of 392; regression.py 60-135, 163-198, 326-362 of 380; levels_read.py 75-150 and 205-245 of 429; levels_write.py 195-285 of 285; levels.py 38-40, 153-160 of 313; level_words.py 36-47 of 207; guards.py 205-217 and 318-345 of 452; goal_steps.py 196-222 of 294; regression.yml 1-120, 440-800, 1404-1418, 1508-1520, 1545-1552 of 1570; regression-pr.yml 1-60 of 95; the on: blocks of all seven workflows; partial because .loop/regression.tsv and .loop/regression-relevel.tsv (edited files) were read by column scan and selected lines, not whole.
 
-CHECK: plan-review full 3 (marks partial: file lines only, rule 4 not met)
-CHECK: red-team full 2 (marks partial: pass 1, 2, 2b)
+READ marks (own lines, not in the CHECK lines): plan-review readers: partial, file lines only (no diff lines of the diff). Red-team pass 1: partial, diff 243/243. Red-team pass 2b: partial, diff 209/209. Red-team pass 3: partial, diff 292/292.
+
+CHECK: plan-review full 3
+CHECK: red-team full 2
