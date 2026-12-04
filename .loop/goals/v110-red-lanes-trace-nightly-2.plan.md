@@ -84,7 +84,7 @@ Never locally (C2268). GitHub's checks at the exact pushed head pass (on the mer
 
 ## Plan step notes: the three readers' replies, verbatim (Sonnet, read-only, no network, nothing run)
 
-My own notes: all three found the same blocker, that planned(LEVEL, None)[0] holds row dicts, so the fix emits ids; the ruling later removed the off filter; also the seen_red write must be committed, the row goes in through the tool, the dispatch's red must come from the toy's own line, and no PR run exists at the red head (only the dispatch). All are applied above. The frozen done line 1 wording is not changed; the PR notes name the reading as ids.
+My own notes: all three found the same blocker, that planned(LEVEL, None)[0] holds row dicts, so the fix emits ids; the ruling later removed the off filter; also the seen_red write must be committed, the row goes in through the tool, the dispatch's red must come from the toy's own line, and no PR run exists at the red head (only the dispatch). Each is applied at this head, read against the plan's own lines: ids and no off filter at plan.md:23 (ruling at plan.md:214); the seen_red write committed with the fix in step 5 (plan.md:73-74); the row added through the tool at plan.md:24 and :31; the dispatch's red read from the toy's own printed non-PASS lines at plan.md:28, :34 and step 3(b) (plan.md:72); no PR run at the red head at plan.md:36 and step 2 (plan.md:71). The older claim "checked by GitHub's checks (levels check) at the red head", quoted in the pass-2b reply at plan.md:569, is not in the plan any more: plan.md:36 says no levels check runs at the red head and the line is exercised only inside the row. The frozen done line 1 wording is not changed; the PR notes name the reading as ids.
 
 ### CEO reader
 
