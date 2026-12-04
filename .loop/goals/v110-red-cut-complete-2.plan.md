@@ -48,3 +48,7 @@ GitHub's checks at the exact head, plus the two dispatches (seen-red at the red 
 
 ## Search and adopt first (C2249, C2328)
 In the goal file's Searched and Adopts lines: adopts GitHub's GITHUB_ACTIONS=true marker as automation.py:224 reads it; no package (ci-info, ci.py are broader than needed).
+
+## Checks (sizing rule, size large)
+CHECK: plan-review full 3
+CHECK: red-team full 2
