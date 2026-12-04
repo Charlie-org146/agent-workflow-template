@@ -92,3 +92,4 @@ given	r22-judge	security	given with --risk
 given	r22-checkin	security	given with --risk
 given	task-first-toy-2	private	given with --risk
 given	task-first-toy-3	private	given with --risk
+given	hook-chain-local	private	given with --risk

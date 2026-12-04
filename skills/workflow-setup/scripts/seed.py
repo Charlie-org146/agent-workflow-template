@@ -23,23 +23,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PLACEHOLDER = "Write this page from what is really in the repo."
 
 
-MARK = "workflow-loop-hook"
-GUARD = {"pre-commit": ["staged"], "commit-msg": ['message "$1"'], "pre-push": ["push"]}
-STUB = """#!/bin/sh
-# %(mark)s
-P='%(py)s' S='%(priv)s' U='%(setup)s'
-fix() { echo "%(name)s hook: $1. Fix: python3 '$U' --git-hooks (to skip once, git's own --no-verify is yours to decide)" >&2; exit 1; }
-[ -x "$P" ] || P=$(command -v python3) || fix "python3 is not on PATH, so the private-name scan cannot run"
-[ -f "$S" ] || fix "private.py is gone (the skills moved?)"
-run() { "$P" "$S" hook "$@"; case $? in 0) ;; 1|2) exit 1;; 142) echo "%(name)s hook: the scan took too long and was killed: a pattern in the private-name list is too slow" >&2; exit 1;; 64) fix "the hook is wired wrong";; *) fix "the scan failed unexpectedly";; esac; }
-%(body)s"""
-READ = 'T=$(mktemp) || fix "no temp file"; trap \'rm -f "$T"\' EXIT; cat > "$T"\n'
-
-
-def stub(name, py, priv, setup):
-    push = name == "pre-push"
-    body = (READ if push else "") + "".join("run %s%s\n" % (line, ' < "$T"' if push else "") for line in GUARD[name])
-    return STUB % {"mark": MARK, "name": name, "py": py, "priv": priv, "setup": setup, "body": body}
+from hook_text import GUARD, MARK, NOTE_REMOVE, NOTE_WRITE, READ, STUB, previous, stub  # noqa: E402,F401 (the hook text lives in hook_text.py)
 
 
 def call_of(text):
@@ -117,11 +101,13 @@ def git_hooks(repo, remove=False, adopting=False):
         path, state = os.path.join(folder, name), hook_state(os.path.join(folder, name))
         text = open(path, errors="replace").read() if state != "missing" else ""
         mine = re.search(r"P='([^']*)' S='([^']*)' U='([^']*)'", text) if MARK in text else None
-        ours = mine and text == stub(name, *mine.groups())
+        want = stub(name, *mine.groups()) if mine else ""
+        ours = mine and text in (want, previous(want))
         if remove:
             if ours:
                 os.remove(path)
             print("HOOK %s: %s" % (name, "removed" if ours else "not installed" if not text else "kept, it is not the stub setup writes"))
+            name == "pre-push" and os.path.lexists(os.path.join(folder, "pre-push.local")) and print(NOTE_REMOVE)
         elif text and not ours:
             bad += state != "installed"
             print("HOOK %s: %s" % (name, "already calls the scan" if state == "installed" else
@@ -131,6 +117,7 @@ def git_hooks(repo, remove=False, adopting=False):
                 handle.write(stub(name, py, priv, setup))
             os.chmod(path, 0o755)
             print("HOOK %s: written" % name)
+            name == "pre-push" and os.path.lexists(os.path.join(folder, "pre-push.local")) and print(NOTE_WRITE)
     return 0 if adopting else int(bool(bad))
 
 
