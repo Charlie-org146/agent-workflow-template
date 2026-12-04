@@ -17,6 +17,7 @@ import actions
 import completion
 import lanes
 import lanestop
+import skipscreen
 from completion import budget, fit, minutes  # noqa: F401
 
 # A prompt from gh must fail, not block.
@@ -171,28 +172,10 @@ def sync_issues(results, live, day):
 FLOOR, DEFAULT = 15, 15
 
 
-def skip_ids(root):
-    """The ids of .loop/regression-skips.tsv (comment and blank lines dropped); a missing file is the empty set."""
-    try:
-        with open(os.path.join(root, ".loop", "regression-skips.tsv")) as handle:
-            return {line.split("\t")[0].strip() for line in handle if line[:1] not in ("#", "\n") and line.strip()}
-    except OSError:
-        return set()
-
-
 def execute(root, picked, todo, est, limit, timeout, expected, reuse):
-    # C1975: a skip-list row starts only when its id is named in REGRESSION_RUN_SKIPPED (a comma list); a row held back is
-    # reported SKIPPED "skip list" in the form of a row that exited 77, and takes no budget or `left` slot
-    named = {x.strip() for x in os.environ.get("REGRESSION_RUN_SKIPPED", "").split(",") if x.strip()}
-    listed = skip_ids(root)
-    held = [k for k in todo if k in listed and k not in named]
-    rest = [k for k in todo if k not in held]
+    results, rest = skipscreen.hold(root, todo, SKIP_CODE)  # C1975: held skip-list rows are reported SKIPPED, never started
     keep, left = fit(rest, est, limit) if limit else (rest[:], [])
-    by, results, start, first = {row["id"]: row for row in picked}, [], time.time(), {}
-    for key in held:
-        print("SKIPPED %s (skip list)" % key, flush=True)
-        results.append({"id": key, "state": "SKIPPED", "tail": "skip list", "seconds": 0, "pid": 0, "rc": SKIP_CODE,
-                        "signal": None, "notrun": False, "env": False})
+    by, start, first = {row["id"]: row for row in picked}, time.time(), {}
     secure = {k for k, v in completion.entries(root).items() if v[1] == "security"}
     for key in keep:
         if lanestop.halted(root):  # swap over the stop: the rest stay left, nothing run is lost
