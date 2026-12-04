@@ -17,6 +17,7 @@ import actions
 import completion
 import lanes
 import lanestop
+import skipscreen
 from completion import budget, fit, minutes  # noqa: F401
 
 # A prompt from gh must fail, not block.
@@ -172,8 +173,9 @@ FLOOR, DEFAULT = 15, 15
 
 
 def execute(root, picked, todo, est, limit, timeout, expected, reuse):
-    keep, left = fit(todo, est, limit) if limit else (todo[:], [])
-    by, results, start, first = {row["id"]: row for row in picked}, [], time.time(), {}
+    results, rest = skipscreen.hold(root, todo, SKIP_CODE)  # C1975: held skip-list rows are reported SKIPPED, never started
+    keep, left = fit(rest, est, limit) if limit else (rest[:], [])
+    by, start, first = {row["id"]: row for row in picked}, time.time(), {}
     secure = {k for k, v in completion.entries(root).items() if v[1] == "security"}
     for key in keep:
         if lanestop.halted(root):  # swap over the stop: the rest stay left, nothing run is lost
@@ -187,6 +189,7 @@ def execute(root, picked, todo, est, limit, timeout, expected, reuse):
         cap, began = min(own, remaining), time.time()
         skip = os.path.join(tempfile.gettempdir(), "loop-skip-%d-%s" % (os.getpid(), key))
         env = dict(actions.row_env(), TOY_SKIP_FILE=skip)
+        env.pop("REGRESSION_RUN_SKIPPED", None)  # a row that runs regression.py itself does not inherit the list
         got = first[key] if remaining < 1 else lanes.run_row(by[key]["command"], root, env, cap)
         code, text, pid, signal = got
         if code in START_CODES and key not in first:  # could not start: rerun it last (#4639)

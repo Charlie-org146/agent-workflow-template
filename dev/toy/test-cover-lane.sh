@@ -200,7 +200,7 @@ PYEND
 reset; reg run land --reuse --tier goal --ids s >/dev/null 2>&1; o7=$(cov lane qa); o8=$(python3 -B -c "$LR" "$S" 2>&1); o9=$(cov lane qa)
 echo "$o7" | head -1; echo "$o8"; echo "$o9" | head -1
 check "a row left unrun by a narrowed run stays local, never planned as reused" 'grep -q "^LEFT LEFT$" <<<"$o8" && grep -Eq "^COVERED [0-9]+ rows by L1; running [0-9]+ locally: .*\bs\b" <<<"$o9"'
-fresh; o10=$(reg run land --reuse --tier goal --ids s 2>&1); echo "$o10" | grep -E "^(SELECTED|REUSED|ROWS|RESULT)"
+fresh; o10=$(REGRESSION_RUN_SKIPPED=s reg run land --reuse --tier goal --ids s 2>&1); echo "$o10" | grep -E "^(SELECTED|REUSED|ROWS|RESULT)"
 # a row that passes but has no seen-failing date stays local: it is never waived
 git switch -q -c unp feat; printf 'u\tland\tbash dev/u.sh\tX-1\t\tu works.\tcriterion\t\n' >> .loop/regression.tsv; printf 'echo u >> "$TOY_LOG"\n' > dev/u.sh; git add -A; git commit -qm "An unproven row"
 reset; reg run land --reuse --tier goal --ids u >/dev/null 2>&1; o11=$(cov lane qa); o12=$(reg run land --reuse --tier goal --ids u 2>&1); st12=$?; git switch -q feat; echo "$o11"; echo "$o12" | grep -E "^(UNPROVEN|RESULT)"

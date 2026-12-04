@@ -32,13 +32,14 @@ PIN = ("name: regression-pr\n", "  pull_request:\n  merge_group:\n    types: [ch
        "\n  small:\n", "cutgate.py", 'test "${{ needs.shard.result }}" = success')
 JOB = {"shard": "github.event_name != 'merge_group'", "affected": "always() && github.event_name != 'merge_group'",
        "small": "github.event_name == 'merge_group'"}  # each job's own if: (a disabled pull_request job is no cover)
-# sha1 of the base's regression-pr.yml as reviewed: any edit turns the cover off. Exactly five generated texts are reviewed (TD2357, QUICK-5):
+# sha1 of the base's regression-pr.yml as reviewed: any edit turns the cover off. Exactly six generated texts are reviewed (TD2357, QUICK-5):
 WF_SHA = ("533fbed6f28fac049a2bd2c45eaa3bdbffed1ac6",  # the old text with the `run nightly --reuse --tier goal` line (a table that is not armed): claims nothing
           "19b5c86b5523cea9c2219fb081e82592e9f48370",  # the old text with the `run L1 --reuse --tier goal` line and the 866 s budget: claims nothing
           "9dba8a9fce3c69f87dcf261ac0044c6295c81496",  # the every-row text (QUICK-5, o1180): claims every row but the skips rows
           "77972d73c18a9235c1a3774cd88e68494871e095",  # the every-row text with the shard job's timeout-minutes 45 (C346): claims every row but the skips rows
-          "0aae2127ac20abd5bba0f4d77ebd38259a9324ad")  # the reached-row text (`run L1 --reuse --tier goal`, B=-1; task 23): claims the L1 rows the change reaches
-CLAIMS = {WF_SHA[0]: "none", WF_SHA[1]: "none", WF_SHA[2]: "every", WF_SHA[3]: "every", WF_SHA[4]: "reached"}  # what a pull request on that text really runs
+          "0aae2127ac20abd5bba0f4d77ebd38259a9324ad",  # the reached-row text (`run L1 --reuse --tier goal`, B=-1; task 23): claims the L1 rows the change reaches
+          "a82a225edbd889f9b9858bc463ebbd08ebc455a9")  # the reached-row text that names package-rows-tracked in REGRESSION_RUN_SKIPPED (C1975, C2530): the same rows as the text before it
+CLAIMS = {WF_SHA[0]: "none", WF_SHA[1]: "none", WF_SHA[2]: "every", WF_SHA[3]: "every", WF_SHA[4]: "reached", WF_SHA[5]: "reached"}  # what a pull request on that text really runs
 WF_FIX = ". Fix: python3 skills/workflow-regression/scripts/regression.py workflow, then commit .github/workflows/regression-pr.yml and merge it"
 SILENT = ("GH", "RUNS")
 

@@ -22,3 +22,5 @@ hlt2-twelve-groups	2026-11-12	Linux cloud session	0a15090f
 no-line-in-governor	2026-11-13	Mac	88823894
 format-home	2026-11-19	mac	a4214c49ec1684c9bfdf77c4f2bbe7f71dc2f799
 hook-chain-local	2026-12-04	linux-ci	4ae2ef214
+codex-live-asked-only	2026-12-04	linux-ci	2bb2fc4a2
+skip-list-not-started	2026-12-04	linux-ci	2bb2fc4a2
