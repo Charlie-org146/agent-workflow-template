@@ -160,7 +160,8 @@ def start(skips_cmd, dry):
     if not ids and not skips_cmd:
         print("PROMOTE_NOT_STARTED: .loop/regression-skips.tsv lists no row to run")
         return 2
-    done = subprocess.run(cmd, capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    # C1975: the runner starts a skip-list row only when its id is named here, so this run names them; it never sets CODEX_LIVE
+    done = subprocess.run(cmd, capture_output=True, text=True, stdin=subprocess.DEVNULL, env=dict(os.environ, REGRESSION_RUN_SKIPPED=ids))
     if done.returncode:
         print("PROMOTE_NOT_STARTED: the skips run exited %d" % done.returncode)
         return 2
