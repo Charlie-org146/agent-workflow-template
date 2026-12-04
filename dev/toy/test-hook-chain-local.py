@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # windows: skip
 # reads: skills/workflow-setup/scripts/seed.py skills/workflow-setup/scripts/hook_text.py skills/workflow-setup/scripts/setup.py skills/workflow-delivery/scripts/private.py
 """hook-chain-local (v110-guard-push-chain-local): the pre-push stub runs a pre-push.local beside it once the scan passes.
@@ -74,7 +73,7 @@ def ended(proc):
 class Box:
     def __init__(self, tmp):
         self.tmp = tmp
-        self.env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": os.path.join(tmp, "home"),
+        self.env = {"PATH": os.environ.get("PATH", os.defpath), "HOME": os.path.join(tmp, "home"),
                     "LOOP_PRIVATE_NAMES": os.path.join(tmp, "list"), "GIT_CONFIG_GLOBAL": os.path.join(tmp, "gitconfig"),
                     "GIT_CONFIG_NOSYSTEM": "1", "LC_ALL": os.environ.get("LC_ALL") or "C", "TMPDIR": os.path.join(tmp, "tmpdir")}
         for folder in (self.env["HOME"], self.env["TMPDIR"]):
