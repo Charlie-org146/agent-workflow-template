@@ -2,7 +2,7 @@
 
 - Slug: v110-wiki-publish-unblock-2
 - Review: one
-- Touches: scripts/public-origins.json, skills/workflow-release/scripts/wiki.py, skills/workflow-docs/scripts/docs.py, dev/toy/test-wiki-publish-quiet.py, .loop/regression.tsv, .loop/regression-relevel.tsv, .loop/regression-risk.tsv, dev/toy/approved-row-changes.tsv
+- Touches: scripts/public-origins.json, skills/workflow-release/scripts/wiki.py, skills/workflow-docs/scripts/docs.py, dev/toy/test-wiki-publish-quiet.py, .loop/regression.tsv, .loop/regression-relevel.tsv, .loop/regression-risk.tsv, dev/toy/approved-row-changes.tsv, .loop/kept/v110-wiki-publish-unblock-2.tsv
 - ETA: 500 active minutes (estimate 399m plus a 25% margin)
 
 ## Done lines
