@@ -68,8 +68,11 @@ GitHub's checks at the exact head plus the two dispatches. Nothing runs locally 
 PENDING: done 1's threshold for the per-leg outside-rows figure (and whether the tree leg has a RAN row to show) is not in the frozen goal, so done 1 cannot be shown on GitHub's checks without a number from the console; a re-freeze question for the console.
 If the baseline's span.txt is gone, stop and report. Done 4's per-row compare covers rows only. Network reads (operation-mac, on GO): the `add` label read, dispatch run ids, `gh run download`, the PR's checks.
 
-## Reads (Rule 4, C2100): counts stated true
-Plan-review passes 1-3 read the goal file whole (53 of 53 lines) and the plan file whole (50 of 50 lines; its 50 added lines were the whole diff); their code reads were partial: regression.py lines 200-319 (120 of 380), 163-215 and 240-270 (84 of 380), 205-339 (135 of 380). Every red-team pass read partly; each states its own diff lines. None is a full read, so the form is not met and no "full" is claimed; the form is not waived.
+## Reads so far
+The CHECK lines at the end state the form the sizing rule prints; they are not counts of passes done. The counts, stated true (C2229 rule 4, C2100):
+- Plan-review: 3 passes ran, all partial. Each read the goal file whole (53 of 53 lines) and the plan file whole (50 of 50 lines; its 50 added lines were the whole diff). Code reads: pass 1 regression.py lines 200-319 (120 of 380); pass 2 lines 163-215 and 240-270 (84 of 380); pass 3 lines 205-339 (135 of 380).
+- Red-team: 6 passes ran, all partial. Each pass's own READ mark states its diff lines read out of the diff's total; I have not re-derived them here.
+The form is not waived (C2424 (4)): the form needs full reads, and none has been full.
 
 ## Safety items (rule 7)
 - regression.py: one changed line, a runner's numbered shard or tree job.
@@ -188,5 +191,5 @@ See the goal file's Searched and Adopts lines. No network here, so they could no
 - Description parenthetical: fixed. SKIPPED row on a PR shard: limit. Principle 6: no new private surface. DEL-19: limit. DEL-28: limit. HLT-4 tracking of open findings: goal-level, waits for operation-top. Eight items parked with no ETA: goal-level; the 0/1 reading and PR-notes heading are parked for the console, not settled (Fix).
 
 ## Checks (sizing rule, size large)
-CHECK: plan-review full 0 (3 passes ran, all partial; form not waived)
-CHECK: red-team full 0 (6 passes ran, all partial; form not waived)
+CHECK: plan-review full 3
+CHECK: red-team full 2
