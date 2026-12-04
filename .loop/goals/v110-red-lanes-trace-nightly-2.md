@@ -3,6 +3,7 @@
 - Slug: v110-red-lanes-trace-nightly-2
 - Review: one
 - Touches: dev/toy/test-lanes-trace-nightly.py, .loop/regression.tsv, .loop/regression-relevel.tsv
+- Searched: none needed; a fix to our own toy and test rows, with nothing outside to adopt (C2328).
 - ETA: 285 active minutes (estimate 226m plus a 25% margin)
 
 ## Done lines
@@ -39,6 +40,7 @@ Frozen. A wrong done line needs a new goal.
 - The test and row changes by name, for the console's rule-7 record (see Classes).
 - The rows not run here (route A): the not-run-here list read from regression.yml and the PR's checks at the fix head.
 - The board.py note line, and any refusal line from the tool, word for word.
+- Gap list (C2329): the PR body carries a "## Gap list" section before any merge ask. It lists every gap between the diff and the pages the change touches, or says "No gaps". A safety or privacy gap stops the merge and goes to operation-top at once.
 
 ## Verify by hand
 
