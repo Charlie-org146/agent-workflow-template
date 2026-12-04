@@ -179,8 +179,8 @@ def cover_claims():
     every = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "regression-pr-every-row.fixture.txt"), encoding="utf-8").read()
     names = ["dev/r0.py", "dev/r1.py", "dev/r2.py"]
     check(cover.CLAIMS == {"533fbed6f28fac049a2bd2c45eaa3bdbffed1ac6": "none", "19b5c86b5523cea9c2219fb081e82592e9f48370": "none",
-                           "9dba8a9fce3c69f87dcf261ac0044c6295c81496": "every", "77972d73c18a9235c1a3774cd88e68494871e095": "every", cover.WF_SHA[4]: "reached"},
-          "the two old L1 texts claim nothing, the two every-row texts claim every row but the skips rows, the reached-row text claims the reached L1 rows")
+                           "9dba8a9fce3c69f87dcf261ac0044c6295c81496": "every", "77972d73c18a9235c1a3774cd88e68494871e095": "every", cover.WF_SHA[4]: "reached", cover.WF_SHA[5]: "reached"},
+          "the two old L1 texts claim nothing, the two every-row texts claim every row but the skips rows, the two reached-row texts (before and after C1975) claim the reached L1 rows")
     repo = cover_repo(True, new)
     covered, local, code = claim(repo, names)
     check(code == "" and set(covered) - {"lvl-armed"} == {"r0", "r1"}, "the cover claims the L0 and L1 rows the pull request runs on the reached-row text, never the L2 row (%s %s %s)" % (covered, local, code))

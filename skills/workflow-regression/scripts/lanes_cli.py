@@ -184,7 +184,7 @@ jobs:
           key: row-times-${{ github.sha }}
           restore-keys: row-times-
       - run: |
-          S=${{ runner.temp }}/span.txt; echo "start $(date +%s)" > $S; export LOOP_FLAKY_FILE=${{ runner.temp }}/flaky.tsv
+          S=${{ runner.temp }}/span.txt; echo "start $(date +%s)" > $S; export LOOP_FLAKY_FILE=${{ runner.temp }}/flaky.tsv; export REGRESSION_RUN_SKIPPED=package-rows-tracked  # C1975: skip-list rows are held on a pull request run; this one still runs here
           trap 'c=$?; echo "end $(date +%s) $c" >> "$S"' EXIT
           T=${{ runner.temp }}/t.tsv
           touch all.tsv; cat .github/workflows/row-times.tsv all.tsv 2>/dev/null | awk -F'\t' -v OFS='\t' '$3!="CUT"{$3=""}1' >$T; rm all.tsv  # o852: committed times, the cache's over them
