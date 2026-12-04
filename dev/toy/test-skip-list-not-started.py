@@ -37,7 +37,7 @@ def check(ok, text):
 def scratch_env(home, front, extra=None):
     """The child's whole environment: the folder in front, python's folder, the system path, a temp HOME, a git identity."""
     path = os.pathsep.join([p for p in (front, os.path.dirname(sys.executable), "/usr/bin", "/bin") if p])
-    env = {"PATH": path, "HOME": home, "TMPDIR": home, "PYTHONDONTWRITEBYTECODE": "1", "LC_ALL": "C",
+    env = {"PATH": path, "HOME": home, "USERPROFILE": home, "TMPDIR": home, "PYTHONDONTWRITEBYTECODE": "1", "LC_ALL": "C",
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.test", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.test"}
     env.update(extra or {})
     return env
