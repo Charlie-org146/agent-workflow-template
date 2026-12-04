@@ -342,6 +342,7 @@ def cmd_publish(args):
     found = problems(root, None) + [c for c in contract(root) if c[0] not in ("CHANGED", "NOTE")]
     found += [c for c in counts(root) if c[1].startswith(wiki_dir(root) + "/")]
     found += [c for c in render.sysmap.problems(root) if c[0] != "NOTE"]
+    found = spec.quiet(root, found)
     if found:
         for kind, page, detail in found:
             print("%s %s: %s" % (kind, page, detail))
