@@ -2,9 +2,9 @@
 
 - Slug: v110-red-lanes-trace-nightly-2
 - Review: one
-- Touches: dev/toy/test-lanes-trace-nightly.py, .loop/regression.tsv, .loop/regression-relevel.tsv
+- Touches: dev/toy/test-lanes-trace-nightly.py, .loop/regression.tsv, .loop/regression-relevel.tsv, .loop/regression-red.tsv, .loop/regression-skips.tsv, dev/toy/approved-row-changes.tsv
 - Searched: none needed; a fix to our own toy and test rows, with nothing outside to adopt (C2328).
-- Touches added (C2341, goal.py touches by operation-mac): .loop/regression-red.tsv
+- Touches added (goal.py touches by operation-mac): .loop/regression-red.tsv (C2341), .loop/regression-skips.tsv (C2607), dev/toy/approved-row-changes.tsv (C2611)
 - ETA: 285 active minutes (estimate 226m plus a 25% margin)
 
 ## Done lines
@@ -19,7 +19,7 @@ Frozen. A wrong done line needs a new goal.
 - The toy's diff-free selection, the new defect row and its levels line.
 
 ## Not in this goal
-- Any other change to tests, rows or known reds. Every assertion, the 100-row floor and the lanes-trace-check check stay as written, and a small selection still fails rather than being skipped.
+- Any other change to tests, rows or known reds, except ONLY the new row's two owner-approved skip lines (.loop/regression-skips.tsv, C2607; dev/toy/approved-row-changes.tsv, C2611). Every assertion, the 100-row floor and the lanes-trace-check check stay as written, and a small selection still fails rather than being skipped.
 
 ## Classes
 
@@ -41,7 +41,8 @@ Frozen. A wrong done line needs a new goal.
 - The red head's sha, its extra push and its dispatch run id; the regression.py red record line; the fix head's sha (the fix head is ONE commit, the last pushed head, which carries both these notes and the fix; "at the fix head" means the PR's checks at its merge ref).
 - The test and row changes by name, for the console's rule-7 record (see Classes).
 - The console's rule-7 record C2339 (a), and that the toy reads the ids of planned(LEVEL, None)[0] (the planned rows' ids, no off filter).
-- The rows not run here (route A): the not-run-here list read from regression.yml and the PR's checks at the fix head.
+- The rows not run here (route A): the not-run-here list read from regression.yml and the PR's checks at the fix head. The new row lanes-trace-nightly-main-6042 runs on GitHub and is skipped on machine lanes (exit-77 guard, C2607).
+- The new row's two owner-approved skip lines (C2607, C2611), written by the build worker in the build commit: `lanes-trace-nightly-main-6042<TAB>exit-77 guard: runs on GitHub only; skipped on machine lanes (C2607)` in .loop/regression-skips.tsv and `skip:lanes-trace-nightly-main-6042<TAB>C2607, C2611<TAB>exit-77 guard: runs on GitHub only; skipped on machine lanes` in dev/toy/approved-row-changes.tsv (three non-empty cells, dev/toy/test-skip-list.py:39-40).
 - The board.py note line, and any refusal line from the tool, word for word.
 - Gap list (C2329): the PR body carries a "## Gap list" section before any merge ask. It lists every gap between the diff and the pages the change touches, or says "No gaps". A safety or privacy gap stops the merge and goes to operation-top at once.
 - Gap lines the PR body's "## Gap list" carries from the plan's red-team pass 2b (goal-level, named here; nothing under "## Done lines" changes):
