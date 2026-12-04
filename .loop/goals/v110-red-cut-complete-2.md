@@ -5,6 +5,7 @@
 - Touches: skills/workflow-regression/scripts/regression.py, .loop/regression.tsv, .loop/regression-relevel.tsv
 - Searched (C2249, C2328): in this repo, the memory wait regression.py calls (regression.py:260-261, lanes_cli.wait_memory at lanes_cli.py:392, into memline.wait_memory at memline.py:216) and the runner checks already in use (automation.py:224 and dev/toy/matrix-smoke.py:187 read GITHUB_ACTIONS; rules.py:254 reads CI or GITHUB_ACTIONS). Upstream: GitHub's Actions variables reference (GITHUB_ACTIONS is always "true" while GitHub Actions runs the workflow; RUNNER_ENVIRONMENT tells github-hosted from self-hosted), and the CI-detection packages ci-info (PyPI, a port of watson/ci-info) and ci.py.
 - Adopts: GitHub's own GITHUB_ACTIONS=true marker, read the way automation.py:224 already reads it, and the existing memline wait, unchanged for machine runs. No package: ci-info and ci.py answer "is this any CI", which is broader than this check needs, and would add a dependency for one variable read.
+- Touches added (C2341, goal.py touches by operation-mac): .loop/regression-red.tsv
 - ETA: 345 active minutes (estimate 274m plus a 25% margin)
 
 ## Done lines
