@@ -4,6 +4,7 @@
 - Review: one
 - Touches: dev/toy/test-lanes-trace-nightly.py, .loop/regression.tsv, .loop/regression-relevel.tsv
 - Searched: none needed; a fix to our own toy and test rows, with nothing outside to adopt (C2328).
+- Touches added (C2341, goal.py touches by operation-mac): .loop/regression-red.tsv
 - ETA: 285 active minutes (estimate 226m plus a 25% margin)
 
 ## Done lines
