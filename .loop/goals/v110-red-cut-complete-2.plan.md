@@ -75,7 +75,7 @@ The CHECK lines at the end state the form the sizing rule prints; they are not c
 - Plan-review: the earlier passes were partial: the goal file whole (53 of 53 lines, since 54) and the plan file whole (50 of 50 lines, then 197) with code reads of regression.py lines 200-319, 163-215 and 240-270, 205-339 (120, 84 and 135 of 380). The r3 round at a81d1cca4 (CEO, design, eng) read goal 54 of 54 and plan 197 of 197, with the tails of plan lines 27, 32, 42 and 69 unread by the CEO; a chunk reader then read those lines' chunks, but the r4 rulings count the chunk and red-team 1 replies as findings only.
 - Red-team: 6 earlier passes, all partial, each READ mark stating its own totals (not re-derived here). The r4 pair at a81d1cca4 read goal 54 of 54 and plan 197 of 197; their findings are in this revision; they count as findings only.
 - The r5 round at 38fc63224 read goal 54 of 54 and plan 200 of 200 (CEO, design, red-team 1 whole with chunks until empty; the eng reply lacked the three standing lines and red-team 2 paraphrased them, so by the operation's rule they count as findings only); its findings are in this revision.
-- This revision: goal 54 lines, plan 200 lines. No pass has yet read this head. The fresh round (CEO, design, eng, red-team 1, red-team 2) is the one that has to count, each reply starting with the three standing lines.
+- This revision: goal 54 lines, plan 201 lines. No pass has yet read this head. The fresh round (CEO, design, eng, red-team 1, red-team 2) is the one that has to count, each reply starting with the three standing lines.
 The form is not waived (C2424 (4)): the form needs full reads, and none has been counted full.
 
 ## Safety items (rule 7)
