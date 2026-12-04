@@ -41,11 +41,11 @@ python3 skills/workflow-regression/scripts/regression.py add lanes-trace-nightly
 
 ## PENDING for the console
 
-The tool reads only lines that start with `PENDING:` (guards.py:109, flow.py:230); every open item below is in that form. Answered items are statements, not PENDING lines.
+The tool reads only lines that start with `PENDING:` (guards.py:109, flow.py:230); an open item would be in that form; none is open now, all are answered (C2424) and the plan notes count 0 such lines.
 
-PENDING: (1) C2339 (a) says "Assertions ... stay unchanged", but the assert at toy:96 changes (STRONGER: the new needle contains the old one, so it accepts only texts the old one accepts); line 98 is untouched. Does the record stand for that diff? (Its words "not a loosening" do not cover the weaker toy:112 and toy:145 checks; those are answered by the owner's C2405 below.)
-PENDING: (4) the form names 3 plan-review and 2 red-team passes; the form is met only when full reads reach plan-review full 3 and red-team full 2 (operation-top's P4 ruling). Marks so far: the three plan-review readers file lines only (no diff lines read); red-team pass 1 partial, diff 243/243; pass 2 (at 52d8961dc) partial, its diff seen as a stat and a truncated preview; pass 2b partial, diff 209/209; pass 3 partial, diff 292/292; pass 4 partial (356 diff lines, .loop/regression.tsv by column scan). Full plan-review reads at the final head: 0. The plan-step reply is written only on operation-top's word; its counts then follow the C2100 standard and `full 0` is not carried.
-PENDING: (6) the Searched line says "builds no tool"; the new row holds a shell harness (a --shared clone) inside a test row. Whether that counts as a tool under C2249 is for the console; the alternatives considered are named above and no online search was run.
+Answered (C2424), (1): C2339 STANDS for toy:96. The assert at toy:96 is a stronger assert, not a loosening (the new needle contains the old one, so it accepts only texts the old one accepts); line 98 is untouched. The weaker toy:112 and toy:145 checks come under C2405. Under (1e) this answer is restated in the plan reply only on operation-top's word.
+Answered (C2424), (4): the counts are true as stated, and the form is NOT waived. The form names 3 plan-review and 2 red-team passes and is met only when full reads reach plan-review full 3 and red-team full 2 (operation-top's P4 ruling). Marks so far: the three plan-review readers file lines only (no diff lines read); red-team pass 1 partial, diff 243/243; pass 2 (at 52d8961dc) partial, its diff seen as a stat and a truncated preview; pass 2b partial, diff 209/209; pass 3 partial, diff 292/292; pass 4 partial (356 diff lines, .loop/regression.tsv by column scan). Full plan-review reads at the final head: 0. Nothing builds until the form is met or the owner's planning rule changes it. The plan-step reply is written only on operation-top's word; its counts then follow the C2100 standard and `full 0` is not carried. Under (1e) this answer is restated in the plan reply only on operation-top's word.
+Answered (C2424), (6): no search is needed. A shell harness (a --shared clone) inside a test row is not a tool under C2249: it is a few shell words in a row's command, builds nothing that is installed, run or kept apart from the row, and replaces no existing tool; the alternatives considered are named in the Searched lines and no online search was run. Under (1e) this answer is restated in the plan reply only on operation-top's word.
 
 Answered, as statements: (2) "at the fix head" means the PR's checks at the merge ref of the fix head, and the fix head is ONE commit, the last pushed head, which carries both the PR notes and the fix. (3) the exit-77 guard `[ -n "$GITHUB_ACTIONS" ] || exit 77` is ADOPTED at the row's start (C2409); no frozen done line names a machine run of the row; it is not a hook bypass; the PR notes say the row proves nothing on a machine lane. (5) the Touches widen of .loop/regression-risk.tsv is GRANTED on condition (C2409), see the levels bullet. Owner item 9 is ANSWERED: the owner typed "lanes-2 widen ok" (C2405); the build waits only on the owner's start line; the owner-approved loosening is stated in the Safety items.
 
@@ -60,6 +60,7 @@ HOLD (C2399). The full command is `goal.py wait <slug> --ask "<ask naming the co
 - ONE WAIT SLOT: the route A hold is set only when `waiting` is null, and operation-mac checks that before the worker runs goal.py wait.
 - Only the operation runs goal.py answer, and only on the logged word that answers that item.
 The held plan-step reply, with its generic PENDING and the 05:59:02Z AUTO-APPROVED, counts for nothing; the plan's open PENDINGs are answered and logged before any new reply.
+(1c+): Until the merge word, the worker also does not run: `sessions.py report --status waiting --ask`; any stop or resume command; `goal.py set --eta-choice`.
 C2415 (2): no worker runs a tool step headless (flow.py or claude -p) before it is bound and holds its brief.
 C2420: at most 3 reader passes at once on the Mac.
 Record order: the plan record (after the required full reads, operation-top's word and the logged answers), then the build on the owner's start line, then the PR, then the hold, set only with `waiting` null.
@@ -595,7 +596,8 @@ READ: 52d8961dc4b98d02cc1c6118a427d5ebc20a28f8 partial under C2100 (the plan, th
 READ marks (own lines, not in the CHECK lines): plan-review readers: partial, file lines only (no diff lines of the diff). Red-team pass 1: partial, diff 243/243. Red-team pass 2 (at 52d8961dc): partial, diff seen as a stat and a truncated preview. Red-team pass 2b: partial, diff 209/209. Red-team pass 3: partial, diff 292/292. Red-team pass 4: partial, diff 356/356, .loop/regression.tsv by column scan. Full plan-review reads at the final head: 0.
 
 
-Plan notes: 3 lines match the tool's pattern ^\W*PENDING: (counted over this whole file, embedded replies included).
+
+Plan notes: 0 lines match the tool's pattern ^\W*PENDING: (counted over this whole file, embedded replies included).
 
 CHECK: plan-review full 3
 CHECK: red-team full 2
