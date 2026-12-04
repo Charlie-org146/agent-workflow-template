@@ -44,6 +44,12 @@ Frozen. A wrong done line needs a new goal.
 - The rows not run here (route A): the not-run-here list read from regression.yml and the PR's checks at the fix head.
 - The board.py note line, and any refusal line from the tool, word for word.
 - Gap list (C2329): the PR body carries a "## Gap list" section before any merge ask. It lists every gap between the diff and the pages the change touches, or says "No gaps". A safety or privacy gap stops the merge and goes to operation-top at once.
+- Gap lines the PR body's "## Gap list" carries from the plan's red-team pass 2b (goal-level, named here; nothing under "## Done lines" changes):
+  1. Done lines 2 and 3 say "at the fix head"; the PR's checks run on the pull request's merge ref of that head, so "at the fix head" is read as the merge ref (the wording is frozen).
+  2. DEL-19: done lines 2 and 3 are not in the "Given ... when ... then ..." form (frozen; a new goal would be needed to change them).
+  3. DEL-28: no step carries a token budget, and the tool gave none for this plan.
+  4. Existing rows with no exit check stay unchanged: the reader counted about 547 (any pipeline whose last stage is not the checked command); the plan's narrower count is about 300 (the command column piped into grep, with no pipefail and no captured out=$(...), counted by awk over the table's rows).
+  5. The -1 goal (v110-red-lanes-trace-nightly) retire: the draft's freeze route names it; it is not a step of this plan and is the operation session's step.
 
 ## Verify by hand
 
