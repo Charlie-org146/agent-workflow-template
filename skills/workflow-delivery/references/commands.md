@@ -527,6 +527,8 @@ the push scan and the scans before every GitHub write stay the authority. Needs 
 counts as installed. `--check` prints the list and each hook (`installed`, `stale`, `foreign`, `missing`); health's `hooks`
 rule warns on the last three and on a broken list.
 
+The `pre-push` stub runs the scan first. Once it passes, a file or link named `pre-push.local` in the same hooks folder is run with the same arguments and the same ref lines on its stdin, and its output is shown; the push goes on only if it exits 0. With no `pre-push.local` the push behaves as before. A `pre-push.local` that is present but not executable, or a link whose target is missing, refuses the push with one line naming it and the fix (make it executable, or remove or rename it to switch it off). The stub sets `LOOP_HOOK_CHAIN_DIR` to its hooks folder while `pre-push.local` runs, and a stub that starts with that variable equal to its own hooks folder (a copy of the stub, or a link to it) refuses at once. `setup.py --git-hooks` prints a NOTE naming a `pre-push.local` when it writes the new stub beside one, and `--remove` never removes it and prints a NOTE. Older stubs, written before this chain, are left alone and do not run it.
+
 <a id="private-name-hook-exit-codes"></a>
 
 | Exit | Hook says | Means and what to do |
@@ -534,6 +536,10 @@ rule warns on the last three and on a broken list.
 | 0 | nothing | clean, or a list of only comments (off on purpose; an empty file passes) |
 | 1 | `REFUSED: a private name would be committed\|pushed: <place> matches list line <n>; nothing was committed\|pushed ... (PRIVATE_NAME)` | remove the text from that place and commit or push again; for a false positive edit that list line. A pre-push hit means a commit already holds it: amend or squash, then push |
 | 2 | `REFUSED: the private-name list or scan is broken: ... (PRIVATE_LIST)` | no list file (o675: it stops, never reads clean), an unreadable one, a pattern is invalid or matches ordinary text such as an empty line, or git couldn't be read (a push over 500 commits: set `LOOP_HOOK_RANGE=<rev>` to scan from that rev). Nothing was committed or pushed; repair the line named |
+| 1 | `pre-push.local`'s own output, then the push is refused | a `pre-push.local` beside the stub exited non-zero; nothing was pushed; fix what it checks, or remove or rename it to switch it off |
+| 1 | `pre-push hook: pre-push.local is not executable. Fix: make it executable, or remove or rename it ...` | the file is there but has no execute bit; nothing was pushed; make it executable, or remove or rename it |
+| 1 | `pre-push hook: pre-push.local is a link whose target is missing. Fix: remove or rename the link ...` | a broken link; nothing was pushed; remove or rename the link |
+| 1 | `pre-push hook: pre-push.local runs this hook again (it is a copy of the stub or a link to it). Fix: remove or rename pre-push.local` | `pre-push.local` is a copy of the stub or a link to it, so it would loop; nothing was pushed; remove or rename it |
 | 64 | `the hook is wired wrong` | the stub calls a mode `private.py` doesn't have; rerun `setup.py --git-hooks` |
 | 142 | `the scan took too long and was killed` | a pattern is too slow (`LOOP_HOOK_DEADLINE` seconds, default 30); shorten the pattern |
 | other | `private.py is gone`, `python3 is not on PATH` or `the scan failed unexpectedly` | the skills moved or python3 is gone: rerun `python3 .../setup.py --git-hooks`. To skip one commit or push git's own `--no-verify` is yours to decide; the push scan and the merge step still scan it |
@@ -547,7 +553,7 @@ Annotated tag messages are not scanned. Windows has no alarm, so the time limit 
 
 ### Worker push guard
 
-A mistake guard, not enforcement. The pre-push hook (the same one the private-name scan uses; there is no second hook) also
+A mistake guard, not enforcement. The pre-push hook (the same one the private-name scan uses; a `pre-push.local` is run by that same hook, not by a second one) also
 checks where it runs: inside a goal worktree (`<git common dir>/loop/worktrees/<slug>`), a push may update only
 `refs/heads/loop/<slug>`. Main, other branches, tags and deletions are refused, and a push of several refs with one bad ref is
 refused whole. The role is never read, only the location, so the operation checkout and the release step are untouched.
