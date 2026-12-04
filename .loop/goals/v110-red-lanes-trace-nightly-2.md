@@ -39,7 +39,7 @@ Frozen. A wrong done line needs a new goal.
 - First line: Fixes #6042 (https://github.com/Charlie-org146/agent-workflow-template/issues/6042).
 - The red head's sha, its extra push and its dispatch run id; the regression.py red record line; the fix head's sha.
 - The test and row changes by name, for the console's rule-7 record (see Classes).
-- The console's rule-7 record C2339 (a), and that the toy reads the ids of planned(LEVEL, None)[0] (the planned rows' ids, off_pr filter kept).
+- The console's rule-7 record C2339 (a), and that the toy reads the ids of planned(LEVEL, None)[0] (the planned rows' ids, no off filter).
 - The rows not run here (route A): the not-run-here list read from regression.yml and the PR's checks at the fix head.
 - The board.py note line, and any refusal line from the tool, word for word.
 - Gap list (C2329): the PR body carries a "## Gap list" section before any merge ask. It lists every gap between the diff and the pages the change touches, or says "No gaps". A safety or privacy gap stops the merge and goes to operation-top at once.
