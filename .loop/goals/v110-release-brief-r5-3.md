@@ -22,4 +22,6 @@ Frozen. A wrong done line needs a new goal.
 
 <!-- The plan's PR-notes step fills this before the push. -->
 
+- The brief's last line "Revision 5, approved by the owner on 2026-12-03." is the agent's PROPOSED line (DOC-2, C2377); the owner's approving review on the PR (RLS-2) is the owner's word that makes it the text. A different owner line stops this goal and a new goal carries it.
+- Known now for the Gap list: the rule-2 rows that pipe a toy into grep -q with no exit check (narrow-root-172, repo-narrow-178, deployments-counts-pages, readme-commands-in-command-map, grd5-health-close, hlt2-twelve-groups, runbook-registry, prd-repo-green, lanes-headers); the known rows with no open issue (lanes-headers, prd-repo-green); the hand merge bypasses the merge queue and the required checks (GRD-6, regression-pr gates nothing at merge).
 - Gap list (C2329): the PR body carries a "## Gap list" section before any merge ask. It lists every gap between the diff and the pages the change touches, or says "No gaps". A safety or privacy gap stops the merge and goes to operation-top at once.
