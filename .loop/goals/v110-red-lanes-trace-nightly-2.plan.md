@@ -43,3 +43,6 @@ Total ETA: 270 active minutes (goal file says 285).
 ## Proof
 
 Never locally (C2268). GitHub's checks at the exact fix head pass; the seen-red dispatch shows the new row failed at the red head and it passes at the fix head; main's first push run after merge shows lanes-trace-nightly green. A green PR alone proves nothing about main, since the PR's own table edit makes the old toy pass.
+
+CHECK: plan-review full 3
+CHECK: red-team full 2
