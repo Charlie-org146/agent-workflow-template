@@ -13,3 +13,4 @@ ls-private-tick	macOS only: test-local-schedule.sh skips itself on any other hos
 ls-size-budget	macOS only: test-local-schedule.sh skips itself on any other host (toy_skip, exit 77, REG-10; launchd, SCHEDULE_PLATFORM)
 ls-usage-steps	macOS only: test-local-schedule.sh skips itself on any other host (toy_skip, exit 77, REG-10; launchd, SCHEDULE_PLATFORM)
 package-rows-tracked	the runner classes it not runnable on the CI runner (a tool it needs is missing); main's run prints SKIPPED with no skip message	notrun
+lanes-trace-nightly-main-6042	exit-77 guard: runs on GitHub only; skipped on machine lanes (C2607)
