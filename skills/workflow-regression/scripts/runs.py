@@ -171,9 +171,28 @@ def sync_issues(results, live, day):
 FLOOR, DEFAULT = 15, 15
 
 
+def skip_ids(root):
+    """The ids of .loop/regression-skips.tsv (comment and blank lines dropped); a missing file is the empty set."""
+    try:
+        with open(os.path.join(root, ".loop", "regression-skips.tsv")) as handle:
+            return {line.split("\t")[0].strip() for line in handle if line[:1] not in ("#", "\n") and line.strip()}
+    except OSError:
+        return set()
+
+
 def execute(root, picked, todo, est, limit, timeout, expected, reuse):
-    keep, left = fit(todo, est, limit) if limit else (todo[:], [])
+    # C1975: a skip-list row starts only when its id is named in REGRESSION_RUN_SKIPPED (a comma list); a row held back is
+    # reported SKIPPED "skip list" in the form of a row that exited 77, and takes no budget or `left` slot
+    named = {x.strip() for x in os.environ.get("REGRESSION_RUN_SKIPPED", "").split(",") if x.strip()}
+    listed = skip_ids(root)
+    held = [k for k in todo if k in listed and k not in named]
+    rest = [k for k in todo if k not in held]
+    keep, left = fit(rest, est, limit) if limit else (rest[:], [])
     by, results, start, first = {row["id"]: row for row in picked}, [], time.time(), {}
+    for key in held:
+        print("SKIPPED %s (skip list)" % key, flush=True)
+        results.append({"id": key, "state": "SKIPPED", "tail": "skip list", "seconds": 0, "pid": 0, "rc": SKIP_CODE,
+                        "signal": None, "notrun": False, "env": False})
     secure = {k for k, v in completion.entries(root).items() if v[1] == "security"}
     for key in keep:
         if lanestop.halted(root):  # swap over the stop: the rest stay left, nothing run is lost
@@ -187,6 +206,7 @@ def execute(root, picked, todo, est, limit, timeout, expected, reuse):
         cap, began = min(own, remaining), time.time()
         skip = os.path.join(tempfile.gettempdir(), "loop-skip-%d-%s" % (os.getpid(), key))
         env = dict(actions.row_env(), TOY_SKIP_FILE=skip)
+        env.pop("REGRESSION_RUN_SKIPPED", None)  # a row that runs regression.py itself does not inherit the list
         got = first[key] if remaining < 1 else lanes.run_row(by[key]["command"], root, env, cap)
         code, text, pid, signal = got
         if code in START_CODES and key not in first:  # could not start: rerun it last (#4639)
