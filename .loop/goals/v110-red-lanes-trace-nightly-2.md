@@ -19,6 +19,32 @@ Frozen. A wrong done line needs a new goal.
 ## Not in this goal
 - Any other change to tests, rows or known reds. Every assertion, the 100-row floor and the lanes-trace-check check stay as written, and a small selection still fails rather than being skipped.
 
+## Classes
+
+- a test change: dev/toy/test-lanes-trace-nightly.py's selection reads the planned rows, named for the console's rule-7 record; a new test row (defect, #6042) and its line in .loop/regression-relevel.tsv; one extra push and one dispatch for the seen-red step, each on top's GO.
+
+## Rules every step keeps
+
+- Seen-red step (C2296), each push and dispatch on operation-top's GO: (1) one extra push of a red head (the new row, without the fix) to this goal's own branch; (2) one dispatch of regression.yml on that branch with target set to the new row's id only; (3) `regression.py red <id> --off-platform --runner linux-ci --commit <red sha>`; (4) then the fix push. The PR notes name every extra push and dispatch.
+- Rule 1: the new row's category is defect and its link is the full https issue URL; the PR body says "Fixes #6042".
+- Rule 2: the new row requires the toy's exit status 0 as well as its printed line: the output is captured first (`out=$(...) && printf '%s\n' "$out" | grep -q ...`), never only `| tail -1 | grep`.
+- Rule 3: every Touches line is in the committed goal file before the first push.
+- Proof is GitHub's checks at the exact head, and the one dispatch above. Nothing runs locally (C2268).
+- ETA history for the plan's step ETAs: a regression.yml dispatch took 20 to 24 min (11 of the last 12 dispatches, 2026-11-23); a regression-pr run took 24 to 27 min (52 min at most, last 12 runs).
+
+## PR notes (the worker writes and commits this section in the goal file before the fix push)
+
+- First line: Fixes #6042 (https://github.com/Charlie-org146/agent-workflow-template/issues/6042).
+- The red head's sha, its extra push and its dispatch run id; the regression.py red record line; the fix head's sha.
+- The test and row changes by name, for the console's rule-7 record (see Classes).
+- The rows not run here (route A): the not-run-here list read from regression.yml and the PR's checks at the fix head.
+- The board.py note line, and any refusal line from the tool, word for word.
+
 ## Verify by hand
 
 <!-- Numbered steps for a person, each with an Expect: line. A release needs this. -->
+
+1. Read selection() in dev/toy/test-lanes-trace-nightly.py at the fix head. Expect: it reads planned(LEVEL, None)[0]; the floor and checks are unchanged from main.
+2. Open the dispatch run the PR notes name for the red head. Expect: the new row failed.
+3. Open the new row in the PR's checks at the fix head. Expect: it passed.
+4. After merge, open main's first regression.yml push run. Expect: lanes-trace-nightly is green.
