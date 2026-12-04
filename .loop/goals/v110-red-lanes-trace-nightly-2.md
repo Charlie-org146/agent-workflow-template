@@ -37,7 +37,7 @@ Frozen. A wrong done line needs a new goal.
 ## PR notes (the worker writes and commits this section in the goal file before the fix push)
 
 - First line: Fixes #6042 (https://github.com/Charlie-org146/agent-workflow-template/issues/6042).
-- The red head's sha, its extra push and its dispatch run id; the regression.py red record line; the fix head's sha.
+- The red head's sha, its extra push and its dispatch run id; the regression.py red record line; the fix head's sha (the fix head is ONE commit, the last pushed head, which carries both these notes and the fix; "at the fix head" means the PR's checks at its merge ref).
 - The test and row changes by name, for the console's rule-7 record (see Classes).
 - The console's rule-7 record C2339 (a), and that the toy reads the ids of planned(LEVEL, None)[0] (the planned rows' ids, no off filter).
 - The rows not run here (route A): the not-run-here list read from regression.yml and the PR's checks at the fix head.
