@@ -8,6 +8,7 @@
 # codex). No part runs all five.
 # Exit 77 (SKIPPED, never PASS) when every other part passed but the live part could not run: codex is not installed,
 # not signed in, or cannot answer (usage limit, unsupported model). CODEX_BIN names another codex; CODEX_MODEL a model.
+# The live part runs only when asked: CODEX_LIVE=1, and a CODEX_HOME the caller sets (there is no default; C1975). Otherwise it calls no codex.
 # usage: test-codex.sh [home|collide|skip|fake|live|flow]   (flow runs only when named)
 # Codes, each printed with its fix (dev/toy/codexrun.py): CODEX-E01 not installed and CODEX-E02 not signed in (both skip, 77);
 # CODEX-E03 the live part's deadline passed; CODEX-E04 a command exited with an error; CODEX-E05 a command didn't finish the way
@@ -25,7 +26,7 @@ CR="$here/dev/toy/codexrun.py"
 cr() { LOOP_PRIVATE_NAMES="${caller_names:-/dev/null}" python3 "$CR" "$@"; }  # lines, screening, kept logs
 [ -z "${KEEP:-}" ] || cr keep - "$KEEP" "$here" || exit 2
 inside_before=$(git -C "$here" status --porcelain 2>/dev/null)
-export CODEX_HOME="${CODEX_HOME:-$HOME/.codex}"  # codex keeps its own sign-in there; HOME below is the toy's, with no private settings
+# CODEX_HOME has no default here (C1975): the live part uses the one the caller exported, and runs only with CODEX_LIVE=1
 T=$(mktemp -d); toy_on_exit 'chmod -R u+w "$T" 2>/dev/null; rm -rf "$T"'
 # read before HOME moves: what is printed or kept is screened with the runner's own private-name list, not the practice one
 caller_names=$(python3 -c 'import os, sys; sys.path.insert(0, sys.argv[1]); import hist; print(hist.NAMES)' "$here/dev/toy")
@@ -232,7 +233,9 @@ if [ "$only" = flow ]; then   # #5955: the go step finds a flow in the home when
 fi
 
 if want live; then
-  live_part "${CODEX_BIN:-codex}"
+  if [ "${CODEX_LIVE:-}" != 1 ]; then live_skip="not asked for (CODEX_LIVE=1 runs it)"  # no codex binary is named before this check
+  elif [ -z "${CODEX_HOME:-}" ]; then live_skip="CODEX_HOME is not set (name a codex folder)"
+  else live_part "${CODEX_BIN:-codex}"; fi
   [ -z "$live_skip" ] || echo "SKIPPED: live: $live_skip"
 fi
 
