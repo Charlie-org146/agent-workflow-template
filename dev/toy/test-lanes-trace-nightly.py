@@ -93,8 +93,8 @@ def selection(root, kind, level):
         base_plan = cover_claims.PLAN
     finally:
         sys.path.pop(0)
-    assert 'planned("L1", None)' in base_plan, "cover_claims.PLAN no longer holds the level word this toy replaces"
-    plan = base_plan.replace('planned("L1", None)', 'planned("%s", None)' % level)
+    assert 'pr = [k for k in planned("L1", None)[1][0] if k not in off]' in base_plan, "cover_claims.PLAN no longer holds the pr line this toy replaces"
+    plan = base_plan.replace('pr = [k for k in planned("L1", None)[1][0] if k not in off]', 'pr = [r["id"] for r in planned("%s", None)[0]]' % level)
     assert level == "L1" or plan != base_plan
     rc, out = tool([sys.executable, "-B", "-c", plan, os.path.join(root, "skills", "workflow-regression", "scripts")], root)
     try:

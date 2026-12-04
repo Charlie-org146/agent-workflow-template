@@ -940,6 +940,7 @@ task-first-toy-3	land	L1	private				risk:private
 merge-stale-wiki-quiet	land	L1	none				default	
 wiki-publish-quiet	land	L1	none				default	
 lane-nightly-left-out-1	land	L1	none				default	
+lanes-trace-nightly-main-6042	land	L1	none				src:7491b73008	
 hook-chain-local	land	L1	private				risk:private	
 skip-list-not-started	land	L1	none				src:2fbd769e51	
 codex-live-asked-only	land	L1	none				src:2fbd769e51	

@@ -164,3 +164,4 @@ promote-not-main	C1648	description rewritten into Given/when/then form; command 
 promote-sha-mismatch	C1648	description rewritten into Given/when/then form; command and assertions unchanged	changed	77d0c11d0fc6	c367f2261d1a
 r3-task-files	C1767	seen_red set empty to 2026-12-02, byte-identical to PR 6049's line	changed	324d6c694607	90533fe07522
 spec-pages-listed	C1877	count 35 to 36 (the 36th spec page, spec-CDX); command and assertions otherwise unchanged	changed	ed302b871c8b	9edb8cf4747e
+skip:lanes-trace-nightly-main-6042	C2607, C2611	exit-77 guard: runs on GitHub only; skipped on machine lanes
