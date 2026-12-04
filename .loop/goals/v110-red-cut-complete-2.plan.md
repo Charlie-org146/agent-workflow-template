@@ -13,7 +13,7 @@ regression.py:259 exempts a PR shard from the memory wait only with ids. Since 0
 
 ## Fix (regression.py, one line)
 `n` is already parsed at :247 (the pop), so no capture is needed. Change only :260 to `if todo and heavy and not (n > 1 or (args.tree and os.environ.get("GITHUB_ACTIONS") == "true")):`. A PR shard is `n > 1 or args.tree`, as :258's own condition has it. A numbered shard (n > 1) skips the wait; a --tree run skips it only when GITHUB_ACTIONS is true, so a --tree run on a machine still waits (done 1's last sentence). A shard of "0/1" (n = 1) still waits, which keeps dev/toy/test-github-tests.py:79-81 green: :79 and :80 (ids, tree and numbered shards: no slot, no memory wait) are exempted by the existing ids rule and stay so; :81 (`--ids plain`, shard 0/1: "memory,slot") still waits. `heavy`, slots.acquire (:262), the split and the ids path are untouched. dev/toy/test-cut-complete.py, memline.py and limits are not edited (done 5).
-PENDING: done 1's reading of "a PR shard" (here: n > 1 or --tree, as regression.py:258 has it, not "LOOP_PR_SHARD set") is for the console to rule; this plan does not decide it.
+Closed by C2379 (2): "a PR shard" is read the way regression.py:258 defines it: n > 1 or --tree, and the tree case also needs GITHUB_ACTIONS; LOOP_PR_SHARD=0/1 is not a PR shard, so dev/toy/test-github-tests.py:81 and done 5 hold. The PR notes state this reading.
 
 ## The new row and its level entry
 Added with the row tool, not by hand: `regression.py add cut-complete-memory-6045 --level land --command '<below>' --goal DEL-26 --describe '<below>' --category defect --link https://github.com/Charlie-org146/agent-workflow-template/issues/6045`. It writes .loop/regression.tsv and .loop/regression-relevel.tsv under the table lock and writes the `src:` token and the risk it reads from #6045's labels. A hand-typed entry with reason `default` would make the levels check exit 2 for every regression.py command, so none is typed. `regression.py level <id> --refresh` is the repair if needed. The add reads #6045's labels with a `gh api` call: a NETWORK READ, waits for operation-top; it is not run now. The line the tool writes, not a hand line, is what the console's frozen record must name.
@@ -64,7 +64,7 @@ See the goal file's Searched and Adopts lines. This worker has no network, so th
 - A done 4 saving may not show: limit: the 60 s waits are outside row times; done 4 may fail; the stop above applies.
 - A t.tsv filter: fixed: state RAN, one value per row, same method both runs, gh run download.
 - A artifact retention: fixed: check first; stop if expired.
-- B7 LOOP_PR_SHARD on machines: superseded by operation-top's list: n > 1 or tree-with-GITHUB_ACTIONS; PENDING for the console (done 1's reading).
+- B7 LOOP_PR_SHARD on machines: superseded by operation-top's list: n > 1 or tree-with-GITHUB_ACTIONS; closed by C2379 (2).
 - A self-hosted runners: limit: GITHUB_ACTIONS is true there too; every job runs on ubuntu-latest today.
 - A done 1 code half: fixed: n is read at :247; no capture needed.
 - B2 tree/machine halves untested: limit: only the cut-complete dispatch exercises tree runs; a machine run cannot be proved on GitHub (C2268); Verify by hand 1 is a code read.
