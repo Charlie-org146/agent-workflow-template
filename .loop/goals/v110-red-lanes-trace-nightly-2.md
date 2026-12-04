@@ -33,6 +33,7 @@ Frozen. A wrong done line needs a new goal.
 - Rule 3: every Touches line is in the committed goal file before the first push.
 - Proof is GitHub's checks at the exact head, and the one dispatch above. Nothing runs locally (C2268).
 - ETA history for the plan's step ETAs: a regression.yml dispatch took 20 to 24 min (11 of the last 12 dispatches, 2026-11-23); a regression-pr run took 24 to 27 min (52 min at most, last 12 runs).
+- The by-hand PR open waits for operation-top's GO, after the private scan of the exact body text (C2221, R20).
 
 ## PR notes (the worker writes and commits this section in the goal file before the fix push)
 
