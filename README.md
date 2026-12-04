@@ -365,6 +365,17 @@ Every requirement with its complete text, grouped by the spec page that holds it
 | [MEANS-1 A light form uses the cheapest means that still covers its risk](https://github.com/Charlie-org146/agent-workflow-template/wiki/spec-MEANS) | A light form uses the cheapest means that still covers its risk. For example, a mechanical shape check for generated files instead of two readers, or a smaller model for one-pass reviews. Each form says what it gives up. |
 | [MEANS-2 Each step runs on the cheapest agent profile that does its job](https://github.com/Charlie-org146/agent-workflow-template/wiki/spec-MEANS) | Each step runs on the cheapest agent profile that does its job. One setting maps every step and goal size to a profile, and a step that falls back to another profile says so and records its tokens. |
 
+#### Codex workers
+
+| Requirement | Complete text |
+|---|---|
+| [CDX-1 Every worker step runs on Codex first, except the steps on one Claude-only list I approve, which sta](https://github.com/Charlie-org146/agent-workflow-template/wiki/spec-CDX) | Every worker step runs on Codex first, except the steps on one Claude-only list I approve, which starts as `plan review, done review`. A step moves to Claude only when Codex can't start, fails its own checks twice, or has no limit left. |
+| [CDX-2 Before routing, the worker reads Codex's remaining limit and reset time from Codex itself](https://github.com/Charlie-org146/agent-workflow-template/wiki/spec-CDX) | Before routing, the worker reads Codex's remaining limit and reset time from Codex itself. Under `10%` left, the step starts on Claude. When the limit can't be read, the step still starts on Codex, and the check-in says the limit is unread. |
+| [CDX-3 A Codex step runs the same steps, checks and records as a Claude step](https://github.com/Charlie-org146/agent-workflow-template/wiki/spec-CDX) | A Codex step runs the same steps, checks and records as a Claude step. It reads and writes none of my files outside its worktree, its commands have no network access, its environment holds no store path and no token, and it can't push, merge or post. |
+| [CDX-4 Codex works only on repos I name in one setting](https://github.com/Charlie-org146/agent-workflow-template/wiki/spec-CDX) | Codex works only on repos I name in one setting. A private repo is added only by my own typed yes, as a privacy choice, because its code then goes to a second provider. |
+| [CDX-5 Each step that moves from Codex to Claude records why, and the move shows in the check-in](https://github.com/Charlie-org146/agent-workflow-template/wiki/spec-CDX) | Each step that moves from Codex to Claude records why, and the move shows in the check-in. |
+| [CDX-6 The check-in shows, computed and never typed: Codex's limit used and its reset, Claude's weekly use,](https://github.com/Charlie-org146/agent-workflow-template/wiki/spec-CDX) | The check-in shows, computed and never typed: Codex's limit used and its reset, Claude's weekly use, and the share of worker steps Codex ran this week. |
+
 ### Principle 3 Fast
 
 #### Time limits

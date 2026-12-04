@@ -231,8 +231,8 @@ def cover_line():
         os.chdir(before)
         os.environ.clear()
         os.environ.update(saved)
-    check(slow == (["hidden", "zero"], ["one"], ""),
-          "added: a row the base lists nightly after the branch point is not claimed; it runs in the local lane", slow)
+    check(slow == (["hidden", "zero"], [], ""),
+          "added: a row the base lists nightly after the branch point is not claimed, and the goal lane leaves it out too: the nightly run proves it", slow)
     repo.git("update-ref", "refs/remotes/origin/main", "moved")
     real_sh = cover.sh  # the base's level record is there but cannot be read: no row may be claimed (LIST), as with the skips lists
 

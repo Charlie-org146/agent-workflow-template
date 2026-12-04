@@ -8,6 +8,17 @@ import sys
 import time
 os.environ.update(GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1", GIT_EDITOR="true", GIT_ASKPASS="true", SSH_ASKPASS="true")
 
+# The scope question every review step carries (the built-in routine in commands.md carries it too). A plain literal: toys read it by ast.
+SCOPE_TAIL = """
+SCOPE-OPENER: For every diff the reviewer must ask these three questions; a yes to any one fails the review and names the line it breaks.
+SCOPE-Q1: Does the diff do anything the done lines don't ask for?
+SCOPE-Q2: Does it do anything the goal's "Not in this goal" list rules out?
+SCOPE-Q3: Does it do anything a touched feature's Non-goal rules out?
+Read the done lines from the goal file as first committed (git show of the commit that added it, never the working copy), the "Not in this goal" list from the plan file as first committed, and each touched feature's Non-goal from the base (git show <base>:<its wiki page>, section "### Non-goals"; the plan or goal names the page). A diff that edits a done line, the plan's Not-in list or a Non-goals section is itself a finding naming that line. If no page is named, or the page or section is missing, write a finding line saying so; that finding alone does not fail the review.
+SCOPE-PRECEDENCE: A scope break is never fixed, reverted or edited by the reviewer; the reviewer's own commits must not add behaviour the done lines don't ask for. List the break as a finding and end the reply with `STEP: failed <why>`.
+An idea that is not a break goes only in a line `IDEA: <text>` at column 0 (your own words, plain language, never copied from the diff, never about deleting, spending or changing tests); a break goes only in a finding, never in both.
+"""
+
 
 def in_session(args, runs, reply, base):
     """A worker session runs the step's skill itself; flow.py only names it, then hands the reply to goal.py record."""
@@ -122,6 +133,8 @@ def step_prompt(spec, args):
                                              routine(args.step), rest)
     if args.step in ("plan", "review"):
         text += "\nBefore the DEPTH line, one line per read: `READ: <the 40 hex of git rev-parse HEAD at the head you read> full` (`partial` when you did not read the full diff)."
+    if args.step == "review":
+        text += "\n" + SCOPE_TAIL
     return skill, text
 
 

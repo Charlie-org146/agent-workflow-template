@@ -1,17 +1,93 @@
 """the record and pr commands"""
+import hashlib
 import json
 import os
 import re
 import sys
 
 import cover
+import decisions
 import reads
+import safety_scan
 
 
 def git_rc(argv):
     """(returncode, stdout) of one git call, for reads.py."""
     done = _s.run(argv)
     return done.returncode, done.stdout
+
+
+IDEA_STEP = re.compile(r"^\W*STEP:\s*(done|skipped|pending|failed)\b", re.M | re.I)  # cmd_record's own STEP match
+IDEA_BAD = ("@", "://", "<!--", "`", "](", "www.", "mailto:")  # a public goal-issue comment must not ping, link or forge a marker
+IDEA_PER_REPLY, IDEA_PER_GOAL, IDEA_NOTE = 3, 12, "not done in this goal; kept for a later one"
+
+
+def idea_lines(text):
+    """The IDEA lines of one review reply: column 0, outside fenced blocks, before the last STEP line, whitespace-normalised, 300 characters."""
+    stops = [m.start() for m in IDEA_STEP.finditer(text)]
+    out, fence = [], ""
+    for line in (text[:stops[-1]] if stops else text).split("\n"):
+        run = re.match(r"^(`{3,}|~{3,})", line)
+        if fence:
+            if run and run.group(1)[0] == fence[0] and len(run.group(1)) >= len(fence) and not line.strip().strip(fence[0]):
+                fence = ""
+            continue
+        if run:
+            fence = run.group(1)
+            continue
+        hit = re.match(r"^IDEA:[ \t]*(\S.*)$", line)
+        idea = " ".join(hit.group(1).split())[:300] if hit else ""
+        idea and idea != "<text>" and out.append(idea)
+    return out
+
+
+def idea_keys(runs, slug):
+    """The idea keys already in this goal's decision ledger. Raises when the ledger can't be read."""
+    return {e["key"][7:] for e in decisions.entries(runs, slug) if e.get("kind") == "decision" and str(e.get("key", "")).startswith("choice:idea-")}
+
+
+def record_ideas(state, slug, text):
+    """A review reply's IDEA lines, each written once to the goal's own decision ledger (decisions.add), never as code.
+    Local only: no dlf.file_line, no gh call, nothing posted. A goal with no ledger (not one-review) keeps no idea.
+    Never raises, never saves; a skipped idea is logged by reason and hash only."""
+    log = state.setdefault("log", [])
+
+    def skip(why, idea=""):
+        line = ("idea not filed: %s %s" % (why, hashlib.sha256(idea.encode("utf-8")).hexdigest()[:16] if idea else "")).strip()
+        log.append(line)
+        print(line)
+
+    try:
+        every, top, runs = idea_lines(text), _s.root(), _s.state_dir()
+        if not every:
+            return
+        if not state.get("one_review"):
+            return skip("no decision ledger (not a one-review goal)")
+        try:
+            have = idea_keys(runs, slug)
+        except (SystemExit, Exception):
+            return skip("count unreadable")
+        for extra in every[IDEA_PER_REPLY:]:
+            skip("more than %d in one reply" % IDEA_PER_REPLY, extra)
+        for idea in every[:IDEA_PER_REPLY]:
+            key = "idea-" + hashlib.sha256(idea.encode("utf-8")).hexdigest()[:16]
+            try:
+                if key in have:
+                    continue  # filed already: no slot, no second entry
+                if any(bad in idea for bad in IDEA_BAD) or re.search(r"#\d", idea):
+                    skip("link, mention or marker text", idea)
+                elif safety_scan.item_classes(idea):
+                    skip("names a safety class", idea)
+                elif len(have) >= IDEA_PER_GOAL:
+                    skip("the goal already has %d" % IDEA_PER_GOAL, idea)
+                else:
+                    shown = idea if _s.dlf.safe(top, idea) == idea else "text withheld"  # a private name never reaches the ledger
+                    decisions.add(runs, slug, "decision", key="choice:" + key, stop="choice", question=shown, taken=IDEA_NOTE, safety=[], inside=[], files=[])
+                    have.add(key)
+            except (SystemExit, Exception):
+                skip("refused or failed", idea)
+    except (SystemExit, Exception):
+        skip("refused or failed")
 
 
 def cmd_record(args):
@@ -62,6 +138,8 @@ def cmd_record(args):
         if refusal:
             _s.guards.refuse_no_try(state, refusal[0], refusal[1], refusal[2], _s.save)
     os.remove(ran)
+    if step == "review":
+        record_ideas(state, slug, text)
     if ok or wait:
         _s.guards.clear_refusals(state)
     if ok or auto:

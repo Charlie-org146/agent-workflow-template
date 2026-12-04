@@ -167,6 +167,7 @@ Asking the agent for one of these runs exactly the routine beside it, from the s
 | `/workflow-delivery record SLUG STEP` | `python3 scripts/goal.py record SLUG STEP --file FILE` |
 | `/workflow-delivery pr SLUG` | `python3 scripts/goal.py pr SLUG` |
 | `/workflow-delivery start-items SLUG FILE` | `python3 scripts/goal.py start-items SLUG --file FILE` |
+| `/workflow-delivery task-issue FILE N TITLE ID` | `python3 scripts/task_issue.py open FILE --task N --title TITLE --owner-record ID` |
 | `/workflow-delivery start-review SLUG` | `python3 scripts/goal.py start-review SLUG` |
 | `/workflow-delivery start SLUG ID` | `python3 scripts/goal.py start SLUG --owner-record ID` |
 | `/workflow-delivery revert SLUG N` | `python3 scripts/goal.py revert SLUG N` |

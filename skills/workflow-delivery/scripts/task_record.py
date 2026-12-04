@@ -213,13 +213,139 @@ def console_why(top, rid, ids):
     return ""
 
 
-def covers(top, slug, frozen):
+BRIEF_STARTS = False  # the one switch of the question-free start (C1511, C1517): this goal ships it False; only a later owner-started goal changes this line
+REF, SELF = "refs/remotes/origin/main", "skills/workflow-delivery/scripts/task_record.py"
+START_ANSWER = re.compile(r'"(\\[ntr]|\s)*(approve|reject)(\\[ntr]|\s)+start\b', re.I)  # a copy of workflow-monitoring auto.START_ANSWER; a toy asserts they are equal
+WRITER = re.compile(r"operation|operation-(mac|pc)")  # what `sessions.py owner-words --from owner` writes (never operation-top or a delegated value)
+
+
+def names_bound(tree, name):
+    """How many places bind `name` anywhere in the module (any store or del, argument, import, def, class, global, except, match capture)."""
+    import ast
+    count = 0
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and node.id == name and isinstance(node.ctx, (ast.Store, ast.Del)):
+            count += 1
+        elif isinstance(node, ast.arg) and node.arg == name:
+            count += 1
+        elif isinstance(node, ast.alias) and (node.asname or node.name).split(".")[0] == name:
+            count += 1
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and node.name == name:
+            count += 1
+        elif isinstance(node, (ast.Global, ast.Nonlocal)) and name in node.names:
+            count += 1
+        elif isinstance(node, ast.ExceptHandler) and node.name == name:
+            count += 1
+        elif getattr(node, "name", None) == name and type(node).__name__ in ("MatchAs", "MatchStar"):
+            count += 1
+        elif type(node).__name__ == "MatchMapping" and node.rest == name:
+            count += 1
+    return count
+
+
+def brief_starts_on(top):
+    """The ONE place the question-free start is decided: True only when the committed text of REF (origin/main), never this checkout or a
+    config, binds BRIEF_STARTS exactly once, at module level, to True. Every failure is OFF."""
+    import ast
+    import subprocess
+    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+    env["GIT_TERMINAL_PROMPT"] = "0"  # no prompt ever blocks (DEL-10)
+    try:
+        got = subprocess.run(["git", "-C", top, "--no-replace-objects", "show", REF + ":" + SELF], capture_output=True, timeout=60, env=env)
+        if got.returncode:
+            return False
+        tree = ast.parse(got.stdout.decode("utf-8"))
+    except (OSError, subprocess.SubprocessError, UnicodeError, SyntaxError, ValueError, RecursionError):
+        return False
+    first = [n for n in tree.body if isinstance(n, ast.Assign) and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name) and n.targets[0].id == "BRIEF_STARTS"]
+    return len(first) == 1 and names_bound(tree, "BRIEF_STARTS") == 1 and isinstance(first[0].value, ast.Constant) and first[0].value.value is True
+
+
+def brief_of(top, task):
+    """None when the task file has no `Brief:` line; else {label, sha, rid, n, milestone, body} from its one `Brief:` line and the
+    briefs copy kept by sha (one read, hashed and parsed from the same bytes), or Refused."""
+    import task_lists
+    try:
+        text = open(os.path.join(top, ".loop", "tasks", task + ".md"), encoding="utf-8").read()
+    except OSError:
+        raise Refused("task file %s can't be read" % task)
+    found = re.findall(r"^- +Brief *: *(.*)$", text, re.M)
+    if not found:
+        return None
+    len(found) == 1 or raise_("task file %s has %d Brief lines" % (task, len(found)))
+    part = [x.strip() for x in found[0].split("|")]
+    len(part) == 4 and re.fullmatch(r"[1-9][0-9]*", part[3]) or raise_("the Brief line of %s is torn" % task)
+    label, sha, rid, n = part
+    where = copies(top).get(sha)
+    where or raise_("this machine keeps no copy of brief %s" % label)
+    (not os.path.islink(where)) or raise_("brief copy %s is a symlink" % label)
+    try:
+        raw = open(where, "rb").read(LIMIT_BYTES + 1)
+        len(raw) > LIMIT_BYTES and raise_("brief copy %s is over the %d-byte limit" % (label, LIMIT_BYTES))
+        hashlib.sha256(raw).hexdigest() == sha or raise_("brief copy %s does not match its recorded sha256" % label)
+        sha.startswith("910836ef") and raise_("the superseded briefs copy (910836ef) is never used")
+        milestone, body = task_lists.brief_section(raw.decode("utf-8"), n)
+    except (OSError, UnicodeError, task_lists.Refused) as why:
+        raise Refused(str(why))
+    return {"label": label, "sha": sha, "rid": rid, "n": n, "milestone": milestone, "body": body}
+
+
+def owner_row(top, rid, token, sha):
+    """Refused unless record `rid` is ONE row of owner-words.tsv (five fields, not a start answer) written by `operation` or
+    `operation-mac|pc` (a `--from owner` row), no console record, whose ids hold `token` and a `sha256:` token of 16 or more hex digits
+    prefixing `sha`. New code, failing closed on a missing helper, an unreadable ledger or any parse error."""
+    mod = gate_module()
+    mod is None and raise_("no ledger helper on this machine")
+    try:
+        with open(os.path.join(mod.common_dir(top) or "", "loop", "owner-words.tsv"), encoding="utf-8") as handle:
+            rows = [line.rstrip("\n").split("\t") for line in handle if line.strip()]
+    except (OSError, UnicodeError, AttributeError):
+        raise Refused("the ledger can't be read")
+    rows = [r for r in rows if len(r) == 5 and not START_ANSWER.match(r[3])]
+    mine = [r for r in rows if r[0] == rid]
+    len(mine) == 1 or raise_("record %s is not exactly one owner row" % rid)
+    row = mine[0]
+    WRITER.fullmatch(row[2].strip()) or raise_("record %s was not written as the owner's own words (writer %s)" % (rid, row[2].strip()[:20]))
+    ids = [x.strip() for x in row[4].split(",")]
+    why = console_why(top, rid, ids)
+    why and raise_("record %s is a console record (%s)" % (rid, why))
+    token in ids or raise_("record %s does not name %s" % (rid, token))
+    [t for t in ids if re.fullmatch(r"sha256:[0-9a-fA-F]{16,64}", t) and sha.lower().startswith(t[7:].lower())] or raise_("record %s carries no sha256 token (16+ hex) for the brief" % rid)
+
+
+def brief_covers(top, slug, task, lists):
+    """The Brief route: ("covered", record, []) or ("none", why). OFF unless brief_starts_on(); never calls read()."""
+    import task_lists
+    if not brief_starts_on(top):
+        return "none", "the question-free start is off (BRIEF_STARTS is not True on origin/main)"
+    try:
+        brief = brief_of(top, task)
+        brief or raise_("task file %s has no Brief line" % task)
+        owner_row(top, brief["rid"], "task-" + brief["n"], brief["sha"])
+        gin, gnot, sha = lists or task_lists.goal_lists(top, slug)
+        task_lists.state_sha(top, slug) == sha or raise_("the goal's lists differ from the frozen ones, or none were frozen")
+        bin_, bnot = task_lists.brief_items(brief["body"])
+        left = task_lists.beyond(gin, gnot, bin_, bnot)
+        left and raise_("%s is beyond task %s's brief (%s)" % (left[0][1], brief["n"], left[0][0]))
+    except (Refused, task_lists.Refused) as why:
+        return "none", str(why)
+    return "covered", brief["rid"], []
+
+
+def covers(top, slug, frozen, lists=None):
     """("covered", record) when exactly one task file lists the goal, its pages check out, the page has the goal and its done
     lines equal the frozen ones byte for byte; ("differs", record, page_lines) when only the lines differ; ("none", why)
-    otherwise, in which case the typed start keeps working."""
+    otherwise, in which case the typed start keeps working. A task file with a `Brief:` and no `Page:` line takes the Brief route
+    (off in this goal; `lists` is a test hook for the goal's current lists)."""
     tasks = tasks_of(top, slug)
     if len(tasks) != 1:
         return "none", "no task file lists %s" % slug if not tasks else "%s is on %d task files" % (slug, len(tasks))
+    try:
+        has_page = re.search(r"^- +Page *:", open(os.path.join(top, ".loop", "tasks", tasks[0] + ".md"), encoding="utf-8").read(), re.M)
+    except OSError:
+        has_page = True
+    if not has_page:
+        return brief_covers(top, slug, tasks[0], lists)
     try:
         got = read(top, tasks[0])
     except Refused as why:

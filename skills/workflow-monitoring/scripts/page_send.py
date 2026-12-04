@@ -10,6 +10,7 @@ import re
 import subprocess
 import sys
 import time
+os.environ.update(GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1", GIT_EDITOR="true", GIT_ASKPASS="true", SSH_ASKPASS="true")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -58,7 +59,7 @@ def send(stage, qa, parts, root, to, lk, ans, test, script, kill):
         cmd = [sys.executable, script, "one", "--root", root, "--file", name, "--sha", sha(data), "--to-sha", sha(to), "--lkey", lk, "--ans", ans]
         test and cmd.extend(["--test-mail-env", test])
         try:
-            done = subprocess.run(cmd, capture_output=True, text=True, timeout=kill)
+            done = subprocess.run(cmd, capture_output=True, text=True, timeout=kill, stdin=subprocess.DEVNULL)
             return (done.stdout.strip().splitlines() or ["RESULT stop"])[-1].replace("RESULT ", "")
         except subprocess.TimeoutExpired:
             return "timeout"
