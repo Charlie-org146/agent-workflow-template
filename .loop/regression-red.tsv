@@ -21,4 +21,8 @@ set8-hooks	2026-11-12	Linux cloud session	0a15090f
 hlt2-twelve-groups	2026-11-12	Linux cloud session	0a15090f
 no-line-in-governor	2026-11-13	Mac	88823894
 format-home	2026-11-19	mac	a4214c49ec1684c9bfdf77c4f2bbe7f71dc2f799
+lanes-trace-nightly-main-6042	2026-12-04	linux-ci	1d63d94431573a8658259e40d0a7a5f40ab40df6
+hook-chain-local	2026-12-04	linux-ci	4ae2ef214
+codex-live-asked-only	2026-12-04	linux-ci	2bb2fc4a2
+skip-list-not-started	2026-12-04	linux-ci	2bb2fc4a2
 health-round-runbook-guide	2026-12-05	linux-ci	b4a63992fd36c80497dd20539b6cd59f27fbd300
