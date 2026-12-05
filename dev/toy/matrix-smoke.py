@@ -9,7 +9,7 @@ Steps, in order (each prints `PASS: <step>: ...` or `FAIL: <step>: ...`):
   freeze    freeze a goal in it (goal.py new --here)
   qa        run its land rows (regression.py run land): the result line must show no failed row
   health    health.py check prints its HEALTH verdict
-  runbook   resolve the first routine of .loop/routines.tsv to its Runbook section on its page and the file its Steps name
+  runbook   resolve the first routine of .loop/routines.tsv to its Runbook section (the guide How-to-use-<page>.md when it holds the block, else the page) and the file its Steps name
   relay     a goal frozen under pod-a is adopted under pod-b (goal.py adopt), and the merge lock is taken and released
 
 The record (date, agent, os, machine, commit, result) is what `health.py check` reads (rule `matrix`). The result is `pass` only
@@ -117,23 +117,61 @@ def step_health(repo, skills, env):
     say(bool(line), "health", line or "no HEALTH line: " + text.strip()[-160:])
 
 
+def runbook_pick(routine, guide_text, page_text):
+    """(routine, guide_text or None, page_text) -> (source, named). The guide is the source when it holds "\\n### <routine>\\n" (the test
+    runbook_link makes); the page is the source only when the guide lacks the block. A guide block with no Steps line gives no names, even when the page has one."""
+    source = "guide" if guide_text is not None and ("\n### %s\n" % routine) in guide_text else "page"
+    text = guide_text if source == "guide" else page_text
+    section = re.search(r"^### %s\s*$(.*?)(?=^#{2,3} |\Z)" % re.escape(routine), text or "", re.M | re.S)
+    steps = re.search(r"\*\*Steps:\*\*(.*)", section.group(1)) if section else None
+    return source, re.findall(r"`([^`]+)`", steps.group(1)) if steps else []
+
+
+def runbook_cases():
+    """Four in-memory texts; each case prints PASS: runbook-case <name> or FAIL: runbook-case <name> (never the row's PASS: runbook: prefix)."""
+    block = "\n### r\n- **Steps:** `run it`\n"
+    bare = "\n### r\n- **Serves:** X\n"
+    cases = (
+        ("guide-has-steps", runbook_pick("r", block, ""), lambda s, n: s == "guide" and bool(n)),
+        ("guide-no-steps-page-has-steps", runbook_pick("r", bare, block), lambda s, n: s == "guide" and not n),
+        ("guide-lacks-block-page-has-steps", runbook_pick("r", "\n## Other\n", block), lambda s, n: s == "page" and bool(n)),
+        ("neither-has-steps", runbook_pick("r", bare, bare), lambda s, n: not n),
+    )
+    for name, (source, named), good in cases:
+        ok = good(source, named)
+        print("%s: runbook-case %s" % ("PASS" if ok else "FAIL", name))
+        if not ok:
+            fails.append("runbook")
+
+
 def step_runbook():
-    """The first routine in .loop/routines.tsv names a page; its '### routine' section must have a Steps line naming what to run (commands or files). This reads
-    the pointer an agent given only "run routine X" would follow; it never runs the
-    live routine (a scheduled one writes issues and mail)."""
+    """The first routine in .loop/routines.tsv names a page; its '### routine' section must have a Steps line naming what to run (commands or files). The guide
+    docs/wiki/How-to-use-<page>.md is the source when it holds the block, the page only when the guide lacks it; a guide block with no Steps line fails even when
+    the page has one. This reads the pointer an agent given only "run routine X" would follow; it never runs the live routine (a scheduled one writes issues and mail)."""
+    runbook_cases()
+    def read(path):
+        try:
+            with open(path, encoding="utf-8") as f:
+                return f.read()
+        except OSError:
+            return None
     try:
         lines = [l.strip().split("\t") for l in open(os.path.join(ROOT, ".loop", "routines.tsv")) if l.strip() and not l.startswith("#")]
         routine, page = lines[0][0], lines[0][1]
-        text = open(os.path.join(ROOT, "docs", "wiki", page.replace(".md", "") + ".md")).read()
     except (OSError, IndexError):
         say(False, "runbook", "no routine in .loop/routines.tsv, or its page is unreadable")
         return
-    section = re.search(r"^### %s\s*$(.*?)(?=^#{2,3} |\Z)" % re.escape(routine), text, re.M | re.S)
-    steps = re.search(r"\*\*Steps:\*\*(.*)", section.group(1)) if section else None
-    named = re.findall(r"`([^`]+)`", steps.group(1)) if steps else []
+    name = page.replace(".md", "")
+    guide = read(os.path.join(ROOT, "docs", "wiki", "How-to-use-" + name + ".md"))
+    text = read(os.path.join(ROOT, "docs", "wiki", name + ".md"))
+    if guide is None and text is None:
+        say(False, "runbook", "no routine in .loop/routines.tsv, or its page is unreadable")
+        return
+    source, named = runbook_pick(routine, guide, text)
+    where = "How-to-use-%s.md" % name if source == "guide" else "%s.md" % name
     ok = bool(named)  # the pointer resolves to a Steps line that names what to run; its live run is not the smoke's to start
-    say(ok, "runbook", "routine %s on %s: Steps names %d command(s) or file(s), first `%s`" % (routine, page, len(named), named[0][:60])
-        if ok else "routine %s has no Runbook Steps line on %s" % (routine, page))
+    say(ok, "runbook", "routine %s in %s: Steps names %d command(s) or file(s), first `%s`" % (routine, where, len(named), named[0][:60])
+        if ok else "routine %s has no Runbook Steps line in %s" % (routine, where))
 
 
 def step_relay(repo, skills, env, work):
