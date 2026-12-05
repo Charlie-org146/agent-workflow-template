@@ -26,3 +26,4 @@ hook-chain-local	2026-12-04	linux-ci	4ae2ef214
 codex-live-asked-only	2026-12-04	linux-ci	2bb2fc4a2
 skip-list-not-started	2026-12-04	linux-ci	2bb2fc4a2
 health-round-runbook-guide	2026-12-05	linux-ci	b4a63992fd36c80497dd20539b6cd59f27fbd300
+runbook-no-home-path	2026-12-05	linux-ci	1a95d14bd30f9fb9bb43830f565ce5f6007b050b
