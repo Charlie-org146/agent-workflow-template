@@ -257,7 +257,7 @@ def cmd_run(args):
         print("SPLIT %d/%d: %d of %d rows" % (i, n, len(mine[i]), len(todo)))
         todo = [key for key in todo if key in mine[i]]
     heavy = (args.target in ("land", "nightly", "L0", "L1", "L2") or ids) and not (ids and (n > 1 or args.tree))  # a PR shard (numbered or tree) on a runner has no slot state to wait on
-    if todo and heavy:
+    if todo and heavy and not (os.environ.get("GITHUB_ACTIONS") == "true" and (n > 1 or args.tree)):
         lanes_cli.wait_memory(root)
     if todo and heavy and (why or not args.reuse or ids):
         slot = slots.acquire(root, os.environ.get("_LOOP_LANE_LABEL") or os.path.basename(root) + " by hand", head, unclean)
