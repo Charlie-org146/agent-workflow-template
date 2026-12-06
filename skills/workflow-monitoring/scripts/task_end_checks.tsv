@@ -1,0 +1,7 @@
+# id	tool	result	text
+records	-	-	every goal has its design, plan and run record
+done-lines	-	-	every goal has a regression row and its checks passed at the head
+uncommitted	-	-	no uncommitted file in a goal worktree
+unreported	-	-	no open finding or owner wait
+build-rules-reads	skills/workflow-delivery/scripts/read_counts.py	.loop/build-results/reads.txt	the G4 tool result (read counts, Touches line, search-and-adopt)
+build-rules-defects	skills/workflow-delivery/scripts/defect_test.py	.loop/build-results/defects.txt	the G5 tool result (defect test, printed lines)
