@@ -102,11 +102,12 @@ g checkout -q main; echo m > "$R/m.txt"; g add -A; g commit -q -m mainmove; g ch
 mk c7d; g config core.autocrlf true; reply 'GAP: one
 VERDICT: READ
 '; gp record g1 --file "$BASE/reply.txt"
-$PY -c "import sys;p=sys.argv[1];d=open(p,'rb').read().replace(b'
-',b'
-').replace(b'
-',b'
-');open(p,'wb').write(d)" "$R/.loop/gaps/g1.md"
+$PY - "$R/.loop/gaps/g1.md" <<'PYCRLF'
+import sys
+p = sys.argv[1]
+data = open(p, "rb").read().replace(bytes([13, 10]), bytes([10])).replace(bytes([10]), bytes([13, 10]))
+open(p, "wb").write(data)
+PYCRLF
 commit_gaps; gp gate g1; want "good record with a CRLF gap file passes" 0 '^OK gaps g1: 1 gap line'
 
 # 8. gap-list-before-cut: the cut with no list is refused; with one it proceeds; a changed set needs a new list.
