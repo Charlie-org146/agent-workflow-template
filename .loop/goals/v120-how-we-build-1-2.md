@@ -47,3 +47,27 @@ Frozen. A wrong done line needs a new goal.
 ## PR notes
 
 <!-- Written by the goal's own tool when the goal runs. -->
+
+## PR notes
+
+Merge order: after goal v120-how-we-build-2; this goal brings in main after that goal merges (both edit reads.py and goal_steps.py).
+
+Build notes (the three MUST notes):
+1. The RED step on the old code prints a FAIL line, not a TypeError: both toys look the new function up with getattr and print FAIL when it is missing; a crash is not seen-red.
+2. The diff count reads bytes: goal_steps.git_bytes runs git without the locale codec or CRLF translation, and reads.diff_lines counts newline bytes.
+3. The toys isolate git config: GIT_CONFIG_GLOBAL is the null device and GIT_CONFIG_NOSYSTEM is 1 in the new toy and in test-review-reads.py.
+Also built: the diff command is pinned (--no-ext-diff --no-color --no-renames --no-textconv -U3 --submodule=short) and the reader prompt (flow_steps.py) prints it. Not built: accepting the `- Searched (...):` label form (see the gap lines).
+
+Gap lines:
+- no Reviewed requirement id yet; source is the approved brief e1/e2
+- idea and plan steps recorded after the fact from the accepted plan
+- CHECK lines written after the fact from the run folder
+- ETA: 313 in the goal text, 265 in the run record (the run record governs; the stop is 265 minutes from the start)
+- Departures from the brief: e2 leans to the API figure and e1 to a ready-made checker; this goal counts the pinned git diff and builds one field check, because neither adopted tool attests to what a model reader read (the reason is in the plan)
+- The Searched line is checked at goal.py new only: the start_review, watch.py and adopt freeze paths and "plan accept" are not asked, and the three proctree.py TEMPLATE copies are unchanged (the line is written as a literal after the ETA line); a queue entry has no Searched source
+- The read count is checked for goals started by goal.py new after this change (checks_from); goals from other constructors are not asked
+- bad_read's return type is unchanged: a sibling reads.count_gap carries the new refusal, so the six existing `== ""` toy asserts still hold
+- The online search for the Searched line (PR-template and commit-lint checkers, danger-js, review bots) was not run from the build; the plan names it as a candidate list only
+- Local run: one local run of dev/toy/test-how-we-build-1.py happened by mistake after it was written (the run-no-local-tests rule); it printed all PASS and counted for nothing; no other local test or lane ran
+- Seen-red is not recorded: the rows how-we-build-1-a and -b have an empty seen_red; the RED run on the old code is owed on GitHub
+- Not built: the `- Searched (...):` label form, SKILL.md and wiki docs for --searched, the pinned-flag test for diff.renames/context settings
