@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # windows: ok
-# reads: skills/workflow-regression/scripts/levels_write.py skills/workflow-regression/scripts/regression.py
+# reads: skills/workflow-regression/scripts/levels.py skills/workflow-regression/scripts/levels_write.py skills/workflow-regression/scripts/regression.py .loop/regression.tsv
 """printed-lines-need-exit: a row that checks a toy's printed lines must also require the toy's exit status (the owner's rule 2).
 
 Each false-negative shape is refused (PRINTED_LINES_NO_EXIT): a pipe into grep, into tail then grep, with 2>&1 then grep -q, an awk or
@@ -46,6 +46,22 @@ for name, command in ACCEPTED.items():
         lw.printed_gate(root, "no-such-row-xyz", command)
     except SystemExit:
         bad.append("printed_gate exited on an accepted form: " + name)
+import levels  # noqa: E402
+
+old = levels.State(root).by_id.get("frozen-done-lines")
+if not old or not lw.printed_bad(old["command"]):
+    bad.append("the pre-existing row frozen-done-lines is not a row that fails the check")
+else:
+    try:
+        lw.printed_gate(root, "frozen-done-lines", old["command"])  # unchanged: exempt
+    except SystemExit:
+        bad.append("an unchanged pre-existing row was refused")
+    try:
+        lw.printed_gate(root, "frozen-done-lines", old["command"] + " # changed")
+        bad.append("a changed pre-existing row was not refused")
+    except SystemExit as stop:
+        if "PRINTED_LINES_NO_EXIT" not in str(stop):
+            bad.append("the changed-row refusal lacks PRINTED_LINES_NO_EXIT")
 for line in bad:
     print("FAIL " + line)
 if bad:

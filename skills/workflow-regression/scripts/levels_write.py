@@ -23,18 +23,12 @@ def printed_bad(command):
 
 
 def printed_gate(root, row_id, command):
-    """`regression.py add` refuses a new or changed row that fails printed_bad, unless its entry is already marked printed."""
-    if printed_bad(command) and (State(root).entries().get(row_id) or {}).get("state") != "printed":
+    """`regression.py add` refuses a new row, or a changed command, that fails printed_bad. A row already in the table with
+    this same command is exempt: the rows that predate the rule stay as they are."""
+    old = State(root).by_id.get(row_id)
+    if printed_bad(command) and (not old or old["command"] != command):
         sys.exit("REFUSED (PRINTED_LINES_NO_EXIT): the command reads a toy's printed lines and nothing requires the toy's exit status. "
                  "Fix: out=$(toy) && printf '%s\\n' \"$out\" | grep -q ..., or set -o pipefail in the same command.")
-
-
-def mark_printed(state):
-    """Run once: state `printed` on every existing row that fails printed_bad. Returns the ids marked."""
-    hit = [k for k, e in state.entries().items() if e["state"] == "" and k in state.by_id and printed_bad(state.by_id[k]["command"])]
-    for key in hit:
-        state.entries()[key]["state"] = "printed"
-    return hit
 
 
 def owner_check(root, records, subject, what):
@@ -119,8 +113,7 @@ def record_text(state):
     entries = state.entries()
     levels_by_id = {k: e["level"] for k, e in entries.items()}
     for key, entry in entries.items():
-        row = state.by_id.get(key, {})  # printed stays only while the command still fails printed_bad
-        entry["state"] = "draft" if row.get("level") == "draft" else "printed" if entry["state"] == "printed" and printed_bad(row.get("command", "")) else ""
+        entry["state"] = "draft" if state.by_id.get(key, {}).get("level") == "draft" else ""
         if state.by_id.get(key, {}).get("level") == "covered" and entry["level"] in LEVELS:
             entry["level"] = covered_level(entry, levels_by_id)
     order = [row["id"] for _, row in state.table if row["id"] in entries]
@@ -311,10 +304,3 @@ def edit(root, reader, change, write, opts=None):
         return touched
     update(root, levelled)
 
-
-if __name__ == "__main__":  # python3 levels_write.py mark-printed: the one-time marking of today's rows
-    import regression_rows
-    if sys.argv[1:] != ["mark-printed"]:
-        sys.exit("usage: levels_write.py mark-printed")
-    root = regression_rows.top()
-    update(root, lambda state: set(mark_printed(state)))
