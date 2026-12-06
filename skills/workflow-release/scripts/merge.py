@@ -257,7 +257,7 @@ def main():
   why and sys.exit("REFUSED: %s was stopped for good: %s. Nothing was merged. (ONE_REVIEW_STOPPED)" % (slug, why))
   ar.mergeable(state) or sys.exit("REFUSED: %s has no finished pull request. Fix: run goal.py pr first." % slug)
   wiki.top_of() and print(run([sys.executable, OPERATE, "apply", slug, str(state.get("branch"))], top).stdout.strip())
-  view = run(["gh", "pr", "view", state["pr"], "--json", "state,headRefOid,statusCheckRollup"])
+  view = run(["gh", "pr", "view", state["pr"], "--json", "state,headRefOid,statusCheckRollup,autoMergeRequest"])
   info = json.loads(view.stdout or "{}") if view.returncode == 0 else {}
   known, new = info.get("state", ""), info.get("headRefOid")
   if known != "MERGED":
@@ -305,6 +305,8 @@ def main():
     stop and ar.fail(state, stop[0])  # a gate that cannot load refuses, as the private scan does
     gap = rd.review_gap(lambda a: (lambda r: (r.returncode, r.stdout))(run(a, top)), state, "origin/" + base, head, cfg)
     gap and ar.fail(state, gap)
+    cfg.get("merge_queue") and ar.fail(state, "a merge queue merges later on GitHub, where the gap gate cannot refuse it. Fix: merge with merge_queue off, or make the gate a required check (GAP_QUEUE)")
+    info.get("autoMergeRequest") and ar.fail(state, "auto-merge is on for %s: GitHub would merge it without the gap gate. Fix: turn auto-merge off on the pull request, then merge.py %s (GAP_AUTOMERGE)" % (state["pr"], slug))
     gap = gap_refusal(state, top, runs, slug, base, new or head)
     gap and ar.fail(state, gap)
     held, noted = missing_ids(top, cfg, head)

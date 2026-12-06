@@ -92,6 +92,8 @@ printf '{"slug":"old1","release":"merged","pr":"11"}' > "$RUNS/old1.json"
 gp list; gp cut-gate; want "a goal merged before the gate needs no gap file" 0 '^OK gap list'
 printf '{"slug":"new1","release":"merged","pr":"12"}' > "$RUNS/new1.json"
 gp cut-gate; want "a goal merged after the gate with no gap file refused" 4 'new1.*CUT_NO_GAP_LIST'
+# 9b. a shallow clone cannot tell what was merged before the gate: the cut is refused, not guessed (fail closed).
+SH="$BASE/shallow"; git clone -q --depth 1 "file://$R" "$SH" 2>/dev/null; R0="$R"; R="$SH"; gp list; gp cut-gate; want "shallow clone refused" 4 'GAP_SHALLOW'; R="$R0"
 unset GAPS_GH
 
 # 10. spec-change-issue-once: one issue key per requirement and goal, never twice (dry run).
@@ -103,6 +105,7 @@ printf '%s\n' "$OUT" | grep -q 'SPEC_CHANGE_ISSUE DEL-4:g1' || fail "the new req
 # 11. the gates are wired: merge.py runs the gap gate for a merge and a batch; release.py runs the cut gate.
 grep -q 'gap_refusal(state, top, runs, slug, base' "$HERE/skills/workflow-release/scripts/merge.py" && grep -q 'gap_refusal(one, top' "$HERE/skills/workflow-release/scripts/merge.py" || fail "merge.py does not call the gap gate on both paths"
 grep -q 'cut_gate(' "$HERE/skills/workflow-release/scripts/release.py" || fail "release.py does not call the cut gate"
+grep -q 'GAP_QUEUE' "$HERE/skills/workflow-release/scripts/merge.py" && grep -q 'GAP_AUTOMERGE' "$HERE/skills/workflow-release/scripts/merge.py" || fail "merge.py does not refuse a merge queue or auto-merge"
 
 if [ "$FAILED" = 0 ]; then echo "ALL PASS"; exit 0; fi
 echo "$FAILED FAILED"; exit 1

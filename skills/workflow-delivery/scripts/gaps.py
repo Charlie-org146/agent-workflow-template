@@ -217,6 +217,8 @@ def post_gaps_goals(root, runs, base, files):
     start = added.strip()
     if code or not start:
         return []  # the gate is not on the base yet: no goal is post-G1
+    sh(["git", "rev-parse", "--is-shallow-repository"], root)[1].strip() == "true" and refuse(
+        "GAP_SHALLOW", "this clone is shallow, so whether a goal merged before the gate cannot be told; fetch the full history, then cut again")
     gh, bad = os.environ.get("GAPS_GH") or "gh", []
     for path in sorted(glob.glob(os.path.join(runs, "*.json"))):
         try:
@@ -232,8 +234,10 @@ def post_gaps_goals(root, runs, base, files):
         oid = oid.strip()
         if code or not oid:
             bad.append(slug + " (merge commit unreadable)")
-        elif sh(["git", "merge-base", "--is-ancestor", oid, start], root)[0]:
-            bad.append(slug)  # merged after the gate landed and has no gap file
+        else:
+            known = sh(["git", "merge-base", "--is-ancestor", oid, start], root)[0]
+            known not in (0, 1) and refuse("GAP_ANCESTRY", "git could not tell whether %s's merge commit is before the gate; the cut is refused, not guessed" % slug)
+            known == 1 and bad.append(slug)  # merged after the gate landed and has no gap file
     return bad
 
 
