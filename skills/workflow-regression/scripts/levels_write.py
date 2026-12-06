@@ -3,12 +3,38 @@
 record a lowering needs, and each row's entry. levels.py holds the formats and the refusals."""
 import json
 import os
+import re
 import sys
 
 import slots
 from levels import (CODE, COLS, HEAD, L0_MS, LEVELS, RANK, RECORD, RHEAD, RISKS, TABLE, TAGS, State, covered_level, duplicates, excuse,
                     file_of, fingerprint, floor, l0_total, needs, sha, text_of, tokens, validate)
 from levels_gate import covers_subject, excepted_lines, goal_slug, interrupted, ledger, lowered, mark_path, report
+
+
+LINES = re.compile(r"\|\s*(?:grep|egrep|fgrep|tail|head|awk|sed)\b|<<<")
+EXITS = re.compile(r"pipefail|=\$\(.*\)\s*(?:&&|;\s*\w+=\$\?)", re.S)
+
+
+def printed_bad(command):
+    """PRINTED_LINES_NO_EXIT: a row command that reads a toy's printed lines (a pipe into grep, tail, head, awk or sed, or a
+    here-string) with nothing that requires the toy's exit status: no pipefail, and no `out=$(toy) && ...` or `; rc=$?` capture."""
+    return "dev/toy/" in command and bool(LINES.search(command)) and not EXITS.search(command)
+
+
+def printed_gate(root, row_id, command):
+    """`regression.py add` refuses a new or changed row that fails printed_bad, unless its entry is already marked printed."""
+    if printed_bad(command) and (State(root).entries().get(row_id) or {}).get("state") != "printed":
+        sys.exit("REFUSED (PRINTED_LINES_NO_EXIT): the command reads a toy's printed lines and nothing requires the toy's exit status. "
+                 "Fix: out=$(toy) && printf '%s\\n' \"$out\" | grep -q ..., or set -o pipefail in the same command.")
+
+
+def mark_printed(state):
+    """Run once: state `printed` on every existing row that fails printed_bad. Returns the ids marked."""
+    hit = [k for k, e in state.entries().items() if e["state"] == "" and k in state.by_id and printed_bad(state.by_id[k]["command"])]
+    for key in hit:
+        state.entries()[key]["state"] = "printed"
+    return hit
 
 
 def owner_check(root, records, subject, what):
@@ -93,7 +119,8 @@ def record_text(state):
     entries = state.entries()
     levels_by_id = {k: e["level"] for k, e in entries.items()}
     for key, entry in entries.items():
-        entry["state"] = "draft" if state.by_id.get(key, {}).get("level") == "draft" else ""
+        row = state.by_id.get(key, {})  # printed stays only while the command still fails printed_bad
+        entry["state"] = "draft" if row.get("level") == "draft" else "printed" if entry["state"] == "printed" and printed_bad(row.get("command", "")) else ""
         if state.by_id.get(key, {}).get("level") == "covered" and entry["level"] in LEVELS:
             entry["level"] = covered_level(entry, levels_by_id)
     order = [row["id"] for _, row in state.table if row["id"] in entries]
@@ -283,3 +310,11 @@ def edit(root, reader, change, write, opts=None):
         state.table, state.by_id = now.table, now.by_id
         return touched
     update(root, levelled)
+
+
+if __name__ == "__main__":  # python3 levels_write.py mark-printed: the one-time marking of today's rows
+    import regression_rows
+    if sys.argv[1:] != ["mark-printed"]:
+        sys.exit("usage: levels_write.py mark-printed")
+    root = regression_rows.top()
+    update(root, lambda state: set(mark_printed(state)))

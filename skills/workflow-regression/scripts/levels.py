@@ -101,8 +101,8 @@ def parse_record(text):
             bad.append(bad_file(RECORD, n, "the line doesn't have %d or %d tab-separated cells" % (len(COLS) - 1, len(COLS))))
             continue
         entry = dict(zip(COLS, cells + [""] * (len(COLS) - len(cells))), nine=len(cells) == len(COLS))
-        if entry["state"] not in ("", "draft"):
-            bad.append(Problem("LEVELS_BAD_STATE", entry["id"], "the state %r is neither blank nor draft" % entry["state"],
+        if entry["state"] not in ("", "draft", "printed"):
+            bad.append(Problem("LEVELS_BAD_STATE", entry["id"], "the state %r is not blank, draft or printed" % entry["state"],
                                "set it blank, or draft for a draft row (" + CODE + "level %s --ready clears it)" % entry["id"], name=RECORD, line=n))
             entry["state"] = ""
         if entry["seconds"] and not re.fullmatch(r"\d+(\.\d+)?", entry["seconds"]):
@@ -241,7 +241,7 @@ def check_entry(state, n, row, entry, levels_by_id):
             edit + "--risk " + tag)
     elif entry["risk"] not in TAGS:
         say("LEVELS_BAD_FILE", "the risk %r is not security, private or none" % entry["risk"], edit + "--risk <tag>")
-    if entry["nine"] and entry["state"] != ("draft" if row["level"] == "draft" else ""):
+    if entry["nine"] and entry["state"] != ("draft" if row["level"] == "draft" else entry["state"] if entry["state"] == "printed" else ""):
         say("LEVELS_STATE_MISMATCH", "the state %r does not match the table's level word %r" % (entry["state"], row["level"]),
             "make them agree: " + CODE + "level %s --ready for a draft that is ready, or set the state cell to match" % key)
     if entry["old"] not in OLD or not tokens(entry) or not all(REASON.match(t) for t in tokens(entry)):
