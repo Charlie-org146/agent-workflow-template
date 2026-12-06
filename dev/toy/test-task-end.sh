@@ -29,9 +29,9 @@ mk() {
   printf -- '- Goals: g1\n' > "$R/.loop/tasks/t1.md"
   printf 'x\n' > "$R/.loop/goals/g1.design.md"; printf 'x\n' > "$R/.loop/goals/g1.plan.md"
   printf 'g1-row\tland\ttrue\tg1\t2026-12-06\tGiven a, then b.\tcriterion\n' > "$R/.loop/regression.tsv"
-  mkdir -p "$R/wt"; ( cd "$R/wt" && git init -q . )
+  mkdir -p "$R-wt"; ( cd "$R-wt" && git init -q . )
   mkdir -p "$R/.git/loop/runs"
-  printf '{"slug":"g1","pr":"https://example.test/pull/7","finding":"","waiting":null,"worktree":"%s"}\n' "$R/wt" > "$R/.git/loop/runs/g1.json"
+  printf '{"slug":"g1","pr":"https://example.test/pull/7","finding":"","waiting":null,"worktree":"%s"}\n' "$R-wt" > "$R/.git/loop/runs/g1.json"
   printf '# id\ttool\tresult\ttext\nrecords\t-\t-\tr\ndone-lines\t-\t-\td\nuncommitted\t-\t-\tu\nunreported\t-\t-\tn\nbuild-rules-reads\tskills/workflow-delivery/scripts/read_counts.py\t.loop/build-results/reads.txt\tG4\n' > "$R/checks.tsv"
   export TASK_END_CHECKS="$R/checks.tsv"
 }
@@ -70,10 +70,21 @@ refused() { # NAME ROOT REGEX
 mk c2; rm "$R/.loop/goals/g1.plan.md"; refused "records missing" "$R" '^MISSING records: g1 has no plan record'
 mk c3; GH_CONCLUSION=FAILURE expect "done line check not passed" "$R" 3 '^MISSING done-lines: g1: its checks have not passed at head 01234567'
 mk c3b; : > "$R/.loop/regression.tsv"; refused "no regression row" "$R" '^MISSING done-lines: g1 has no regression row'
-mk c4; echo dirt > "$R/wt/stray.txt"; refused "uncommitted file" "$R" '^MISSING uncommitted: g1 has uncommitted files'
-mk c5; printf '{"slug":"g1","pr":"7","finding":"a finding","waiting":null,"worktree":"%s"}\n' "$R/wt" > "$R/.git/loop/runs/g1.json"; refused "unreported finding" "$R" '^MISSING unreported: g1 has an unreported finding'
+mk c4; echo dirt > "$R-wt/stray.txt"; refused "uncommitted file" "$R" '^MISSING uncommitted: g1 has uncommitted files'
+mk c5; printf '{"slug":"g1","pr":"7","finding":"a finding","waiting":null,"worktree":"%s"}\n' "$R-wt" > "$R/.git/loop/runs/g1.json"; refused "unreported finding" "$R" '^MISSING unreported: g1 has an unreported finding'
 mk c6; printf -- '- Goals:\n' > "$R/.loop/tasks/t1.md"; refused "empty goal list" "$R" '^MISSING task: the task lists no goals'
 mk c7; rm "$R/.loop/tasks/t1.md"; refused "no task file" "$R" '^MISSING task: no task file'
+
+# 3b. rows named slug:N cover done line N; fewer rows than done lines is MISSING; a bare slug row covers all.
+mkgoal() { printf '# g1\n\n## Done lines\n\nFrozen.\n\n1. Given a, then b.\n2. Given c, then d.\n3. The standard package line.\n\n## Rule\n' > "$R/.loop/goals/g1.md"; }
+mk d1; mkgoal; printf 'r1\tland\ttrue\tg1:1\t2026-12-06\td\tcriterion\nr2\tland\ttrue\tg1:2\t2026-12-06\td\tcriterion\n' > "$R/.loop/regression.tsv"; expect "suffixed rows cover every done line" "$R" 0 '^OK done-lines'
+mk d2; mkgoal; printf 'r1\tland\ttrue\tg1:1\t2026-12-06\td\tcriterion\n' > "$R/.loop/regression.tsv"; refused "fewer rows than done lines" "$R" '^MISSING done-lines: g1 has no regression row for every done line'
+mk d3; : > "$R/checks.tsv"; refused "empty check set" "$R" '^MISSING checks: the check set is empty'
+mk d4; mkdir -p "$R/skills/workflow-delivery/scripts" "$R/.loop/build-results"; : > "$R/skills/workflow-delivery/scripts/read_counts.py"; : > "$R/.loop/build-results/reads.txt"; refused "empty result file" "$R" '^MISSING build-rules-reads: the result at .* does not say PASS'
+mk d5; rm -rf "$R-wt/.git"; refused "worktree that is not a git repo" "$R" '^MISSING uncommitted: g1: git status failed'
+mk d6; $PY "$TOOL" close t1 --root "$R" >/dev/null 2>&1; echo dirt > "$R-wt/stray.txt"; expect "close after closing, with a later stray file" "$R" 0 '^already closed' close
+mk d7; printf -- '- Goals:\nnot a goal line\n' > "$R/.loop/tasks/t1.md"; refused "empty Goals line before another line" "$R" '^MISSING task: the task lists no goals'
+grep -q '^records	' "$HERE/skills/workflow-monitoring/scripts/task_end_checks.tsv" && grep -q '^build-rules-defects	' "$HERE/skills/workflow-monitoring/scripts/task_end_checks.tsv" || fail "the shipped checks file lacks a fixed row"
 
 # 4. a tool on main with an absent or failing result is MISSING; with a passing result it is OK.
 mk c8; : > "$R/skills/workflow-delivery/scripts/read_counts.py"; refused "tool on main, result absent" "$R" '^MISSING build-rules-reads: no result at'
@@ -81,7 +92,7 @@ mk c9; : > "$R/skills/workflow-delivery/scripts/read_counts.py"; mkdir -p "$R/.l
 mk c10; : > "$R/skills/workflow-delivery/scripts/read_counts.py"; mkdir -p "$R/.loop/build-results"; echo "PASS" > "$R/.loop/build-results/reads.txt"; expect "tool on main, result passing" "$R" 0 '^OK build-rules-reads'
 
 # 5. an absent worktree prints NOT PRESENT with the reason, never a bare OK.
-mk c11; rm -rf "$R/wt"; expect "absent worktree" "$R" 0 '^NOT PRESENT uncommitted: g1 has no worktree'
+mk c11; rm -rf "$R-wt"; expect "absent worktree" "$R" 0 '^NOT PRESENT uncommitted: g1 has no worktree'
 out="$($PY "$TOOL" check t1 --root "$R" 2>&1)"; printf '%s\n' "$out" | grep -q '^OK uncommitted' && fail "absent worktree read as a bare OK"
 
 # 6. a gh call that outlasts the limit prints MISSING done-lines: timeout, and the close is refused.

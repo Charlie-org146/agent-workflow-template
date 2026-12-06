@@ -81,7 +81,7 @@ def goals_of(root, task):
     text = read(os.path.join(root, ".loop", "tasks", task + ".md"))
     if text is None:
         return None
-    m = re.search(r"^- Goals:\s*(.*)$", text, re.M)
+    m = re.search(r"^- Goals:[ \t]*(.*)$", text, re.M)
     return [g.strip() for g in m.group(1).split(",") if g.strip()] if m else []
 
 
@@ -112,20 +112,31 @@ def check_records(ctx, row):
     return ("MISSING", "; ".join(bad), src) if bad else ("OK", "", src)
 
 
+def done_numbers(root, st, slug):
+    """The numbers of the goal's done lines that need a row: every numbered line but the standard package line."""
+    for base in ((st or {}).get("worktree") or "", root):
+        text = read(os.path.join(base, ".loop", "goals", slug + ".md")) if base else None
+        if text is not None:
+            block = text.split("## Done lines")[-1].split("\n## ")[0]
+            return [int(m.group(1)) for m in re.finditer(r"^(\d+)\. (?!The standard package line)", block, re.M)]
+    return []
+
+
 def check_done_lines(ctx, row):
     """Every goal has a regression row and its pull request's checks passed at the head (REG-4: not only that a row exists)."""
     rows = read(os.path.join(ctx["root"], ".loop", "regression.tsv")) or ""
-    named = {}
+    named = set()
     for line in rows.split("\n"):
         p = line.split("\t")
         if len(p) > 3 and not line.startswith("#"):
-            named[p[3]] = named.get(p[3], 0) + 1
+            named.add(p[3])
     gh = os.environ.get("TASK_END_GH") or "gh"
     bad = []
     for g in ctx["goals"]:
         st = ctx["state"][g] or {}
-        if not named.get(g):
-            bad.append("%s has no regression row" % g)
+        need = done_numbers(ctx["root"], st, g)
+        if g not in named and any("%s:%d" % (g, n) not in named for n in need) or (g not in named and not need):
+            bad.append("%s has no regression row for every done line" % g)
         pr = str(st.get("pr") or "")
         if not pr:
             bad.append("%s has no pull request" % g)
@@ -152,7 +163,9 @@ def check_uncommitted(ctx, row):
             absent.append(g)
             continue
         r = run(["git", "status", "--porcelain"], cwd=wt)
-        if r.stdout.strip():
+        if r.returncode != 0:
+            bad.append("%s: git status failed in its worktree" % g)
+        elif r.stdout.strip():
             bad.append("%s has uncommitted files" % g)
     src = "git status --porcelain"
     if bad:
@@ -182,8 +195,8 @@ def check_result(ctx, row):
     text = read(os.path.join(ctx["root"], row["result"]))
     if text is None:
         return "MISSING", "no result at %s" % row["result"], row["result"]
-    if text.strip().upper().startswith("FAIL"):
-        return "MISSING", "the result at %s fails" % row["result"], row["result"]
+    if not text.strip().upper().startswith("PASS"):
+        return "MISSING", "the result at %s does not say PASS" % row["result"], row["result"]
     return "OK", "", row["result"]
 
 
@@ -199,7 +212,10 @@ def evaluate(root, task):
     runs = runs_dir(root)
     ctx = {"root": root, "goals": goals, "state": {g: run_state(runs, g) for g in goals}}
     missing = False
-    for row in checks():
+    rows = checks()
+    if not rows:
+        return ["MISSING checks: the check set is empty or unreadable%s" % tag("task_end_checks.tsv")], True
+    for row in rows:
         reader = READERS.get(row["id"]) if not row["tool"] or row["tool"] == "-" else check_result
         try:
             if reader is None:
@@ -208,8 +224,8 @@ def evaluate(root, task):
                 verdict, why, src = reader(ctx, row)
         except Timeout:
             verdict, why, src = "MISSING", "timeout", "git or gh call (%ds limit)" % limit()
-        except RuntimeError as e:
-            verdict, why, src = "MISSING", "unreadable (%s)" % e, "git or gh call"
+        except Exception as e:  # a reader that cannot read is MISSING, never a traceback
+            verdict, why, src = "MISSING", "unreadable (%s)" % type(e).__name__, "git or gh call"
         missing = missing or verdict == "MISSING"
         out.append("%s %s%s%s" % (verdict, row["id"], (": " + why) if why else "", tag(src)))
     return out, missing
@@ -241,6 +257,9 @@ def main(argv):
     cmd, task = argv[0], argv[1]
     try:
         root = root_of(argv)
+        if cmd == "close" and os.path.exists(os.path.join(runs_dir(root), task + ".closed")):
+            print("already closed: %s" % task)
+            return 0
         lines, missing = evaluate(root, task)
         print("\n".join(lines))
         if missing:
@@ -250,6 +269,9 @@ def main(argv):
         return close(root, task, lines) if cmd == "close" else 0
     except Timeout:
         print("MISSING task: timeout")
+        return 3
+    except Exception as e:
+        print("MISSING task: unreadable (%s)" % type(e).__name__)
         return 3
 
 
