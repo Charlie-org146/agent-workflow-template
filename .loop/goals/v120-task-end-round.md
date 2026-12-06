@@ -3,7 +3,7 @@
 - Slug: v120-task-end-round
 - Review: one
 - Touches: skills/workflow-monitoring/scripts, skills/workflow-delivery/scripts, dev/toy, .loop/regression.tsv, .loop/START.md
-- ETA: 335 active minutes (estimate 267m plus a 25% margin)
+- ETA: 425 active minutes (estimate 340m plus a 25% margin)
 
 ## Done lines
 
@@ -15,6 +15,38 @@ Frozen. A wrong done line needs a new goal.
 4. Given the build-rule tools (read counts, the Touches line and search-and-adopt from goal G4; the defect test and printed lines from goal G5), when the task-end check runs, then it reads those tools' results and lists a missing or failing result as `MISSING`; it does not repeat their checks, for the build-rule tools present on main when this goal is reviewed; a tool not yet shipped is listed as not present, not MISSING.
 5. The standard package line.
 
+## The rule
+
+A task does not end until every item of the fixed set is met. The set is one list in one file, read by the tool; adding an item is a one-line change plus its test row. The build rules of the owner are kept by the tools of G4 and G5; this goal only reads their results.
+
+## Who keeps it today
+
+- Records: the worker writes them by hand with entry.py and the PR notes; nothing refuses a missing one.
+- Done lines and test rows: the reviewer checks them at review; the merge gate reads the goal's rows (pr gate), not the task as a whole.
+- Uncommitted or unreported work: the person or session that ends the task; no script checks it.
+
+## The tool that enforces it
+
+A new `task_end.py` (workflow-monitoring), called by the existing task-closing step, with the fixed set in one data file. It reads gh (read only), git status of the task's worktrees, the goal files and `.loop/regression.tsv`. No model call.
+
+## The test that shows the slip refused (seen RED first)
+
+Toy `dev/toy/test-task-end.sh`, one case per check (records, done lines, uncommitted file, unreported item, build-rule result): a task with that one item missing must be refused with the item named, and the toy exits with success only when every case is refused, so printed lines alone never pass. Each case is seen RED against the tool before the check is wired in (the missing item is accepted), then GREEN. Row `task-end-refused` in `.loop/regression.tsv` names issue #6073 (TASK-4) and runs on GitHub only; no local run.
+
+## Searched and adopted
+
+- Repo: searched skills/*/scripts and .loop for task-end, task_end, finish, close and rounds. Found: no existing refuse-at-end tool. Adopted: entry.py (record writing), the pr gate's row reader, `.loop/regression.tsv` rows, the v110-task-end-decisions list as the list the step writes. rounds.py in workflow-health is the digest round, unrelated; not reused.
+- Branches: origin/loop/* searched for end, round, close; none carries a task-end check.
+- Online: searched for definition-of-done and release-checklist enforcers (GitHub required status checks and branch rulesets; pre-commit and commit-time hook frameworks; Danger-style PR rule runners). Adopted: GitHub required checks on the pull request carry the final refusal (the check runs `task_end.py check`). Built our own check list because those tools judge one commit or pull request and none knows a task, its goals, records and owner items; the reason is stated, and the list stays a plain data file.
+
+## Estimate
+
+340 active minutes plus a 25% margin (425): the tool and data file about 130m, the toy with its RED proofs about 110m, the wiring into the task-closing step and START.md about 60m, review and fixes about 40m. Building starts about 13:45 on 2026-12-06 and the due date is the end of 2026-12-07 Pacific, so 425 active minutes (about 7 hours) fit if the worker runs without long waits; GitHub test runs are the main risk.
+
 ## Verify by hand
 
-<!-- Numbered steps for a person, each with an Expect: line. A release needs this. -->
+1. Take a task whose goals all merged, and remove one goal's record (or leave one file uncommitted in its worktree). Run `python3 task_end.py check <task>` from skills/workflow-monitoring/scripts, then ask the step to close the task. Expect: one `MISSING <what>` line names the missing check, the command exits non-zero, the step refuses to close, the task is still open, and nothing was merged or released.
+2. Restore the missing item and run the same two commands. Expect: every line reads `OK`, the check exits 0, the task closes, and the task-end decision list is written in the same step.
+3. Make one build-rule tool result (from G4 or G5) fail, then run the check. Expect: a `MISSING` line names that result and the task stays open.
+
+## PR notes
