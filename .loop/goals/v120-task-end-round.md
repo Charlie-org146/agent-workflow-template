@@ -50,3 +50,7 @@ Toy `dev/toy/test-task-end.sh`, one case per check (records, done lines, uncommi
 3. Make one build-rule tool result (from G4 or G5) fail, then run the check. Expect: a `MISSING` line names that result and the task stays open.
 
 ## PR notes
+
+`task_end.py close` writes the decision list of done line 3 as `<task>.end.md` in the run folder (ruling G2-B); the later v110-task-end-decisions writer replaces that call. The Touches line was widened by the console to add skills/workflow-monitoring/SKILL.md (G2-A): the goal file's own line is not rewritten by the tool.
+
+Gap lines: the done-lines check needs a regression row per non-package done line (a bare goal-name row or one named goal:N), not a passing run of each row; it also reads the pull request's checks at its head. The records check reads working-tree files and no decision entry. The G4 and G5 result paths in task_end_checks.tsv are placeholders that read NOT PRESENT until those tools land. Nothing wires close into the daily operation step. No test was run here; the toy runs on GitHub only.
