@@ -1,4 +1,4 @@
-v1.2.0 DRAFT 1.2, 2026-12-06 · not approved · nothing is frozen, built or pushed until the owner approves this page as a GitHub review
+v1.2.0 DRAFT 1, 2026-12-06 · not approved · nothing is frozen, built or pushed until the owner approves this page as a GitHub review
 
 ## v1.2.0 brief (minor, draft 1)
 
@@ -59,6 +59,6 @@ G1 to G3 are independent of each other. G4 and G5 touch the plan gate, so they g
 
 ### Revisions
 
-- Draft 1.2, 2026-12-06: rule (d) now says CODEOWNERS alone does not refuse a second writer, so that refusal is a small check of our own; the first line's draft number matches.
+- Draft 1.2, 2026-12-06: rule (d) now says CODEOWNERS alone does not refuse a second writer, so that refusal is a small check of our own.
 - Draft 1.1, 2026-12-06: record numbers removed (issue numbers and plain words instead); the reads branches stated as checked (`-trace`, `-static` and `-clean` are local only); route C's 12 'skips' rows placed in G1, which you can reverse; the due date 2026-12-13 kept, yours to set.
 - Draft 1, 2026-12-06: first draft, written for the operation session; awaits your review.
