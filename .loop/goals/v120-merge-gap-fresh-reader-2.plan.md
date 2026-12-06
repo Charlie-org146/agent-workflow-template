@@ -16,7 +16,7 @@ Fixes the plan takes (the frozen goal file is not touched):
 - Names: command `goal.py record SLUG gaps --file REPLY`; codes `GAP_READER_MISSING`, `GAP_READER_STALE`, `GAP_HELD` (safety/privacy), `CUT_NO_GAP_LIST`; marker syntax is a line starting `GAP[safety]:` or `GAP[privacy]:`, any other `GAP:` line is ordinary, and a malformed or missing last `VERDICT: READ` line is refused.
 - Hold is recorded: a held gap writes a hold line (hash only) to the run record, so removing it from a re-run reply does not clear the hold; only a new head with the owner's word clears it.
 - Not-present read-count: judged by one named constant; an error reading the check refuses `GAP_READ_COUNT_ERROR`, only a missing-by-design check records `read-count: not present`.
-- Cut: the merged set is the goals of the release field in run state; the list is a hash of those goals' gap-file blobs; release.py cmd_cut compares it; a goal counts as pre-G1 only when its merge date is before G1's merge (read from the run record's merge record), never because its gap file is absent; a later goal with no gap file refuses `CUT_NO_GAP_LIST`; batch merges and `gh pr merge --auto` paths call the same gate (a test row for each).
+- Cut: the list is a hash of those goals' gap-file blobs; release.py cmd_cut compares it; a goal counts as pre-G1 only when its merge date is before G1's merge, never because its gap file is absent; a later goal with no gap file refuses `CUT_NO_GAP_LIST`; batch merges and `gh pr merge --auto` paths call the same gate (a test row for each).
 - Spec-change issue key: the requirement ID plus slug, so a re-run on a new head opens none.
 - Extra test rows: malformed final line, stale record after head move, mixed GAP and GAP[safety] lines, batch path, auto-merge path.
 
@@ -44,7 +44,7 @@ Each row that checks printed lines also needs the toy to exit 0, and a row for a
 
 ## What could break
 
-The merge gate is used by every goal: a bug refuses every merge. Mitigation: the missing-record refusal is tested on the toy's own fixture repo only,.
+The merge gate is used by every goal: a bug refuses every merge. Mitigation: the missing-record refusal is tested on the toy's own fixture repo only.
 
 ## Out of scope
 
