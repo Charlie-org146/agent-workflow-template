@@ -3,7 +3,35 @@
 - Slug: v120-merge-gap-fresh-reader-2
 - Review: one
 - Touches: skills/workflow-delivery/scripts/outcomes.py, skills/workflow-release/scripts/cutcheck.py, skills/workflow-release/scripts/release.py, skills/workflow-delivery/SKILL.md, dev/toy/test-merge-gap-reader.sh, .loop/regression.tsv, skills/workflow-release/scripts/merge.py, skills/workflow-release/scripts/merge_steps.py, skills/workflow-delivery/scripts/gaps.py
-- ETA: 320 active minutes (estimate 256m plus a 25% margin)
+- ETA: 600 active minutes (estimate 480m plus a 25% margin)
+
+## The rule
+
+Requirements GOAL-8, TASK-4, REVW-2, REVW-3, DCID-2, DCID-3, DCID-7 and RED-7 of #6073: a goal does not merge until a reader who has not seen the build has checked the delivered change against the written requirements, plan and issue and listed every gap, the result is recorded on the pull request, and a gap list covering all merged goals exists before a release cut. A gap is a line, never a stop, except a gap marked safety or privacy (DCID-7, RED-7): recording it does not block delivery; only a missing reader record at merge, or a missing gap list at the cut, does.
+
+## Who keeps it today
+
+- Review as a step: a reviewer runs in the delivery flow, but nothing tests that it started with no session context (REVW-2) or that its reply is recorded on the pull request (REVW-3).
+- Fresh reader for findings only: outcomes.py (line 259, `--reader`) takes a fresh reader's reply ending `VERDICT: FIXED`, for one finding at a time, never for the whole change.
+- Before the cut: cutcheck.py prints skipped and light checks across goals; it lists no requirement gaps. The v1.1.0 gap list was written by hand by the console.
+- Spec-change issues (DCID-3) and the PR record list (DCID-2) are kept by a person today.
+
+## Tool that will enforce it
+
+1. A merge-time record in outcomes.py: `--gap-reader REPLY` accepts a reply with one `GAP:` line per gap or `GAPS: none`, ending `VERDICT: READ`, plus the read-count result of goal v120-how-we-build-1's check for that head (G1 adds no count check of its own). The merge gate refuses a goal whose pull request has no such record for the head commit; a `GAP:` line never refuses, except one marked safety or privacy.
+2. Gap lines are stored in a file committed on the branch (DCID-8) and listed on the pull request (DCID-2); a gap that changes a requirement text opens one spec-change issue (DCID-3). A gap marked safety or privacy is not stored on the branch or posted: it refuses the merge and is held for the owner.
+3. cutcheck.py gains a gap list across the goals of a release (from those files), printed before the cut; release.py's cut procedure refuses when the list was not produced for the current set of merged goals.
+
+## Tests (each seen RED first, then GREEN, on GitHub only)
+
+Toy dev/toy/test-merge-gap-reader.sh, rows in .loop/regression.tsv:
+- merge-no-reader-refused: merge with no reader record is refused (slip refused).
+- reader-needs-count-check-result: both states. With goal v120-how-we-build-1's read-count check not on main, the gate records 'read-count: not present' and judges the reader record without it; with the check on main, a record whose check failed is not accepted and one whose check passed is. G1 only reads that result.
+- gap-line-never-blocks: a reply with GAP lines (a gap not marked safety or privacy) is recorded and the merge proceeds (DCID-7).
+- safety-gap-refuses-unposted: a reply with a GAP line marked safety or privacy refuses the merge, and its text is written neither to the branch's gap file nor to the pull request; only that one is held.
+- gap-list-before-cut: the cut with no gap list is refused; with one it proceeds.
+- spec-change-issue-once: a gap on a requirement opens exactly one issue (dry-run form, no GitHub write).
+- The defect-test rule and the printed-lines rule belong to goal G5; the touches-line rule belongs to goal v120-how-we-build-1. G1 reads those tools' results and keeps none of them itself.
 
 ## Done lines
 
@@ -14,6 +42,20 @@ Frozen. A wrong done line needs a new goal.
 3. Given a release with merged goals, then a gap list is printed before the cut and the cut is refused without it.
 4. The standard package line.
 
+## Search and adoption
+
+- Repo: outcomes.py `--reader` (fresh reader per finding), cutcheck.py (pre-cut list), review.py in workflow-release, start_review.py. Adopted: all four are extended, none replaced.
+- Online (one search, 2026-12): link-presence actions (validate-issues-over-pull-requests, pr-linked-issues-action, pr-compliance-action, pr-lint-action) only check that an issue is linked, not whether the change meets it; CodeRabbit's issue validation judges a diff against linked issues but is a hosted product that cannot run unattended inside this loop or record into our files. Not adopted. We build our own record and gate because no open-source action compares requirements to a diff and ours must write to the branch and gate the merge; the reader itself is a fresh agent, as outcomes.py already does.
+
+## Estimate
+
+480 active minutes: outcomes.py record and gate 150, cutcheck/release gap list 120, toy and rows with red runs 130, docs and review 80.
+
 ## Verify by hand
 
-<!-- Numbered steps for a person, each with an Expect: line. A release needs this. -->
+1. Open a pull request with no reader record and try the merge. Expect: refused.
+2. Run the release cut with no gap list. Expect: refused.
+
+## PR notes
+
+<!-- Written by the goal's own tool when the goal runs. -->
