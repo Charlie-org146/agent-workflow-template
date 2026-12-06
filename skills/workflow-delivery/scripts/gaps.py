@@ -13,8 +13,9 @@ A fresh reader's reply has one line per gap, `GAP: <text>` or `GAP[safety]: <tex
 beside the run record (`SLUG.gaps.jsonl`). A gap marked safety or privacy is never written to the gap file or the pull request: only its class
 and its line number in the reply are kept (no text, no hash), it refuses the merge and stays held until the owner clears it at a new head. Any other `GAP` line that names safety or privacy without
 the exact marker is refused (GAP_MARKER_MALFORMED). An ordinary gap never refuses (DCID-7). Exit 4 refuses, 0 passes; merge.py and release.py call gate() and cut_gate() and print a Refused.
-The read-count result of goal v120-how-we-build-1 is only read: while its tool is not on the base the record says `read-count: not present`;
-once it is on the base this gate cannot read its result and refuses (GAP_READ_COUNT_ERROR) until the two are joined. Standard library only."""
+The read-count result of goal v120-how-we-build-1 is only read, through one interface: READ_COUNT_TOOL on the base holds
+`result(top, slug, head) -> (passed, text)`. While that file is not on the base the record says `read-count: not present`; once it is, an error
+loading or running it refuses (GAP_READ_COUNT_ERROR) and a failed check refuses (GAP_READ_COUNT_FAILED); a pass is noted `read-count: passed`. Standard library only."""
 import argparse
 import glob
 import hashlib
@@ -95,11 +96,22 @@ def add(runs, slug, **data):
         handle.write(json.dumps(dict(data, at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())), sort_keys=True) + "\n")
 
 
-def count_state(root, base):
-    """'not present' while the read-count check is not on the base; refuses once it is (its result is not read here)."""
+def count_state(root, base, slug, head):
+    """The read-count result of goal v120-how-we-build-1's check for this head. Its interface: the file READ_COUNT_TOOL on the base holds
+    `result(top, slug, head) -> (passed: bool, text: str)`. Not on the base: the note 'read-count: not present'. On the base: it is loaded and
+    asked; an import error, an exception or a malformed answer refuses (GAP_READ_COUNT_ERROR), a failed check refuses (GAP_READ_COUNT_FAILED)."""
     if sh(["git", "cat-file", "-e", "%s:%s" % (base, READ_COUNT_TOOL)], root)[0] != 0:
         return "read-count: not present"
-    refuse("GAP_READ_COUNT_ERROR", "the read-count check is on %s but this gate cannot read its result; join the two goals" % base)
+    try:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("read_counts_check", os.path.join(root, READ_COUNT_TOOL))
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        passed, text = module.result(root, slug, head)
+    except Exception as error:  # an unreadable check fails closed
+        refuse("GAP_READ_COUNT_ERROR", "the read-count check is on %s but could not be run (%s)" % (base, type(error).__name__))
+    passed is True or refuse("GAP_READ_COUNT_FAILED", "the read-count check failed for %s at %s: %s" % (slug, head[:12], str(text)[:120]))
+    return "read-count: passed"
 
 
 def rev(root, ref):
@@ -114,8 +126,8 @@ def record(root, runs, slug, reply, base, head):
     except OSError:
         refuse("GAP_REPLY", "the reply file cannot be read")
     ordinary, held = parse(text)
-    note = count_state(root, base)
     head = rev(root, head)
+    note = count_state(root, base, slug, head)
     path = os.path.join(root, GAP_DIR, slug + ".md")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     body = "# Gaps: %s\n\nRead at %s by a fresh reader.\n\n" % (slug, head[:12]) + ("\n".join("- " + g for g in ordinary) if ordinary else "No gaps.") + "\n"
@@ -146,7 +158,7 @@ def gate(root, runs, slug, base, head):
     reads = [e for e in found if e["kind"] == "read"]
     reads or refuse("GAP_READER_MISSING", "%s has no fresh-reader gap record. Fix: record the reader's reply: gaps.py record %s --file REPLY" % (slug, slug))
     last, head = reads[-1], rev(root, head)
-    count_state(root, base)
+    count_state(root, base, slug, head)
     stale = "GAP_READER_STALE", "the gap record was read at %s, not at %s; record a fresh reader's reply at the head" % (last["base_head"][:12], head[:12])
     path = "%s/%s.md" % (GAP_DIR, slug)
     if last["base_head"] != head:

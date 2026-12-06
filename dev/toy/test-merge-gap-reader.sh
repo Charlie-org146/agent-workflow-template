@@ -44,8 +44,21 @@ gp record g1 --file "$BASE/reply.txt"; commit_gaps; gp gate g1; want "GAPS: none
 # 4. reader-needs-count-check-result: both states of goal v120-how-we-build-1's check.
 mk c4; reply 'GAPS: none\nVERDICT: READ\n'
 gp record g1 --file "$BASE/reply.txt"; want "check not on base: noted" 0 'read-count: not present'
-mk c4b; g checkout -q main; mkdir -p "$R/skills/workflow-delivery/scripts"; : > "$R/skills/workflow-delivery/scripts/read_counts.py"; g add -A; g commit -q -m tool; g checkout -q feat; g merge -q main -m m
-gp record g1 --file "$BASE/reply.txt"; want "check on base: record refused (no result to read)" 4 'GAP_READ_COUNT_ERROR'
+rc() { g checkout -q main; mkdir -p "$R/skills/workflow-delivery/scripts"; printf "$1" > "$R/skills/workflow-delivery/scripts/read_counts.py"; g add -A; g commit -q -m tool; g checkout -q feat; g merge -q main -m m; }
+mk c4b; rc 'def result(top, slug, head):
+    return (True, "ok")
+'; gp record g1 --file "$BASE/reply.txt"; want "check on base, passed: noted" 0 'read-count: passed'
+mk c4c; rc 'def result(top, slug, head):
+    return (False, "3 of 5 lines read")
+'; gp record g1 --file "$BASE/reply.txt"; want "check on base, failed: refused" 4 'GAP_READ_COUNT_FAILED'
+mk c4d; rc 'def result(:
+'; gp record g1 --file "$BASE/reply.txt"; want "check on base, import error: fails closed" 4 'GAP_READ_COUNT_ERROR'
+mk c4e; rc 'def result(top, slug, head):
+    raise OSError("no result")
+'; gp record g1 --file "$BASE/reply.txt"; want "check on base, exception: fails closed" 4 'GAP_READ_COUNT_ERROR'
+mk c4f; rc 'def result(top, slug, head):
+    return "yes"
+'; gp record g1 --file "$BASE/reply.txt"; want "check on base, malformed answer: fails closed" 4 'GAP_READ_COUNT_ERROR'
 
 # 5. safety-gap-refuses-unposted: a safety or privacy gap refuses; its text is stored nowhere; only it is held.
 mk c5; reply 'GAP: an ordinary gap\nGAP[safety]: SECRETWORD-8841 leaks\nVERDICT: READ\n'
