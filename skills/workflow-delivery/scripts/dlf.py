@@ -9,6 +9,7 @@ import urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import private  # noqa: E402
+import records  # noqa: E402
 try:
     import owner_gate
 except Exception:
@@ -21,7 +22,7 @@ EVENT = re.compile(r"<!-- dlf-event key=(\S+) state=(\w+) -->")
 
 def drift_note(auto, seen):
     """ETA_DRIFT with both figures, added to a stop that happens anyway: the goal file's ETA and the run record's disagree."""
-    found = auto.eta_drift(seen)
+    found = records.eta_drift(seen)
     return "; ETA_DRIFT: the goal file says %dm and the run record says %dm" % found if found else ""
 
 
@@ -296,7 +297,7 @@ def budget_stop(slug, state, runs, cfg_, at=None, save=None, top=""):
     minutes, on = fit.active_minutes(state, at, cfg_), bool(top and runs) and setting(top, slug)[0]  # no run folder: nothing to file on
     on and retry(top, runs, slug)
     auto = fit.monitor("auto", True) if seen.get("eta") or seen.get("eta_extend") else None
-    edited = auto and auto.eta_edited(seen)
+    edited = records.eta_edited(seen)
     edited and sys.exit("REFUSED: the stored ETA of %s is %dm but %dm was frozen at its start, with no owner record. Fix: the operation session restores it or "
                         "records an owner extension with goal.py set %s --eta-extend N --owner-record ID (ETA_EDITED)" % (slug, edited[1], edited[0], slug))
     eta = bool(auto) and auto.eta_over(seen, minutes)

@@ -329,8 +329,9 @@ def eta(root, name):
     if name in HONEST:
         import file as filing
         return filing.honesty(root, name, module)
+    import eta_goal
     return [row(level, "hygiene", text.split()[0], name, text, "sessions.py owner-words with --ids full-auto-rule, or goal.py set with an owner record")
-            for rule, level, text in module.eta_rows(root) + module.auto_rows(root) if rule == name]
+            for rule, level, text in module.eta_rows(root) + module.auto_rows(root) + eta_goal.rows(root, module) if rule == name]
 
 
 GUARD_FUNCTIONS = {"private": private, "scan-hook": scan_hook, "workflow-permissions": workflow_permissions,

@@ -56,11 +56,9 @@ def check_record(state, step, text, cfg, result):
     bad = applies(state, step, "sizing") and sizing.check(state, step, text)
     if bad:
         return "", bad, None, []
-    if result == "done" and step in ("plan", "review") and applies(state, step, "records"):  # DCID-8, REVW-3: the record is on the branch
-        top, slug = role.git_out("rev-parse", "--show-toplevel"), state.get("slug", "")
-        bad = top and (records.plan_record if step == "plan" else records.review_record)(top, slug)
-        if bad:
-            return "", bad, None, []
+    bad = records.gate(state, step, result)
+    if bad:
+        return "", bad, None, []
     got = _record(state, step, text, cfg, result)
     return (got[0] + sizing.light(state, step),) + got[1:]
 

@@ -42,7 +42,7 @@ FOUND = re.compile(r"<!-- loop-health (.+?)(?: evidence=(\w+))?(?: placed=(\S*))
 GROUPS = tuple(g for g in G.ORDER if g != "controls") + ("review",)
 DEFAULT = tuple(g for g in G.ORDER if g not in ("mine", "controls"))  # a preview with no group names these
 BAD = ("WARN", "FAIL", "UNREAD")
-# Shown, never filed: local state, the controls, the check's own clock.
+# Shown, never filed.
 REPORT_ONLY = ("test-time", "suite-cap", "worktrees", "local-branches", "idle-sessions", "eta-missing", "eta-extended", "eta-overrun", "eta-edited", "eta-drift", "auto-safety", "auto-record", "scan-hook", "hooks", "check-time", "control",
                "finding-age")  # finding-age would feed itself
 

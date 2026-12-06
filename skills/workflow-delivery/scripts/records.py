@@ -79,3 +79,30 @@ def rotate(reply, step, top, slug, on):
             n += 1
         os.replace(last, "%s.%d" % (last, n))
     os.replace(reply, last)
+
+
+def gate(state, step, result):
+    """The record step's refusal (why, fix, code) for a plan or review that ends done with no committed record, else None. Binds a goal whose
+    step began after the `records` rule (state rules_at), like every guards rule."""
+    held = (state.get("rules_at") or {}).get(step) if isinstance(state.get("rules_at"), dict) else None
+    if result != "done" or step not in ("plan", "review") or not (held is None or "records" in held):
+        return None
+    top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True).stdout.strip()
+    return (plan_record if step == "plan" else review_record)(top, state.get("slug", "")) if top else None
+
+
+def eta_edited(seen):
+    """(frozen, stored) minutes when a run record's stored ETA differs from the figure stamped at the freeze (ETA_EDITED); an owner extension
+    lives apart in eta_extend, and a record frozen before the figure was kept is never read as edited."""
+    eta = seen.get("eta") if isinstance(seen.get("eta"), dict) else {}
+    first, held = eta.get("first"), eta.get("minutes")
+    return (first, held) if isinstance(first, int) and isinstance(held, int) and first != held else None
+
+
+def eta_drift(run):
+    """(goal file minutes, run record minutes) when the goal file at the worktree's HEAD names another ETA than the run record (ETA_DRIFT)."""
+    eta, tree, slug = run.get("eta") if isinstance(run.get("eta"), dict) else {}, run.get("worktree"), run.get("slug")
+    if not (isinstance(eta.get("minutes"), int) and tree and slug and os.path.isdir(tree)):
+        return None
+    found = re.search(r"^- ETA: (\d+) active minutes", show(tree, ".loop/goals/%s.md" % slug) or "", re.M)
+    return (int(found.group(1)), eta["minutes"]) if found and int(found.group(1)) != eta["minutes"] else None

@@ -2,7 +2,7 @@
 # windows: ok
 # reads: skills/workflow-delivery/scripts/records.py skills/workflow-delivery/scripts/guards.py skills/workflow-delivery/scripts/flow_steps.py skills/workflow-delivery/scripts/dlf.py skills/workflow-delivery/scripts/fit_budget.py
 # reads: skills/workflow-docs/scripts/pagelock.py skills/workflow-docs/scripts/docs.py skills/workflow-docs/scripts/prd.py skills/workflow-docs/scripts/render.py skills/workflow-docs/scripts/milestones.py
-# reads: skills/workflow-monitoring/scripts/auto.py skills/workflow-health/scripts/controls.py skills/workflow-health/scripts/rules.py
+# reads: skills/workflow-health/scripts/eta_goal.py skills/workflow-health/scripts/controls.py skills/workflow-health/scripts/rules.py
 """v120-goal-records: a goal keeps a plan record and a review record on its branch, a passed ETA is never edited silently, and a page has one writer.
 
 Calls the real functions in throwaway git repos: no model, no network.
@@ -21,10 +21,9 @@ import tempfile
 import time
 
 root = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
-for skill in ("delivery", "monitoring", "docs", "health"):
+for skill in ("delivery", "docs", "health"):
     sys.path.insert(0, os.path.join(root, "skills", "workflow-" + skill, "scripts"))
 import records  # noqa: E402
-import auto  # noqa: E402
 import pagelock  # noqa: E402
 import controls  # noqa: E402
 import rules  # noqa: E402
@@ -128,11 +127,11 @@ try:
           "the earlier review reply is kept as .last.1, not lost")
 
     # 4. the stored ETA
-    check(auto.eta_edited({"eta": {"minutes": 30, "first": 20}}) == (20, 30), "a stored ETA edited from its frozen figure is found (ETA_EDITED)")
-    check(auto.eta_edited({"eta": {"minutes": 30, "first": 30}, "eta_extend": [{"by": 15, "record": "o1"}]}) is None, "an owner extension is not an edit")
-    check(auto.eta_edited({"eta": {"minutes": 30}}) is None, "a record frozen before the figure was kept is never refused")
-    check(auto.eta_drift({"slug": "g1", "worktree": top, "eta": {"minutes": 30}}) == (45, 30), "the goal file and the run record naming two ETAs show ETA_DRIFT with both figures")
-    check(auto.eta_drift({"slug": "g1", "worktree": top, "eta": {"minutes": 45}}) is None, "equal ETAs show no drift")
+    check(records.eta_edited({"eta": {"minutes": 30, "first": 20}}) == (20, 30), "a stored ETA edited from its frozen figure is found (ETA_EDITED)")
+    check(records.eta_edited({"eta": {"minutes": 30, "first": 30}, "eta_extend": [{"by": 15, "record": "o1"}]}) is None, "an owner extension is not an edit")
+    check(records.eta_edited({"eta": {"minutes": 30}}) is None, "a record frozen before the figure was kept is never refused")
+    check(records.eta_drift({"slug": "g1", "worktree": top, "eta": {"minutes": 30}}) == (45, 30), "the goal file and the run record naming two ETAs show ETA_DRIFT with both figures")
+    check(records.eta_drift({"slug": "g1", "worktree": top, "eta": {"minutes": 45}}) is None, "equal ETAs show no drift")
     for rule in ("eta-edited", "eta-drift"):
         check(rule in controls.CONTROLS and rule in rules.FUNCTIONS, "health has %s with its negative control" % rule)
 
