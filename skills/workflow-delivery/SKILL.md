@@ -171,3 +171,4 @@ Asking the agent for one of these runs exactly the routine beside it, from the s
 | `/workflow-delivery start-review SLUG` | `python3 scripts/goal.py start-review SLUG` |
 | `/workflow-delivery start SLUG ID` | `python3 scripts/goal.py start SLUG --owner-record ID` |
 | `/workflow-delivery revert SLUG N` | `python3 scripts/goal.py revert SLUG N` |
+| `/workflow-delivery gaps record SLUG FILE` | `python3 scripts/gaps.py record SLUG --file FILE` (a fresh reader's reply: `GAP:` lines, `GAP[safety]:` or `GAP[privacy]:` for a held one, or `GAPS: none`, ending `VERDICT: READ`; writes `.loop/gaps/SLUG.md` to commit; `gate SLUG` is what merge.py runs; `list` prints the gap list the cut needs, as does `cutcheck.py --gaps`; `hold-clear SLUG --owner-record ID --head SHA`) |

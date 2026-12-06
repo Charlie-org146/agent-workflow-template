@@ -127,6 +127,18 @@ def title_of(version, slug):
   return "Release v%s (%s)" % (version, slug)
 
 
+def gap_refusal(state, top, runs, slug, base, head):
+  """"" or why the fresh-reader gap gate refuses this goal (done line 1; GAP_READER_MISSING and the rest); one gate for a single merge and a batch."""
+  gp, stop = ar.sibling("gaps")
+  if stop:
+    return stop[0]
+  try:
+    gp.gate(top, runs, slug, "origin/" + base, head)
+  except gp.Refused as why:
+    return "%s. Nothing was merged." % why
+  return ""
+
+
 def view(top, ref):
   got = ar.sh(["gh", "pr", "view", ref, "--json", FIELDS], cwd=top)
   try:
@@ -210,6 +222,10 @@ def main():
   if args.batch or len(args.slug) > 1:
     if not (args.batch and cfg.get("merge_batch") is True):
       sys.exit("REFUSED: several goals need --batch and merge_batch true. Nothing merged.")
+    for s in args.slug:  # a batch passes through the same fresh-reader gap gate, goal by goal, at each goal's own branch
+      one = load(os.path.join(os.path.abspath(common), "loop", "runs", s + ".json")) or {}
+      why = gap_refusal(one, top, os.path.join(os.path.abspath(common), "loop", "runs"), s, base, "origin/" + str(one.get("branch")))
+      why and sys.exit("REFUSED: %s: %s" % (s, why))
     held = [s for s in args.slug if (load(os.path.join(os.path.abspath(common), "loop", "runs", s + ".cover.json")) or {}).get("claim")]
     held and sys.exit("REFUSED: %s ran with a cover and cannot join a batch; merge it alone: merge.py SLUG (COVER_NOBATCH)." % ", ".join(held))
     pods and pods.merge_lock(os.path.abspath(common))
@@ -285,6 +301,8 @@ def main():
     rd, stop = ar.sibling("reads")  # done lines 1 and 2: a CHECK line that names a review needs a current recorded read
     stop and ar.fail(state, stop[0])  # a gate that cannot load refuses, as the private scan does
     gap = rd.review_gap(lambda a: (lambda r: (r.returncode, r.stdout))(run(a, top)), state, "origin/" + base, head, cfg)
+    gap and ar.fail(state, gap)
+    gap = gap_refusal(state, top, runs, slug, base, new or head)
     gap and ar.fail(state, gap)
     held, noted = missing_ids(top, cfg, head)
     if held:

@@ -339,6 +339,13 @@ def cmd_cut(args):
     unmet, left = criteria_trouble(cwd, cfg)
     if unmet:
         sys.exit("REFUSED: criteria without a passing regression row: %s." % ", ".join(unmet))
+    import autorelease
+    gp, stop = autorelease.sibling("gaps")
+    stop and sys.exit("REFUSED: %s" % stop[0])
+    try:
+        gp.cut_gate(cwd, os.path.dirname(state_path(slug)), "origin/" + base)
+    except gp.Refused as why:
+        sys.exit("REFUSED: %s" % why)
     held = release_docs.debt(cwd, slug, os.path.dirname(state_path(slug)))
     held and sys.exit("REFUSED: deliver-first lines stand between this release and its cut:\n%s" % held)
     import review  # review imports release

@@ -72,8 +72,15 @@ def main(argv):
     ap.add_argument("slugs", nargs="*")
     ap.add_argument("--release", default="")
     ap.add_argument("--require-full", metavar="CHECK", default="")
+    ap.add_argument("--gaps", action="store_true", help="print the gap list of every goal merged on the base and mark it for the cut (gaps.py list)")
     args = ap.parse_args(argv)
     need()
+    if args.gaps:
+        import gaps
+        root = git("rev-parse", "--show-toplevel").stdout.strip()
+        runs = os.path.join(os.path.abspath(git("rev-parse", "--git-common-dir").stdout.strip()), "loop", "runs")
+        gaps.show_list(root, runs, "origin/" + sizing.base_cfg()[0])
+        return 0
     found = states(args.slugs, args.release)
     lines = skipped(found)
     print("\n".join(lines) if lines else "no check was skipped or run light")

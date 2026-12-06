@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+# The fresh reader's gap record at merge and the gap list before the cut (v120-merge-gap-fresh-reader-2; #6073). Each case builds its own toy repo.
+# Exits 0 only when every case behaves as asserted: a printed line alone never passes.
+set -u
+HERE="$(cd "$(dirname "$0")/../.." && pwd)"
+GAPS="$HERE/skills/workflow-delivery/scripts/gaps.py"
+PY="${PYTHON:-python3}"; command -v "$PY" >/dev/null 2>&1 || PY=python
+FAILED=0
+fail() { echo "FAILED: $1"; FAILED=$((FAILED + 1)); }
+pass() { echo "ok: $1"; }
+BASE="$(mktemp -d)"; trap 'rm -rf "$BASE"' EXIT
+export HOME="$BASE/home"; mkdir -p "$HOME"
+
+g() { git -C "$R" "$@"; }
+mk() { # a repo with main and a feature branch one commit ahead; the run folder beside it
+  R="$BASE/$1"; RUNS="$BASE/$1-runs"; rm -rf "$R" "$RUNS"; mkdir -p "$R" "$RUNS"
+  git -C "$R" init -q -b main . && g config user.email t@example.test && g config user.name toy
+  echo a > "$R/a.txt"; g add -A; g commit -q -m base
+  g checkout -q -b feat; echo b > "$R/b.txt"; g add -A; g commit -q -m feat
+}
+gp() { OUT="$($PY "$GAPS" "$@" --root "$R" --runs "$RUNS" --base main 2>&1)"; CODE=$?; }
+# want NAME EXIT REGEX: the last gp call exited EXIT and printed REGEX.
+want() {
+  if [ "$CODE" != "$2" ]; then fail "$1: exit $CODE, wanted $2: $OUT"; return 1; fi
+  if ! printf '%s\n' "$OUT" | grep -Eq "$3"; then fail "$1: output lacks /$3/: $OUT"; return 1; fi
+  pass "$1"
+}
+reply() { printf "$1" > "$BASE/reply.txt"; }
+commit_gaps() { g add -A; g commit -q -m "gaps"; }
+
+# 1. merge-no-reader-refused: no reader record for the head is refused.
+mk c1; gp gate g1; want "merge-no-reader-refused" 4 'GAP_READER_MISSING'
+
+# 2. gap-line-never-blocks: GAP lines are recorded and the merge gate passes once the gap file is committed (DCID-7, DCID-8).
+mk c2; reply 'GAP: the page names no flow for DEL-3\nGAP: the toy lacks a case\nVERDICT: READ\n'
+gp record g1 --file "$BASE/reply.txt"; want "gap lines recorded" 0 '^RECORDED g1: 2 gap line'
+commit_gaps; gp gate g1; want "gap-line-never-blocks" 0 '^OK gaps g1: 2 gap line'
+grep -q 'the toy lacks a case' "$R/.loop/gaps/g1.md" || fail "the gap file lacks a gap"
+
+# 3. GAPS: none passes; a record is still needed.
+mk c3; reply 'GAPS: none\nVERDICT: READ\n'
+gp record g1 --file "$BASE/reply.txt"; commit_gaps; gp gate g1; want "GAPS: none" 0 '^OK gaps g1: 0 gap line'
+
+# 4. reader-needs-count-check-result: both states of goal v120-how-we-build-1's check.
+mk c4; reply 'GAPS: none\nVERDICT: READ\n'
+gp record g1 --file "$BASE/reply.txt"; want "check not on base: noted" 0 'read-count: not present'
+mk c4b; g checkout -q main; mkdir -p "$R/skills/workflow-delivery/scripts"; : > "$R/skills/workflow-delivery/scripts/read_counts.py"; g add -A; g commit -q -m tool; g checkout -q feat; g merge -q main -m m
+gp record g1 --file "$BASE/reply.txt"; want "check on base: record refused (no result to read)" 4 'GAP_READ_COUNT_ERROR'
+
+# 5. safety-gap-refuses-unposted: a safety or privacy gap refuses; its text is stored nowhere; only it is held.
+mk c5; reply 'GAP: an ordinary gap\nGAP[safety]: SECRETWORD-8841 leaks\nVERDICT: READ\n'
+gp record g1 --file "$BASE/reply.txt"; want "held gap refuses" 4 'GAP_HELD'
+printf '%s\n' "$OUT" | grep -q 'SECRETWORD' && fail "the held text was printed"
+grep -rq 'SECRETWORD' "$R/.loop" "$RUNS" 2>/dev/null && fail "the held text was stored"
+grep -q 'an ordinary gap' "$R/.loop/gaps/g1.md" || fail "the ordinary gap was not recorded"
+commit_gaps; gp gate g1; want "gate refuses while the hold is open" 4 'GAP_HELD'
+gp hold-clear g1 --owner-record o9 --head HEAD; want "a hold does not clear at its own head" 4 'GAP_HOLD_HEAD'
+echo c > "$R/c.txt"; commit_gaps
+gp hold-clear g1 --owner-record "" --head HEAD; want "a hold needs the owner's record" 4 'GAP_HOLD_RECORD'
+gp hold-clear g1 --owner-record o9 --head HEAD; want "hold cleared at a new head" 0 '^CLEARED 1 hold'
+
+# 6. a malformed reply is refused, never stored as ordinary.
+mk c6; reply 'GAP (safety): x\nVERDICT: READ\n'; gp record g1 --file "$BASE/reply.txt"; want "prose marker refused" 4 'GAP_MARKER_MALFORMED'
+reply 'GAP: this is a privacy problem\nVERDICT: READ\n'; gp record g1 --file "$BASE/reply.txt"; want "unmarked privacy word refused" 4 'GAP_MARKER_MALFORMED'
+reply 'GAP: fine\n'; gp record g1 --file "$BASE/reply.txt"; want "no VERDICT line refused" 4 'GAP_VERDICT'
+reply 'GAPS: none\nGAP: fine\nVERDICT: READ\n'; gp record g1 --file "$BASE/reply.txt"; want "none mixed with a gap refused" 4 'GAP_MARKER_MALFORMED'
+[ -e "$R/.loop/gaps/g1.md" ] && fail "a refused reply wrote a gap file"
+
+# 7. a stale record: a commit after the read that is not the gap file.
+mk c7; reply 'GAPS: none\nVERDICT: READ\n'; gp record g1 --file "$BASE/reply.txt"; commit_gaps
+echo more > "$R/more.txt"; commit_gaps; gp gate g1; want "stale record after a move" 4 'GAP_READER_STALE'
+mk c7b; reply 'GAP: one\nVERDICT: READ\n'; gp record g1 --file "$BASE/reply.txt"; commit_gaps
+echo edited >> "$R/.loop/gaps/g1.md"; commit_gaps; gp gate g1; want "gap file edited after the read" 4 'GAP_READER_STALE'
+
+# 8. gap-list-before-cut: the cut with no list is refused; with one it proceeds; a changed set needs a new list.
+mk c8; g checkout -q main; mkdir -p "$R/.loop/gaps"; printf -- '- a gap\n' > "$R/.loop/gaps/g1.md"; g add -A; g commit -q -m gaps
+gp cut-gate; want "cut with no gap list refused" 4 'CUT_NO_GAP_LIST'
+gp list; want "gap list printed" 0 '^g1: a gap'; printf '%s\n' "$OUT" | grep -q '^GAP LIST: 1 goal file' || fail "the list names no count"
+gp cut-gate; want "cut with the list proceeds" 0 '^OK gap list'
+printf -- '- another\n' > "$R/.loop/gaps/g2.md"; g add -A; g commit -q -m more; gp cut-gate; want "a changed set needs a new list" 4 'CUT_NO_GAP_LIST'
+
+# 9. post-G1 goals: merged after gaps.py reached the base and no gap file refuses; merged before passes. gh is stubbed.
+mk c9; g checkout -q main; mkdir -p "$R/.loop/gaps" "$R/skills/workflow-delivery/scripts"; printf -- '- a gap\n' > "$R/.loop/gaps/g1.md"; g add -A; g commit -q -m gaps
+OLD="$(g rev-parse HEAD)"; : > "$R/skills/workflow-delivery/scripts/gaps.py"; g add -A; g commit -q -m "gate lands"; NEW_GATE="$(g rev-parse HEAD)"
+echo x > "$R/x.txt"; g add -A; g commit -q -m "later"; LATER="$(g rev-parse HEAD)"
+printf '#!/usr/bin/env bash\ncase "$3" in 11) echo %s;; 12) echo %s;; esac\n' "$OLD" "$LATER" > "$BASE/gh"; chmod +x "$BASE/gh"; export GAPS_GH="$BASE/gh"
+printf '{"slug":"old1","release":"merged","pr":"11"}' > "$RUNS/old1.json"
+gp list; gp cut-gate; want "a goal merged before the gate needs no gap file" 0 '^OK gap list'
+printf '{"slug":"new1","release":"merged","pr":"12"}' > "$RUNS/new1.json"
+gp cut-gate; want "a goal merged after the gate with no gap file refused" 4 'new1.*CUT_NO_GAP_LIST'
+unset GAPS_GH
+
+# 10. spec-change-issue-once: one issue key per requirement and goal, never twice (dry run).
+mk c10; reply 'GAP: DEL-3 is not met\nVERDICT: READ\n'; gp record g1 --file "$BASE/reply.txt"; want "first record names the issue" 0 'SPEC_CHANGE_ISSUE DEL-3:g1'
+reply 'GAP: DEL-3 is still not met\nGAP: DEL-4 is missing\nVERDICT: READ\n'; gp record g1 --file "$BASE/reply.txt"
+printf '%s\n' "$OUT" | grep -c 'SPEC_CHANGE_ISSUE DEL-3:g1' | grep -qx 0 || fail "the issue for DEL-3 was named twice"
+printf '%s\n' "$OUT" | grep -q 'SPEC_CHANGE_ISSUE DEL-4:g1' || fail "the new requirement named no issue"
+
+# 11. the gates are wired: merge.py runs the gap gate for a merge and a batch; release.py runs the cut gate.
+grep -q 'gap_refusal(state, top, runs, slug, base' "$HERE/skills/workflow-release/scripts/merge.py" && grep -q 'gap_refusal(one, top' "$HERE/skills/workflow-release/scripts/merge.py" || fail "merge.py does not call the gap gate on both paths"
+grep -q 'cut_gate(' "$HERE/skills/workflow-release/scripts/release.py" || fail "release.py does not call the cut gate"
+
+if [ "$FAILED" = 0 ]; then echo "ALL PASS"; exit 0; fi
+echo "$FAILED FAILED"; exit 1
