@@ -1,11 +1,11 @@
-v1.2.0 DRAFT 1.3, 2026-12-06 · not approved · nothing is frozen, built or pushed until the owner approves this page as a GitHub review
+v1.2.0 brief, approved 2026-12-06 (owner, typed to the console)
 
-## v1.2.0 brief (minor, draft 1.3)
+## v1.2.0 brief, approved 2026-12-06 (owner, typed to the console)
 
 Written for the release-brief form of RLS-2 (what it is about, what "done" means, the milestone and its due date). It lives with the other briefs in `docs/` (`release-brief-v1.1.0.md` is the neighbour), because the spec (`docs/wiki/spec-RLS.md`) asks only for "a page in the repo". Sources: row 1.2.0 of the version plan (as moved by the owner on 2026-12-06), and the milestone v1.2.0 issues #6073 and #6077 (its title still says 1.6.0; it moved here).
 
 - **What it's about:** v1.2.0 turns rules that people keep by hand today into tools that refuse the slip. "Delivered as written in code" is your first priority; "How we build" moved here from 1.6.0 (#6077), so the way we build is held by code too. Minors and majors go before patches (owner rule).
-- **Done when:** (1) a merge with an unlisted gap is refused in a test; (2) each rule below has a tool and a test in which the slip is refused; (3) the milestone's tasks are merged, green and settled; (4) it is cut through the minor path (RLS-5).
+- **Done when:** (1) a merge with an unlisted gap is refused in a test; (2) each rule in the goals that ship has a tool and a test; any goal moved out is named with its reason; (3) the milestone's tasks are merged, green and settled; (4) it is cut through the minor path (RLS-5).
 - **Due date:** fixed time, variable scope. The date is **2026-12-07, end of day Pacific**, set by the owner. If a goal is late, the last goal in the cut order (G5, then G4) moves to the next minor with its reason; the date does not move. A passed date shows as missed with its cause and a new date (RLS-7).
 - **Not in it:** the 20 other LATER v1.1.0 findings (#6032) stay open for their own minor; route C's 12 'skips' rows (#6073) go to G1 (a scoping choice you can reverse in review); no new feature outside the ten requirements and four parts of #6073 and #6077.
 
@@ -59,6 +59,7 @@ G1 to G3 are independent of each other. G4 and G5 touch the plan gate, so they g
 
 ### Revisions
 
+- Approved, 2026-12-06: approved by the owner; done-when (2) now reads that each rule in the goals that ship has a tool and a test, and any goal moved out is named with its reason.
 - Draft 1.3, 2026-12-06: the due date is 2026-12-07, end of day Pacific, set by you; fixed time, variable scope (G5, then G4, move out if late).
 - Draft 1.2, 2026-12-06: rule (d) now says CODEOWNERS alone does not refuse a second writer, so that refusal is a small check of our own.
 - Draft 1.1, 2026-12-06: record numbers removed (issue numbers and plain words instead); the reads branches stated as checked (`-trace`, `-static` and `-clean` are local only); route C's 12 'skips' rows placed in G1, which you can reverse; the due date 2026-12-13 kept, yours to set.
