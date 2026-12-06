@@ -44,7 +44,7 @@ Each row that checks printed lines also needs the toy to exit 0, and a row for a
 
 ## What could break
 
-The merge gate is used by every goal: a bug refuses every merge. Mitigation: the missing-record refusal is tested on the toy's own fixture repo only, and (cover work: another goal) keeps the old path for `mac` unchanged.
+The merge gate is used by every goal: a bug refuses every merge. Mitigation: the missing-record refusal is tested on the toy's own fixture repo only,.
 
 ## Out of scope
 
