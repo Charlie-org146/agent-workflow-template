@@ -2,12 +2,12 @@ v1.2.0 DRAFT 1, 2026-12-06 · not approved · nothing is frozen, built or pushed
 
 ## v1.2.0 brief (minor, draft 1)
 
-Written for the release-brief form of RLS-2 (what it is about, what "done" means, the milestone and its due date). It lives with the other briefs in `docs/` (`release-brief-v1.1.0.md` is the neighbour), because the spec (`docs/wiki/spec-RLS.md`) asks only for "a page in the repo". Sources: row 1.2.0 of the version plan (as moved by C3350/C3351), and the milestone v1.2.0 issues #6073 and #6077 (its title still says 1.6.0; it moved here).
+Written for the release-brief form of RLS-2 (what it is about, what "done" means, the milestone and its due date). It lives with the other briefs in `docs/` (`release-brief-v1.1.0.md` is the neighbour), because the spec (`docs/wiki/spec-RLS.md`) asks only for "a page in the repo". Sources: row 1.2.0 of the version plan (as moved by the owner on 2026-12-06), and the milestone v1.2.0 issues #6073 and #6077 (its title still says 1.6.0; it moved here).
 
-- **What it's about:** v1.2.0 turns rules that people keep by hand today into tools that refuse the slip. "Delivered as written in code" is your first priority (C2262); "How we build" moved here from 1.6.0 (C3350), so the way we build is held by code too. Minors and majors go before patches (owner rule, C3381).
+- **What it's about:** v1.2.0 turns rules that people keep by hand today into tools that refuse the slip. "Delivered as written in code" is your first priority; "How we build" moved here from 1.6.0 (#6077), so the way we build is held by code too. Minors and majors go before patches (owner rule).
 - **Done when:** (1) a merge with an unlisted gap is refused in a test; (2) each rule below has a tool and a test in which the slip is refused; (3) the milestone's tasks are merged, green and settled; (4) it is cut through the minor path (RLS-5).
 - **Due date:** fixed time, variable scope. The date is set by you; this draft proposes **2026-12-13** and keeps it. If a goal is late, the last goal in the cut order (G5, then G4) moves to the next minor with its reason; the date does not move. A passed date shows as missed with its cause and a new date (RLS-7).
-- **Not in it:** the 20 other LATER v1.1.0 findings (#6032) stay open for their own minor; route C's 12 'skips' rows (#6073) are not placed in G1 to G5 by this draft: you decide which goal carries them; no new feature outside the ten requirements and four parts of #6073 and #6077.
+- **Not in it:** the 20 other LATER v1.1.0 findings (#6032) stay open for their own minor; route C's 12 'skips' rows (#6073) go to G1 (a scoping choice you can reverse in review); no new feature outside the ten requirements and four parts of #6073 and #6077.
 
 ### The rules it turns into tools
 
@@ -49,14 +49,15 @@ Each rule: who keeps it today, the tool, the test that shows the slip refused, a
 
 | Goal | Covers | Order for the cut |
 |---|---|---|
-| G1 | (a) gap at merge + (b) gap list before the cut | 1 |
+| G1 | (a) gap at merge + (b) gap list before the cut, plus route C's 12 'skips' rows from #6073 (you can reverse this in review) | 1 |
 | G2 | (c) the task-end round | 2 |
 | G3 | (d) goal records: plan and review records, ETAs marked missed, one writer per page | 3 |
 | G4 | (e) part 1: e1 search and adopt, e2 say how much was read, e3 commit the touches line | 4 |
-| G5 | (e) part 2: e4, e5, plus e6 reads-decl and reads-trace, reusing `loop/v110-fast-reads-decl` and `-trace` (on origin; `-static` and `-clean` are local) where they fit | 5 |
+| G5 | (e) part 2: e4, e5, plus e6 reads-decl and reads-trace, reusing `loop/v110-fast-reads-decl` and `-trace` (`-decl` is on origin, as is the older `loop/v110-fast-reads`; `-trace`, `-static` and `-clean` are local only) where they fit | 5 |
 
 G1 to G3 are independent of each other. G4 and G5 touch the plan gate, so they go one after the other, not together. Every goal still names its own Touches line, done lines and "Test row owed" line.
 
 ### Revisions
 
-- Draft 1, 2026-12-06: written by pool-1 for the operation session under C3381; awaits your review.
+- Draft 1.1, 2026-12-06: record numbers removed (issue numbers and plain words instead); the reads branches stated as checked (`-trace`, `-static` and `-clean` are local only); route C's 12 'skips' rows placed in G1, which you can reverse; the due date 2026-12-13 kept, yours to set.
+- Draft 1, 2026-12-06: first draft, written for the operation session; awaits your review.
