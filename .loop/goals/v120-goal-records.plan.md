@@ -33,6 +33,7 @@ Review changes folded in (plan-review and red-team):
 - `pagelock.held` falls back to a `.writer` file beside the page when the page is not inside a git repository; the lock path is taken from the page's own repository.
 - Rotation: only a review reply is guarded; the regression-lane reply rotation at flow.py line 184 keeps its behaviour.
 - `first` is stamped only at the freeze (fit_budget `frozen_fields`); a goal whose record has no `first` is never refused.
+- ETA drift (console ruling G3-1): the ETA check also compares the run record's ETA minutes with the ETA line of the committed goal file at HEAD. A mismatch shows on health as ETA_DRIFT with both figures; it is refused only at a stop (a step that stops anyway), never as a new stop of its own.
 
 Files: skills/workflow-delivery/scripts/records.py, skills/workflow-delivery/scripts/guards.py, skills/workflow-delivery/scripts/flow_steps.py, skills/workflow-delivery/scripts/flow.py, skills/workflow-delivery/scripts/dlf.py, skills/workflow-delivery/scripts/fit_budget.py, skills/workflow-docs/scripts/pagelock.py, skills/workflow-docs/scripts/docs.py, skills/workflow-docs/scripts/prd.py, skills/workflow-docs/scripts/render.py, skills/workflow-docs/scripts/milestones.py, skills/workflow-monitoring/scripts/auto.py, dev/toy/test-goal-records.py, .loop/regression.tsv
 Lines: 420
