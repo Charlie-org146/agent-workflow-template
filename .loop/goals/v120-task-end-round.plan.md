@@ -36,6 +36,14 @@ Each is seen RED first on GitHub (toy run against the tool before its check is w
 - Goal run json missing for an old task: records and unreported read MISSING, not a crash.
 - CRLF: files written LF only.
 
+## Review findings applied
+
+- Eng: `close` writes under `.loop/tasks/`, which the Touches line does not list: add `.loop/tasks` with `goal.py touches --add .loop/tasks --why` before build. The toy runs only in temp repos, so no real task file changes in this goal.
+- Eng: a task whose Goals list is empty or whose task file is missing must be MISSING (no vacuous OK); one more toy case.
+- Eng: a goal named in the task with no run json and no merged PR reads MISSING for records, never OK.
+- Red team: `close` run twice on a closed task must refuse to rewrite `.end.md` (idempotent, exit 0 with "already closed"); one more toy case. A check whose reader raises prints `MISSING <id>: unreadable` and counts as missing.
+- CEO and design: no owner-facing change and no UI; the hand-verify steps in the goal file stay the owner's view.
+
 ## Out of scope
 
 The checks of the build rules themselves (G4, G5), the pr gate, wiring into the daily operation loop, any push or GitHub write.
