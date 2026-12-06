@@ -12,7 +12,10 @@ SHOW_LIMIT = 60
 
 def show(top, rel):
     """The text of rel at HEAD in the repository at top, or None when it is not committed there."""
-    done = subprocess.run(["git", "-C", top, "show", "HEAD:" + rel], capture_output=True, text=True, timeout=SHOW_LIMIT)
+    try:
+        done = subprocess.run(["git", "-C", top, "show", "HEAD:" + rel], capture_output=True, encoding="utf-8", errors="replace", timeout=SHOW_LIMIT)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
     return done.stdout.replace("\r", "") if done.returncode == 0 else None
 
 
@@ -79,6 +82,13 @@ def rotate(reply, step, top, slug, on):
             n += 1
         os.replace(last, "%s.%d" % (last, n))
     os.replace(reply, last)
+
+
+def pr_lines(top, slug):
+    """The pull request's line listing the goal's records that are committed on its branch (DCID-2, REVW-3)."""
+    names = [(kind, ".loop/goals/%s.%s.md" % (slug, kind)) for kind in ("design", "plan", "review")]
+    held = ["%s %s" % (kind, rel) for kind, rel in names if show(top, rel)]
+    return "\nRecords on this branch: %s.\n" % ("; ".join(held) if held else "none committed")
 
 
 def gate(state, step, result):

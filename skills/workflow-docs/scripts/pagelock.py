@@ -46,14 +46,14 @@ def held(path):
         return
     try:
         fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-    except FileExistsError:
-        who, age = "an unnamed writer", 0
+    except OSError as error:  # FileExistsError: another writer; any other error (a Windows delete in flight) is read the same way
+        who, age = "an unnamed writer" if isinstance(error, FileExistsError) else "a writer or a lock that cannot be read (%s)" % type(error).__name__, 0
         try:
             who = open(lock, encoding="utf-8").read().strip() or who
             age = int(time.time() - os.path.getmtime(lock))
         except OSError:
             pass
-        old = " (stale: older than %d s; if no writer runs, remove %s)" % (LIMIT, lock) if age > LIMIT else ""
+        old = " (stale: older than %d s; if no writer runs, remove %s)" % (LIMIT, lock) if age > LIMIT else " (lock file %s)" % lock
         raise SystemExit("REFUSED: page %s has another writer: %s%s. Fix: wait for it to finish, then run this again (PAGE_WRITER)" % (key, who, old))
     with os.fdopen(fd, "w", encoding="utf-8") as handle:
         handle.write(holder())

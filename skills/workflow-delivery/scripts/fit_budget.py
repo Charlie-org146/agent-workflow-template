@@ -75,10 +75,10 @@ def pr_open(g, state, base, info, body):
 
 
 def pr_text(g, state):
-    import guards, private, role
+    import guards, private, records, role
     base, cfg = g.base_ref(state), g.config()
     body = pr_body(g.read(g.goal_file(state["slug"])), _s.view(state, g.state_dir()), cfg, role.setting_of(cfg),
-                          "", regen_warnings(g, base))
+                          "", regen_warnings(g, base)) + records.pr_lines(g.root(), state["slug"])
     found = private.scan(g.root(), base, {"pr-title": state["goal"][:70], "pr-body": body})
     stop = private.refusal(found, base) or private.cannot(g.root(), base)
     if stop:

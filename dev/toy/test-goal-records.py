@@ -24,6 +24,7 @@ root = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 for skill in ("delivery", "docs", "health"):
     sys.path.insert(0, os.path.join(root, "skills", "workflow-" + skill, "scripts"))
 import records  # noqa: E402
+import guards  # noqa: E402
 import pagelock  # noqa: E402
 import controls  # noqa: E402
 import rules  # noqa: E402
@@ -97,6 +98,30 @@ try:
     put(top, ".loop/goals/g1.review.md", "PASS\nEach done line has its row.\n")
     commit(top, "review")
     check(records.review_record(top, "g1") is None, "a committed review record with PASS and its reasons is accepted")
+
+    pr = records.pr_lines(top, "g1")
+    check(".loop/goals/g1.plan.md" in pr and ".loop/goals/g1.review.md" in pr and "design" not in pr, "the pull request lists the goal's committed records")
+    empty = tempfile.mkdtemp(prefix="goal-records-e-")
+    git(empty, "init", "-q", "-b", "main")
+    check("none committed" in records.pr_lines(empty, "g1"), "a branch with no records says so")
+    shutil.rmtree(empty, ignore_errors=True)
+    there = os.getcwd()
+    bare = os.path.join(base, "bare")
+    os.makedirs(bare)
+    git(bare, "init", "-q", "-b", "main")
+    put(bare, ".loop/goals/g1.md", GOAL)
+    commit(bare, "goal")
+    os.chdir(bare)
+    got = guards.check_record({"slug": "g1", "rules_at": {"plan": ["records"]}}, "plan", "STEP: done", {}, "done")
+    check(bool(got[1]) and got[1][2] == "PLAN_UNRECORDED", "the record step refuses a plan with no committed record (guards.check_record)")
+    check(records.gate({"slug": "g1", "rules_at": {"plan": []}}, "plan", "done") is None, "a goal whose step began before the rule is not bound by it")
+    os.chdir(there)
+    wired = {"skills/workflow-delivery/scripts/flow_steps.py": "records.rotate(", "skills/workflow-delivery/scripts/dlf.py": "records.eta_edited(",
+             "skills/workflow-delivery/scripts/fit_budget.py": "records.pr_lines(", "skills/workflow-docs/scripts/docs.py": "pagelock.held(",
+             "skills/workflow-docs/scripts/prd.py": "pagelock.held(", "skills/workflow-docs/scripts/render.py": "pagelock.held(",
+             "skills/workflow-docs/scripts/milestones.py": "pagelock.held("}
+    for rel, needle in wired.items():
+        check(needle in open(os.path.join(root, rel), encoding="utf-8").read(), "%s calls %s" % (os.path.basename(rel), needle[:-1]))
 
     # 3. the rotation of a review reply
     runs = os.path.join(base, "runs")
