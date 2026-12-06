@@ -27,6 +27,13 @@ What could break: the rotation change touches the three step paths every goal us
 
 Out of scope: read counts, the Touches line and search-and-adopt (goal G4) and defect tests and printed lines (goal G5); this goal reads their results only. The run record's stored ETA of 305 is with the console: no ETA command and no hand edit here. No Codex, no mend, nothing pushed.
 
+Review changes folded in (plan-review and red-team):
+- The record checks are a new rule in guards.py `RULES`, applied through `applies()`, so a goal started before the rule is exempt and noted, like every earlier rule.
+- `plan_record` checks each done line number against the goal file's done lines at HEAD, not a fixed count.
+- `pagelock.held` falls back to a `.writer` file beside the page when the page is not inside a git repository; the lock path is taken from the page's own repository.
+- Rotation: only a review reply is guarded; the regression-lane reply rotation at flow.py line 184 keeps its behaviour.
+- `first` is stamped only at the freeze (fit_budget `frozen_fields`); a goal whose record has no `first` is never refused.
+
 Files: skills/workflow-delivery/scripts/records.py, skills/workflow-delivery/scripts/guards.py, skills/workflow-delivery/scripts/flow_steps.py, skills/workflow-delivery/scripts/flow.py, skills/workflow-delivery/scripts/dlf.py, skills/workflow-delivery/scripts/fit_budget.py, skills/workflow-docs/scripts/pagelock.py, skills/workflow-docs/scripts/docs.py, skills/workflow-docs/scripts/prd.py, skills/workflow-docs/scripts/render.py, skills/workflow-docs/scripts/milestones.py, skills/workflow-monitoring/scripts/auto.py, dev/toy/test-goal-records.py, .loop/regression.tsv
 Lines: 420
 Gates: none
