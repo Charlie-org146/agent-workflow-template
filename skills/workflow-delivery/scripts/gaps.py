@@ -126,7 +126,7 @@ def record(root, runs, slug, reply, base, head):
     keys = sorted({"%s:%s" % (m, slug) for g in ordinary for m in REQ.findall(g)} - seen)
     for kind, said in held:
         add(runs, slug, kind="hold", gap=kind, hash=hashlib.sha256(said.encode()).hexdigest()[:16], head=head)
-    add(runs, slug, kind="read", base_head=head, reply=hashlib.sha256(text.encode()).hexdigest(), blob=blob, gaps=len(ordinary), note=note, issues=keys)
+    add(runs, slug, kind="read", base_head=head, reply=hashlib.sha256("\n".join(ordinary).encode()).hexdigest(), blob=blob, gaps=len(ordinary), note=note, issues=keys)
     print("RECORDED %s: %d gap line(s) in %s; %s" % (slug, len(ordinary), os.path.relpath(path, root).replace(os.sep, "/"), note))
     for key in keys:
         print("SPEC_CHANGE_ISSUE %s (one issue per requirement and goal; dry run: not opened here)" % key)
@@ -135,8 +135,8 @@ def record(root, runs, slug, reply, base, head):
 
 
 def holds_open(found):
-    cleared = {e.get("hash") for e in found if e["kind"] == "hold-clear"}
-    return [e for e in found if e["kind"] == "hold" and e["hash"] not in cleared]
+    cleared = {(e.get("hash"), e.get("hold_head")) for e in found if e["kind"] == "hold-clear"}
+    return [e for e in found if e["kind"] == "hold" and (e["hash"], e["head"]) not in cleared]
 
 
 def gate(root, runs, slug, base, head):
@@ -172,13 +172,14 @@ def hold_clear(runs, slug, record_id, head):
     moved = [e for e in open_ if e["head"] != head]
     moved or refuse("GAP_HOLD_HEAD", "a hold clears only at a new head, not the head it was recorded at")
     for e in moved:
-        add(runs, slug, kind="hold-clear", hash=e["hash"], head=head, owner_record=record_id)
+        add(runs, slug, kind="hold-clear", hash=e["hash"], hold_head=e["head"], head=head, owner_record=record_id)
     print("CLEARED %d hold(s) on %s at %s (record %s)" % (len(moved), slug, head[:12], record_id))
     return 0
 
 
 def tree(root, base):
     code, out = sh(["git", "ls-tree", "-r", base, "--", GAP_DIR], root)
+    code and refuse("CUT_NO_GAP_LIST", "the base %s cannot be read, so no gap list can be made" % base)
     files = {}
     for line in out.splitlines():
         meta, _, name = line.partition("\t")
@@ -237,6 +238,15 @@ def post_gaps_goals(root, runs, base, files):
 
 
 def cut_gate(root, runs, base):
+    try:
+        return _cut_gate(root, runs, base)
+    except Refused:
+        raise
+    except Exception as error:  # a gate that cannot read refuses; the message names the kind only
+        refuse("GAP_INTERNAL", "the gap list gate could not read its inputs (%s)" % type(error).__name__)
+
+
+def _cut_gate(root, runs, base):
     files = tree(root, base)
     try:
         mark = json.load(open(mark_path(runs)))
@@ -278,6 +288,9 @@ def cli(argv):
         return main(argv)
     except Refused as why:
         print("REFUSED: %s" % why, file=sys.stderr)
+        return 4
+    except Exception as error:  # a gate that cannot read refuses; the message names the kind, never the reply's text
+        print("REFUSED: the gap gate could not read its inputs (%s) (GAP_INTERNAL)" % type(error).__name__, file=sys.stderr)
         return 4
 
 

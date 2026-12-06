@@ -136,6 +136,8 @@ def gap_refusal(state, top, runs, slug, base, head):
     gp.gate(top, runs, slug, "origin/" + base, head)
   except gp.Refused as why:
     return "%s. Nothing was merged." % why
+  except Exception as error:  # noqa: BLE001  a gate that cannot read refuses
+    return "the gap gate could not read its inputs (%s). Nothing was merged. (GAP_INTERNAL)" % type(error).__name__
   return ""
 
 
@@ -224,6 +226,7 @@ def main():
       sys.exit("REFUSED: several goals need --batch and merge_batch true. Nothing merged.")
     for s in args.slug:  # a batch passes through the same fresh-reader gap gate, goal by goal, at each goal's own branch
       one = load(os.path.join(os.path.abspath(common), "loop", "runs", s + ".json")) or {}
+      run(["git", "fetch", "-q", "origin", str(one.get("branch"))], top)  # the gate reads the branch as it is on origin now
       why = gap_refusal(one, top, os.path.join(os.path.abspath(common), "loop", "runs"), s, base, "origin/" + str(one.get("branch")))
       why and sys.exit("REFUSED: %s: %s" % (s, why))
     held = [s for s in args.slug if (load(os.path.join(os.path.abspath(common), "loop", "runs", s + ".cover.json")) or {}).get("claim")]

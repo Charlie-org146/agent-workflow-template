@@ -53,11 +53,15 @@ gp record g1 --file "$BASE/reply.txt"; want "held gap refuses" 4 'GAP_HELD'
 printf '%s\n' "$OUT" | grep -q 'SECRETWORD' && fail "the held text was printed"
 grep -rq 'SECRETWORD' "$R/.loop" "$RUNS" 2>/dev/null && fail "the held text was stored"
 grep -q 'an ordinary gap' "$R/.loop/gaps/g1.md" || fail "the ordinary gap was not recorded"
-commit_gaps; gp gate g1; want "gate refuses while the hold is open" 4 'GAP_HELD'
 gp hold-clear g1 --owner-record o9 --head HEAD; want "a hold does not clear at its own head" 4 'GAP_HOLD_HEAD'
-echo c > "$R/c.txt"; commit_gaps
+commit_gaps; gp gate g1; want "gate refuses while the hold is open" 4 'GAP_HELD'
 gp hold-clear g1 --owner-record "" --head HEAD; want "a hold needs the owner's record" 4 'GAP_HOLD_RECORD'
 gp hold-clear g1 --owner-record o9 --head HEAD; want "hold cleared at a new head" 0 '^CLEARED 1 hold'
+reply 'GAP: an ordinary gap
+GAP[safety]: SECRETWORD-8841 leaks
+VERDICT: READ
+'; gp record g1 --file "$BASE/reply.txt"; commit_gaps
+gp gate g1; want "the same held text read again is held again" 4 'GAP_HELD'
 
 # 6. a malformed reply is refused, never stored as ordinary.
 mk c6; reply 'GAP (safety): x\nVERDICT: READ\n'; gp record g1 --file "$BASE/reply.txt"; want "prose marker refused" 4 'GAP_MARKER_MALFORMED'
