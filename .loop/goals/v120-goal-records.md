@@ -16,10 +16,6 @@ Frozen. A wrong done line needs a new goal.
 4. One writer per page. A wiki or spec page has exactly one writer at a time on any machine (DOC-2.2). A second writer, a write while the page's lock is held by another writer, is refused with the holder's name; the lock is released on every exit path and a stale lock past its limit is named, never taken over silently.
 5. The standard package line.
 
-## Verify by hand
-
-<!-- Numbered steps for a person, each with an Expect: line. A release needs this. -->
-
 ## Plan
 
 ### (1) The rule
