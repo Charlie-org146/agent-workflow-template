@@ -1,4 +1,4 @@
-v1.2.0 DRAFT 1, 2026-12-06 · not approved · nothing is frozen, built or pushed until the owner approves this page as a GitHub review
+v1.2.0 DRAFT 1.2, 2026-12-06 · not approved · nothing is frozen, built or pushed until the owner approves this page as a GitHub review
 
 ## v1.2.0 brief (minor, draft 1)
 
@@ -35,7 +35,7 @@ Each rule: who keeps it today, the tool, the test that shows the slip refused, a
 - Kept today by: workers, and the operation session checking them by hand (including which sha a review read and whether an ETA was missed).
 - Tool: plan and review records committed on the branch with their step and listed on the pull request; an ETA that passes is marked missed with a cause; one writer per page, refused for a second.
 - Test: a toy goal with a step and no record cannot merge; a toy ETA past its time shows missed; a toy second writer to a page is refused.
-- Searched, candidate: Architecture Decision Records (MADR); GitHub CODEOWNERS for one writer per page; milestone due dates for ETAs (already adopted by RLS-7). Leaning: adopt MADR's short form and CODEOWNERS.
+- Searched, candidate: Architecture Decision Records (MADR); GitHub CODEOWNERS for one writer per page; milestone due dates for ETAs (already adopted by RLS-7). Leaning: adopt MADR's short form. CODEOWNERS alone does not refuse a second writer (any one owner's approval passes, and anyone with write access can push), so the one-writer refusal is a small check of our own.
 
 **(e) How we build** (the five brief rules and the reads parts; each is kept today by being pasted into every brief by hand)
 - **e1 Search and adopt first.** Tool: a brief that builds a tool without naming what it searched and adopted, or a stated reason, is refused at the plan gate. Test: a toy brief with neither is refused. Searched: the PR-template checkers (danger-js). Leaning: adopt.
@@ -59,5 +59,6 @@ G1 to G3 are independent of each other. G4 and G5 touch the plan gate, so they g
 
 ### Revisions
 
+- Draft 1.2, 2026-12-06: rule (d) now says CODEOWNERS alone does not refuse a second writer, so that refusal is a small check of our own; the first line's draft number matches.
 - Draft 1.1, 2026-12-06: record numbers removed (issue numbers and plain words instead); the reads branches stated as checked (`-trace`, `-static` and `-clean` are local only); route C's 12 'skips' rows placed in G1, which you can reverse; the due date 2026-12-13 kept, yours to set.
 - Draft 1, 2026-12-06: first draft, written for the operation session; awaits your review.
