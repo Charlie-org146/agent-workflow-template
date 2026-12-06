@@ -23,7 +23,15 @@ Frozen. A wrong done line needs a new goal.
 
 ## PR notes
 
-<!-- Written by the goal's own tool when the goal runs. -->
+What changed. cover.py: select() now removes the 12 rows from the local lane: package-rows-tracked moves to covered (regression-pr.yml runs it through REGRESSION_RUN_SKIPPED); the macOS-only rows (aut-email-secrets, ls-judge-login, ls-log-bounded, ls-narrow-triggers, ls-nothing-in-repo, ls-plist, ls-private-no-workflow, ls-private-tick, ls-size-budget, ls-usage-steps) run nowhere locally and are named unclaimed (run record `claim.unclaimed` and the printed COVERED line), never claimed unseen. facts() reads `regression_runs` from origin/<base> after the fetch: a working copy that differs from an `actions` base prints RUNS_DRIFT naming both values and runs the whole lane; an unreadable base config prints RUNS_UNREAD; a base on `mac` keeps the local lane silently. The claim stays "claimed; pending PR recheck and GitHub execution" as before: the recheck on the pull request is what shows GitHub ran and passed a covered row. Toy dev/toy/test-cover-skips.sh and rows cover-skips-on-github and cover-runs-from-base added; seen_red is empty until regression.py red runs on GitHub.
+
+Unclaimed rows (the owner's ruling: claim only the skip rows GitHub runs and passes; a macOS job is its own later goal, issue #6113). Ten rows are macOS-only and report SKIPPED on GitHub's runner: aut-email-secrets and nine ls-* rows (the rows above). Count note: eleven of the twelve rows are on .loop/regression-skips.tsv (these ten plus package-rows-tracked); cut-complete is not on it. The ruling and issue #6113 say "the ten ls-* rows" and "eleven": the ls-* rows number nine and the macOS-only rows ten.
+
+Not tested locally: no local tests or lanes ran (GitHub only). cover.py is 20333 of 20480 bytes: the new code is inline, and comments on the six reviewed workflow hashes were shortened to fit.
+
+Gap line (ETA). The plan reader said the 225-minute ETA was kept by hand-editing frozen text. That is wrong: the tool wrote 265 at freeze, and the operation's single LF commit made the goal file byte-equal to the approved text, whose ETA is 225 (the tool's figure and cause are in the plan notes). The run record still holds 265.
+
+Plan reads: plan-review file sha256 361dd937ce88e5cc9879a918d4cfc5f07c20c64e7b31a8ec6003c7409bf4f99c (51906 bytes); the fresh reader's reply had 12 B lines and plan-record recorded 12. A first plan-record run on an empty file printed NO BREAKS and is void. Build notes folded in as the owner ruled: the plan file was not edited.
 
 ## Route C: the 12 skip rows and the config route (added by the console's scope ruling; the owner can reverse it in the brief review)
 
