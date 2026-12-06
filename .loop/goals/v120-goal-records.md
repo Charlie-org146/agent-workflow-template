@@ -4,6 +4,7 @@
 - Review: one
 - Touches: skills/workflow-delivery/scripts, skills/workflow-docs/scripts, skills/workflow-health/scripts, dev/toy, .loop/regression.tsv, docs
 - ETA: 305 active minutes (estimate 243m plus a 25% margin)
+- Sources: #6073 (REVW-3, DCID-1, DCID-2, DCID-8, the unbuilt v110-goal-2-steps part) and #6032 (the ETA findings A12 and A15; the page-writer note of DOC-2.2 comes from the readme gap table, .loop/readme-gap-table.md).
 
 ## Done lines
 
@@ -18,3 +19,44 @@ Frozen. A wrong done line needs a new goal.
 ## Verify by hand
 
 <!-- Numbered steps for a person, each with an Expect: line. A release needs this. -->
+
+## Plan
+
+### (1) The rule
+Rules 1 to 4 above. Records are made when the step runs and live on the branch (DCID-8), so a crash loses none; an ETA that passes is a fact on the record, not a number someone edits.
+
+### (2) Who keeps it today
+- Plan and review records: by the worker's own discipline only. decisions.py keeps `<slug>.decisions.jsonl` (append-only, under its own lock) but nothing refuses a step that wrote no plan or review file; the gap list marks DCID-1, DCID-2, DCID-8 and REVW-3 as not delivered in code.
+- ETA: dlf.py (around the "past the ETA" refusal) already stops a new step past the ETA and waits for an owner choice; the health rules eta-unmarked, eta-missed and eta-rate (workflow-health file.py, rules.py, controls.py) already read an ETA ledger whose entries can be `missed`. What is missing: a step that does not run (a goal that is idle) never gets marked, and the ETA field itself can be rewritten with no owner record (finding A15: a merged behaviour was overwritten).
+- Page writers: by custom. milestones.py `guard` and role.py `requirement_gate` check what a diff changes, but the readme gap table (DOC-2.2) records that there is no page write lock: two sessions can write one page.
+
+### (3) The tool that enforces it
+- Plan and review: a `record` check inside the existing flow gate (flow.py / goal_steps.py step end), reading decisions.py's ledger helpers; no new script. The review mark check sits with the reviewer gate (role_gate.py).
+- ETA: extend the existing ETA ledger code (fit.py `eta_*`, dlf.py): mark `missed` at the first call past the ETA and at the next `watch` tick for an idle goal; refuse an ETA field change that carries no owner record.
+- Page writer: a small lock helper in lanekit.py (it already holds the lock pattern decisions.py uses), called by docs.py, prd.py and milestones.py before a page write. One writer per page: the lock file is named by the page.
+
+### (4) The test that shows the slip refused, seen RED first
+Each test is a row in .loop/regression.tsv with a toy in dev/toy, and is run on GitHub only. Each row is written and seen red first (a planted slip passes before the tool exists), then green.
+- records-plan-refused: a plan step that ends with no plan file is refused; with the file, accepted.
+- records-review-rotate: with an earlier review reply not yet committed, a review begin step is refused (or commits it first) and `.review.txt.last` keeps the earlier text; planted RED on the current rotation, which overwrites it. A review that ends with no committed record is refused.
+- eta-missed-marked: a goal past its ETA is marked `missed` with cause and time; an edit of the ETA field with no owner record is refused; with `--owner-record` it is accepted once and a second extension is refused.
+- page-second-writer: with one writer holding a page lock, a second write is refused and names the holder; after release the second write passes; a stale lock is named.
+Owner rules on printed lines, defect tests and the Touches line are owned by goals G5 and G4; this goal reads their results and adds nothing of its own.
+
+### (5) What was searched and adopted
+- In the repo: decisions.py (append-only ledger with a lock), dlf.py and fit.py (ETA refusal and owner choice), workflow-health eta-* rules and controls (ETA ledger with `missed`), lanekit.py (lock pattern), milestones.py guard and role_gate.py. Origin branches loop/eta-honesty, loop/hard-eta, loop/eta-preflight, loop/record-commit-ci, loop/delegation-records and loop/spec-decisions were looked for: they are merged or hold the same pieces, so this goal extends them and builds no second ledger.
+- Online (searched at the draft; the worker re-checks it in its plan record): file locking with OS advisory locks (the Python `filelock` package and plain `O_EXCL` lock files), and decision-record practice (architecture decision records, the MADR template). Adopted: the `O_EXCL` lock-file pattern that lanekit.py already uses, and the ADR habit of one short record per decision, which decisions.py already follows. Building our own lock is not needed; no new dependency is added, because the scripts are standard-library only and `filelock` would break that rule.
+
+### (6) Estimate
+360 active minutes plus a 25% margin = 450. Split: plan and review records with the rotation guard 150, ETA marking 90, page lock 90, rows and toys 30. Rough. Building starts about 13:45 on 2026-12-06 and the due date is the end of 2026-12-07 Pacific: about 30 hours of clock, so 450 active minutes fits if the worker runs about one third of the clock; tests run on GitHub only, which adds waiting. A goal that passes 450 stops for the owner's choice (ship, extend once, or defer).
+
+## Verify by hand
+
+1. Start a goal, end its plan step with no plan file. Expect: REFUSED, naming the missing record.
+2. Begin a second review while the first reply is uncommitted. Expect: refused or committed first; the earlier reply is not lost.
+3. Let a goal pass its ETA, then run its health check. Expect: the goal is marked missed with a cause, not extended.
+4. Write one page from two sessions. Expect: the second is refused and names the holder.
+
+## PR notes
+
+<!-- Written by the goal's own tool when the goal runs. -->
