@@ -16,8 +16,8 @@ Classes: none
 
 1. `task_end_checks.tsv`: one row per check: id, reads, MISSING text. Ids: records, done-lines, uncommitted, unreported, build-rule-results. Build-rule results are read from a result file path named in the row (G4 and G5 set it); absent file means MISSING.
 2. `task_end.py` (stdlib only, gh read only, no model call). `check <task>`: for each row run its reader, print `OK <id>` or `MISSING <id>: <what>`, exit 0 only if all OK, exit 3 otherwise. Readers: records = every goal of the task has its design and plan record committed and a decision entry; done-lines = every done line of every goal has a regression row naming the goal; uncommitted = `git status --porcelain` empty in each goal worktree that exists; unreported = no run json with a non-empty finding and no open owner wait; build-rule-results = the result files.
-3. `close <task>`: run check; on any MISSING print them, change nothing, exit 3. On all OK write `.loop/tasks/<task>.end.md` (the decision list) and mark the task file `Closed:`; exit 0.
-4. Toy `dev/toy/test-task-end.sh` builds toy repos in a temp dir (own HOME), one per case: all OK; one missing per check id. Asserts the exit code and the named check, and that a refused close left the task file byte-identical. The toy exits 0 only when every case behaved as asserted (done line 5, owner rule: printed lines also need success).
+3. `close <task>`: run check; on any MISSING print them, change nothing, exit 3. On all OK write the decision list to `<git-common-dir>/loop/runs/<task>.end.md` and a `closed` mark to `<git-common-dir>/loop/runs/<task>.closed` (both outside the repo, so inside the Touches); exit 0. Nothing under `.loop/tasks` is written.
+4. Toy `dev/toy/test-task-end.sh` builds toy repos in a temp dir (own HOME), one per case: all OK; one missing per check id. Asserts the exit code and the named check, and that a refused close left the run files unchanged (no `.end.md`, no `.closed`). The toy exits 0 only when every case behaved as asserted (done line 5, owner rule: printed lines also need success).
 5. Row `task-end-refused` in `.loop/regression.tsv`, goal v120-task-end-round, link to #6073, seen_red set by the red step on GitHub only (the toy against a stub that accepts every task prints refused cases wrongly: RED first).
 6. SKILL.md Command map row for `task_end.py check|close`; `entry.py write` to regenerate START.md.
 
@@ -25,7 +25,7 @@ Classes: none
 
 1. check: toy cases all-OK and each-missing, assert one line per check and exit codes.
 2. close refused: toy cases, task file unchanged, nothing else written.
-3. close OK: toy case asserts `.end.md` exists and `Closed:` is set.
+3. close OK: toy case asserts the `.end.md` and `.closed` files exist under the run folder.
 4. build-rule results: toy case with the result file absent and one with a failing result.
 5. package line: row, SKILL.md row, regenerated START.md, docs check passes on GitHub.
 Each is seen RED first on GitHub (toy run against the tool before its check is wired).
@@ -38,10 +38,12 @@ Each is seen RED first on GitHub (toy run against the tool before its check is w
 
 ## Review findings applied
 
-- Eng: `close` writes under `.loop/tasks/`, which the Touches line does not list: add `.loop/tasks` with `goal.py touches --add .loop/tasks --why` before build. The toy runs only in temp repos, so no real task file changes in this goal.
+- Ruling G2-2: Touches stays as frozen; nothing under `.loop/tasks` is written by `close` in this goal (struck: the earlier line that asked to widen Touches).
+- Ruling G2-1: a check whose tool is not on main reads `NOT PRESENT <id>` and counts as OK; MISSING only for a tool on main whose result is absent or failing. The toy covers both.
+- Ruling G2-3: accepted, with a gap line at the pull request: the decision list is not yet filed in the repo's task folder.
 - Eng: a task whose Goals list is empty or whose task file is missing must be MISSING (no vacuous OK); one more toy case.
 - Eng: a goal named in the task with no run json and no merged PR reads MISSING for records, never OK.
-- Red team: `close` run twice on a closed task must refuse to rewrite `.end.md` (idempotent, exit 0 with "already closed"); one more toy case. A check whose reader raises prints `MISSING <id>: unreadable` and counts as missing.
+- Red team: `close` run twice on a closed task must not rewrite `.end.md` (idempotent, exit 0 with "already closed"); one more toy case. A check whose reader raises prints `MISSING <id>: unreadable` and counts as missing.
 - CEO and design: no owner-facing change and no UI; the hand-verify steps in the goal file stay the owner's view.
 
 ## Out of scope
