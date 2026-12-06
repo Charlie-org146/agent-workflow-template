@@ -31,6 +31,10 @@ commit_gaps() { g add -A; g commit -q -m "gaps"; }
 # 1. merge-no-reader-refused: no reader record for the head is refused.
 mk c1; gp gate g1; want "merge-no-reader-refused" 4 'GAP_READER_MISSING'
 
+# 1b. the same refusal against a local bare remote (origin/main as the base), with exact exit code and code word asserted.
+mk c1r; git init -q --bare "$BASE/c1r.git"; g remote add origin "$BASE/c1r.git"; g push -q origin main 2>/dev/null; g fetch -q origin
+OUT="$($PY "$GAPS" gate g1 --root "$R" --runs "$RUNS" --base origin/main 2>&1)"; CODE=$?; want "merge-no-reader-refused with origin/main as the base" 4 'GAP_READER_MISSING'
+
 # 2. gap-line-never-blocks: GAP lines are recorded and the merge gate passes once the gap file is committed (DCID-7, DCID-8).
 mk c2; reply 'GAP: the page names no flow for DEL-3\nGAP: the toy lacks a case\nVERDICT: READ\n'
 gp record g1 --file "$BASE/reply.txt"; want "gap lines recorded" 0 '^RECORDED g1: 2 gap line'
