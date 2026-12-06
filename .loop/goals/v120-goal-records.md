@@ -2,7 +2,7 @@
 
 - Slug: v120-goal-records
 - Review: one
-- Touches: skills/workflow-delivery/scripts, skills/workflow-docs/scripts, skills/workflow-health/scripts, dev/toy, .loop/regression.tsv, docs
+- Touches: skills/workflow-delivery/scripts, skills/workflow-docs/scripts, skills/workflow-health/scripts, dev/toy, .loop/regression.tsv, docs, skills/workflow-monitoring/scripts/auto.py
 - ETA: 450 active minutes (estimate 360m plus a 25% margin)
 - Sources: #6073 (REVW-3, DCID-1, DCID-2, DCID-8, the unbuilt v110-goal-2-steps part) and #6032 (the ETA findings A12 and A15; the page-writer note of DOC-2.2 comes from the readme gap table, .loop/readme-gap-table.md).
 
