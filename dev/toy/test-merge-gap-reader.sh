@@ -76,6 +76,11 @@ echo more > "$R/more.txt"; commit_gaps; gp gate g1; want "stale record after a m
 mk c7b; reply 'GAP: one\nVERDICT: READ\n'; gp record g1 --file "$BASE/reply.txt"; commit_gaps
 echo edited >> "$R/.loop/gaps/g1.md"; commit_gaps; gp gate g1; want "gap file edited after the read" 4 'GAP_READER_STALE'
 
+mk c7c; reply 'GAPS: none
+VERDICT: READ
+'; gp record g1 --file "$BASE/reply.txt"; commit_gaps
+g checkout -q main; echo m > "$R/m.txt"; g add -A; g commit -q -m mainmove; g checkout -q feat; g merge -q main -m "merge up"; gp gate g1; want "merge-up since the read needs a re-read" 4 'merged up.*GAP_READER_STALE'
+
 # 8. gap-list-before-cut: the cut with no list is refused; with one it proceeds; a changed set needs a new list.
 mk c8; g checkout -q main; mkdir -p "$R/.loop/gaps"; printf -- '- a gap\n' > "$R/.loop/gaps/g1.md"; g add -A; g commit -q -m gaps
 gp cut-gate; want "cut with no gap list refused" 4 'CUT_NO_GAP_LIST'

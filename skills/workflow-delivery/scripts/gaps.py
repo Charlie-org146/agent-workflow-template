@@ -151,9 +151,11 @@ def gate(root, runs, slug, base, head):
     path = "%s/%s.md" % (GAP_DIR, slug)
     if last["base_head"] != head:
         sh(["git", "merge-base", "--is-ancestor", last["base_head"], head], root)[0] and refuse(*stale)
+        code, merges = sh(["git", "rev-list", "--merges", "%s..%s" % (last["base_head"], head)], root)
+        (code or merges.strip()) and refuse("GAP_READER_STALE", "the branch was merged up (or its history could not be read) since the gap record at %s; record a fresh reader's reply at the head" % last["base_head"][:12])
         import reads
         run = lambda a: (lambda r: (r.returncode, r.stdout))(subprocess.run(a, cwd=root, capture_output=True, text=True, timeout=60))
-        differ = reads.own(run, base, head, last["base_head"]) - {path}
+        differ = reads.own(run, base, head, last["base_head"]) - {path}  # the one later commit may touch only the gap file (bookkeeping aside)
         differ and refuse(*stale)
     got = subprocess.run(["git", "show", "%s:%s" % (head, path)], cwd=root, capture_output=True)
     if got.returncode == 0:
