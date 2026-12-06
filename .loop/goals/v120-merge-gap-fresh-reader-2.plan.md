@@ -50,7 +50,7 @@ The merge gate is used by every goal: a bug refuses every merge. Mitigation: the
 
 The 12 skip rows and the regression_runs config route (cover.py, not in this goal's Touches): they belong to a later goal, not this one. The read-count check itself, the touches-line check, the defect-test rule, and any change to the 20 later v1.1.0 findings other than where they bear on the gap list.
 
-Files: skills/workflow-delivery/scripts/outcomes.py, skills/workflow-delivery/scripts/gaps.py, skills/workflow-release/scripts/merge_steps.py, skills/workflow-release/scripts/merge.py, skills/workflow-release/scripts/cutcheck.py, skills/workflow-release/scripts/release.py, skills/workflow-delivery/scripts/(cover work: another goal), skills/workflow-delivery/SKILL.md, dev/toy/test-merge-gap-reader.sh, .loop/regression.tsv
+Files: skills/workflow-delivery/scripts/outcomes.py, skills/workflow-delivery/scripts/gaps.py, skills/workflow-release/scripts/merge_steps.py, skills/workflow-release/scripts/merge.py, skills/workflow-release/scripts/cutcheck.py, skills/workflow-release/scripts/release.py, skills/workflow-delivery/SKILL.md, dev/toy/test-merge-gap-reader.sh, .loop/regression.tsv
 Lines: 450
 Gates: merge gate, cut procedure
 Classes: none
