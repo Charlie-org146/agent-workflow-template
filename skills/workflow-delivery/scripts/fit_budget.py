@@ -42,8 +42,10 @@ def frozen_fields(g, args, lines, touches):
         print("WARN: the goal text says %s; the operation records it with goal.py set %s --bump %s --why ..." % (
             _s.says_bump(args.goal), args.slug, _s.says_bump(args.goal)))
     held = _s.budget_of(g.config())
+    eta = _s.monitor("auto", True).eta_new(g.root(), args.slug, lines, touches, held["minutes"], g.config())
+    isinstance(eta, dict) and isinstance(eta.get("minutes"), int) and eta.setdefault("first", eta["minutes"])  # the frozen figure: a later edit shows (ETA_EDITED)
     return {"size": _s.size_of(lines, touches, g.root()), "budget": held,
-            "eta": _s.monitor("auto", True).eta_new(g.root(), args.slug, lines, touches, held["minutes"], g.config()),
+            "eta": eta,
             "preflight": _s.monitor("replan", True).preflight_new(g.root(), g.config(), held["minutes"], touches)}
 
 

@@ -19,6 +19,12 @@ KEY = re.compile(r"<!-- dlf key=(\S+) id=(\S+) -->")
 EVENT = re.compile(r"<!-- dlf-event key=(\S+) state=(\w+) -->")
 
 
+def drift_note(auto, seen):
+    """ETA_DRIFT with both figures, added to a stop that happens anyway: the goal file's ETA and the run record's disagree."""
+    found = auto.eta_drift(seen)
+    return "; ETA_DRIFT: the goal file says %dm and the run record says %dm" % found if found else ""
+
+
 def mem(runs, slug):
     try:
         got = json.load(open(os.path.join(runs, slug + ".dlf.json")))
@@ -290,6 +296,9 @@ def budget_stop(slug, state, runs, cfg_, at=None, save=None, top=""):
     minutes, on = fit.active_minutes(state, at, cfg_), bool(top and runs) and setting(top, slug)[0]  # no run folder: nothing to file on
     on and retry(top, runs, slug)
     auto = fit.monitor("auto", True) if seen.get("eta") or seen.get("eta_extend") else None
+    edited = auto and auto.eta_edited(seen)
+    edited and sys.exit("REFUSED: the stored ETA of %s is %dm but %dm was frozen at its start, with no owner record. Fix: the operation session restores it or "
+                        "records an owner extension with goal.py set %s --eta-extend N --owner-record ID (ETA_EDITED)" % (slug, edited[1], edited[0], slug))
     eta = bool(auto) and auto.eta_over(seen, minutes)
     if eta and on:
         held["minutes"], source = max(held["minutes"], auto.eta_minutes(seen)), "the ETA"
@@ -297,7 +306,7 @@ def budget_stop(slug, state, runs, cfg_, at=None, save=None, top=""):
         save and auto.eta_wait(state, minutes, save)
         sys.exit("REFUSED: %dm spent, past the ETA of %dm; no new step starts and the goal waits for the owner: ship now, extend "
                  "once, or defer. Fix: the operation session runs goal.py set %s --eta-choice ship|defer or --eta-extend N, "
-                 "with --owner-record ID (ETA_PAST)" % (minutes, auto.eta_minutes(seen), slug))
+                 "with --owner-record ID (ETA_PAST)%s" % (minutes, auto.eta_minutes(seen), slug, drift_note(auto, seen)))
     share = sum(s for k, s in SHARE.items() if fit.recorded(state, k))
     for name, spent in (("minutes", minutes), ("tokens", fit.spent_tokens(state, bool(held["tokens"])))):
         if held[name] and spent >= held[name]:

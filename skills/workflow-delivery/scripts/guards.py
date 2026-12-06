@@ -15,10 +15,11 @@ import lanekit  # noqa: E402
 fcntl = lanekit.fcntl
 import role  # noqa: E402
 import sizing  # noqa: E402
+import records  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-RULES = {"depth-line": "0.12.1", "depth-condensed": "0.12.1", "full-markers": "0.12.1", "sizing": "1.1.0"}
+RULES = {"depth-line": "0.12.1", "depth-condensed": "0.12.1", "full-markers": "0.12.1", "sizing": "1.1.0", "records": "1.2.0"}
 NOTE_AT, WAIT_AT = 5, 10
 FORMAT_RULE, NO_STEP_LINE, NOT_RUN_BY_FLOW = "FORMAT_RULE", "NO_STEP_LINE", "NOT_RUN_BY_FLOW"
 WORKER_SELF_REPAIR, RESUME_STATUS, RESUME_NO_SESSION = "WORKER_SELF_REPAIR", "RESUME_STATUS", "RESUME_NO_SESSION"
@@ -55,6 +56,11 @@ def check_record(state, step, text, cfg, result):
     bad = applies(state, step, "sizing") and sizing.check(state, step, text)
     if bad:
         return "", bad, None, []
+    if result == "done" and step in ("plan", "review") and applies(state, step, "records"):  # DCID-8, REVW-3: the record is on the branch
+        top, slug = role.git_out("rev-parse", "--show-toplevel"), state.get("slug", "")
+        bad = top and (records.plan_record if step == "plan" else records.review_record)(top, slug)
+        if bad:
+            return "", bad, None, []
     got = _record(state, step, text, cfg, result)
     return (got[0] + sizing.light(state, step),) + got[1:]
 

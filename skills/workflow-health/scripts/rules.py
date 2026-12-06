@@ -311,7 +311,7 @@ def idle_sessions(root):
     return out
 
 
-ETA = ("eta-missing", "eta-extended", "eta-overrun", "auto-safety", "auto-record")
+ETA = ("eta-missing", "eta-extended", "eta-overrun", "eta-edited", "eta-drift", "auto-safety", "auto-record")
 HONEST = ("eta-unmarked", "eta-missed", "eta-rate", "statement-wrong")
 
 

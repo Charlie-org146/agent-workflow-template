@@ -256,6 +256,23 @@ def eta_minutes(seen):
     return (eta["minutes"] if isinstance(eta.get("minutes"), int) else 0) + sum(n for n in more if isinstance(n, int))
 
 
+def eta_edited(seen):
+    """(frozen, stored) minutes when the stored ETA was changed from the figure stamped at the freeze; owner extensions live apart in eta_extend."""
+    eta = seen.get("eta") if isinstance(seen.get("eta"), dict) else {}
+    first, held = eta.get("first"), eta.get("minutes")
+    return (first, held) if isinstance(first, int) and isinstance(held, int) and first != held else None
+
+
+def eta_drift(run):
+    """(goal file minutes, run record minutes) when the goal file at the worktree's HEAD names another ETA than the run record, else None."""
+    eta, tree, slug = run.get("eta") if isinstance(run.get("eta"), dict) else {}, run.get("worktree"), run.get("slug")
+    if not (isinstance(eta.get("minutes"), int) and tree and slug and os.path.isdir(tree)):
+        return None
+    done = subprocess.run(["git", "-C", tree, "show", "HEAD:.loop/goals/%s.md" % slug], capture_output=True, text=True, timeout=60)
+    found = re.search(r"^- ETA: (\d+) active minutes", done.stdout, re.M) if done.returncode == 0 else None
+    return (int(found.group(1)), eta["minutes"]) if found and int(found.group(1)) != eta["minutes"] else None
+
+
 def eta_open(seen):
     """Pre-flight items (#4535) still unanswered."""
     done = (seen.get("preflight_answers") or {}).get("answers") or {}
@@ -337,7 +354,7 @@ def eta_set(g, args, state, why):
 
 
 def eta_rows(root, at=None):
-    """(rule, level, text): eta-missing (WARN), eta-extended (FAIL: no covering record), eta-overrun (FAIL: past its ETA, not waiting)."""
+    """(rule, level, text): eta-missing (WARN), eta-extended (FAIL: no covering record), eta-overrun (FAIL: past its ETA, not waiting), eta-edited (FAIL: stored ETA changed from its frozen figure), eta-drift (WARN: goal file and run record disagree)."""
     at, out = at or datetime.datetime.now(datetime.timezone.utc), []
     covers, grace = {r[0]: r[4].split(",") for r in owner_rows(root)}, config(root).get("step_budget_minutes") or 30
     for path in sorted(glob.glob(os.path.join(loop_dir(root), "runs", "*.json"))):
@@ -351,6 +368,9 @@ def eta_rows(root, at=None):
                 break
         if run.get("status") not in ("running", "waiting", "failed", "stopped"):
             continue
+        edited, drift = eta_edited(seen), eta_drift(run)
+        edited and out.append(("eta-edited", "FAIL", "%s has a stored ETA of %dm, edited from the %dm frozen at its start, with no owner record (ETA_EDITED)" % (slug, edited[1], edited[0])))
+        drift and out.append(("eta-drift", "WARN", "%s ETA_DRIFT: its goal file says %dm and its run record says %dm" % (slug, drift[0], drift[1])))
         if not eta_minutes(seen):
             out.append(("eta-missing", "WARN", "%s has no ETA" % slug))
         elif eta_over(seen, bs.active_minutes(seen, at) - grace) and not (run.get("waiting") or {}).get("eta"):

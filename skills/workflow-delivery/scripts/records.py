@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""A goal's plan and review records (DCID-8, REVW-3): each is a file on the goal's branch, read from HEAD, so an uncommitted file does not count.
+
+Imported by guards.py (the record step) and flow_steps.py (the rotation of a review reply); it has no command of its own. A goal started
+before the `records` rule (guards.RULES) is exempt, like every earlier rule. Standard library only."""
+import os
+import re
+import subprocess
+
+SHOW_LIMIT = 60
+
+
+def show(top, rel):
+    """The text of rel at HEAD in the repository at top, or None when it is not committed there."""
+    done = subprocess.run(["git", "-C", top, "show", "HEAD:" + rel], capture_output=True, text=True, timeout=SHOW_LIMIT)
+    return done.stdout.replace("\r", "") if done.returncode == 0 else None
+
+
+def done_numbers(top, slug):
+    """The done line numbers of the goal file at HEAD."""
+    goal = show(top, ".loop/goals/%s.md" % slug) or ""
+    block = goal.split("## Done lines", 1)[-1].split("\n## ", 1)[0] if "## Done lines" in goal else ""
+    return [int(n) for n in re.findall(r"^(\d+)\. ", block, re.M)]
+
+
+def carries(plan, number):
+    """The plan names a done line by number: `done line N`, or a list item `N.` / `- N:` after a line that says `done line`."""
+    if re.search(r"(?i)\bdone lines? (?:[\d, ]*\band )?%d\b|\bdone lines?[^\n]*\b%d\b" % (number, number), plan):
+        return True
+    item = re.compile(r"^\s*(?:[-*]\s*)?%d\s*[.:)]\s" % number)
+    seen = False
+    for line in plan.splitlines():
+        seen = seen or "done line" in line.lower()
+        if seen and item.match(line):
+            return True
+    return False
+
+
+def plan_record(top, slug):
+    """(why, fix, code) when the plan record is missing, empty or names a done line by no number; else None."""
+    path = ".loop/goals/%s.plan.md" % slug
+    text = show(top, path)
+    fix = "write %s, name each done line by number, and commit it in the plan step, then record again" % path
+    if text is None or not text.strip():
+        return "plan refused: no committed plan record %s" % path, fix, "PLAN_UNRECORDED"
+    missing = [n for n in done_numbers(top, slug) if not carries(text, n)]
+    if missing:
+        return "plan refused: the plan record names no done line %s" % ", ".join(str(n) for n in missing), fix, "PLAN_UNRECORDED"
+    return None
+
+
+def review_ok(top, slug):
+    """True when the review record is committed with a PASS or FAIL word and a reason line."""
+    text = show(top, ".loop/goals/%s.review.md" % slug)
+    lines = [x for x in (text or "").splitlines() if x.strip()]
+    return len(lines) >= 2 and bool(re.search(r"\b(PASS|FAIL)\b", text))
+
+
+def review_record(top, slug):
+    """(why, fix, code) when the review record is missing or not shaped; else None."""
+    path = ".loop/goals/%s.review.md" % slug
+    if review_ok(top, slug):
+        return None
+    return ("review refused: no committed review record %s with PASS or FAIL and its reasons" % path,
+            "write %s (a line with PASS or FAIL, then the reasons), commit it, then record again" % path, "REVIEW_UNRECORDED")
+
+
+def rotate(reply, step, top, slug, on):
+    """Move a step's reply to reply + '.last'. A review reply never goes over an earlier `.last` unless the review record is committed:
+    then the earlier `.last` is kept as `.last.N` first, so no review reply is lost. `on` is whether the records rule binds this goal."""
+    last = reply + ".last"
+    if step == "review" and on and os.path.exists(last) and os.path.exists(reply):
+        if not review_ok(top, slug):
+            raise SystemExit("REFUSED: an earlier review reply (%s) would be overwritten and no review record is committed. Fix: write "
+                             ".loop/goals/%s.review.md with the earlier review's result and commit it, then run the step again (REVIEW_UNRECORDED)"
+                             % (os.path.basename(last), slug))
+        n = 1
+        while os.path.exists("%s.%d" % (last, n)):
+            n += 1
+        os.replace(last, "%s.%d" % (last, n))
+    os.replace(reply, last)

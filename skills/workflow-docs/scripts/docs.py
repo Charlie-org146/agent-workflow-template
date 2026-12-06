@@ -38,6 +38,7 @@ import viewer
 import sysmarks
 import pageformat
 import deployments
+import pagelock
 from deployments import slurp
 from counting import map_path, read_map, sources, write_map  # noqa: F401
 
@@ -156,7 +157,7 @@ def cmd_add(args):
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, args.page + ".md")
     if not os.path.exists(path):
-        with open(path, "w") as handle:
+        with pagelock.held(path), open(path, "w") as handle:
             handle.write("%s\n# %s\n\n%s\n" % (MARKER, args.page.replace("-", " "), PLACEHOLDER))
     print("PAGE %s -> %s" % (path, ", ".join(paths)))
     return 0
@@ -370,7 +371,7 @@ def cmd_publish(args):
             if old != text:
                 changed.append(page)
                 if not args.dry_run:
-                    with open(target, "w") as handle:
+                    with pagelock.held(target), open(target, "w") as handle:
                         handle.write(text)
         changed += counting.copy_images(root, wiki_dir(root), set(rows) | set(made), wiki, args.dry_run, over)
         for page in changed:
