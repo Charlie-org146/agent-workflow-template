@@ -953,3 +953,7 @@ records-review-rotate	land	L1	none				default
 eta-edited-refused	land	L1	none				default	
 eta-drift-shown	land	L1	none				default	
 page-second-writer	land	L1	none				default	
+done-v120-goal-records-1	covered	L1	none	records-plan-refused			covers	
+done-v120-goal-records-2	covered	L1	none	records-review-refused,records-review-rotate			covers	
+done-v120-goal-records-3	covered	L1	none	eta-edited-refused,eta-drift-shown			covers	
+done-v120-goal-records-4	covered	L1	none	page-second-writer			covers	
