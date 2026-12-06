@@ -56,3 +56,20 @@ Owner rules on printed lines, defect tests and the Touches line are owned by goa
 ## PR notes
 
 <!-- Written by the goal's own tool when the goal runs. -->
+
+Gap lines (review findings F2, F3, F5 to F15; F1 and F4 are fixed in dea55dff):
+- Tests page regeneration (docs-skip rule, console-accepted): docs/wiki Tests tables are not re-rendered here (`criteria.py render --tables` was not run); the new rows records-plan-refused, records-review-refused, records-review-rotate, eta-edited-refused, eta-drift-shown, page-second-writer and the four done-v120-goal-records rows appear after a docs re-render.
+- F2 (gap): a hard-killed writer leaves its page lock until removed by hand; done line 4 asks that a stale lock be named and never taken over. The refusal always names the lock file (dea55dff).
+- F3 (fixed in dea55dff): any OSError on the lock reads as a held page. Gap: the in-process HELD count is not thread-safe; the scripts are single-threaded.
+- F5 (gap): the plan text says plan_record(top, slug, lines); the code reads the done lines from the goal file at HEAD, as the plan's review changes say.
+- F6 (gap): the .last.1 row's dot is an unescaped regex dot; harmless.
+- F7 (gap): ETA_DRIFT (health row, stop text) comes from the console's ruling G3-1, not from a done line.
+- F8 (gap): keeping the earlier review reply as .last.N goes beyond "refused, or committed first"; it is the never-lost side of done line 2.
+- F9 (gap): the health rows read workflow-delivery records.py by path; with the delivery skill absent the two rows are silent.
+- F10 (fixed in dea55dff): the pull request lists the goal's records (records.pr_lines). Gap: done line 3's missed mark and health row are the existing ledger and eta rows (eta-ledger, eta-health); the new eta-edited and eta-drift rows are the only new tests for it.
+- F11 (gap): the record check and the rotation read the repository of the process's directory, like the rest of the record step, not the run record's worktree.
+- F12 (gap): ETA_EDITED reads only a figure stamped at the freeze; running goals have none and are never refused.
+- F13 (gap): carries() accepts any line with `done line` and the number, so "done lines 1-5" counts for 1 and 5 only.
+- F14 (gap): milestones.py has 5 bytes of headroom under 20480.
+- F15 (gap): render.py's import pagelock sits above import json.
+- Nothing ran locally: every new row's seen_red is blank until GitHub shows it red on a planted break and green on this head.
