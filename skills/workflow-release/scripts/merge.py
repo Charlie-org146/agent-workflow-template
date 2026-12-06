@@ -306,8 +306,9 @@ def main():
     gap = rd.review_gap(lambda a: (lambda r: (r.returncode, r.stdout))(run(a, top)), state, "origin/" + base, head, cfg)
     gap and ar.fail(state, gap)
     cfg.get("merge_queue") and ar.fail(state, "a merge queue merges later on GitHub, where the gap gate cannot refuse it. Fix: merge with merge_queue off, or make the gate a required check (GAP_QUEUE)")
-    info.get("autoMergeRequest") and ar.fail(state, "auto-merge is on for %s: GitHub would merge it without the gap gate. Fix: turn auto-merge off on the pull request, then merge.py %s (GAP_AUTOMERGE)" % (state["pr"], slug))
     gap = gap_refusal(state, top, runs, slug, base, new or head)
+    if gap and info.get("autoMergeRequest") and "GAP_READER_MISSING" in gap:  # armed and no record: GitHub would merge it without the gate
+      gap += " Auto-merge is armed on %s, so GitHub could merge it without this gate. Fix: turn auto-merge off on the pull request (GAP_AUTOMERGE)" % state["pr"]
     gap and ar.fail(state, gap)
     held, noted = missing_ids(top, cfg, head)
     if held:

@@ -10,8 +10,8 @@ usage: gaps.py record SLUG --file REPLY [--root DIR] [--runs DIR] [--base REF] [
 
 A fresh reader's reply has one line per gap, `GAP: <text>` or `GAP[safety]: <text>` or `GAP[privacy]: <text>`, or `GAPS: none`, and ends with
 `VERDICT: READ`. `record` writes the ordinary gaps to the branch's `.loop/gaps/SLUG.md` (a file to commit), and a record of the reader's reply
-beside the run record (`SLUG.gaps.jsonl`). A gap marked safety or privacy is never written to the gap file or the pull request: only its hash
-is kept, it refuses the merge and stays held until the owner clears it at a new head. Any other `GAP` line that names safety or privacy without
+beside the run record (`SLUG.gaps.jsonl`). A gap marked safety or privacy is never written to the gap file or the pull request: only its class
+and its line number in the reply are kept (no text, no hash), it refuses the merge and stays held until the owner clears it at a new head. Any other `GAP` line that names safety or privacy without
 the exact marker is refused (GAP_MARKER_MALFORMED). An ordinary gap never refuses (DCID-7). Exit 4 refuses, 0 passes; merge.py and release.py call gate() and cut_gate() and print a Refused.
 The read-count result of goal v120-how-we-build-1 is only read: while its tool is not on the base the record says `read-count: not present`;
 once it is on the base this gate cannot read its result and refuses (GAP_READ_COUNT_ERROR) until the two are joined. Standard library only."""
@@ -47,16 +47,16 @@ def sh(argv, cwd=None):
 
 
 def parse(text):
-    """(ordinary gaps, [(kind, text)] held) of a reply, or a refusal."""
-    body = [l.strip() for l in text.replace("\r", "").split("\n") if l.strip()]
-    if not body or body[-1] != "VERDICT: READ":
+    """(ordinary gaps, [(class, reply line number)] held) of a reply, or a refusal."""
+    body = [(n, l.strip()) for n, l in enumerate(text.replace("\r", "").split("\n"), 1) if l.strip()]
+    if not body or body[-1][1] != "VERDICT: READ":
         refuse("GAP_VERDICT", "the reply's last line is not `VERDICT: READ`")
     ordinary, held, none = [], [], False
-    for line in body[:-1]:
+    for number, line in body[:-1]:
         marked = re.match(r"^GAP\[(safety|privacy)\]:\s*(\S.*)$", line)
         plain = re.match(r"^GAP:\s*(\S.*)$", line)
         if marked:
-            held.append((marked.group(1), marked.group(2)))
+            held.append((marked.group(1), number))  # the class and the reply's line number only: the text is not kept
         elif plain:
             plain_text = plain.group(1)
             re.search(r"safety|privacy", plain_text, re.I) and refuse("GAP_MARKER_MALFORMED", "a GAP line names safety or privacy without the exact marker GAP[safety]: or GAP[privacy]:")
@@ -124,19 +124,19 @@ def record(root, runs, slug, reply, base, head):
     blob = sh(["git", "hash-object", path], root)[1].strip()
     seen = {k for e in entries(runs, slug) for k in e.get("issues", [])}
     keys = sorted({"%s:%s" % (m, slug) for g in ordinary for m in REQ.findall(g)} - seen)
-    for kind, said in held:
-        add(runs, slug, kind="hold", gap=kind, hash=hashlib.sha256(said.encode()).hexdigest()[:16], head=head)
+    for kind, number in held:
+        add(runs, slug, kind="hold", gap=kind, key="%s:%d" % (kind, number), head=head)
     add(runs, slug, kind="read", base_head=head, reply=hashlib.sha256("\n".join(ordinary).encode()).hexdigest(), blob=blob, gaps=len(ordinary), note=note, issues=keys)
     print("RECORDED %s: %d gap line(s) in %s; %s" % (slug, len(ordinary), os.path.relpath(path, root).replace(os.sep, "/"), note))
     for key in keys:
         print("SPEC_CHANGE_ISSUE %s (one issue per requirement and goal; dry run: not opened here)" % key)
-    held and refuse("GAP_HELD", "%d gap(s) marked safety or privacy are held for the owner (hash only kept; nothing stored or posted)" % len(held))
+    held and refuse("GAP_HELD", "%d gap(s) marked safety or privacy are held for the owner (only the class and the reply line number are kept; nothing stored or posted)" % len(held))
     return 0
 
 
 def holds_open(found):
-    cleared = {(e.get("hash"), e.get("hold_head")) for e in found if e["kind"] == "hold-clear"}
-    return [e for e in found if e["kind"] == "hold" and (e["hash"], e["head"]) not in cleared]
+    cleared = {(e.get("key"), e.get("hold_head")) for e in found if e["kind"] == "hold-clear"}
+    return [e for e in found if e["kind"] == "hold" and (e["key"], e["head"]) not in cleared]
 
 
 def gate(root, runs, slug, base, head):
@@ -172,7 +172,7 @@ def hold_clear(runs, slug, record_id, head):
     moved = [e for e in open_ if e["head"] != head]
     moved or refuse("GAP_HOLD_HEAD", "a hold clears only at a new head, not the head it was recorded at")
     for e in moved:
-        add(runs, slug, kind="hold-clear", hash=e["hash"], hold_head=e["head"], head=head, owner_record=record_id)
+        add(runs, slug, kind="hold-clear", key=e["key"], hold_head=e["head"], head=head, owner_record=record_id)
     print("CLEARED %d hold(s) on %s at %s (record %s)" % (len(moved), slug, head[:12], record_id))
     return 0
 
