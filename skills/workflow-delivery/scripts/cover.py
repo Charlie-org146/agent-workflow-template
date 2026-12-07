@@ -145,8 +145,8 @@ def select(root, cfg, names):
     """(covered, local, code): the rows a claim may name, by the base workflow's text (cover_claims.select, QUICK-5)."""
     cov, loc, code = cover_claims.select(root, cfg, names, sh, ids_of, REG, CLAIMS)
     pkg = [r for r in loc if r == "package-rows-tracked"]  # GitHub runs it (REGRESSION_RUN_SKIPPED); the 10 MAC rows are named unclaimed
-    UNCLAIMED[:] = [r for r in loc if r in MAC]
-    return sorted(cov + pkg), [r for r in loc if r not in MAC and r not in pkg], code
+    UNCLAIMED[:] = sorted(r for r in cov + loc if r in MAC)
+    return sorted([r for r in cov if r not in MAC] + pkg), [r for r in loc if r not in MAC and r not in pkg], code
 
 
 def route_line(why):
