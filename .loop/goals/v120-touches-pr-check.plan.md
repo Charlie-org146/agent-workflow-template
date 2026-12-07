@@ -9,7 +9,9 @@ There is no design file for this goal; the basis below comes from the freeze pac
 
 ## Scope
 
-- Scope: This goal is the only one that enforces rule 3; other goals read its result. It takes the place of v120-touches-commit, which is parked unbuilt and unpushed at 4c4263e9. `goal.py touches` keeps today's behaviour and makes no commit. Only the push that `goal.py pr` makes is checked; other pushes of loop/<slug> are named as unchecked in the design's Limits. Its build gates rule 3 with checks_from.
+- Scope: This goal is the only one that enforces rule 3; other goals read its result. It takes the place of v120-touches-commit, which is parked unbuilt and unpushed at 4c4263e9. `goal.py touches` keeps today's behaviour and makes no commit. Only the push that `goal.py pr` makes is checked; other pushes of loop/<slug> are named as unchecked in the design's Limits. Its build checks every run that has recorded touches, not only goals with checks_from; a run with none has nothing to carry and passes.
+
+The last sentence of the Scope was changed from "Its build gates rule 3 with checks_from." by the console's goal-scope call after round 1; no done line is touched.
 
 This is not in the goal file because `goal.py new` has no flag for it.
 
@@ -45,41 +47,45 @@ Paths are under skills/workflow-delivery/scripts/.
 
 ## Build steps
 
-1. Toy first: `dev/toy/test-touches-pr-check.py`, each case in a temporary repo with the caller's `GIT_*` dropped and a local bare remote. Cases: (a) a goal file with no Touches line and one recorded path is refused with `TOUCHES_UNCOMMITTED`, naming the goal file and the fix, and nothing is pushed; (b) a recorded path the head's line lacks, made by a pre-commit hook that fails the touches commit, is refused the same way; (c) a head with no goal file is refused the same way; (d) a path recorded while the lane runs is refused before the push; (e) a head that carries every recorded path is accepted; (f) no recorded touches and a line reading "not declared" is accepted; (g) a goal with no `checks_from` behaves as before; (h) `goal.py touches` leaves HEAD unchanged. On the old code (a) to (d) print FAIL without crashing.
+1. Toy first: `dev/toy/test-touches-pr-check.py`, each case in a temporary repo with the caller's `GIT_*` dropped and a local bare remote. Cases: (a) a goal file with no Touches line and one recorded path is refused with `TOUCHES_UNCOMMITTED`, naming the goal file and the fix, and nothing is pushed; (b) a recorded path the head's line lacks, made by a pre-commit hook that fails the touches commit, is refused the same way, and the saved refusal text holds none of the hook's output; (c) a head with no goal file is refused the same way; (d) a path recorded while the lane runs is refused before the push; (e) a head that carries every recorded path is accepted; (f) no recorded touches and a line reading "not declared" is accepted; (g) a goal with no `checks_from` and a recorded path its line lacks is refused like (a); (h) `goal.py touches` leaves HEAD unchanged; (i) a lane failure on the last try, with a recorded path the line lacks, is refused with `TOUCHES_UNCOMMITTED`, no try is used and no finding is pushed; (j) a merge conflict on the last try, with a recorded path the line lacks, is refused the same way before the conflict stop; (k) after (a), following the printed fix and running `goal.py pr` again passes `review_gap` and is accepted; (l) a path recorded after the first check and before `fit.regen` is refused before regen; (m) a failed touches commit when every recorded path is carried keeps today's refusal, not `TOUCHES_UNCOMMITTED`. On the old code (a) to (d), (g), (i), (j) and (l) print FAIL without crashing.
    Reads: goal_steps.py `cmd_pr`; guards.py `sync_touches`, `touches_of`, `cmd_touches`; one existing toy that drives `cmd_pr`.
 2. Red first: add the toy's row to `.loop/regression.tsv`, commit the toy and the row alone, and push that commit before any code change, only by the route the console words, after its scan and the leak readers. The red run is one dispatch of `regression.yml` on the goal branch with the row id as target, on the console's word. No code step starts before the red run is seen.
    Reads: .loop/regression.tsv.
-3. The check, in `goal_steps.py`: one function that reads `.loop/goals/<slug>.md` from the branch with `git_bytes` (:22-25), takes the first `- Touches:` line, splits it on commas, and refuses through `_s.guards.refuse_no_try` with `TOUCHES_UNCOMMITTED` when a path from `touches_of` is not in it. A missing file or line carries nothing. It runs only for goals with `checks_from`. Call it right after the touches commit (after :220, before the goal file is read at :222), and again before :260, ahead of the push at :262. Make the commit at :220 with check=False and, when it fails, refuse at once with TOUCHES_UNCOMMITTED, naming the goal file, the fix and git's error, before any push, so nothing that stops today stops less.
+3. The check, in `goal_steps.py`: one function that reads `.loop/goals/<slug>.md` from the branch with `git_bytes` (:22-25), takes the first `- Touches:` line, splits it on commas, and refuses through `_s.guards.refuse_no_try` with `TOUCHES_UNCOMMITTED` when a path from `touches_of` is not in it. A missing file or line carries nothing. It runs for every run with recorded touches; a run with none passes without reading the line. Call it before each `failed_try` call site in the pr path (the conflict stop at :213 and the two `pr_fail` calls at :239 and :250) ONLY when that call would reach the finding push (the last try), so a missing path is refused with no try used and no finding push; on earlier tries today's stop stands, with no push, and a refusal at a failed_try site prints the hand-commit fix (the second fix below), never "run pr again"; right after the touches commit (after :220, before the goal file is read at :222); again before `fit.regen` at :231, which can push through `wiki.py prepare --commit`; and again before :260, ahead of the push at :262. The saved refusal text is one fixed line naming `.loop/goals/<slug>.md` and the missing paths; git's error goes to the terminal only. Make the commit at :220 with check=False; when it fails, run the branch check first: refuse `TOUCHES_UNCOMMITTED` only when a recorded path is missing, and otherwise refuse as today.
    Reads: goal_steps.py :16-25, :128-131, :190-275; guards.py :193-221; goal.py `run`, `git`, `goal_file`.
-4. The refusal row for `TOUCHES_UNCOMMITTED` in `references/commands.md`, saying which push is checked and which goals.
+4. The refusal row for `TOUCHES_UNCOMMITTED` in `references/commands.md`, saying which pushes are checked, that every run with recorded touches is checked, and the fix for each cause.
    Reads: references/commands.md, the `pr` and `touches` text.
 5. Green: the row passes on GitHub for the changed head; fill its `seen_red` date from the run of step 2.
    Reads: .loop/regression.tsv.
 6. Fill the goal file's "Verify by hand" with the pack's step above and commit it. Done lines are not touched.
    Reads: the goal file.
 
-Done line 1 is tested by cases (a) to (h). Done line 2 (package) is steps 1, 2 and 4.
+Done line 1 is tested by cases (a) to (m). Done line 2 (package) is steps 1, 2 and 4.
 
 ## What could break
 
-- Toys that call `cmd_pr` directly with a goal marked `checks_from` and no matching Touches line would now be refused; which ones do is not checked here.
+- Toys that call `cmd_pr` directly with recorded touches and no matching Touches line would now be refused; which ones do is not checked here.
 - A size cap on goal_steps.py, if a test sets one, was not checked here.
 - A goal file written in a non-UTF-8 locale with a non-ASCII path in its Touches line would be refused.
 
 ## Build notes
 
 1. A goal with no recorded touches, whose line reads "not declared", must pass the check. With nothing recorded there is nothing to carry, so the check passes without looking for the line. The done line's "a missing Touches line or goal file counts as not carried" is read as applying to recorded paths.
-2. `goal.py touches` run while `goal.py pr` runs: the check reads the recorded touches afresh each time. A path recorded before the second check is refused, and running `goal.py pr` again writes and commits it. A path recorded after the second check is not seen: a limit.
+2. `goal.py touches` run while `goal.py pr` runs: the check reads the recorded touches afresh each time. A path recorded before the last check is refused, and running `goal.py pr` again writes and commits it. A path recorded after the last check, or inside regen after the check before it, is not seen: a limit.
 3. The check reads the goal file from the branch itself and never infers it from the "Goal: <slug> touches" commit or from the working file; a failed touches commit is refused as build step 3 says.
 
-The refusal's fix text prints the exact line the file needs: run `goal.py pr <slug>` again, and if it refuses again, put that line in the goal file, commit it and rerun.
+The refusal's fix text prints the exact line the file needs and one fix per cause:
+
+- A path recorded while `goal.py pr` ran: run `goal.py pr <slug>` again; it writes and commits the line. This fix is never printed at a failed_try site.
+- No Touches line, a path the line lacks after a failed touches commit, or any refusal at a failed_try site: put the printed line in `.loop/goals/<slug>.md`, changing nothing else, then run `git add .loop/goals/<slug>.md` and `git commit -m "Goal: <slug> touches" -- .loop/goals/<slug>.md`, then `goal.py pr <slug>`. That subject, with only the Touches line changed, keeps the review fresh; case (k) shows it.
+- No goal file at the head: restore it with `git checkout <last commit that has it> -- .loop/goals/<slug>.md`, put the printed line in it, then the same add, commit and `goal.py pr <slug>`. Whether this keeps the review fresh is for case (c) to show.
 
 ## Limits
 
-- The other pushes of loop/<slug> are not checked by this goal: the finding push, `wiki.py prepare --commit` and the machines handover.
+- Pushes of loop/<slug> made outside `goal.py pr` are not checked by this goal, such as the machines handover. Inside `goal.py pr`, the finding push and the push in `fit.regen` each come after a check.
 - A hand `git push` is not checked.
-- Goals without `checks_from` are not checked.
-- A path recorded after the second check and before the push is not seen.
+- A run with no recorded touches is not checked; it has nothing to carry.
+- A path recorded after the last check and before the push, or inside `fit.regen` after the check before it, is not seen.
 
 ## Out of scope
 
