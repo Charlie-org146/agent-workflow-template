@@ -50,6 +50,8 @@ PY
   git commit -qam "Verify steps for $slug"
   bash "$here/dev/toy/flow-done.sh" "$slug" && $goal pr "$slug" >/dev/null
   git push -q origin "loop/$slug" 2>/dev/null || true
+  git switch -q "loop/$slug" 2>/dev/null || true
+  python3 "$here/dev/toy/gapfix.py" record "$slug" --root "$PWD" --runs "$(git rev-parse --path-format=absolute --git-common-dir)/loop/runs" --branch "loop/$slug" >/dev/null  # the merge gate wants a fresh-reader record for the head
 }
 
 echo "== 1. a merged goal makes no release: no version bump, no changelog, no release call, the RELEASE off block"

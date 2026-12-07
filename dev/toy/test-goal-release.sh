@@ -74,6 +74,7 @@ body=$(cat "$FAKE_GH_DIR"/body-* 2>/dev/null)
 grep -q "^### Regression lane" <<<"$body" && grep -q "^LANE pr " <<<"$body" && grep -q "<summary>Rows and why they ran</summary>" <<<"$body" \
   && ok "the pull request body carries the pr lane's LANE line and each row with why it ran" || bad "pr body lane part: $(grep -c LANE <<<"$body")"
 git push -q origin loop/fix5 2>/dev/null || true
+python3 "$here/dev/toy/gapfix.py" record fix5 --root "$PWD" --runs "$(git rev-parse --path-format=absolute --git-common-dir)/loop/runs" --branch loop/fix5 >/dev/null  # the merge gate wants a fresh-reader record for the head
 
 echo "== merge.py merges and makes no tag and no release (done line 5, v110-spec-in-2; C142's missed file), release.py cut still releases"
 git fetch -q origin; pre=$(git rev-parse origin/main); tags_pre=$(git ls-remote --tags origin)  # the toy repo starts with a v0.1.0 tag
@@ -94,6 +95,7 @@ git fetch -q origin
 # The cut still releases: release.py cut makes the draft release and the CHANGELOG entry, both listing the Fixes line (REG-6).
 # Value: protects=release.py cut makes the release the merge no longer makes (the draft release and the CHANGELOG entry list the Fixes line);
 # fails_when=cut drops the Fixes line or the CHANGELOG write; why_new=the merge assertions above moved off the release; seam=none
+git fetch -q origin; python3 "$here/dev/toy/gapfix.py" list --root "$PWD" --runs "$(git rev-parse --path-format=absolute --git-common-dir)/loop/runs" >/dev/null  # the cut wants a gap list for the base
 cut=$(python3 "$here/skills/workflow-release/scripts/release.py" cut fix5 --bump patch --user 2>&1)
 grep -qxF -- "- $want" "$FAKE_GH_DIR/notes.log" 2>/dev/null && ! grep -q "old-5" "$FAKE_GH_DIR/notes.log" && git show loop/fix5:CHANGELOG.md 2>/dev/null | grep -qxF -- "- $want" \
   && ok "release.py cut still makes the draft release and the CHANGELOG entry listing $want, and lists no row the branch did not prove" || bad "cut: $(echo "$cut" | tail -3)"

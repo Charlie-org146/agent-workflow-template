@@ -15,7 +15,7 @@ d=$(mktemp -d); toy_on_exit 'rm -rf "$d"'
 export LOOP_FLOW="$d/toy/flow.json"
 goal="python3 $here/skills/workflow-delivery/scripts/goal.py"
 watch="python3 $here/skills/workflow-monitoring/scripts/watch.py"
-rel="python3 $here/skills/workflow-release/scripts/release.py"
+rel="python3 $here/dev/toy/gapfix.py release"  # release.py, with the gap list a cut wants made first
 export PATH="$here/dev/toy/fakegh:$PATH" FAKE_GH_DIR="$d/gh"
 cd "$d/toy/repo" || exit 1
 python3 "$here/skills/workflow-setup/scripts/setup.py" --bare >/dev/null

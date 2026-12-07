@@ -49,23 +49,18 @@ gp record g1 --file "$BASE/reply.txt"; commit_gaps; gp gate g1; want "GAPS: none
 mk c4; reply 'GAPS: none\nVERDICT: READ\n'
 gp record g1 --file "$BASE/reply.txt"; want "check not on base: noted" 0 'read-count: not present'
 rc() { g checkout -q main; mkdir -p "$R/skills/workflow-delivery/scripts"; printf "$1" > "$R/skills/workflow-delivery/scripts/read_counts.py"; g add -A; g commit -q -m tool; g checkout -q feat; g merge -q main -m m; }
-mk c4b; rc 'def result(top, slug, head):
-    return (True, "ok")
+mk c4b; rc 'print("PASSED ok")
 '; gp record g1 --file "$BASE/reply.txt"; want "check on base, passed: noted" 0 'read-count: passed'
-mk c4c; rc 'def result(top, slug, head):
-    return (False, "3 of 5 lines read")
+mk c4c; rc 'print("FAILED 3 of 5 lines read")
 '; gp record g1 --file "$BASE/reply.txt"; want "check on base, failed: refused" 4 'GAP_READ_COUNT_FAILED'
 mk c4d; rc 'def result(:
 '; gp record g1 --file "$BASE/reply.txt"; want "check on base, import error: fails closed" 4 'GAP_READ_COUNT_ERROR'
-mk c4e; rc 'def result(top, slug, head):
-    raise OSError("no result")
+mk c4e; rc 'raise OSError("no result")
 '; gp record g1 --file "$BASE/reply.txt"; want "check on base, exception: fails closed" 4 'GAP_READ_COUNT_ERROR'
-mk c4f; rc 'def result(top, slug, head):
-    return "yes"
+mk c4f; rc 'print("yes")
 '; gp record g1 --file "$BASE/reply.txt"; want "check on base, malformed answer: fails closed" 4 'GAP_READ_COUNT_ERROR'
-mk c4g; rc 'def result(top, slug, head):
-    return (False, "3 of 5 lines read")
-'; printf 'def result(top, slug, head):\n    return (True, "ok")\n' > "$R/skills/workflow-delivery/scripts/read_counts.py"; commit_gaps
+mk c4g; rc 'print("FAILED 3 of 5 lines read")
+'; printf 'print("PASSED ok")\n' >"$R/skills/workflow-delivery/scripts/read_counts.py"; commit_gaps
 gp record g1 --file "$BASE/reply.txt"; want "a pull request's edit of the check does not change the verdict (the base's blob runs)" 4 'GAP_READ_COUNT_FAILED'
 
 # 5. safety-gap-refuses-unposted: a safety or privacy gap refuses; its text is stored nowhere; only it is held.

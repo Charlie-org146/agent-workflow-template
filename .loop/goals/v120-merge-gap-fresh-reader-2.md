@@ -2,7 +2,7 @@
 
 - Slug: v120-merge-gap-fresh-reader-2
 - Review: one
-- Touches: skills/workflow-delivery/scripts/outcomes.py, skills/workflow-release/scripts/cutcheck.py, skills/workflow-release/scripts/release.py, skills/workflow-delivery/SKILL.md, dev/toy/test-merge-gap-reader.sh, .loop/regression.tsv, skills/workflow-release/scripts/merge.py, skills/workflow-release/scripts/merge_steps.py, skills/workflow-delivery/scripts/gaps.py
+- Touches: skills/workflow-delivery/scripts/outcomes.py, skills/workflow-release/scripts/cutcheck.py, skills/workflow-release/scripts/release.py, skills/workflow-delivery/SKILL.md, dev/toy/test-merge-gap-reader.sh, .loop/regression.tsv, skills/workflow-release/scripts/merge.py, skills/workflow-release/scripts/merge_steps.py, skills/workflow-delivery/scripts/gaps.py, dev/toy/gapfix.py, dev/toy/test-autorelease.sh, dev/toy/test-delivery-release.sh, dev/toy/test-dlf-merge.py, dev/toy/test-goal-release.sh, dev/toy/test-merge-refused.py, dev/toy/test-release.sh, dev/toy/test-review-hold.py, dev/toy/test-rows.sh, dev/toy/test-tag-refused.py
 - ETA: 600 active minutes (estimate 480m plus a 25% margin)
 
 ## The rule
@@ -84,6 +84,7 @@ Gap lines:
 - gaps.py's module docstring does not say that `__file__` is unavailable in the exec'd read-count tool.
 - The read-count check is a command, not a function: the base's blob is written to a fresh temp file and run as `python3 -I <file> TOP SLUG HEAD`, and it prints ONE line, `PASSED <text>` or `FAILED <text>`, exit 0 (nothing is exec'd or compiled; anything else refuses GAP_READ_COUNT_ERROR, FAILED refuses GAP_READ_COUNT_FAILED). The tool of goal v120-how-we-build-1-2 must meet this contract; the join is issue 6121 on milestone v1.2.0. This replaces the function form named in the lines above.
 - After the first red run: cutcheck.py loads gaps with `importlib.import_module` (the form it uses for sizing), release.py passes its base to the cut gate without a second `origin/`, and merge.py checks COVER_NOBATCH before the batch fetch.
+- Older toys that merge or cut now go through the new gates: `dev/toy/gapfix.py` records a `GAPS: none` reader reply at the goal's head (commits and pushes the gap file) and makes the gap list before a cut; test-tag-refused.py stands in the gap list gate as it does the docs and criteria checks. No assertion of those toys was changed. Their `# reads:` lines do not name gapfix.py, and the toys were not run (GitHub only).
 No test ran locally; the toy runs on GitHub only.
 - idea and plan steps recorded after the fact from the accepted plan
 - CHECK lines written after the fact from the run folder
