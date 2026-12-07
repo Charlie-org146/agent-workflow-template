@@ -16,7 +16,7 @@ case "$ROW" in
   merge-no-reader-refused) CASES="1 1b 1e 1f 11 12" ;;
   gap-line-never-blocks) CASES="2 3 6 7 7d" ;;
   reader-needs-count-check-result) CASES="4" ;;
-  safety-gap-refuses-unposted) CASES="5 5b 5c" ;;
+  safety-gap-refuses-unposted) CASES="5 5b 5c 5d" ;;
   gap-list-before-cut) CASES="8 9 9b" ;;
   spec-change-issue-once) CASES="10" ;;
   *) echo "unknown row: $ROW"; exit 2 ;;
@@ -28,6 +28,8 @@ pass() { echo "ok: $1"; }
 BASE="$(mktemp -d)"; trap 'rm -rf "$BASE"' EXIT
 export HOME="$BASE/home"; mkdir -p "$HOME"
 export USERPROFILE="$HOME"
+# The private-name list the scan reads: comments only, so the scan is off on purpose (no list at all refuses a gap: case 5d).
+mkdir -p "$HOME/.workflow-loop"; printf '# toy: no private names\n' > "$HOME/.workflow-loop/private-names"
 
 g() { git -C "$R" "$@"; }
 mk() { # a repo with main and a feature branch one commit ahead; the run folder beside it
@@ -160,6 +162,18 @@ reply 'GAP: NAMEWORD-5521 is named in the page\nVERDICT: READ\n'; gp record g1 -
 printf '%s\n' "$OUT" | grep -q NAMEWORD && fail "the private name was printed"
 grep -rq 'NAMEWORD' "$R/.loop" "$RUNS" 2>/dev/null && fail "the private name was stored"
 unset LOOP_PRIVATE_NAMES
+fi
+
+if sel 5d; then
+# 5d. no private-name list at all (scan state none) refuses an ordinary gap (GAP_PRIVATE), as private.refusal does (o675), and writes nothing;
+# a list of comments only (state off) still passes.
+unset LOOP_PRIVATE_NAMES
+mk c5d; mv "$HOME/.workflow-loop/private-names" "$BASE/names-off"
+reply 'GAP: the toy lacks a case\nVERDICT: READ\n'; gp record g1 --file "$BASE/reply.txt"; want "no private-name list refused" 4 'scan none.*GAP_PRIVATE'
+[ -e "$R/.loop/gaps/g1.md" ] && fail "no list wrote a gap file"
+[ -e "$RUNS/g1.gaps.jsonl" ] && fail "no list wrote the run record"
+mv "$BASE/names-off" "$HOME/.workflow-loop/private-names"
+gp record g1 --file "$BASE/reply.txt"; want "a list of comments only passes" 0 'RECORDED g1: 1 gap line'
 fi
 
 if sel 6; then
