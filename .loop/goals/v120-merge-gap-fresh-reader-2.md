@@ -112,3 +112,4 @@ No test ran locally; the toy runs on GitHub only.
   - the empty word after "(";
   - hits folded by basename;
   - Delivery's "Review is the only gate" does not name the fresh-reader gap record.
+  - Delivery's 'refuses to merge only for a wiki page its own diff made stale' does not name the gap record's refusals (GAP_PRIVATE among them).
