@@ -2,14 +2,22 @@
 # windows: ok
 """v120-how-we-build-1-2, done line 1: a goal that builds a tool must say what it searched and adopted (SEARCH_ADOPT_MISSING).
 Every case prints PASS or FAIL and the run exits 0 only when all pass. On the old code (no searched_gap) each case prints FAIL, it does not crash.
-The temporary repo ignores the user's and the system's git config (GIT_CONFIG_GLOBAL and GIT_CONFIG_NOSYSTEM), so a local setting can't change a result."""
+The temporary repo ignores the user's and the system's git config (GIT_CONFIG_GLOBAL and GIT_CONFIG_NOSYSTEM), so a local setting can't change a result.
+Every GIT_* variable of the caller is dropped first, so a hook or a worktree that exports GIT_DIR can't point the toy at the real repo.
+The temporary directory is removed on exit, on a failure too."""
+import atexit
+import contextlib
+import io
+import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "..", "..", "skills", "workflow-delivery", "scripts"))
+SCRIPTS = os.path.abspath(os.path.join(HERE, "..", "..", "skills", "workflow-delivery", "scripts"))
+sys.path.insert(0, SCRIPTS)
 failed = []
 
 
@@ -19,13 +27,22 @@ def check(ok, text):
         failed.append(text)
 
 
-tmp = tempfile.mkdtemp(prefix="how-we-build-1-")
-env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t",
-           GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull)
+top = tempfile.mkdtemp(prefix="how-we-build-1-")
+atexit.register(shutil.rmtree, top, ignore_errors=True)  # runs on a normal end, sys.exit and an uncaught error
+tmp = os.path.join(top, "repo")
+os.makedirs(tmp)
+env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+env.update(GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t",
+           GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull, PYTHONDONTWRITEBYTECODE="1")
+os.environ["PYTHONDONTWRITEBYTECODE"] = "1"  # the import of fit_budget below writes no .pyc into the repo either
+for key in [k for k in os.environ if k.startswith("GIT_")]:
+    del os.environ[key]
 
 
 def git(*argv):
-    return subprocess.run(["git"] + list(argv), cwd=tmp, capture_output=True, text=True, env=env)
+    done = subprocess.run(["git"] + list(argv), cwd=tmp, capture_output=True, text=True, env=env)
+    done.returncode and check(False, "git %s failed (%d): %s" % (" ".join(argv), done.returncode, (done.stdout + done.stderr).strip()))
+    return done
 
 
 class Goal:
@@ -40,9 +57,13 @@ class Goal:
 git("init", "-q", "-b", "main")
 os.makedirs(os.path.join(tmp, "skills", "workflow-delivery", "scripts"))
 open(os.path.join(tmp, "skills", "workflow-delivery", "scripts", "old.py"), "w").write("x = 1\n")
+os.makedirs(os.path.join(tmp, ".loop"))
+open(os.path.join(tmp, ".loop", "config.json"), "w").write(json.dumps({"base": "main"}))
 git("add", "-A")
 git("commit", "-qm", "base")
 git("update-ref", "refs/remotes/origin/main", "main")
+flow = os.path.join(top, "flow.json")  # the skill flow goal.py new wants, kept out of the user's home
+open(flow, "w").write(json.dumps({"steps": {step: "x" for step in ("idea", "plan", "review", "qa", "ship")}}))
 
 try:
     import fit_budget
@@ -63,8 +84,19 @@ for empty in ("none", "x", "  N/A "):
 check(gap is not None and ask("searched PR-template checkers and review bots; adopted none, ours is one regex over one field", new) == "", "a brief with a Searched line passes")
 check(gap is not None and ask("", ["dev/toy/test-only.py", "skills/workflow-delivery/scripts/old.py"]) == "", "a brief that builds no tool (a toy and an existing script) is not asked")
 check(gap is not None and "SEARCH_ADOPT_MISSING" in ask("", [".github/workflows/new.yml"]), "a new workflow file is a tool")
+
+# the real command line: goal.py new with a new tool in --touches and no --searched is refused before any branch exists
+cli = subprocess.run([sys.executable, os.path.join(SCRIPTS, "goal.py"), "new", "toy-new-tool", "--here", "--goal", "toy", "--done", "a done line",
+                      "--touches", "skills/workflow-delivery/scripts/new_tool.py"],
+                     cwd=tmp, capture_output=True, text=True, env=dict(env, LOOP_FLOW=flow))
+check(cli.returncode != 0 and "SEARCH_ADOPT_MISSING" in cli.stdout + cli.stderr, "goal.py new on the command line refuses a new tool with no --searched (exit %d): %r" % (cli.returncode, (cli.stdout + cli.stderr).strip()[:90]))
+check(git("branch", "--show-current").stdout.strip() == "main", "the refused goal.py new made no branch")
+
 git("update-ref", "-d", "refs/remotes/origin/main")
 git("branch", "-m", "main", "other")
-check(gap is not None and ask("", new) == "", "no base ref to compare with: the check is skipped (it prints a NOTE), it never refuses blind")
+seen = io.StringIO()
+with contextlib.redirect_stdout(seen):
+    result = ask("", new)
+check(gap is not None and result == "" and "NOTE: no base ref to compare with" in seen.getvalue(), "no base ref to compare with: the check is skipped and prints the NOTE line, it never refuses blind: %r" % seen.getvalue().strip()[:90])
 print("%s: done line 1: a goal that builds a tool names what it searched and adopted" % ("FAIL" if failed else "PASS"))
 sys.exit(1 if failed else 0)
