@@ -74,4 +74,7 @@ Gap lines (review findings F2, F3, F5 to F15; F1 and F4 are fixed in dea55dff):
 - F15 (gap): render.py's import pagelock sits above import json.
 - F16 (gap, accepted): a goal whose state has lost rules_at is not bound by records.gate. The gate binds only when the step's own rules_at entry, or failing that the freeze stamp (rules_at idea), lists records; a goal that predates the rule has no entry and is exempt, which also means a goal whose rules_at was lost reads as exempt.
 - F17 (gap): the link field of the six new rows is filled from the goal's Sources line; the links for eta-drift-shown (from its ETA part) and page-second-writer (through the readme gap table) are inferred, not named by the rows' sources.
+- F18 (gap): the gate's toy cases do not test a rules_at that is not a dict (None, a list or a string).
+- F19 (gap): the gate's toy cases do not test a step other than plan or review with a binding stamp.
+- F20 (gap): the gate's toy cases do not test a result other than done.
 - Nothing ran locally: every new row's seen_red is blank until GitHub shows it red on a planted break and green on this head.

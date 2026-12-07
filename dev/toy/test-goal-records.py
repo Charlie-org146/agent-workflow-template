@@ -118,6 +118,14 @@ try:
     check(records.gate({"slug": "g1"}, "plan", "done") is None, "a goal with no rules_at at all is not bound by the records gate")
     got = records.gate({"slug": "g1", "rules_at": {"idea": ["records"]}}, "plan", "done")
     check(bool(got) and got[2] == "PLAN_UNRECORDED", "a goal stamped with records at its freeze (rules_at idea) is bound by the records gate")
+    check(records.gate({"slug": "g1", "rules_at": {"plan": [], "idea": ["records"]}}, "plan", "done") is None, "a step's own stamp wins over the idea stamp")
+    got = records.gate({"slug": "g1", "rules_at": {"review": ["records"]}}, "review", "done")
+    check(bool(got) and got[2] == "REVIEW_UNRECORDED", "a review stamped with records and no committed review record is refused by the gate")
+    got = records.gate({"slug": "g1", "rules_at": {"idea": ["records"]}}, "review", "done")
+    check(bool(got) and got[2] == "REVIEW_UNRECORDED", "a review bound through the idea stamp and no committed review record is refused by the gate")
+    os.chdir(top)
+    check(records.gate({"slug": "g1", "rules_at": {"plan": ["records"]}}, "plan", "done") is None, "a stamped plan with its record committed is accepted by the gate")
+    os.chdir(bare)
     os.chdir(there)
     wired = {"skills/workflow-delivery/scripts/flow_steps.py": "records.rotate(", "skills/workflow-delivery/scripts/dlf.py": "records.eta_edited(",
              "skills/workflow-delivery/scripts/fit_budget.py": "records.pr_lines(", "skills/workflow-docs/scripts/docs.py": "pagelock.held(",
