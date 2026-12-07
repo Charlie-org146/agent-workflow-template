@@ -24,7 +24,7 @@ def check(ok, text):
 
 
 tmp = tempfile.mkdtemp(prefix="reads-")
-env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t", GIT_CONFIG_NOSYSTEM="1")
+env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t", GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull)
 
 
 def run(argv):
@@ -204,5 +204,35 @@ g("commit", "-qm", "pr: record issue states and the lane's results")
 cfg2 = {"version_file": "ver.txt", "wiki_dir": "wikidocs"}
 check(reads.review_gap(run, cg, "origin/main", "HEAD", cfg2) is None, "with version_file and wiki_dir configured, the tool's own bump and pr-record commits do not stale a read")
 check("(REVIEW_STALE)" in (reads.review_gap(run, cg, "origin/main", "HEAD") or ""), "without that config the same commits are the branch's own change (the defaults are VERSION and docs/wiki)")
+# v120-how-we-build-1-2, done line 2: a READ mark states how many diff lines it read and the diff has (READ_COUNT_MISMATCH); on the old code each case prints FAIL
+count_gap = getattr(reads, "count_gap", None)
+
+
+def run_bytes(argv):
+    done = subprocess.run(argv, cwd=tmp, capture_output=True, env=env)
+    return done.returncode, done.stdout
+
+
+def gap_of(text, head_now):
+    return count_gap(run_bytes, text, "main", head_now) if count_gap else "(no count_gap in the code)"
+
+
+g("switch", "-q", "main")
+g("switch", "-q", "-c", "loop/count", "main")
+commit("c.txt", "one\ntwo\nthree\n", "a new three-line file")
+hc = g("rev-parse", "HEAD")  # the diff of a new three-line file has 9 lines: diff, new file mode, index, ---, +++, @@, three added
+check(count_gap is not None and gap_of("READ: %s full\nREAD-COUNT: 9 of 9\nDEPTH: full\n" % hc, hc) == "", "a mark whose two numbers match the diff's real 9 lines is accepted: %r" % gap_of("READ: %s full\nREAD-COUNT: 9 of 9\n" % hc, hc))
+check(count_gap is not None and "differ" in gap_of("READ: %s full\nREAD-COUNT: 120 of 400\n" % hc, hc), "READ-COUNT 120 of 400 (the two differ) is refused (READ_COUNT_MISMATCH)")
+check(count_gap is not None and "has 9 lines" in gap_of("READ: %s full\nREAD-COUNT: 7 of 7\n" % hc, hc), "matching numbers that are not the diff's real count are refused")
+check(count_gap is not None and "no `READ-COUNT" in gap_of("READ: %s full\n" % hc, hc), "a full mark with no READ-COUNT line is refused")
+commit("c2.txt", "x\n", "a later commit")
+hd = g("rev-parse", "HEAD")
+check(count_gap is not None and "not the branch HEAD" in gap_of("READ: %s full\nREAD-COUNT: 9 of 9\n" % hc, hd), "an early head with no `for <short>` is refused: the mark must name the branch HEAD")
+check(count_gap is not None and gap_of("READ: %s full for %s\nREAD-COUNT: 9 of 9\n" % (hc, hc[:7]), hd) == "", "an earlier commit's read, written `for <short>` with its own count, is accepted")
+check(count_gap is not None and gap_of("READ: %s partial\n" % hd, hd) == "", "a partial mark is not this check's business")
+open(os.path.join(tmp, "crlf.txt"), "wb").write(b"a\r\nb\r\n")
+g("add", "crlf.txt"); g("commit", "-qm", "crlf")
+he = g("rev-parse", "HEAD")
+check(count_gap is not None and gap_of("READ: %s full\nREAD-COUNT: 9 of 9\n" % he, he) != "", "the count reads bytes: the diff of the whole branch now holds CRLF lines and more files, so the old 9 no longer matches")
 print("%s: done lines 1 and 2: a CHECK row naming a review needs a current recorded read" % ("FAIL" if failed else "PASS"))
 sys.exit(1 if failed else 0)

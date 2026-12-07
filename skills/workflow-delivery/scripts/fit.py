@@ -352,7 +352,7 @@ if os.path.dirname(os.path.abspath(__file__)) not in sys.path:
     sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 if __name__ in sys.modules:
     sys.modules.setdefault("fit", sys.modules[__name__])
-from fit_budget import regen, nag, bind_here, frozen_fields, plan_ahead, eta_line, pr_open, pr_text, verdicts, step_line, regen_warnings, pr_body, off_rows, off_line, off_reply, pr_fail, main_here, owed, cmd_show  # noqa: E402,F401
+from fit_budget import searched_gap, regen, nag, bind_here, frozen_fields, plan_ahead, eta_line, pr_open, pr_text, verdicts, step_line, regen_warnings, pr_body, off_rows, off_line, off_reply, pr_fail, main_here, owed, cmd_show  # noqa: E402,F401
 import reads  # noqa: E402
 
 
