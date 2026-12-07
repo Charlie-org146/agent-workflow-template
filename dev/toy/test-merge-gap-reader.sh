@@ -13,8 +13,8 @@ CUR=setup
 ROW="${1:-}"
 case "$ROW" in
   "") CASES="" ;;
-  merge-no-reader-refused) CASES="1 1b 6 7 7d 11 12" ;;
-  gap-line-never-blocks) CASES="2 3" ;;
+  merge-no-reader-refused) CASES="1 1b 11 12" ;;
+  gap-line-never-blocks) CASES="2 3 6 7 7d" ;;
   reader-needs-count-check-result) CASES="4" ;;
   safety-gap-refuses-unposted) CASES="5" ;;
   gap-list-before-cut) CASES="8 9 9b" ;;
