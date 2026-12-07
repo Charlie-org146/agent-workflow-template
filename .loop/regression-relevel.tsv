@@ -957,5 +957,7 @@ done-v120-goal-records-1	covered	L1	none	records-plan-refused			covers
 done-v120-goal-records-2	covered	L1	none	records-review-refused,records-review-rotate			covers	
 done-v120-goal-records-3	covered	L1	none	eta-edited-refused,eta-drift-shown			covers	
 done-v120-goal-records-4	covered	L1	none	page-second-writer			covers	
+how-we-build-1-a	land	L1	none				default	
+how-we-build-1-b	land	L1	none				default	
 printed-lines-need-exit	land	L1	none				default	
 levels-printed-unchanged	land	L1	none				default	

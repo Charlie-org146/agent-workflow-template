@@ -139,7 +139,8 @@ def step_prompt(spec, args):
         text = "%s\nThe routine:\n%s\n%s" % (head.replace("Use the built-in skill for", "Run delivery's built-in routine for"),
                                              routine(args.step), rest)
     if args.step in ("plan", "review"):
-        text += "\nBefore the DEPTH line, one line per read: `READ: <the 40 hex of git rev-parse HEAD at the head you read> full` (`partial` when you did not read the full diff)."
+        import reads  # the pinned diff command the reader copies
+        text += "\nBefore the DEPTH line, one line per read: `READ: <the 40 hex of git rev-parse HEAD at the head you read> full` (`partial` when you did not read the full diff). Directly after each READ line, a line `READ-COUNT: <n> of <m>`: m is the line count of `" + " ".join(reads.DIFF) + " <merge-base>..<head>`, n is the number of those lines you read; a mark where the two differ is refused (READ_COUNT_MISMATCH)."
     if args.step == "review":
         text += "\n" + SCOPE_TAIL
     return skill, text
