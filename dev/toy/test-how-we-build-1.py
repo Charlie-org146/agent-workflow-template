@@ -86,11 +86,13 @@ check(gap is not None and ask("", ["dev/toy/test-only.py", "skills/workflow-deli
 check(gap is not None and "SEARCH_ADOPT_MISSING" in ask("", [".github/workflows/new.yml"]), "a new workflow file is a tool")
 
 # the real command line: goal.py new with a new tool in --touches and no --searched is refused before any branch exists
+home = os.path.join(top, "home")  # HOME and USERPROFILE point inside the temp dir, so the command line touches no real home state
+os.makedirs(home)
 cli = subprocess.run([sys.executable, os.path.join(SCRIPTS, "goal.py"), "new", "toy-new-tool", "--here", "--goal", "toy", "--done", "a done line",
                       "--touches", "skills/workflow-delivery/scripts/new_tool.py"],
-                     cwd=tmp, capture_output=True, text=True, env=dict(env, LOOP_FLOW=flow))
+                     cwd=tmp, capture_output=True, text=True, env=dict(env, LOOP_FLOW=flow, HOME=home, USERPROFILE=home))
 check(cli.returncode != 0 and "SEARCH_ADOPT_MISSING" in cli.stdout + cli.stderr, "goal.py new on the command line refuses a new tool with no --searched (exit %d): %r" % (cli.returncode, (cli.stdout + cli.stderr).strip()[:90]))
-check(git("branch", "--show-current").stdout.strip() == "main", "the refused goal.py new made no branch")
+check(git("branch", "--show-current").stdout.strip() == "main" and git("branch", "--list", "toy-new-tool*").stdout.strip() == "", "the refused goal.py new made no branch")
 
 git("update-ref", "-d", "refs/remotes/origin/main")
 git("branch", "-m", "main", "other")
