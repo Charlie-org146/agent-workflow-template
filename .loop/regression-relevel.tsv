@@ -947,6 +947,8 @@ skip-list-not-started	land	L1	none				src:2fbd769e51
 codex-live-asked-only	land	L1	none				src:2fbd769e51	
 health-round-runbook-guide	land	L1	none				src:17cd95f12b	
 runbook-no-home-path	land	L1	none				src:c47c426c16	
+cover-skips-on-github	land	L1	none				default	
+cover-runs-from-base	land	L1	none				default	
 task-end-refused	land	L1	none				default	
 records-plan-refused	land	L1	none				default	
 records-review-refused	land	L1	none				default	
