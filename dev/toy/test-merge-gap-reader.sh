@@ -10,6 +10,7 @@ fail() { echo "FAILED: $1"; FAILED=$((FAILED + 1)); }
 pass() { echo "ok: $1"; }
 BASE="$(mktemp -d)"; trap 'rm -rf "$BASE"' EXIT
 export HOME="$BASE/home"; mkdir -p "$HOME"
+export USERPROFILE="$HOME"
 
 g() { git -C "$R" "$@"; }
 mk() { # a repo with main and a feature branch one commit ahead; the run folder beside it

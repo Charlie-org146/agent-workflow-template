@@ -46,3 +46,5 @@ Each requirement and how it is delivered:
 <!-- Still true at v110-main-red: the scheduled regression job's full-history checkout changes nothing on this page. -->
 
 <!-- kept v110-release-free-tag@96d05436e -->
+
+<!-- kept v120-merge-gap-fresh-reader-2@06e35ff4c -->
