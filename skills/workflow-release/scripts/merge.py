@@ -127,7 +127,7 @@ def title_of(version, slug):
   return "Release v%s (%s)" % (version, slug)
 
 
-def gap_refusal(state, top, runs, slug, base, head, fetch=False):
+def gap_refusal(state, top, runs, slug, base, head, fetch=False, armed=None):
   """"" or why the fresh-reader gap gate refuses this goal (done line 1; GAP_READER_MISSING and the rest); one gate for a single merge and a batch."""
   gp, stop = ar.sibling("gaps")
   if stop:
@@ -135,10 +135,10 @@ def gap_refusal(state, top, runs, slug, base, head, fetch=False):
   try:
     fetch and gp.fetch_branch(top, state.get("branch"))  # a batch: the gate reads the branch as it is on origin now; a failed fetch refuses (GAP_FETCH_ERROR)
     gp.gate(top, runs, slug, "origin/" + base, head)
-  except gp.Refused as why:
-    return "%s. Nothing was merged." % why
+  except gp.Refused as why:  # armed: any refusal also says to turn auto-merge off (GAP_AUTOMERGE)
+    return "%s. Nothing was merged.%s" % (why, gp.armed_note(1, armed, state.get("pr")))
   except Exception as error:  # noqa: BLE001  a gate that cannot read refuses
-    return "the gap gate could not read its inputs (%s). Nothing was merged. (GAP_INTERNAL)" % type(error).__name__
+    return "the gap gate could not read its inputs (%s). Nothing was merged. (GAP_INTERNAL)%s" % (type(error).__name__, gp.armed_note(1, armed, state.get("pr")))
   return ""
 
 
@@ -306,9 +306,7 @@ def main():
     gap = rd.review_gap(lambda a: (lambda r: (r.returncode, r.stdout))(run(a, top)), state, "origin/" + base, head, cfg)
     gap and ar.fail(state, gap)
     cfg.get("merge_queue") and ar.fail(state, "a merge queue merges later on GitHub, where the gap gate cannot refuse it. Fix: merge with merge_queue off, or make the gate a required check (GAP_QUEUE)")
-    gap = gap_refusal(state, top, runs, slug, base, new or head)
-    if gap and info.get("autoMergeRequest") and "GAP_READER_MISSING" in gap:  # armed and no record: GitHub would merge it without the gate
-      gap += " Auto-merge is armed on %s, so GitHub could merge it without this gate. Fix: turn auto-merge off on the pull request (GAP_AUTOMERGE)" % state["pr"]
+    gap = gap_refusal(state, top, runs, slug, base, new or head, armed=info.get("autoMergeRequest"))  # armed: GitHub could merge past any refusal
     gap and ar.fail(state, gap)
     held, noted = missing_ids(top, cfg, head)
     if held:

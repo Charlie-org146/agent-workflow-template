@@ -13,10 +13,10 @@ CUR=setup
 ROW="${1:-}"
 case "$ROW" in
   "") CASES="" ;;
-  merge-no-reader-refused) CASES="1 1b 11 12" ;;
+  merge-no-reader-refused) CASES="1 1b 1e 1f 11 12" ;;
   gap-line-never-blocks) CASES="2 3 6 7 7d" ;;
   reader-needs-count-check-result) CASES="4" ;;
-  safety-gap-refuses-unposted) CASES="5" ;;
+  safety-gap-refuses-unposted) CASES="5 5b 5c" ;;
   gap-list-before-cut) CASES="8 9 9b" ;;
   spec-change-issue-once) CASES="10" ;;
   *) echo "unknown row: $ROW"; exit 2 ;;
@@ -55,6 +55,33 @@ if sel 1b; then
 # 1b. the same refusal against a local bare remote (origin/main as the base), with exact exit code and code word asserted.
 mk c1r; git init -q --bare "$BASE/c1r.git"; g remote add origin "$BASE/c1r.git"; g push -q origin main 2>/dev/null; g fetch -q origin
 OUT="$($PY "$GAPS" gate g1 --root "$R" --runs "$RUNS" --base origin/main 2>&1)"; CODE=$?; want "merge-no-reader-refused with origin/main as the base" 4 'GAP_READER_MISSING'
+# the gate reaches the base read: with a record, a failing check on origin/main refuses (it is read from origin/main's blob).
+reply 'GAPS: none\nVERDICT: READ\n'
+OUT="$($PY "$GAPS" record g1 --file "$BASE/reply.txt" --root "$R" --runs "$RUNS" --base origin/main 2>&1)"; CODE=$?; want "a record with origin/main as the base" 0 'read-count: not present'
+commit_gaps; g checkout -q main; mkdir -p "$R/skills/workflow-delivery/scripts"; printf 'print("FAILED 1 of 2 lines read")\n' > "$R/skills/workflow-delivery/scripts/read_counts.py"
+g add -A; g commit -q -m tool; g push -q origin main 2>/dev/null; g fetch -q origin; g checkout -q feat
+OUT="$($PY "$GAPS" gate g1 --root "$R" --runs "$RUNS" --base origin/main 2>&1)"; CODE=$?; want "the gate reads the check from origin/main" 4 'GAP_READ_COUNT_FAILED'
+fi
+
+if sel 1e; then
+# 1e. a refused record turns off auto-merge on its own pull request (gh stubbed; the run record names pull request 7); not armed, nothing is turned off.
+mk c1e; printf '{"slug":"g1","pr":"7"}' > "$RUNS/g1.json"; : > "$BASE/gh.log"
+stub() { printf '#!/usr/bin/env bash\necho "$*" >> "%s/gh.log"\ncase "$1 $2" in "pr view") echo %s;; esac\nexit 0\n' "$BASE" "$1" > "$BASE/gh-$1"; chmod +x "$BASE/gh-$1"; export GAPS_GH="$BASE/gh-$1"; }
+stub true; reply 'GAP[safety]: HELDWORD-2207 leaks\nVERDICT: READ\n'; gp record g1 --file "$BASE/reply.txt"; want "a refused record disarms its armed pull request" 4 'GAP_HELD.*auto-merge disarmed on 7'
+grep -qx 'pr merge 7 --disable-auto' "$BASE/gh.log" || fail "record did not run gh pr merge 7 --disable-auto: $(cat "$BASE/gh.log")"
+stub false; : > "$BASE/gh.log"; gp record g1 --file "$BASE/reply.txt"; want "not armed: nothing is turned off" 4 'auto-merge is not armed on 7'
+grep -q -- '--disable-auto' "$BASE/gh.log" && fail "record turned off auto-merge that was not armed"
+unset GAPS_GH
+fi
+
+if sel 1f; then
+# 1f. merge.py's note: any gap refusal while auto-merge is armed says to turn it off (GAP_AUTOMERGE); not armed, no note.
+OUT="$($PY -c 'import sys; sys.path.insert(0, sys.argv[1]); import gaps
+for g in ("x (GAP_HELD)", "y (GAP_READER_STALE)", "z (GAP_READ_COUNT_FAILED)"):
+    print(gaps.armed_note(g, {"enabledAt": "t"}, "7"))
+print("[%s]" % gaps.armed_note("x (GAP_HELD)", None, "7"))
+print("[%s]" % gaps.armed_note("", {"enabledAt": "t"}, "7"))' "$(dirname "$GAPS")" 2>&1)"; CODE=$?
+if [ "$CODE" = 0 ] && [ "$(printf '%s\n' "$OUT" | grep -c 'gh pr merge 7 --disable-auto (GAP_AUTOMERGE)')" = 3 ] && [ "$(printf '%s\n' "$OUT" | grep -cx '\[\]')" = 2 ]; then pass "armed refusals say to disarm"; else fail "armed_note: $OUT"; fi
 fi
 
 if sel 2; then
@@ -89,6 +116,10 @@ mk c4f; rc 'print("yes")
 mk c4g; rc 'print("FAILED 3 of 5 lines read")
 '; printf 'print("PASSED ok")\n' >"$R/skills/workflow-delivery/scripts/read_counts.py"; commit_gaps
 gp record g1 --file "$BASE/reply.txt"; want "a pull request's edit of the check does not change the verdict (the base's blob runs)" 4 'GAP_READ_COUNT_FAILED'
+mk c4h; rc 'print("PASSED ok")
+'; reply 'GAPS: none\nVERDICT: READ\n'; gp record g1 --file "$BASE/reply.txt"; commit_gaps; gp gate g1; want "the gate re-reads a passing check" 0 'read-count: passed'
+g checkout -q main; printf 'print("FAILED 1 of 2 lines read")\n' > "$R/skills/workflow-delivery/scripts/read_counts.py"; g add -A; g commit -q -m "check fails"; g checkout -q feat
+gp gate g1; want "the gate refuses when the base's check fails after the record" 4 'GAP_READ_COUNT_FAILED'
 fi
 
 if sel 5; then
@@ -107,6 +138,28 @@ GAP[safety]: SECRETWORD-8841 leaks
 VERDICT: READ
 '; gp record g1 --file "$BASE/reply.txt"; commit_gaps
 gp gate g1; want "the same held text read again is held again" 4 'GAP_HELD'
+fi
+
+if sel 5b; then
+# 5b. the gate passes once a hold is cleared at a new head and a reply with no held line is recorded there.
+mk c5b; reply 'GAP[privacy]: HELDWORD-31 named\nVERDICT: READ\n'; gp record g1 --file "$BASE/reply.txt"; want "held" 4 'GAP_HELD'
+commit_gaps; gp hold-clear g1 --owner-record o9 --head HEAD; want "hold cleared at a new head" 0 '^CLEARED 1 hold'
+reply 'GAP: an ordinary gap\nVERDICT: READ\n'; gp record g1 --file "$BASE/reply.txt"; want "a clean re-read is recorded" 0 '^RECORDED g1: 1 gap line'
+commit_gaps; gp gate g1; want "the gate passes after the hold clears" 0 '^OK gaps g1: 1 gap line'
+fi
+
+if sel 5c; then
+# 5c. an ordinary gap naming a home path or a private-list name refuses (GAP_PRIVATE) before anything is written; the text is printed nowhere.
+HP="/Us""ers/toyperson/notes"
+mk c5c; reply "GAP: the config at $HP leaks\nVERDICT: READ\n"; gp record g1 --file "$BASE/reply.txt"; want "a home path in a gap refused" 4 'GAP_PRIVATE'
+printf '%s\n' "$OUT" | grep -q toyperson && fail "the home path was printed"
+[ -e "$R/.loop/gaps/g1.md" ] && fail "a home path wrote a gap file"
+[ -e "$RUNS/g1.gaps.jsonl" ] && fail "a home path wrote the run record"
+printf 'NAMEWORD-5521\n' > "$BASE/names"; export LOOP_PRIVATE_NAMES="$BASE/names"
+reply 'GAP: NAMEWORD-5521 is named in the page\nVERDICT: READ\n'; gp record g1 --file "$BASE/reply.txt"; want "a private-list name in a gap refused" 4 'GAP_PRIVATE'
+printf '%s\n' "$OUT" | grep -q NAMEWORD && fail "the private name was printed"
+grep -rq 'NAMEWORD' "$R/.loop" "$RUNS" 2>/dev/null && fail "the private name was stored"
+unset LOOP_PRIVATE_NAMES
 fi
 
 if sel 6; then
@@ -184,7 +237,7 @@ if sel 11; then
 grep -q 'gap_refusal(state, top, runs, slug, base' "$HERE/skills/workflow-release/scripts/merge.py" && grep -q 'gap_refusal(one, top' "$HERE/skills/workflow-release/scripts/merge.py" || fail "merge.py does not call the gap gate on both paths"
 grep -q 'gap_refusal(one, top, .*, True)' "$HERE/skills/workflow-release/scripts/merge.py" || fail "merge.py's batch path does not pass True to gap_refusal, so the batch fetch would not run"
 grep -q 'cut_gate(' "$HERE/skills/workflow-release/scripts/release.py" || fail "release.py does not call the cut gate"
-grep -q 'GAP_QUEUE' "$HERE/skills/workflow-release/scripts/merge.py" && grep -q 'GAP_AUTOMERGE' "$HERE/skills/workflow-release/scripts/merge.py" || fail "merge.py does not refuse a merge queue or auto-merge"
+grep -q 'GAP_QUEUE' "$HERE/skills/workflow-release/scripts/merge.py" && grep -qF 'armed=info.get("autoMergeRequest")' "$HERE/skills/workflow-release/scripts/merge.py" || fail "merge.py does not refuse a merge queue or pass the armed state to the gap gate"
 fi
 
 if sel 12; then

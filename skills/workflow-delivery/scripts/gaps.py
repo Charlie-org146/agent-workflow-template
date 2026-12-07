@@ -13,6 +13,7 @@ A fresh reader's reply has one line per gap, `GAP: <text>` or `GAP[safety]: <tex
 beside the run record (`SLUG.gaps.jsonl`). A gap marked safety or privacy is never written to the gap file or the pull request: only its class
 and its line number in the reply are kept (no text, no hash), it refuses the merge and stays held until the owner clears it at a new head. Any other `GAP` line that names safety or privacy without
 the exact marker is refused (GAP_MARKER_MALFORMED). An ordinary gap never refuses (DCID-7). Exit 4 refuses, 0 passes; merge.py and release.py call gate() and cut_gate() and print a Refused.
+A refused record turns off auto-merge on its own pull request; a home path or private-name hit in an ordinary gap refuses (GAP_PRIVATE).
 The read-count result of goal v120-how-we-build-1 is only read, through one interface: READ_COUNT_TOOL on the base holds
 a command, run from the base's blob (`git show`), not the working tree, as `python3 -I <temp file> TOP SLUG HEAD`; it prints ONE line, `PASSED <text>` or `FAILED <text>`, and exits 0
 (no `__file__` beyond that temp file, no package). While that file is not on the base the record says `read-count: not present`; once it is, anything else refuses (GAP_READ_COUNT_ERROR) and
@@ -137,12 +138,51 @@ def rev(root, ref):
     return out.strip()
 
 
+def disarm(root, runs, slug):
+    pr, gh = "", os.environ.get("GAPS_GH") or "gh"
+    try:
+        pr = str(json.load(open(os.path.join(runs, slug + ".json"))).get("pr") or "").split("/")[-1]
+        if not pr:
+            return "no pull request in the run record"
+        code, out = sh([gh, "pr", "view", pr, "--json", "autoMergeRequest", "-q", ".autoMergeRequest != null"], root)
+        if not code and out.strip() == "false":
+            return "auto-merge is not armed on %s" % pr
+        if not code and out.strip() == "true" and not sh([gh, "pr", "merge", pr, "--disable-auto"], root)[0]:
+            return "auto-merge disarmed on %s" % pr
+    except Exception:  # noqa: BLE001
+        pass
+    return "auto-merge on %s could not be read or turned off. Fix: gh pr merge %s --disable-auto (GAP_AUTOMERGE)" % (pr, pr) if pr else "no readable run record"
+
+
+def armed_note(gap, armed, pr):
+    return " Auto-merge is armed on %s, so GitHub could merge it past this refusal. Fix: gh pr merge %s --disable-auto (GAP_AUTOMERGE)" % (pr, pr) if gap and armed else ""
+
+
+def private_refusal(root, ordinary):
+    import private
+    homes = sum(1 for g in ordinary if private.LOCAL_PATH.search(g) or private.HOME_DIR.search(g))
+    found = private.scan(root, None, {"gap": "\n".join(ordinary)}) if ordinary else {}
+    if homes or found.get("state") in ("hit", "broken"):
+        refuse("GAP_PRIVATE", "an ordinary gap holds %d home path(s) and %d private-name hit(s) (scan %s); nothing was written" % (
+            homes, len(found.get("hits") or []), found.get("state", "skipped")))
+
+
 def record(root, runs, slug, reply, base, head):
+    try:
+        return _record(root, runs, slug, reply, base, head)
+    except Refused as why:
+        raise Refused("%s; %s" % (why, disarm(root, runs, slug)))
+    except Exception as error:  # noqa: BLE001
+        raise Refused("the gap record could not be made (%s) (GAP_INTERNAL); %s" % (type(error).__name__, disarm(root, runs, slug)))
+
+
+def _record(root, runs, slug, reply, base, head):
     try:
         text = open(reply, encoding="utf-8").read()
     except OSError:
         refuse("GAP_REPLY", "the reply file cannot be read")
     ordinary, held = parse(text)
+    private_refusal(root, ordinary)
     head = rev(root, head)
     note = count_state(root, base, slug, head)
     path = os.path.join(root, GAP_DIR, slug + ".md")
