@@ -36,7 +36,8 @@ for pair in sys.argv[1:]:
 json.dump(c, open(".loop/config.json", "w"), indent=2)
 PY
 }
-step() { $F "$1" "$2" --wait 5 >/dev/null; $F "$1" "$2" --wait 10 > "$d/flow-$1-$2" 2>&1; $goal record "$1" "$2" --file "$C/loop/runs/$1.$2.txt" 2>&1; }
+. "$here/dev/toy/records.sh"
+step() { $F "$1" "$2" --wait 5 >/dev/null; $F "$1" "$2" --wait 10 > "$d/flow-$1-$2" 2>&1; toy_records "$1" "$2"; $goal record "$1" "$2" --file "$C/loop/runs/$1.$2.txt" 2>&1; }
 new() { git switch -q main; $goal new "$1" --here --goal "Goal $1" --done "Line $1" --touches "src/$1" >/dev/null 2>&1; }  # small: one area (DEL-6)
 
 echo "== setup writes the setting"
@@ -147,6 +148,7 @@ new mark3
 step mark3 idea >/dev/null; step mark3 plan >/dev/null
 out=$(step mark3 review)
 check "full_markers that are not a list of strings put the goal in waiting for the owner, with no try, never pass silently" 'grep -q "WAITING mark3 (no try used): review: full_markers for review in the flow file is not a list of non-empty strings. Fix: the owner corrects it" <<<"$out" && [ "$(field mark3 status)" = waiting ] && [ "$(field mark3 tries)" = 0 ]'
+toy_records mark3 review
 out=$($goal record mark3 review --file "$C/loop/runs/mark3.review.txt" 2>&1)
 check "a waiting goal's record is refused until the owner answers (WAITING_OWNER)" 'grep -q "mark3 waits for the owner: .*(WAITING_OWNER)" <<<"$out" && [ "$(field mark3 tries)" = 0 ]'
 mk "$d/flow.json" '{}'

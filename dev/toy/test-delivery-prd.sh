@@ -39,7 +39,8 @@ json.dump(c, open(".loop/config.json", "w"), indent=2)
 PY
 git commit -qam "Config: $*"; git push -q origin main; }
 w() { LOOP_ROLE=worker "$@"; }  # goal steps run in a worker; set and touches run as the operation
-step() { git switch -q "loop/$1" 2>/dev/null; w $F "$1" "$2" --wait 5 >/dev/null 2>&1; w $F "$1" "$2" --wait 10 > "$d/flow-$1-$2" 2>&1; w $goal record "$1" "$2" --file "$R/$1.$2.txt" 2>&1; }
+. "$here/dev/toy/records.sh"
+step() { git switch -q "loop/$1" 2>/dev/null; w $F "$1" "$2" --wait 5 >/dev/null 2>&1; w $F "$1" "$2" --wait 10 > "$d/flow-$1-$2" 2>&1; toy_records "$1" "$2"; w $goal record "$1" "$2" --file "$R/$1.$2.txt" 2>&1; }
 new() { git switch -q main; w $goal new "$1" --here --goal "Goal $1" --done "Line $1" ${2:+--touches "$2"} 2>&1; }
 run_all() { for s in idea plan review qa ship; do step "$1" $s >/dev/null; done; }
 on() { [ "$case" = all ] || [ "$case" = "$1" ]; }
@@ -101,7 +102,7 @@ if on resume; then
   FAKE_SLEEP=60 w $F kill1 review --wait 1 > "$d/k1" 2>&1
   pid=$(python3 -c "import json;print(json.load(open('$R/kill1.review.job'))['pid'])")
   kill -9 -- -"$pid" 2>/dev/null || kill -9 "$pid"; sleep 1
-  w $F kill1 review --wait 2 > "$d/k2" 2>&1; out=$(w $goal record kill1 review --file "$R/kill1.review.txt" 2>&1)
+  w $F kill1 review --wait 2 > "$d/k2" 2>&1; toy_records kill1 review; out=$(w $goal record kill1 review --file "$R/kill1.review.txt" 2>&1)
   check "a review killed mid-step counts exactly one failed try" 'grep -q "RUNNING" "$d/k1" && grep -q "STEP: it gave no STEP line" "$d/k2" && grep -q "TRY 1 OF 3 FAILED" <<<"$out" && [ "$(field kill1 tries)" = 1 ]'
   check "the killed goal keeps its recorded idea and plan" '[ "$(field kill1 flow.idea)" = "done (depth full)" ] && [ "$(field kill1 flow.plan)" = "done (depth full)" ]'
   check "goal.py show names review as where it resumes" '$goal show kill1 | grep -q "\"resume_at\": \"review\""'

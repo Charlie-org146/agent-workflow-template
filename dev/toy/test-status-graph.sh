@@ -110,6 +110,7 @@ $F lv plan --wait 0 >/dev/null
 check "the label changes when the step starts, before anything is recorded" '[ "$(label)" = plan ] && grep -q " start plan\"" "$C/loop/runs/lv.json" && block | grep -q "^- lv  .*" && block | grep -q "\[plan\]"'
 $F lv plan --wait 10 >/dev/null
 check "a finished but unrecorded step is still the current one" '[ "$(label)" = plan ]'
+. "$here/dev/toy/records.sh"; toy_records lv plan
 $goal record lv plan --file "$C/loop/runs/lv.plan.txt" >/dev/null
 check "recording moves the label on, so the finished step is never shown as current" '[ "$(label)" = build ] && block | grep -q "idea✓ > plan✓ > \[build\]"'
 
