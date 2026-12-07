@@ -217,7 +217,7 @@ def lane(fn, runs, slug, step, spec, cfg, wait=90):
     save(runs, slug, data)
     line = "COVERED %d rows by %s; running %d locally: %s (claimed; pending PR recheck and GitHub execution)" % (
         len(covered), NAME, len(local), ", ".join(local[:12]) + (", +%d more" % (len(local) - 12) if len(local) > 12 else "") or "none")
-    line += " unclaimed (#6113): " + ", ".join(UNCLAIMED) if UNCLAIMED else ""
+    line += "\nunclaimed (#6113): " +", ".join(UNCLAIMED) if UNCLAIMED else ""
     if not local:
         data["claim"]["result"] = "RESULT 0 passed (0 reused), 0 known, 0 failed, 0 unproven (no skips row is reached by this change)"
         save(runs, slug, data)
