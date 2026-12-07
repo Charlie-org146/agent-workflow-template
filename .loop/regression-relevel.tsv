@@ -953,6 +953,9 @@ gap-line-never-blocks	land	L1	none				default
 safety-gap-refuses-unposted	land	L1	none				default	
 gap-list-before-cut	land	L1	none				default	
 spec-change-issue-once	land	L1	none				default	
+cover-skips-on-github	land	L1	none				default	
+cover-runs-from-base	land	L1	none				default	
+task-end-refused	land	L1	none				default	
 records-plan-refused	land	L1	none				default	
 records-review-refused	land	L1	none				default	
 records-review-rotate	land	L1	none				default	

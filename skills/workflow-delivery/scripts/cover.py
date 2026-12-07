@@ -33,15 +33,17 @@ PIN = ("name: regression-pr\n", "  pull_request:\n  merge_group:\n    types: [ch
 JOB = {"shard": "github.event_name != 'merge_group'", "affected": "always() && github.event_name != 'merge_group'",
        "small": "github.event_name == 'merge_group'"}  # each job's own if: (a disabled pull_request job is no cover)
 # sha1 of the base's regression-pr.yml as reviewed: any edit turns the cover off. Exactly six generated texts are reviewed (TD2357, QUICK-5):
-WF_SHA = ("533fbed6f28fac049a2bd2c45eaa3bdbffed1ac6",  # the old text with the `run nightly --reuse --tier goal` line (a table that is not armed): claims nothing
-          "19b5c86b5523cea9c2219fb081e82592e9f48370",  # the old text with the `run L1 --reuse --tier goal` line and the 866 s budget: claims nothing
-          "9dba8a9fce3c69f87dcf261ac0044c6295c81496",  # the every-row text (QUICK-5, o1180): claims every row but the skips rows
-          "77972d73c18a9235c1a3774cd88e68494871e095",  # the every-row text with the shard job's timeout-minutes 45 (C346): claims every row but the skips rows
-          "0aae2127ac20abd5bba0f4d77ebd38259a9324ad",  # the reached-row text (`run L1 --reuse --tier goal`, B=-1; task 23): claims the L1 rows the change reaches
-          "a82a225edbd889f9b9858bc463ebbd08ebc455a9")  # the reached-row text that names package-rows-tracked in REGRESSION_RUN_SKIPPED (C1975, C2530): the same rows as the text before it
+WF_SHA = ("533fbed6f28fac049a2bd2c45eaa3bdbffed1ac6",  # old text, nightly line: claims nothing
+          "19b5c86b5523cea9c2219fb081e82592e9f48370",  # old text, 866 s budget: claims nothing
+          "9dba8a9fce3c69f87dcf261ac0044c6295c81496",  # every-row text: every row but the skips rows
+          "77972d73c18a9235c1a3774cd88e68494871e095",  # every-row text, shard timeout 45: same
+          "0aae2127ac20abd5bba0f4d77ebd38259a9324ad",  # reached-row text: the L1 rows the change reaches
+          "a82a225edbd889f9b9858bc463ebbd08ebc455a9")  # reached-row text naming package-rows-tracked in REGRESSION_RUN_SKIPPED
 CLAIMS = {WF_SHA[0]: "none", WF_SHA[1]: "none", WF_SHA[2]: "every", WF_SHA[3]: "every", WF_SHA[4]: "reached", WF_SHA[5]: "reached"}  # what a pull request on that text really runs
 WF_FIX = ". Fix: python3 skills/workflow-regression/scripts/regression.py workflow, then commit .github/workflows/regression-pr.yml and merge it"
 SILENT = ("GH", "RUNS")
+MAC = "aut-email-secrets ls-judge-login ls-log-bounded ls-narrow-triggers ls-nothing-in-repo ls-plist ls-private-no-workflow ls-private-tick ls-size-budget ls-usage-steps".split()  # #6113: SKIPPED on GitHub's runner: never claimed
+UNCLAIMED, DRIFT = [], []
 
 
 def sh(argv, cwd=None, env=None):
@@ -98,13 +100,24 @@ def facts(root, cfg):
     rc, url = sh(["git", "remote", "get-url", "origin"], root)
     if base != "main" or not re.search(r"(^|[/@.])github[.]com[:/]", url):
         return "GH", []
-    if cfg.get("regression_runs") != "actions":
-        return "RUNS", []
+    mine = cfg.get("regression_runs")
     if sh(["git", "fetch", "-q", "origin", base], root)[0]:
-        return "FETCH", []
+        return "FETCH" if mine == "actions" else "RUNS", []
+    rc, out = sh(["git", "show", "origin/%s:.loop/config.json" % base], root)  # the base's setting decides
+    try:
+        theirs = None if rc else json.loads(out).get("regression_runs", "")
+    except (ValueError, AttributeError):
+        theirs = None
+    if (mine if theirs is None else theirs) != "actions":
+        return "RUNS", []
+    if theirs and mine != "actions":
+        DRIFT[:] = [mine, theirs]
+        return "RUNS_DRIFT", []
     rc, yml = sh(["git", "show", "origin/%s:.github/workflows/regression-pr.yml" % base], root)
     if rc or not pinned(yml) or ruleset(root):
         return "WF" if rc or not pinned(yml) else "RULE", []
+    if theirs is None:
+        return "RUNS_UNREAD", []  # after the older codes
     import private
     if private.repo_is_private(root) is not False:
         return "PRIV", []
@@ -130,7 +143,10 @@ def mode_of(root, base):
 
 def select(root, cfg, names):
     """(covered, local, code): the rows a claim may name, by the base workflow's text (cover_claims.select, QUICK-5)."""
-    return cover_claims.select(root, cfg, names, sh, ids_of, REG, CLAIMS)
+    cov, loc, code = cover_claims.select(root, cfg, names, sh, ids_of, REG, CLAIMS)
+    pkg = [r for r in loc if r == "package-rows-tracked"]  # GitHub runs it (REGRESSION_RUN_SKIPPED); the 10 MAC rows are named unclaimed
+    UNCLAIMED[:] = sorted(r for r in cov + loc if r in MAC)
+    return sorted([r for r in cov if r not in MAC] + pkg), [r for r in loc if r not in MAC and r not in pkg], code
 
 
 def route_line(why):
@@ -145,6 +161,7 @@ def route_local(code):
                "DIFF": "the diff could not be read", "GHDIR": "the change edits the workflow files", "TOOL": "the change edits a regression tool",
                "REACH": "the rows the change reaches could not be worked out", "LIST": "a row list could not be read",
                "OLD": "the base's pull request workflow runs rows the cover cannot name", "UNARMED": "the table is not armed on this branch, so the rows the pull request runs cannot be named"}.get(code, code)
+    meaning = "regression_runs is %s here but %s on the base: set the working copy to the base's value" % tuple(DRIFT) if code == "RUNS_DRIFT" else "the base's regression_runs could not be read" if code == "RUNS_UNREAD" else meaning
     return "route: local (why: %s: %s)" % (code, meaning)
 
 
@@ -194,12 +211,13 @@ def lane(fn, runs, slug, step, spec, cfg, wait=90):
     was = data.get("claim") or {}
     if was and local and set(local) != set(was.get("local", [])):
         drop(runs, slug)  # other rows are local now: no earlier partial pass stands for them
-    data["claim"] = {"name": NAME, "head": head, "covered": covered, "local": local, "step": step, "ran": was.get("ran", []),
+    data["claim"] = {"name": NAME, "head": head, "covered": covered, "local": local, "unclaimed": list(UNCLAIMED), "step": step, "ran": was.get("ran", []),
                      "route": route_line("docs-only diff, skips rows run locally" if docs else "facts clear: GitHub runs every row but the skips rows"),
                      "result": was.get("result", "") if was.get("head") == head and set(was.get("local", [])) == set(local) else ""}
     save(runs, slug, data)
     line = "COVERED %d rows by %s; running %d locally: %s (claimed; pending PR recheck and GitHub execution)" % (
         len(covered), NAME, len(local), ", ".join(local[:12]) + (", +%d more" % (len(local) - 12) if len(local) > 12 else "") or "none")
+    line += "\nunclaimed (#6113): " +", ".join(UNCLAIMED) if UNCLAIMED else ""
     if not local:
         data["claim"]["result"] = "RESULT 0 passed (0 reused), 0 known, 0 failed, 0 unproven (no skips row is reached by this change)"
         save(runs, slug, data)
