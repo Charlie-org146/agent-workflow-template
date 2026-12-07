@@ -182,6 +182,11 @@ def f_seen_red(root):
           "r1\tland\ttrue\t-\t-\tnever red\tcriterion\t\n")
 
 
+def f_printed(root):
+    repo(root)
+    write(root, ".loop/regression.tsv", TSV + "r1\tland\tbash dev/toy/t.sh | grep -q PASS\t-\t-\tpipes a toy\tcriterion\t\n")
+
+
 def f_no_fit(root):
     repo(root)
     write(root, ".loop/findings.md", "# Findings\n\n- [adoption] own-sections: docs/wiki/A.md. Fix: add the contract sections by hand\n")
@@ -328,7 +333,7 @@ CONTROLS = {
     "rows": ("requirements", "rows", f_criteria_rows),
     "proof": ("requirements", "proof", f_proof),
     "done": ("requirements", "done", f_criteria_done),
-    "seen-red": ("tests", "seen-red", f_seen_red),
+    "seen-red": ("tests", "seen-red", f_seen_red), "printed-lines": ("tests", "printed-lines", f_printed),
     "defect-tests": ("traceability", "defect-tests", f_defect_tests),
     "docs-check": ("docs", "docs-check", f_docs_check),
     "findings": ("hygiene", "findings", f_findings),
