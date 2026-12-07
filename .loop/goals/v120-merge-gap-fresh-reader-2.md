@@ -79,6 +79,9 @@ Gap lines:
 - The hold record keeping no hash (only class and line number) is a fix made after the plan (pass 3 finding 9); the plan's "hash only" text predates it.
 - Fixes after the console's read: `count_state` runs the base's blob of READ_COUNT_TOOL (`git show`), not the working tree, and an unreadable blob refuses GAP_READ_COUNT_ERROR; merge.py's batch path refuses a failed `git fetch` (GAP_FETCH_ERROR, via `gaps.fetch_branch`). Toy cases 4g and 12.
 - The read-count tool runs via exec with no `__file__` and no package context, so a tool that uses them refuses GAP_READ_COUNT_ERROR; to be joined with goal v120-how-we-build-1 (the tool is not on the base yet).
+- `count_state`: the `git show` call sits outside the try, so a blob that does not decode in the locale, or a 60 s timeout, ends in a traceback rather than a clean GAP_READ_COUNT_ERROR (it still fails closed).
+- Toy case 12 calls `gaps.fetch_branch` directly, not through merge.py; it does not exercise the `gap_refusal` catch or the batch exit path (case 11 only greps the wiring).
+- gaps.py's module docstring does not say that `__file__` is unavailable in the exec'd read-count tool.
 No test ran locally; the toy runs on GitHub only.
 - idea and plan steps recorded after the fact from the accepted plan
 - CHECK lines written after the fact from the run folder
