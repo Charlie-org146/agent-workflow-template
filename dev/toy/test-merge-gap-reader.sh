@@ -6,21 +6,24 @@ HERE="$(cd "$(dirname "$0")/../.." && pwd)"
 GAPS="$HERE/skills/workflow-delivery/scripts/gaps.py"
 PY="${PYTHON:-python3}"; command -v "$PY" >/dev/null 2>&1 || PY=python
 FAILED=0
-# A row id as the first argument runs only that row's own cases (one regression row each); no argument runs every case.
+FAILED_CASES=""
+CUR=setup
+# A row id as the first argument runs only that row's own cases; every case belongs to exactly one row; no argument runs every case.
+# The last line names every failed case id, so a row's 20-line tail always shows its own cases.
 ROW="${1:-}"
 case "$ROW" in
   "") CASES="" ;;
-  merge-no-reader-refused) CASES="1 1b" ;;
-  gap-line-never-blocks) CASES="2" ;;
+  merge-no-reader-refused) CASES="1 1b 6 7 7d 11 12" ;;
+  gap-line-never-blocks) CASES="2 3" ;;
   reader-needs-count-check-result) CASES="4" ;;
   safety-gap-refuses-unposted) CASES="5" ;;
   gap-list-before-cut) CASES="8 9 9b" ;;
   spec-change-issue-once) CASES="10" ;;
   *) echo "unknown row: $ROW"; exit 2 ;;
 esac
-[ -n "$ROW" ] && echo "row $ROW: cases $CASES"
-sel() { [ -z "$ROW" ] && return 0; case " $CASES " in *" $1 "*) return 0 ;; esac; return 1; }
-fail() { echo "FAILED: $1"; FAILED=$((FAILED + 1)); }
+if [ -n "$ROW" ]; then echo "row $ROW: cases $CASES"; fi
+sel() { CUR="$1"; [ -z "$ROW" ] && return 0; case " $CASES " in *" $1 "*) return 0 ;; esac; return 1; }
+fail() { echo "FAILED: $1"; FAILED=$((FAILED + 1)); case " $FAILED_CASES " in *" $CUR "*) ;; *) FAILED_CASES="${FAILED_CASES:+$FAILED_CASES }$CUR" ;; esac; }
 pass() { echo "ok: $1"; }
 BASE="$(mktemp -d)"; trap 'rm -rf "$BASE"' EXIT
 export HOME="$BASE/home"; mkdir -p "$HOME"
@@ -192,4 +195,4 @@ printf '%s\n' "$OUT" | grep -q 'GAP_FETCH_ERROR' && [ "$CODE" != 0 ] && pass "a 
 fi
 
 if [ "$FAILED" = 0 ]; then echo "ALL PASS"; exit 0; fi
-echo "$FAILED FAILED"; exit 1
+echo "$FAILED FAILED in cases: $FAILED_CASES"; exit 1
