@@ -71,3 +71,5 @@ Gap lines:
 - Local run: one local run of dev/toy/test-how-we-build-1.py happened by mistake after it was written (the run-no-local-tests rule); it printed all PASS and counted for nothing; no other local test or lane ran
 - Seen-red is not recorded: the rows how-we-build-1-a and -b have an empty seen_red; the RED run on the old code is owed on GitHub
 - Not built: the `- Searched (...):` label form, SKILL.md and wiki docs for --searched, the pinned-flag test for diff.renames/context settings
+- The toy removes its temp dir with shutil.rmtree(..., ignore_errors=True): on Windows read-only git objects may make it silently leave the temp repo behind
+- The toy's git() helper fails a case with `done.returncode and check(False, ...)`: obscure style, but it works

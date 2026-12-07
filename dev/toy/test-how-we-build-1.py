@@ -92,7 +92,7 @@ cli = subprocess.run([sys.executable, os.path.join(SCRIPTS, "goal.py"), "new", "
                       "--touches", "skills/workflow-delivery/scripts/new_tool.py"],
                      cwd=tmp, capture_output=True, text=True, env=dict(env, LOOP_FLOW=flow, HOME=home, USERPROFILE=home))
 check(cli.returncode != 0 and "SEARCH_ADOPT_MISSING" in cli.stdout + cli.stderr, "goal.py new on the command line refuses a new tool with no --searched (exit %d): %r" % (cli.returncode, (cli.stdout + cli.stderr).strip()[:90]))
-check(git("branch", "--show-current").stdout.strip() == "main" and git("branch", "--list", "toy-new-tool*").stdout.strip() == "", "the refused goal.py new made no branch")
+check(git("branch", "--show-current").stdout.strip() == "main" and git("branch", "--list", "loop/toy-new-tool*").stdout.strip() == "", "the refused goal.py new made no branch")
 
 git("update-ref", "-d", "refs/remotes/origin/main")
 git("branch", "-m", "main", "other")
