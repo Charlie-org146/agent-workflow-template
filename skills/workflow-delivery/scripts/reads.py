@@ -68,7 +68,7 @@ def count_gap(run_bytes, text, base, head_now):
         if real is None:
             return "READ-COUNT can't be checked: %s or %s does not resolve here" % (base, head[:7])
         if m != real:
-            return "READ-COUNT says the diff has %d lines; `%s <merge-base>..%s` has %d" % (m, " ".join(DIFF), head[:7], real)
+            return "READ-COUNT says the diff has %d lines; `%s <merge-base>..%s` has %d lines" % (m," ".join(DIFF), head[:7], real)
         if not short and head != head_now:
             return "the READ line names %s, not the branch HEAD %s; read the diff at HEAD, or write the line `READ: <head> full for <short>`" % (head[:7], head_now[:7])
     return ""
