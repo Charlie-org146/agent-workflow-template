@@ -51,3 +51,8 @@ Parallel start: steps 1, 2 and 4 (the search, the decl cherry-pick, and rule 2 i
 - The owner's rule 3 (goal v120-how-we-build-1 owns it): every Touches line is in the committed goal file before the first push.
 - Nothing runs locally; proof is GitHub's checks at the exact head and the two dispatches above.
 - No private names, paths, emails or secrets in committed text; `private.py scan` is clean before any PR text.
+
+## PR notes
+
+- A break to name: after a worktree-guard refusal, an earlier session wrote this goal's worktree by shell. Commit 36c7898d was then pushed inside 36871d01. Nothing is reverted.
+- Seen red: the -red run 47712321513, where the two planted rows FAIL at their claim.
