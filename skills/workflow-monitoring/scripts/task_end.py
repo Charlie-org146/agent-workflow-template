@@ -19,7 +19,8 @@ import re
 import subprocess
 import sys
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+os.environ.update(GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1", GIT_EDITOR="true", GIT_ASKPASS="true", SSH_ASKPASS="true")
+HERE =os.path.dirname(os.path.abspath(__file__))
 
 
 class Timeout(Exception):
@@ -251,6 +252,9 @@ def close(root, task, lines):
 
 
 def main(argv):
+    if argv and argv[0] in ("-h", "--help"):
+        print(__doc__)
+        return 0
     if len(argv) < 2 or argv[0] not in ("check", "close"):
         print(__doc__.split("\n")[0])
         return 2

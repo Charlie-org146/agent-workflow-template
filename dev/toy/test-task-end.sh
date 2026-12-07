@@ -11,7 +11,7 @@ fail() { echo "FAILED: $1"; FAILED=$((FAILED + 1)); }
 pass() { echo "ok: $1"; }
 BASE="$(mktemp -d)"
 trap 'rm -rf "$BASE"' EXIT
-export HOME="$BASE/home"; mkdir -p "$HOME"
+export HOME="$BASE/home"; export USERPROFILE="$HOME"; mkdir -p "$HOME"
 
 # A gh stub: prints a pull request whose checks have the conclusion in $GH_CONCLUSION, and sleeps $GH_SLEEP seconds first.
 cat > "$BASE/gh" <<'STUB'

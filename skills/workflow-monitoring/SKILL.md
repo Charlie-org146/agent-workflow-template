@@ -114,6 +114,10 @@ Every operation-session check-in reply has one layout: a headline, All sessions,
 
 `watch`, `report`, the boards and the check-in read the queue through one loader (`schedule_load.py`). A queued goal is a task goal when its queue line carries the selected release (`goal.py queue --release R`) and a live task brief for that release lists it; every other goal is a fix. Task goals start before fixes. A fix goes first only for a reason the board names: `blocks SLUG`, `first: SLUG`, `safety: CLASS`, or `ordered by owner (RECORD)`. A recorded workaround frees a task goal only after `workaround use`. Set `schedule_policy` to `off` in `.loop/config.json` to keep file order. A row reads `N. slug | task NAME | waits for: ...` or `N. slug | fix | ahead of SLUG (blocks SLUG) | ...`; `SCHED-E01` to `SCHED-E14` and `E99` are the codes `schedule.py --help` lists. Worked example, two briefs and three goals: `schedule.py show`, then `schedule.py order v110-fix --by o123` and `show` again.
 
+## Task end (TASK-4)
+
+`task-end check TASK` reads the fixed set of task-end checks in `scripts/task_end_checks.tsv` and prints one `OK`, `NOT PRESENT` or `MISSING` line each, with its source and clock time; it exits 3 when any is MISSING. `task-end close TASK` runs the same check, is refused on any MISSING with nothing changed, and otherwise writes the task's decision list (`TASK.end.md`) to the run folder. Neither makes a model call or a GitHub write.
+
 ## Statuses
 
 A goal's `status` is queued, running, waiting, done, stopped, failed or retired; what each means is in [loop-files.md](../loop-files.md#statuses).
