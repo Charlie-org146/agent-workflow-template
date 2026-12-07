@@ -69,6 +69,7 @@ refused() { # NAME ROOT REGEX
 }
 mk c2; rm "$R/.loop/goals/g1.plan.md"; refused "records missing" "$R" '^MISSING records: g1 has no plan record'
 mk c3; GH_CONCLUSION=FAILURE expect "done line check not passed" "$R" 3 '^MISSING done-lines: g1: its checks have not passed at head 01234567'
+GH_CONCLUSION=FAILURE expect "done line check not passed (close refused)" "$R" 3 '^REFUSED: t1 stays open; nothing was changed' close
 mk c3b; : > "$R/.loop/regression.tsv"; refused "no regression row" "$R" '^MISSING done-lines: g1 has no regression row'
 mk c4; echo dirt > "$R-wt/stray.txt"; refused "uncommitted file" "$R" '^MISSING uncommitted: g1 has uncommitted files'
 mk c5; printf '{"slug":"g1","pr":"7","finding":"a finding","waiting":null,"worktree":"%s"}\n' "$R-wt" > "$R/.git/loop/runs/g1.json"; refused "unreported finding" "$R" '^MISSING unreported: g1 has an unreported finding'
