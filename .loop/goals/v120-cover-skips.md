@@ -33,6 +33,8 @@ first plan-record void: empty reply file; the second, with 12 BREAK lines, stand
 
 Gap line (ETA): the goal text says 225 and the run record says 265, and the run record governs (console ruling): the stop is at 265, and a stop goes to the operation session, never an extension. Also: the plan reader said the 225-minute ETA was kept by hand-editing frozen text. That is wrong: the tool wrote 265 at freeze, and the operation's single LF commit made the goal file byte-equal to the approved text, whose ETA is 225 (the tool's figure and cause are in the plan notes). The run record still holds 265.
 
+Gap line (toy setup): the toy's "no readable config" case sets the working copy to actions with `cfgset actions`, an uncommitted working-copy edit; that is fine for this harness, which reads the working copy's config, but the setup line carries no comment saying why. A following case sets the working copy to mac over the same unreadable base and asserts the silent local lane (RUNS).
+
 Plan reads: plan-review file sha256 361dd937ce88e5cc9879a918d4cfc5f07c20c64e7b31a8ec6003c7409bf4f99c (51906 bytes); the fresh reader's reply had 12 B lines and plan-record recorded 12. A first plan-record run on an empty file printed NO BREAKS and is void. Build notes folded in as the owner ruled: the plan file was not edited.
 
 ## Route C: the 12 skip rows and the config route (added by the console's scope ruling; the owner can reverse it in the brief review)

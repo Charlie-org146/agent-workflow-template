@@ -101,4 +101,7 @@ check "a base on mac keeps the local lane, silently (no RUNS_DRIFT, no COVER OFF
 git switch -q main; git rm -q .loop/config.json; git commit -qm "no config"; git push -q origin main; git switch -q feat; cfgset actions
 reset; out=$(cov lane qa); echo "$out" | head -3
 check "a base with no readable config prints RUNS_UNREAD and runs the whole lane, never a claim" 'grep -q "RUNS_UNREAD" <<<"$out" && grep -q "^CALLS \[\"\"\]" <<<"$out" && ! grep -q "^COVERED" <<<"$out"'
+cfgset mac
+reset; out=$(cov lane qa); echo "$out" | head -3
+check "an unreadable base with the working copy on mac keeps the local lane, silently (RUNS, not RUNS_UNREAD or RUNS_DRIFT)" 'grep -q "^CALLS \[\"\"\]" <<<"$out" && ! grep -Eq "RUNS_UNREAD|RUNS_DRIFT|COVER OFF|^COVERED" <<<"$out"'
 exit $((fails > 0))
