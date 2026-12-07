@@ -14,7 +14,7 @@ beside the run record (`SLUG.gaps.jsonl`). A gap marked safety or privacy is nev
 and its line number in the reply are kept (no text, no hash), it refuses the merge and stays held until the owner clears it at a new head. Any other `GAP` line that names safety or privacy without
 the exact marker is refused (GAP_MARKER_MALFORMED). An ordinary gap never refuses (DCID-7). Exit 4 refuses, 0 passes; merge.py and release.py call gate() and cut_gate() and print a Refused.
 The read-count result of goal v120-how-we-build-1 is only read, through one interface: READ_COUNT_TOOL on the base holds
-`result(top, slug, head) -> (passed, text)`. While that file is not on the base the record says `read-count: not present`; once it is, an error
+`result(top, slug, head) -> (passed, text)`, run from the base's blob (`git show`), not the working tree. While that file is not on the base the record says `read-count: not present`; once it is, an error
 loading or running it refuses (GAP_READ_COUNT_ERROR) and a failed check refuses (GAP_READ_COUNT_FAILED); a pass is noted `read-count: passed`. Standard library only."""
 import argparse
 import glob
@@ -102,16 +102,22 @@ def count_state(root, base, slug, head):
     asked; an import error, an exception or a malformed answer refuses (GAP_READ_COUNT_ERROR), a failed check refuses (GAP_READ_COUNT_FAILED)."""
     if sh(["git", "cat-file", "-e", "%s:%s" % (base, READ_COUNT_TOOL)], root)[0] != 0:
         return "read-count: not present"
+    code, source = sh(["git", "show", "%s:%s" % (base, READ_COUNT_TOOL)], root)  # the base's blob, never the working tree: a pull request cannot edit its own check
+    (code or not source.strip()) and refuse("GAP_READ_COUNT_ERROR", "the read-count check's blob on %s cannot be read" % base)
     try:
-        import importlib.util
-        spec = importlib.util.spec_from_file_location("read_counts_check", os.path.join(root, READ_COUNT_TOOL))
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
+        import types
+        module = types.ModuleType("read_counts_check")
+        exec(compile(source, "%s@%s" % (READ_COUNT_TOOL, base), "exec"), module.__dict__)
         passed, text = module.result(root, slug, head)
     except Exception as error:  # an unreadable check fails closed
         refuse("GAP_READ_COUNT_ERROR", "the read-count check is on %s but could not be run (%s)" % (base, type(error).__name__))
     passed is True or refuse("GAP_READ_COUNT_FAILED", "the read-count check failed for %s at %s: %s" % (slug, head[:12], str(text)[:120]))
     return "read-count: passed"
+
+
+def fetch_branch(root, branch):
+    """merge.py's batch path: the gate reads the branch as it is on origin, so a failed fetch refuses (GAP_FETCH_ERROR) rather than reading a stale ref."""
+    (branch and not sh(["git", "fetch", "-q", "origin", str(branch)], root)[0]) or refuse("GAP_FETCH_ERROR", "could not fetch the goal branch %s from origin, so the gap record cannot be checked against it" % branch)
 
 
 def rev(root, ref):

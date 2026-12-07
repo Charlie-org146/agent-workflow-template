@@ -63,6 +63,10 @@ mk c4e; rc 'def result(top, slug, head):
 mk c4f; rc 'def result(top, slug, head):
     return "yes"
 '; gp record g1 --file "$BASE/reply.txt"; want "check on base, malformed answer: fails closed" 4 'GAP_READ_COUNT_ERROR'
+mk c4g; rc 'def result(top, slug, head):
+    return (False, "3 of 5 lines read")
+'; printf 'def result(top, slug, head):\n    return (True, "ok")\n' > "$R/skills/workflow-delivery/scripts/read_counts.py"; commit_gaps
+gp record g1 --file "$BASE/reply.txt"; want "a pull request's edit of the check does not change the verdict (the base's blob runs)" 4 'GAP_READ_COUNT_FAILED'
 
 # 5. safety-gap-refuses-unposted: a safety or privacy gap refuses; its text is stored nowhere; only it is held.
 mk c5; reply 'GAP: an ordinary gap\nGAP[safety]: SECRETWORD-8841 leaks\nVERDICT: READ\n'
@@ -140,6 +144,11 @@ printf '%s\n' "$OUT" | grep -q 'SPEC_CHANGE_ISSUE DEL-4:g1' || fail "the new req
 grep -q 'gap_refusal(state, top, runs, slug, base' "$HERE/skills/workflow-release/scripts/merge.py" && grep -q 'gap_refusal(one, top' "$HERE/skills/workflow-release/scripts/merge.py" || fail "merge.py does not call the gap gate on both paths"
 grep -q 'cut_gate(' "$HERE/skills/workflow-release/scripts/release.py" || fail "release.py does not call the cut gate"
 grep -q 'GAP_QUEUE' "$HERE/skills/workflow-release/scripts/merge.py" && grep -q 'GAP_AUTOMERGE' "$HERE/skills/workflow-release/scripts/merge.py" || fail "merge.py does not refuse a merge queue or auto-merge"
+
+# 12. a failed fetch in merge.py's batch path refuses (GAP_FETCH_ERROR): the goal branch is not on a local bare origin.
+mk c12; git init -q --bare "$BASE/c12.git"; g remote add origin "$BASE/c12.git"
+OUT="$($PY -c 'import sys; sys.path.insert(0, sys.argv[1]); import gaps; gaps.fetch_branch(sys.argv[2], "no-such-branch")' "$(dirname "$GAPS")" "$R" 2>&1)"; CODE=$?
+printf '%s\n' "$OUT" | grep -q 'GAP_FETCH_ERROR' && [ "$CODE" != 0 ] && pass "a failed batch fetch refuses" || fail "a failed batch fetch did not refuse (GAP_FETCH_ERROR): $OUT"
 
 if [ "$FAILED" = 0 ]; then echo "ALL PASS"; exit 0; fi
 echo "$FAILED FAILED"; exit 1

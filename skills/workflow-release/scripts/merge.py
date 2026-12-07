@@ -127,12 +127,13 @@ def title_of(version, slug):
   return "Release v%s (%s)" % (version, slug)
 
 
-def gap_refusal(state, top, runs, slug, base, head):
+def gap_refusal(state, top, runs, slug, base, head, fetch=False):
   """"" or why the fresh-reader gap gate refuses this goal (done line 1; GAP_READER_MISSING and the rest); one gate for a single merge and a batch."""
   gp, stop = ar.sibling("gaps")
   if stop:
     return stop[0]
   try:
+    fetch and gp.fetch_branch(top, state.get("branch"))  # a batch: the gate reads the branch as it is on origin now; a failed fetch refuses (GAP_FETCH_ERROR)
     gp.gate(top, runs, slug, "origin/" + base, head)
   except gp.Refused as why:
     return "%s. Nothing was merged." % why
@@ -226,8 +227,7 @@ def main():
       sys.exit("REFUSED: several goals need --batch and merge_batch true. Nothing merged.")
     for s in args.slug:  # a batch passes through the same fresh-reader gap gate, goal by goal, at each goal's own branch
       one = load(os.path.join(os.path.abspath(common), "loop", "runs", s + ".json")) or {}
-      run(["git", "fetch", "-q", "origin", str(one.get("branch"))], top)  # the gate reads the branch as it is on origin now
-      why = gap_refusal(one, top, os.path.join(os.path.abspath(common), "loop", "runs"), s, base, "origin/" + str(one.get("branch")))
+      why = gap_refusal(one, top, os.path.join(os.path.abspath(common), "loop", "runs"), s, base, "origin/" + str(one.get("branch")), True)
       why and sys.exit("REFUSED: %s: %s" % (s, why))
     held = [s for s in args.slug if (load(os.path.join(os.path.abspath(common), "loop", "runs", s + ".cover.json")) or {}).get("claim")]
     held and sys.exit("REFUSED: %s ran with a cover and cannot join a batch; merge it alone: merge.py SLUG (COVER_NOBATCH)." % ", ".join(held))
