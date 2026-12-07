@@ -98,7 +98,7 @@ cfgset actions
 git switch -q main; cfgset mac; git commit -qam "base on mac"; git push -q origin main; git switch -q feat; git merge -q --no-edit main 2>/dev/null; cfgset mac
 reset; out=$(cov lane qa); echo "$out" | head -3
 check "a base on mac keeps the local lane, silently (no RUNS_DRIFT, no COVER OFF line)" 'grep -q "^CALLS \[\"\"\]" <<<"$out" && ! grep -Eq "RUNS_DRIFT|COVER OFF" <<<"$out"'
-git switch -q main; git rm -q .loop/config.json; git commit -qm "no config"; git push -q origin main; git switch -q feat
+git switch -q main; git rm -q .loop/config.json; git commit -qm "no config"; git push -q origin main; git switch -q feat; cfgset actions
 reset; out=$(cov lane qa); echo "$out" | head -3
 check "a base with no readable config prints RUNS_UNREAD and runs the whole lane, never a claim" 'grep -q "RUNS_UNREAD" <<<"$out" && grep -q "^CALLS \[\"\"\]" <<<"$out" && ! grep -q "^COVERED" <<<"$out"'
 exit $((fails > 0))
