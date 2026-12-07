@@ -97,7 +97,7 @@ check(git("branch", "--show-current").stdout.strip() == "main" and git("branch",
 cli_ok = subprocess.run([sys.executable, os.path.join(SCRIPTS, "goal.py"), "new", "toy-searched-tool", "--here", "--goal", "toy", "--done", "a done line",
                          "--touches", "skills/workflow-delivery/scripts/new_tool.py", "--searched", "searched X; adopted none"],
                         cwd=tmp, capture_output=True, text=True, env=dict(env, LOOP_FLOW=flow, HOME=home, USERPROFILE=home))
-check("SEARCH_ADOPT_MISSING" not in cli_ok.stdout + cli_ok.stderr, "goal.py new on the command line with --searched is not refused with SEARCH_ADOPT_MISSING: %r" % (cli_ok.stdout + cli_ok.stderr).strip()[:90])
+check("SEARCH_ADOPT_MISSING" not in cli_ok.stdout + cli_ok.stderr and "unrecognized arguments" not in cli_ok.stdout + cli_ok.stderr, "goal.py new on the command line with --searched is not refused with SEARCH_ADOPT_MISSING and the flag is recognized:%r" % (cli_ok.stdout + cli_ok.stderr).strip()[:90])
 check(gap is not None and "SEARCH_ADOPT_MISSING" in ask("", ["scripts/new.py"]), "a new file directly under scripts/ is a tool")
 
 git("update-ref", "-d", "refs/remotes/origin/main")

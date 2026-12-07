@@ -73,3 +73,4 @@ Gap lines:
 - Not built: the `- Searched (...):` label form, SKILL.md and wiki docs for --searched, the pinned-flag test for diff.renames/context settings
 - The toy removes its temp dir with shutil.rmtree(..., ignore_errors=True): on Windows read-only git objects may make it silently leave the temp repo behind
 - The toy's git() helper fails a case with `done.returncode and check(False, ...)`: obscure style, but it works
+- The toy's cli_ok run leaves the branch loop/toy-searched-tool checked out before the later lines rename main; harmless now, but the later cases do not switch back to main first
