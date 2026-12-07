@@ -2,7 +2,7 @@
 """One writer per page (DOC-2.2): `held(path)` takes a lock file for the page before a write and gives it back on every exit path.
 
 A second writer is refused with the holder's role, pid and time. The same process may nest (a page writer that calls another page writer).
-A lock older than LIMIT seconds is named in the refusal and never taken over silently: the refusal says which file to remove. The lock is a file
+A lock older than LIMIT seconds is named in the refusal and never claimed silently: the refusal says which file to remove. The lock is a file
 made with O_EXCL under the git common dir (beside the page when it is not in a repository), keyed by the page's repo-relative path, so every
 worktree of one repo means the same page. Standard library only."""
 import contextlib

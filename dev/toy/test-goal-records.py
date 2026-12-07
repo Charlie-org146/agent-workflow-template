@@ -196,7 +196,7 @@ try:
     old = time.time() - pagelock.LIMIT - 60
     os.utime(lock, (old, old))
     why = refused(lambda: pagelock.held(page).__enter__())
-    check("stale" in why and lock in why and os.path.exists(lock), "a stale lock is named in the refusal and not taken over")
+    check("stale" in why and lock in why and os.path.exists(lock), "a stale lock is named in the refusal and not claimed")
     os.remove(lock)
     with pagelock.held(page):
         pass
