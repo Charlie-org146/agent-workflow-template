@@ -100,23 +100,24 @@ def facts(root, cfg):
     rc, url = sh(["git", "remote", "get-url", "origin"], root)
     if base != "main" or not re.search(r"(^|[/@.])github[.]com[:/]", url):
         return "GH", []
+    mine = cfg.get("regression_runs")
     if sh(["git", "fetch", "-q", "origin", base], root)[0]:
-        return "FETCH", []
-    rc, out = sh(["git", "show", "origin/%s:.loop/config.json" % base], root)  # the base's setting decides, as its workflow does
+        return "FETCH" if mine == "actions" else "RUNS", []
+    rc, out = sh(["git", "show", "origin/%s:.loop/config.json" % base], root)  # the base's setting decides
     try:
-        theirs = json.loads(out).get("regression_runs", "")
+        theirs = None if rc else json.loads(out).get("regression_runs", "")
     except (ValueError, AttributeError):
         theirs = None
-    if rc or theirs is None:
-        return "RUNS_UNREAD", []
-    if theirs != "actions":
+    if (mine if theirs is None else theirs) != "actions":
         return "RUNS", []
-    if cfg.get("regression_runs") != "actions":
-        DRIFT[:] = [cfg.get("regression_runs"), theirs]
+    if theirs and mine != "actions":
+        DRIFT[:] = [mine, theirs]
         return "RUNS_DRIFT", []
     rc, yml = sh(["git", "show", "origin/%s:.github/workflows/regression-pr.yml" % base], root)
     if rc or not pinned(yml) or ruleset(root):
         return "WF" if rc or not pinned(yml) else "RULE", []
+    if theirs is None:
+        return "RUNS_UNREAD", []  # after the older codes
     import private
     if private.repo_is_private(root) is not False:
         return "PRIV", []
