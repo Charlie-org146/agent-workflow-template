@@ -18,6 +18,8 @@ import tempfile
 for _key in [k for k in os.environ if k.startswith("GIT_")]:
     del os.environ[_key]
 os.environ.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1", LOOP_ROLE="worker")
+TEMP_HOME = tempfile.mkdtemp(prefix="toy-touches-home-")
+os.environ.update(HOME=TEMP_HOME, USERPROFILE=TEMP_HOME, XDG_CONFIG_HOME=TEMP_HOME, LOOP_PRIVATE_NAMES=os.devnull)
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "skills", "workflow-delivery", "scripts"))
 import goal  # noqa: E402
@@ -181,7 +183,7 @@ def stub():
     goal.role.flow_spec = lambda: {}
     goal.role.lane = None
     goal.private.pr_result = lambda *a: True
-    goal.private.scan = lambda *a, **k: {}
+    goal.private.scan = lambda *a, **k: {"state": "clean", "hits": [], "note": "toy"}
     goal.private.refusal = lambda *a: None
     goal_steps.cover.lane = fake_lane
     goal_steps.cover.late = lambda *a: False
@@ -364,6 +366,7 @@ def main():
             shutil.rmtree(done.top, ignore_errors=True)
         del BOXES[:]
     print("%d of %d cases failed" % (len(fails), len(CASES)))
+    shutil.rmtree(TEMP_HOME, ignore_errors=True)
     return 1 if fails else 0
 
 
