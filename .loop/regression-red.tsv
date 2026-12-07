@@ -28,3 +28,9 @@ codex-live-asked-only	2026-12-04	linux-ci	2bb2fc4a2
 skip-list-not-started	2026-12-04	linux-ci	2bb2fc4a2
 health-round-runbook-guide	2026-12-05	linux-ci	b4a63992fd36c80497dd20539b6cd59f27fbd300
 runbook-no-home-path	2026-12-05	linux-ci	1a95d14bd30f9fb9bb43830f565ce5f6007b050b
+page-second-writer	2026-12-07	linux-ci	e7be425ad6e272102e1572341cbd349425fa8c52
+records-plan-refused	2026-12-07	linux-ci	e7be425ad6e272102e1572341cbd349425fa8c52
+records-review-refused	2026-12-07	linux-ci	e7be425ad6e272102e1572341cbd349425fa8c52
+records-review-rotate	2026-12-07	linux-ci	e7be425ad6e272102e1572341cbd349425fa8c52
+eta-edited-refused	2026-12-07	linux-ci	e7be425ad6e272102e1572341cbd349425fa8c52
+eta-drift-shown	2026-12-07	linux-ci	e7be425ad6e272102e1572341cbd349425fa8c52

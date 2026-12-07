@@ -56,7 +56,8 @@ spec["env"] = {"FAKE_MODE": "interactive"}
 json.dump(spec, open(d + "/flow-interactive.json", "w"))
 PY
 export LOOP_FLOW="$d/flow.json"
-step() { $F "$1" "$2" --wait 5 >/dev/null; $F "$1" "$2" --wait 10 >/dev/null; $goal record "$1" "$2" --file "$C/loop/runs/$1.$2.txt"; }
+. "$here/dev/toy/records.sh"
+step() { $F "$1" "$2" --wait 5 >/dev/null; $F "$1" "$2" --wait 10 >/dev/null; toy_records "$1" "$2"; $goal record "$1" "$2" --file "$C/loop/runs/$1.$2.txt"; }
 flowall() { for s in idea plan review qa ship; do step "$1" $s >/dev/null; done; }
 
 echo "== with no skill flow set, delivery refuses with one line saying how to set it"

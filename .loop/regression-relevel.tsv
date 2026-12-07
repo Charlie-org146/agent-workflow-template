@@ -947,6 +947,16 @@ skip-list-not-started	land	L1	none				src:2fbd769e51
 codex-live-asked-only	land	L1	none				src:2fbd769e51	
 health-round-runbook-guide	land	L1	none				src:17cd95f12b	
 runbook-no-home-path	land	L1	none				src:c47c426c16	
+records-plan-refused	land	L1	none				default	
+records-review-refused	land	L1	none				default	
+records-review-rotate	land	L1	none				default	
+eta-edited-refused	land	L1	none				default	
+eta-drift-shown	land	L1	none				default	
+page-second-writer	land	L1	none				default	
+done-v120-goal-records-1	covered	L1	none	records-plan-refused			covers	
+done-v120-goal-records-2	covered	L1	none	records-review-refused,records-review-rotate			covers	
+done-v120-goal-records-3	covered	L1	none	eta-edited-refused,eta-drift-shown			covers	
+done-v120-goal-records-4	covered	L1	none	page-second-writer			covers	
 how-we-build-1-a	land	L1	none				default	
 how-we-build-1-b	land	L1	none				default	
 printed-lines-need-exit	land	L1	none				default	

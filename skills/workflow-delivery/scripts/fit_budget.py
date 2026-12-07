@@ -42,8 +42,10 @@ def frozen_fields(g, args, lines, touches):
         print("WARN: the goal text says %s; the operation records it with goal.py set %s --bump %s --why ..." % (
             _s.says_bump(args.goal), args.slug, _s.says_bump(args.goal)))
     held = _s.budget_of(g.config())
+    eta = _s.monitor("auto", True).eta_new(g.root(), args.slug, lines, touches, held["minutes"], g.config())
+    isinstance(eta, dict) and isinstance(eta.get("minutes"), int) and eta.setdefault("first", eta["minutes"])  # the frozen figure: a later edit shows (ETA_EDITED)
     return {"size": _s.size_of(lines, touches, g.root()), "budget": held,
-            "eta": _s.monitor("auto", True).eta_new(g.root(), args.slug, lines, touches, held["minutes"], g.config()),
+            "eta": eta,
             "preflight": _s.monitor("replan", True).preflight_new(g.root(), g.config(), held["minutes"], touches)}
 
 
@@ -91,10 +93,10 @@ def pr_open(g, state, base, info, body):
 
 
 def pr_text(g, state):
-    import guards, private, role
+    import guards, private, records, role
     base, cfg = g.base_ref(state), g.config()
     body = pr_body(g.read(g.goal_file(state["slug"])), _s.view(state, g.state_dir()), cfg, role.setting_of(cfg),
-                          "", regen_warnings(g, base))
+                          "", regen_warnings(g, base)) + records.pr_lines(g.root(), state["slug"])
     found = private.scan(g.root(), base, {"pr-title": state["goal"][:70], "pr-body": body})
     stop = private.refusal(found, base) or private.cannot(g.root(), base)
     if stop:
