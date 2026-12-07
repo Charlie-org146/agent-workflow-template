@@ -104,3 +104,11 @@ No test ran locally; the toy runs on GitHub only.
 - The batch path passes no armed state to the gap gate, so a batch refusal carries no GAP_AUTOMERGE note; merge-path pull requests never batch.
 - merge.py does not scan the pull request's title or body on GitHub.
 - GAP_REPLY_EMPTY and GAP_HOLD_NONE have no toy case.
+- Gap lines for the merge-call row defect-5609-one-merge-path and its review:
+  - arguments built in a variable;
+  - other spacing;
+  - a call split across lines, by any break splitlines() honours (newline, form feed, \x0b, \x1c-\x1e, \x85, U+2028/9);
+  - the argument list changed after it is written (slice, filter, %-fill);
+  - the empty word after "(";
+  - hits folded by basename;
+  - Delivery's "Review is the only gate" does not name the fresh-reader gap record.
