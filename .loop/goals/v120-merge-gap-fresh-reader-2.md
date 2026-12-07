@@ -100,4 +100,5 @@ No test ran locally; the toy runs on GitHub only.
 - Hand-arm escape: the tool never arms auto-merge. A pull request armed by hand before any refusal, or pushed to after arming (GitHub keeps it armed), can be merged by GitHub without the gate; only a required status check closes that, a repo setting for the owner. No guard is added to the pr step (goal_steps.py is outside Touches).
 - Queue base drift: under the repo's merge-queue rule the gate runs at the pull request's head, not on the base the queue merges it onto.
 - REQ in gaps.py also matches tokens such as UTF-8 and SHA-256, so a gap naming them prints a spurious dry-run SPEC_CHANGE_ISSUE key.
-- With no private-name list (as on GitHub's runner), the gap-text check covers home paths only; a list that is "none" or "off" passes, as the push scan does.
+- At record time, a missing or off private-name list (as on GitHub's runner) means the gap-text check covers home folders only (a system path does not refuse, DCID-7); the committed gap file still goes through the push check, which refuses a missing list, before it leaves the machine.
+- The batch path passes no armed state to the gap gate, so a batch refusal carries no GAP_AUTOMERGE note; merge-path pull requests never batch.

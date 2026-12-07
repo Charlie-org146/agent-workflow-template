@@ -160,7 +160,7 @@ def armed_note(gap, armed, pr):
 
 def private_refusal(root, ordinary):
     import private
-    homes = sum(1 for g in ordinary if private.LOCAL_PATH.search(g) or private.HOME_DIR.search(g))
+    homes = sum(1 for g in ordinary if private.HOME_DIR.search(g))
     found = private.scan(root, None, {"gap": "\n".join(ordinary)}) if ordinary else {}
     if homes or found.get("state") in ("hit", "broken"):
         refuse("GAP_PRIVATE", "an ordinary gap holds %d home path(s) and %d private-name hit(s) (scan %s); nothing was written" % (
