@@ -51,6 +51,24 @@ def plan_ahead(state, runs, step):
     return step == "plan" and _s.view(state, runs).get("preflight_answers", {}).get("answers", {}).get("plan") == "approve ahead"
 
 
+TOOL_PATH = re.compile(r"^(skills/[^/]+/scripts/[^/]+|scripts/[^/]+|\.github/workflows/[^/]+)$")
+EMPTY_SEARCHED = {"", "none", "n/a", "na", "x", "-", "tbd", "todo", "<searched>", "<online solutions searched and the one adopted>"}
+
+
+def searched_gap(g, searched, touches):
+    """"" or the SEARCH_ADOPT_MISSING refusal: a goal whose Touches add a new tool file (under skills/*/scripts/, scripts/ or .github/workflows/, absent at the base ref) must carry a Searched line
+    naming the online solutions looked at and the one adopted, or why we build our own. It reads the field, it does not judge the search. dev/toy tests are not tools; a base ref that does not
+    resolve skips the check with a NOTE (nothing is shown as checked). A check only ever refuses; it never widens a goal's files."""
+    base = g.config()["base"]
+    ref = next((r for r in ("origin/" + base, base) if g.run(["git", "rev-parse", "--verify", "--quiet", r]).returncode == 0), "")
+    new = [t for t in touches if TOOL_PATH.match(t) and ref and g.run(["git", "cat-file", "-e", "%s:%s" % (ref, t)]).returncode != 0]
+    if not ref and any(TOOL_PATH.match(t) for t in touches):
+        print("NOTE: no base ref to compare with, so the Searched check was skipped")
+    if not new or " ".join((searched or "").split()).lower() not in EMPTY_SEARCHED:
+        return ""
+    return ("this goal builds a tool (%s) and has no Searched line. Fix: --searched \"<the online solutions searched and the one adopted, or why we build our own>\" (SEARCH_ADOPT_MISSING)" % ", ".join(new[:3]))
+
+
 def eta_line(fields):
     eta = fields.get("eta") or {}
     return "%d active minutes (%s)" % (eta.get("minutes", 0), eta.get("basis", "none"))

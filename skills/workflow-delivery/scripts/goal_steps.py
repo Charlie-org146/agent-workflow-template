@@ -3,17 +3,25 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 
 import cover
 import decisions
 import reads
 import safety_scan
+os.environ.update(GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1", GIT_EDITOR="true", GIT_ASKPASS="true", SSH_ASKPASS="true")
 
 
 def git_rc(argv):
     """(returncode, stdout) of one git call, for reads.py."""
     done = _s.run(argv)
+    return done.returncode, done.stdout
+
+
+def git_bytes(argv):
+    """(returncode, stdout bytes) of one git call: the diff count reads bytes, never text (no locale codec, no CRLF translation)."""
+    done = subprocess.run(argv, cwd=_s.root(), capture_output=True)
     return done.returncode, done.stdout
 
 
@@ -119,6 +127,8 @@ def cmd_record(args):
     pending = _s.guards.pending_items(text)
     if result in ("done", "skipped") and (bad := reads.bad_read(git_rc, text, step, state.get("reads_from"))):
         _s.guards.refuse_no_try(state, bad, "end the reply with READ: <git rev-parse HEAD> full, then record again", "READ_LINE", _s.save)
+    if result in ("done", "skipped") and state.get("checks_from") and (bad := reads.count_gap(git_bytes, text, _s.base_ref(state), _s.git("rev-parse", "HEAD"))):
+        _s.guards.refuse_no_try(state, bad, "end each READ line with `READ-COUNT: <n> of <m>`, m from the pinned diff command, then record again", "READ_COUNT_MISMATCH", _s.save)
     session = args.in_session or state.get("worker") == "session"
     if not result and not pending and session:
         _s.guards.refuse_no_try(state, "the %s reply has no STEP line" % step, "end the reply with the DEPTH line and a "
