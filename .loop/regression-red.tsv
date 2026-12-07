@@ -34,3 +34,9 @@ records-review-refused	2026-12-07	linux-ci	e7be425ad6e272102e1572341cbd349425fa8
 records-review-rotate	2026-12-07	linux-ci	e7be425ad6e272102e1572341cbd349425fa8c52
 eta-edited-refused	2026-12-07	linux-ci	e7be425ad6e272102e1572341cbd349425fa8c52
 eta-drift-shown	2026-12-07	linux-ci	e7be425ad6e272102e1572341cbd349425fa8c52
+merge-no-reader-refused	2026-12-07	linux-ci	c1e78cdb7c95871fad291b0d0899faab8f35fa5e
+gap-line-never-blocks	2026-12-07	linux-ci	c1e78cdb7c95871fad291b0d0899faab8f35fa5e
+reader-needs-count-check-result	2026-12-07	linux-ci	c1e78cdb7c95871fad291b0d0899faab8f35fa5e
+safety-gap-refuses-unposted	2026-12-07	linux-ci	c1e78cdb7c95871fad291b0d0899faab8f35fa5e
+gap-list-before-cut	2026-12-07	linux-ci	c1e78cdb7c95871fad291b0d0899faab8f35fa5e
+spec-change-issue-once	2026-12-07	linux-ci	c1e78cdb7c95871fad291b0d0899faab8f35fa5e
