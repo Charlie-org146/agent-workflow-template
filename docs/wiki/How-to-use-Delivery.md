@@ -187,5 +187,3 @@ Backup and restore (the folded DEL-7): `machine.py backup DIR` copies the restor
 - Backlog: [Backlog: Delivery](https://github.com/jcl2018/agent-workflow-template/milestones)
 
 <!-- kept v110-release-free-tag@96d05436e -->
-
-<!-- kept v120-merge-gap-fresh-reader-2@06e35ff4c -->
