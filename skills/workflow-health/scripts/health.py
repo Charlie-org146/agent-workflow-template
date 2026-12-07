@@ -107,6 +107,16 @@ def criteria_rows(root):
     return rows
 
 
+def printed_rows(root):
+    sys.path.insert(0, os.path.dirname(sibling("workflow-regression", "levels_write.py")))
+    check = importlib.import_module("levels_write").printed_bad
+    sys.path.pop(0)
+    with open(os.path.join(root, ".loop", "regression.tsv"), encoding="utf-8") as table:
+        bad = sum(check(line.split("\t")[2]) for line in table if line.count("\t") > 1)
+    return [row("WARN", "tests", "printed-lines", "printed-lines", "%d rows check printed lines, not the exit status" % bad,
+                "capture the exit status (out=$(toy) && ...)")] if bad else []
+
+
 def docs_rows(root):
     script = sibling("workflow-docs", "docs.py")
     if not script:
@@ -219,7 +229,7 @@ def rule_functions():
         module = sibling_module(name)
         extra.update(module.FUNCTIONS if module else {})
     found = {"rows": criteria_rows, "proof": criteria_rows, "done": criteria_rows,
-             "seen-red": criteria_rows, "defect-tests": defect_rows, "docs-check": docs_check, "findings": hygiene_rows,
+             "seen-red": criteria_rows, "printed-lines": printed_rows, "defect-tests": defect_rows, "docs-check": docs_check, "findings": hygiene_rows,
              "waiting": hygiene_rows, "branches": hygiene_rows, "cost": cost_rows}
     if lean:
         found.update({"test-time": lean.test_rows, "suite-cap": lean.suite_cap, "worktrees": lean.worktree_rows, "local-branches": lean.branch_rows, "hooks": lean.hook_rows})

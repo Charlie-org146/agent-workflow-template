@@ -949,3 +949,5 @@ health-round-runbook-guide	land	L1	none				src:17cd95f12b
 runbook-no-home-path	land	L1	none				src:c47c426c16	
 cover-skips-on-github	land	L1	none				default	
 cover-runs-from-base	land	L1	none				default	
+printed-lines-need-exit	land	L1	none				default	
+levels-printed-unchanged	land	L1	none				default	
