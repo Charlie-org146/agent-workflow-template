@@ -78,3 +78,5 @@ Gap lines (review findings F2, F3, F5 to F15; F1 and F4 are fixed in dea55dff):
 - F19 (gap): the gate's toy cases do not test a step other than plan or review with a binding stamp.
 - F20 (gap): the gate's toy cases do not test a result other than done.
 - Nothing ran locally: every new row's seen_red is blank until GitHub shows it red on a planted break and green on this head.
+- page-second-writer: its seen-red (stubbed -red-2 run at e7be425a) was recorded under the row's old command text ("not taken over"); the toy exited 1 before any grep ran, so the red stands for the row id; the reworded command ("not claimed") was not itself seen failing.
+- Seen-red for the six new rows was recorded with `regression.py red --off-platform` from runs on GitHub, a wider use than that flag's usage line states; no local run.
