@@ -54,3 +54,11 @@ Toy `dev/toy/test-task-end.sh`, one case per check (records, done lines, uncommi
 `task_end.py close` writes the decision list of done line 3 as `<task>.end.md` in the run folder (ruling G2-B); the later v110-task-end-decisions writer replaces that call. The Touches line was widened by the console to add skills/workflow-monitoring/SKILL.md (G2-A): the goal file's own line is not rewritten by the tool.
 
 Gap lines: the done-lines check needs a regression row per non-package done line (a bare goal-name row or one named goal:N), not a passing run of each row; it also reads the pull request's checks at its head. The records check reads working-tree files and no decision entry. The G4 and G5 result paths in task_end_checks.tsv are placeholders that read NOT PRESENT until those tools land. Nothing wires close into the daily operation step. No test was run here; the toy runs on GitHub only.
+
+Break: between 15:30 and 15:33 on 2026-12-06, after a guard refusal, an earlier session wrote this goal's worktree through shell and python instead of the edit tool. Nothing was reverted.
+
+Fresh-reader lines. Only what the records committed on this branch show; no read count or verdict is invented.
+
+- Plan reader: the plan file's "Review findings applied" section records plan-review, red-team, eng, CEO/design and console-ruling findings (G2-1, G2-2, G2-3) applied in commits 0c78b4afa and 345288b0f. The line is missing its read counts and verdict: no run record or review file for this reader is committed on the branch, and the draft file was not available.
+- Red-team reader: the same section records two red-team findings (idempotent `close`, unreadable readers count as missing), applied in the plan and in commit 5d88e4662. The line is missing its read counts and verdict: no committed record of what this reader read or concluded.
+- Diff reader: commit 5d88e4662 ("review fixes") records fixes from a diff review (empty check set, suffixed rows, explicit PASS, idempotent close, unreadable readers). The line is missing its read counts and verdict: no committed review file. Any read of the final diff by the builder alone is not recorded as a fresh read.
