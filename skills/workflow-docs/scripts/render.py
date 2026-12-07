@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """The Tests renderings (DOC-9, DOC-10) and the front-page checks and blocks; setup runs `render.py blocks`."""
 import importlib
+import pagelock
 import json
 import os
 import re
@@ -62,9 +63,10 @@ def tests_page(root):
 
 def put(path, text):
     temp = "%s.%d.tmp" % (path, os.getpid())
-    with open(temp, "w") as fh:
-        fh.write(text)
-    os.replace(temp, path)
+    with pagelock.held(path):
+        with open(temp, "w") as fh:
+            fh.write(text)
+        os.replace(temp, path)
 
 
 def render(args):

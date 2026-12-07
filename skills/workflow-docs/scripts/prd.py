@@ -30,6 +30,7 @@ import sys
 import urllib.request
 
 import criteria
+import pagelock
 
 os.environ.setdefault("GIT_TERMINAL_PROMPT", "0")
 
@@ -234,7 +235,8 @@ def cmd_convert(args):
         outcome, fresh = convert_text(text, rule)
         bad += outcome.startswith("refused")
         if args.write and fresh != text:
-            open(path, "w").write(fresh)
+            with pagelock.held(path):
+                open(path, "w").write(fresh)
         print("%s %s%s" % (page, outcome, "" if args.write or outcome == "skipped" or outcome.startswith("refused") else " (dry run)"))
     if not args.write:
         print("DRY RUN: nothing written. Fix: run prd.py convert --write")
@@ -288,7 +290,8 @@ def cmd_new(args):
     linked, _ = criteria.test_rows(root)
     text += "\n".join(criteria.table(root, [(key, idea)], linked)) + "\n"
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    open(path, "w").write(text)
+    with pagelock.held(path):
+        open(path, "w").write(text)
     docs.cmd_add(argparse.Namespace(page=args.name, paths=args.paths))
     print("DRAFTED %s: Review **Unreviewed**, requirement %s" % (rel, key))
     print("NEXT replace the placeholder lines (the requirement's sub-bullet, Non-goals, Success metrics) with real drafts, "
@@ -300,7 +303,8 @@ def cmd_new(args):
 
 
 def cmd_skeleton(args):
-    open(args.path, "w").write(skeleton(args.title, args.problem, args.requirement))
+    with pagelock.held(args.path):
+        open(args.path, "w").write(skeleton(args.title, args.problem, args.requirement))
     print("WROTE " + args.path)
     return 0
 

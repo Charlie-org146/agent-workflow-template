@@ -210,8 +210,9 @@ import json, sys
 spec = json.load(open(sys.argv[1])); spec["test_record"] = ["bash", sys.argv[2]]; json.dump(spec, open(sys.argv[1], "w"))
 PY
 git switch -q main; git push -q origin main
+. "$here/dev/toy/records.sh"
 step() { all=""; for _ in $(seq 20); do out=$($F "$1" "$2" --wait 10 2>&1); all="$all$out"$'\n'; grep -q "^NEXT:" <<<"$out" && break; done
-         echo "$all"; $goal record "$1" "$2" --file "$common/loop/runs/$1.$2.txt" 2>&1; }
+         echo "$all"; toy_records "$1" "$2"; $goal record "$1" "$2" --file "$common/loop/runs/$1.$2.txt" 2>&1; }
 $goal new lg --here --goal "Lane goal" --done "lanes work" >/dev/null
 for s in idea plan review; do step lg $s >/dev/null; done
 out=$($goal record lg qa --file "$d/flow.json" 2>&1)

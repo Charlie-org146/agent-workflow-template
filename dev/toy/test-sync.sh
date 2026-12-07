@@ -52,8 +52,10 @@ if want builtin; then
   check "a mixed flow whose named-skill step has no probe refuses up front, before any step starts (FLOW_UNRUNNABLE)" \
     "grep -q 'FLOW_UNRUNNABLE' <<<\"\$out\" && grep -q 'plan (mine) has no probe' <<<\"\$out\" && [ ! -e '$B/prompt.idea' ]"
   python3 -c "import json;d=json.load(open('$B/flow.json'));d['suite']['plan']='built-in';d['steps']={};json.dump(d,open('$B/flow.json','w'))"
+  . "$here/dev/toy/records.sh"
   for step in idea plan review qa ship; do
     for _ in $(seq 30); do out=$(LOOP_ROLE=worker $F bf $step --wait 5 2>&1); grep -q "^NEXT:" <<<"$out" && break; done
+    toy_records bf $step
     LOOP_ROLE=worker $G record bf $step --file "$(cd "$(git rev-parse --git-common-dir)" && pwd)/loop/runs/bf.$step.txt" >/dev/null 2>&1
   done
   heads=0; for step in idea plan review qa ship; do

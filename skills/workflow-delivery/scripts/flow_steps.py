@@ -20,6 +20,13 @@ An idea that is not a break goes only in a line `IDEA: <text>` at column 0 (your
 """
 
 
+def rotate_reply(args, runs, reply, state):
+    """Move a reply to .last; a review reply never overwrites an earlier one (records.rotate, DCID-8)."""
+    import guards
+    import records
+    records.rotate(reply, args.step, _s.git("rev-parse", "--show-toplevel"), args.slug, guards.applies(state, args.step, "records"))
+
+
 def in_session(args, runs, reply, base):
     """A worker session runs the step's skill itself; flow.py only names it, then hands the reply to goal.py record."""
     try:
@@ -34,7 +41,7 @@ def in_session(args, runs, reply, base):
     if not re.search(r"^\W*STEP:\s*(done|skipped|pending|failed)\b", text, re.M | re.I):
         if not os.path.exists(asked):
             if os.path.exists(reply):
-                os.replace(reply, reply + ".last")
+                rotate_reply(args, runs, reply, state)
             _s.role.begin(os.path.join(runs, args.slug + ".json"), args.step)
         open(asked, "a").close()
         skill, text = step_prompt(_s.flow(), args)
@@ -72,7 +79,7 @@ def start(args, runs, reply, job):
     top = _s.git("rev-parse", "--show-toplevel")
     prompt = step_prompt(spec, args)[1]
     if os.path.exists(reply):
-        os.replace(reply, reply + ".last")
+        rotate_reply(args, runs, reply, state)
     if os.path.basename(command[0]) == "claude" and not any(part.startswith("--output-format") for part in command):
         command += ["--output-format", "json"]
     with open(reply, "w") as out, open(reply + ".err", "w") as err:

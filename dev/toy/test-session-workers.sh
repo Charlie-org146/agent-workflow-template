@@ -108,7 +108,8 @@ check "the session's reply is recorded with goal.py record" 'grep -q "^NEXT: goa
 check "a reply left by an earlier try is never recorded again: the step is asked for afresh" 'grep -q "^IN SESSION idea" "$T/f4" && [ -e "$R/b.idea.txt.last" ] && [ ! -e "$R/b.idea.ran" ]'
 printf 'Planned it.\nDEPTH: full\nSTEP: done\n' > "$T/plan-reply.txt"
 (cd "$C/loop/worktrees/b" && LOOP_ROLE=worker python3 "$here/skills/workflow-delivery/scripts/goal.py" record b idea --file "$T/plan-reply.txt" --in-session >/dev/null 2>&1)  # --again cleared idea: record it again
-(cd "$C/loop/worktrees/b" && LOOP_ROLE=worker python3 "$here/skills/workflow-delivery/scripts/goal.py" record b plan --file "$T/plan-reply.txt" --in-session > "$T/f5" 2>&1)
+. "$here/dev/toy/records.sh"
+(cd "$C/loop/worktrees/b" && toy_records b plan && LOOP_ROLE=worker python3 "$here/skills/workflow-delivery/scripts/goal.py" record b plan --file "$T/plan-reply.txt" --in-session > "$T/f5" 2>&1)
 (cd "$C/loop/worktrees/d" && LOOP_ROLE=worker python3 "$here/skills/workflow-delivery/scripts/goal.py" record d idea --file "$T/plan-reply.txt" --in-session > "$T/f6" 2>&1)
 check "goal.py record --in-session records a step the worker session ran and stamps it in session; a goal with no session is refused" \
   'grep -q "^RECORDED plan done in session (depth full)" "$T/f5" && [ "$(field b flow.plan)" = "done in session (depth full)" ] && grep -q "^REFUSED: d names no worker session" "$T/f6"'
