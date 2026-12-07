@@ -88,7 +88,7 @@ grep -q '^records	' "$HERE/skills/workflow-monitoring/scripts/task_end_checks.ts
 
 # 4. a tool on main with an absent or failing result is MISSING; with a passing result it is OK.
 mk c8; : > "$R/skills/workflow-delivery/scripts/read_counts.py"; refused "tool on main, result absent" "$R" '^MISSING build-rules-reads: no result at'
-mk c9; : > "$R/skills/workflow-delivery/scripts/read_counts.py"; mkdir -p "$R/.loop/build-results"; echo "FAIL one" > "$R/.loop/build-results/reads.txt"; refused "tool on main, result failing" "$R" '^MISSING build-rules-reads: the result at .* fails'
+mk c9; : > "$R/skills/workflow-delivery/scripts/read_counts.py"; mkdir -p "$R/.loop/build-results"; echo "FAIL one" > "$R/.loop/build-results/reads.txt"; refused "tool on main, result failing" "$R" '^MISSING build-rules-reads: the result at .* does not say PASS'
 mk c10; : > "$R/skills/workflow-delivery/scripts/read_counts.py"; mkdir -p "$R/.loop/build-results"; echo "PASS" > "$R/.loop/build-results/reads.txt"; expect "tool on main, result passing" "$R" 0 '^OK build-rules-reads'
 
 # 5. an absent worktree prints NOT PRESENT with the reason, never a bare OK.

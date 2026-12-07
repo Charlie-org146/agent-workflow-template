@@ -53,7 +53,7 @@ Toy `dev/toy/test-task-end.sh`, one case per check (records, done lines, uncommi
 
 `task_end.py close` writes the decision list of done line 3 as `<task>.end.md` in the run folder (ruling G2-B); the later v110-task-end-decisions writer replaces that call. The Touches line was widened by the console to add skills/workflow-monitoring/SKILL.md (G2-A): the goal file's own line is not rewritten by the tool.
 
-Gap lines: the done-lines check needs a regression row per non-package done line (a bare goal-name row or one named goal:N), not a passing run of each row; it also reads the pull request's checks at its head. The records check reads working-tree files and no decision entry. The G4 and G5 result paths in task_end_checks.tsv are placeholders that read NOT PRESENT until those tools land. Nothing wires close into the daily operation step. No test was run here; the toy runs on GitHub only.
+Gap lines: the done-lines check needs a regression row per non-package done line (a bare goal-name row or one named goal:N), not a passing run of each row; it also reads the pull request's checks at its head. The records check reads working-tree files and no decision entry. The G4 and G5 result paths in task_end_checks.tsv are placeholders that read NOT PRESENT until those tools land. Done line 3 says the decision list is written by v110-task-end-decisions, but no such writer is on main, so `close` writes its own `<task>.end.md` until it lands. Nothing wires close into the daily operation step. No test was run here; the toy runs on GitHub only.
 
 Break: between 15:30 and 15:33 on 2026-12-06, after a guard refusal, an earlier session wrote this goal's worktree through shell and python instead of the edit tool. Nothing was reverted.
 
