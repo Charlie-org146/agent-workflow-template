@@ -18,7 +18,7 @@ GROUPS = (
     ("consistency", "Consistency", "a reader's angle: do the pages agree?", ("ids-unique", "refs", "usage-readme")),
     ("docs", "Docs", "a newcomer's angle: does each page match the template and the code?", ("docs-check",)),
     ("freshness", "Freshness", "my angle when I come back: is anything out of date?", ("nightly", "unreleased", "finding-age")),
-    ("tests", "Tests", "a skeptic's angle: do the tests prove anything?", ("seen-red", "skipped", "network")),
+    ("tests", "Tests", "a skeptic's angle: do the tests prove anything?", ("seen-red", "printed-lines", "skipped", "network")),
     ("performance", "Performance", "my clock's and my wallet's angle: is it fast and cheap enough?",
      ("cost", "test-time", "suite-cap", "check-time")),
     ("security", "Security and privacy", "a leak's angle: can anything private escape?",

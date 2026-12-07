@@ -3,12 +3,32 @@
 record a lowering needs, and each row's entry. levels.py holds the formats and the refusals."""
 import json
 import os
+import re
 import sys
 
 import slots
 from levels import (CODE, COLS, HEAD, L0_MS, LEVELS, RANK, RECORD, RHEAD, RISKS, TABLE, TAGS, State, covered_level, duplicates, excuse,
                     file_of, fingerprint, floor, l0_total, needs, sha, text_of, tokens, validate)
 from levels_gate import covers_subject, excepted_lines, goal_slug, interrupted, ledger, lowered, mark_path, report
+
+
+LINES = re.compile(r"\|\s*(?:grep|egrep|fgrep|tail|head|awk|sed)\b|<<<")
+EXITS = re.compile(r"pipefail|=\$\(.*\)\s*(?:&&|;\s*\w+=\$\?)", re.S)
+
+
+def printed_bad(command):
+    """PRINTED_LINES_NO_EXIT: a row command that reads a toy's printed lines (a pipe into grep, tail, head, awk or sed, or a
+    here-string) with nothing that requires the toy's exit status: no pipefail, and no `out=$(toy) && ...` or `; rc=$?` capture."""
+    return "dev/toy/" in command and bool(LINES.search(command)) and not EXITS.search(command)
+
+
+def printed_gate(root, row_id, command):
+    """`regression.py add` refuses a new row, or a changed command, that fails printed_bad. A row already in the table with
+    this same command is exempt: the rows that predate the rule stay as they are."""
+    old = State(root).by_id.get(row_id)
+    if printed_bad(command) and (not old or old["command"] != command):
+        sys.exit("REFUSED (PRINTED_LINES_NO_EXIT): the command reads a toy's printed lines and nothing requires the toy's exit status. "
+                 "Fix: out=$(toy) && printf '%s\\n' \"$out\" | grep -q ..., or set -o pipefail in the same command.")
 
 
 def owner_check(root, records, subject, what):
@@ -283,3 +303,4 @@ def edit(root, reader, change, write, opts=None):
         state.table, state.by_id = now.table, now.by_id
         return touched
     update(root, levelled)
+

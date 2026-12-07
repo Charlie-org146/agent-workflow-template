@@ -947,3 +947,5 @@ skip-list-not-started	land	L1	none				src:2fbd769e51
 codex-live-asked-only	land	L1	none				src:2fbd769e51	
 health-round-runbook-guide	land	L1	none				src:17cd95f12b	
 runbook-no-home-path	land	L1	none				src:c47c426c16	
+printed-lines-need-exit	land	L1	none				default	
+levels-printed-unchanged	land	L1	none				default	
