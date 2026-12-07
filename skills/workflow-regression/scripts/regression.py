@@ -101,6 +101,8 @@ def cmd_add(args):
     if args.category == "defect" and not args.link:
         sys.exit("REFUSED: a defect row links to its issue or finding. Fix: add --link URL or finding:SLUG.")
 
+    levels_write.printed_gate(root, args.id, args.command)
+
     def change(rows):
         old = rows.get(args.id, {})
         rows[args.id] = new(id=args.id, level=args.level, command=clean(args.command), goal=clean(args.goal),

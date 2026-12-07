@@ -953,3 +953,5 @@ gap-line-never-blocks	land	L1	none				default
 safety-gap-refuses-unposted	land	L1	none				default	
 gap-list-before-cut	land	L1	none				default	
 spec-change-issue-once	land	L1	none				default	
+printed-lines-need-exit	land	L1	none				default	
+levels-printed-unchanged	land	L1	none				default	
