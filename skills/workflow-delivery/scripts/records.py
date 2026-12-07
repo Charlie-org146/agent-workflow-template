@@ -93,9 +93,12 @@ def pr_lines(top, slug):
 
 def gate(state, step, result):
     """The record step's refusal (why, fix, code) for a plan or review that ends done with no committed record, else None. Binds a goal whose
-    step began after the `records` rule (state rules_at), like every guards rule."""
-    held = (state.get("rules_at") or {}).get(step) if isinstance(state.get("rules_at"), dict) else None
-    if result != "done" or step not in ("plan", "review") or not (held is None or "records" in held):
+    step began after the `records` rule (state rules_at), or that was stamped at its freeze with the rule (rules_at idea). A goal with no stamp
+    of the rule (one that predates it, with no rules_at entry at all) is not bound."""
+    stamps = state.get("rules_at") if isinstance(state.get("rules_at"), dict) else {}
+    held = stamps.get(step)
+    held = stamps.get("idea") if held is None else held
+    if result != "done" or step not in ("plan", "review") or "records" not in (held or []):
         return None
     top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True).stdout.strip()
     return (plan_record if step == "plan" else review_record)(top, state.get("slug", "")) if top else None

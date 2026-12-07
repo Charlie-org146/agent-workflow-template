@@ -115,6 +115,9 @@ try:
     got = guards.check_record({"slug": "g1", "rules_at": {"plan": ["records"]}}, "plan", "STEP: done", {}, "done")
     check(bool(got[1]) and got[1][2] == "PLAN_UNRECORDED", "the record step refuses a plan with no committed record (guards.check_record)")
     check(records.gate({"slug": "g1", "rules_at": {"plan": []}}, "plan", "done") is None, "a goal whose step began before the rule is not bound by it")
+    check(records.gate({"slug": "g1"}, "plan", "done") is None, "a goal with no rules_at at all is not bound by the records gate")
+    got = records.gate({"slug": "g1", "rules_at": {"idea": ["records"]}}, "plan", "done")
+    check(bool(got) and got[2] == "PLAN_UNRECORDED", "a goal stamped with records at its freeze (rules_at idea) is bound by the records gate")
     os.chdir(there)
     wired = {"skills/workflow-delivery/scripts/flow_steps.py": "records.rotate(", "skills/workflow-delivery/scripts/dlf.py": "records.eta_edited(",
              "skills/workflow-delivery/scripts/fit_budget.py": "records.pr_lines(", "skills/workflow-docs/scripts/docs.py": "pagelock.held(",

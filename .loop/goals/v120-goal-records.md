@@ -72,4 +72,5 @@ Gap lines (review findings F2, F3, F5 to F15; F1 and F4 are fixed in dea55dff):
 - F13 (gap): carries() accepts any line with `done line` and the number, so "done lines 1-5" counts for 1 and 5 only.
 - F14 (gap): milestones.py has 5 bytes of headroom under 20480.
 - F15 (gap): render.py's import pagelock sits above import json.
+- F16 (gap, accepted): a goal whose state has lost rules_at is not bound by records.gate. The gate binds only when the step's own rules_at entry, or failing that the freeze stamp (rules_at idea), lists records; a goal that predates the rule has no entry and is exempt, which also means a goal whose rules_at was lost reads as exempt.
 - Nothing ran locally: every new row's seen_red is blank until GitHub shows it red on a planted break and green on this head.
