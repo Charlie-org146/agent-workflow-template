@@ -142,6 +142,7 @@ printf '%s\n' "$OUT" | grep -q 'SPEC_CHANGE_ISSUE DEL-4:g1' || fail "the new req
 
 # 11. the gates are wired: merge.py runs the gap gate for a merge and a batch; release.py runs the cut gate.
 grep -q 'gap_refusal(state, top, runs, slug, base' "$HERE/skills/workflow-release/scripts/merge.py" && grep -q 'gap_refusal(one, top' "$HERE/skills/workflow-release/scripts/merge.py" || fail "merge.py does not call the gap gate on both paths"
+grep -q 'gap_refusal(one, top, .*, True)' "$HERE/skills/workflow-release/scripts/merge.py" || fail "merge.py's batch path does not pass True to gap_refusal, so the batch fetch would not run"
 grep -q 'cut_gate(' "$HERE/skills/workflow-release/scripts/release.py" || fail "release.py does not call the cut gate"
 grep -q 'GAP_QUEUE' "$HERE/skills/workflow-release/scripts/merge.py" && grep -q 'GAP_AUTOMERGE' "$HERE/skills/workflow-release/scripts/merge.py" || fail "merge.py does not refuse a merge queue or auto-merge"
 
