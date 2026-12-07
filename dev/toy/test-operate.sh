@@ -193,7 +193,8 @@ echo "== the latest base is merged before the pull request"
 git switch -q main
 # A goal made with --here is refused in the repo's main checkout, so each runs in a worktree of its own.
 flowall() { for s in idea plan review qa ship; do step "$1" $s >/dev/null; done; }
-step() { $F "$1" "$2" --wait 5 >/dev/null; $F "$1" "$2" --wait 10 >/dev/null; $goal record "$1" "$2" --file "$C/loop/runs/$1.$2.txt"; }
+. "$here/dev/toy/records.sh"
+step() { $F "$1" "$2" --wait 5 >/dev/null; $F "$1" "$2" --wait 10 >/dev/null; toy_records "$1" "$2"; $goal record "$1" "$2" --file "$C/loop/runs/$1.$2.txt"; }
 wt() { git worktree add -q -b "loop/$1" "$T/wt-$1" HEAD; }
 wt s1; wt s2
 ( cd "$T/wt-s1" && $goal new s1 --here --goal "S1" --done "s1" >/dev/null; echo s1 > s1.txt; git add s1.txt; git commit -qm s1

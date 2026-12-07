@@ -33,7 +33,8 @@ s = json.load(open(sys.argv[1])); s.update(json.loads(sys.argv[2])); json.dump(s
 PY
 }
 new() { git switch -q main; LOOP_ROLE=worker $goal new "$1" --here --goal "Goal $1" --done "Line $1" --touches skills/a >/dev/null; }
-rec() { printf '%b\n' "$3" > "$d/reply.txt"; LOOP_ROLE=worker $goal record "$1" "$2" --file "$d/reply.txt" --in-session 2>&1; }
+. "$here/dev/toy/records.sh"
+rec() { printf '%b\n' "$3" > "$d/reply.txt"; toy_records "$1" "$2"; LOOP_ROLE=worker $goal record "$1" "$2" --file "$d/reply.txt" --in-session 2>&1; }
 cat > "$d/tool.sh" <<'TOOL'
 #!/bin/bash
 echo "$1 $2 ${3:+$(head -c 120 <<<"$3" | tr '\n' ' ')}" >> "$TOOL_LOG"

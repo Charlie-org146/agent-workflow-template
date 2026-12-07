@@ -12,6 +12,7 @@ import counting
 import criteria as cr
 from counting import origins  # noqa: F401
 import pageformat as pf
+import pagelock
 import prd
 import render
 from criteria import put, sha
@@ -246,11 +247,12 @@ def rput(text, tab, ret):
 
 
 def save(path, old, new):
-    if cr.slurp(path) != old:
-        no("REV-ROW", "%s changed while it was read" % path)
-    with open(path + ".%d.tmp" % os.getpid(), "w", encoding="utf-8", newline="\n") as fh:
-        fh.write(new)
-    os.replace(path + ".%d.tmp" % os.getpid(), path)
+    with pagelock.held(path):
+        if cr.slurp(path) != old:
+            no("REV-ROW", "%s changed while it was read" % path)
+        with open(path + ".%d.tmp" % os.getpid(), "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(new)
+        os.replace(path + ".%d.tmp" % os.getpid(), path)
 
 
 def slug_of(args):

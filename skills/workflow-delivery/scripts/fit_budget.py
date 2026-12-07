@@ -42,13 +42,33 @@ def frozen_fields(g, args, lines, touches):
         print("WARN: the goal text says %s; the operation records it with goal.py set %s --bump %s --why ..." % (
             _s.says_bump(args.goal), args.slug, _s.says_bump(args.goal)))
     held = _s.budget_of(g.config())
+    eta = _s.monitor("auto", True).eta_new(g.root(), args.slug, lines, touches, held["minutes"], g.config())
+    isinstance(eta, dict) and isinstance(eta.get("minutes"), int) and eta.setdefault("first", eta["minutes"])  # the frozen figure: a later edit shows (ETA_EDITED)
     return {"size": _s.size_of(lines, touches, g.root()), "budget": held,
-            "eta": _s.monitor("auto", True).eta_new(g.root(), args.slug, lines, touches, held["minutes"], g.config()),
+            "eta": eta,
             "preflight": _s.monitor("replan", True).preflight_new(g.root(), g.config(), held["minutes"], touches)}
 
 
 def plan_ahead(state, runs, step):
     return step == "plan" and _s.view(state, runs).get("preflight_answers", {}).get("answers", {}).get("plan") == "approve ahead"
+
+
+TOOL_PATH = re.compile(r"^(skills/[^/]+/scripts/[^/]+|scripts/[^/]+|\.github/workflows/[^/]+)$")
+EMPTY_SEARCHED = {"", "none", "n/a", "na", "x", "-", "tbd", "todo", "<searched>", "<online solutions searched and the one adopted>"}
+
+
+def searched_gap(g, searched, touches):
+    """"" or the SEARCH_ADOPT_MISSING refusal: a goal whose Touches add a new tool file (under skills/*/scripts/, scripts/ or .github/workflows/, absent at the base ref) must carry a Searched line
+    naming the online solutions looked at and the one adopted, or why we build our own. It reads the field, it does not judge the search. dev/toy tests are not tools; a base ref that does not
+    resolve skips the check with a NOTE (nothing is shown as checked). A check only ever refuses; it never widens a goal's files."""
+    base = g.config()["base"]
+    ref = next((r for r in ("origin/" + base, base) if g.run(["git", "rev-parse", "--verify", "--quiet", r]).returncode == 0), "")
+    new = [t for t in touches if TOOL_PATH.match(t) and ref and g.run(["git", "cat-file", "-e", "%s:%s" % (ref, t)]).returncode != 0]
+    if not ref and any(TOOL_PATH.match(t) for t in touches):
+        print("NOTE: no base ref to compare with, so the Searched check was skipped")
+    if not new or " ".join((searched or "").split()).lower() not in EMPTY_SEARCHED:
+        return ""
+    return ("this goal builds a tool (%s) and has no Searched line. Fix: --searched \"<the online solutions searched and the one adopted, or why we build our own>\" (SEARCH_ADOPT_MISSING)" % ", ".join(new[:3]))
 
 
 def eta_line(fields):
@@ -73,10 +93,10 @@ def pr_open(g, state, base, info, body):
 
 
 def pr_text(g, state):
-    import guards, private, role
+    import guards, private, records, role
     base, cfg = g.base_ref(state), g.config()
     body = pr_body(g.read(g.goal_file(state["slug"])), _s.view(state, g.state_dir()), cfg, role.setting_of(cfg),
-                          "", regen_warnings(g, base))
+                          "", regen_warnings(g, base)) + records.pr_lines(g.root(), state["slug"])
     found = private.scan(g.root(), base, {"pr-title": state["goal"][:70], "pr-body": body})
     stop = private.refusal(found, base) or private.cannot(g.root(), base)
     if stop:

@@ -36,6 +36,44 @@ def bad_read(run, text, step, new):
     return "" if any(not s for _, _, s in got) or not new else "the %s reply has no `READ: <40-hex head> full` line" % step
 
 
+COUNT = re.compile(r"^\W*READ-COUNT:\s*(\d+)\s+of\s+(\d+)\s*$", re.M | re.I)
+DIFF = ["git", "diff", "--no-ext-diff", "--no-color", "--no-renames", "--no-textconv", "-U3", "--submodule=short"]  # one pinned command: the reader copies it, the tool runs it
+
+
+def diff_lines(run_bytes, base, head):
+    """The line count of the pinned `git diff <merge-base of base and head>..<head>`, read as bytes (CR kept, newline-only split; a diff with no final newline counts its last line), or None when the base or head does not resolve."""
+    code, mb = run_bytes(["git", "merge-base", base, head])
+    if code or not mb.strip():
+        return None
+    code, data = run_bytes(DIFF + ["%s..%s" % (mb.decode("utf-8", "replace").strip(), head)])
+    return None if code else data.count(b"\n") + (1 if data and not data.endswith(b"\n") else 0)
+
+
+def count_gap(run_bytes, text, base, head_now):
+    """"" or why READ_COUNT_MISMATCH refuses a reply: every `READ: <head> full` line (full for an earlier commit too) needs a `READ-COUNT: <n> of <m>` line directly after it
+    (or, when the reply has one READ line, anywhere in it); n must equal m, m must equal the line count of the pinned diff at that head, and a mark with no `for <short>` must name the branch HEAD.
+    The numbers are the reader's own; this proves they match the tool's count, not that the diff was read."""
+    lines = text.splitlines()
+    reads_at = [i for i, line in enumerate(lines) if READ.match(line) and READ.match(line).group(2).lower() == "full"]
+    for i in reads_at:
+        head, short = READ.match(lines[i]).group(1).lower(), READ.match(lines[i]).group(3)
+        near = COUNT.match(lines[i + 1]) if i + 1 < len(lines) else None
+        found = near or (COUNT.search(text) if len(reads_at) == 1 else None)
+        if not found:
+            return "the READ line for %s has no `READ-COUNT: <n> of <m>` line after it; m is the line count of `%s <merge-base>..<head>`" % (head[:7], " ".join(DIFF))
+        n, m = int(found.group(1)), int(found.group(2))
+        if n != m:
+            return "READ-COUNT %d of %d: the lines read and the lines the diff has differ" % (n, m)
+        real = diff_lines(run_bytes, base, head)
+        if real is None:
+            return "READ-COUNT can't be checked: %s or %s does not resolve here" % (base, head[:7])
+        if m != real:
+            return "READ-COUNT says the diff has %d lines; `%s <merge-base>..%s` has %d lines" % (m," ".join(DIFF), head[:7], real)
+        if not short and head != head_now:
+            return "the READ line names %s, not the branch HEAD %s; read the diff at HEAD, or write the line `READ: <head> full for <short>`" % (head[:7], head_now[:7])
+    return ""
+
+
 def record(state, step, text, at):
     """Keep the reply's CHECK rows and READ lines in the goal's state; a re-run appends."""
     if not state.get("reads_from"):
