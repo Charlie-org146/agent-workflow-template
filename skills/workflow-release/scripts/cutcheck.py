@@ -76,7 +76,7 @@ def main(argv):
     args = ap.parse_args(argv)
     need()
     if args.gaps:
-        import gaps
+        gaps = importlib.import_module("gaps")
         root = git("rev-parse", "--show-toplevel").stdout.strip()
         runs = os.path.join(os.path.abspath(git("rev-parse", "--git-common-dir").stdout.strip()), "loop", "runs")
         gaps.show_list(root, runs, "origin/" + sizing.base_cfg()[0])

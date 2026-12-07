@@ -82,6 +82,8 @@ Gap lines:
 - `count_state`: the `git show` call sits outside the try, so a blob that does not decode in the locale, or a 60 s timeout, ends in a traceback rather than a clean GAP_READ_COUNT_ERROR (it still fails closed).
 - Toy case 12 calls `gaps.fetch_branch` directly, not through merge.py; it does not exercise the `gap_refusal` catch or the batch exit path (case 11 only greps the wiring).
 - gaps.py's module docstring does not say that `__file__` is unavailable in the exec'd read-count tool.
+- The read-count check is a command, not a function: the base's blob is written to a fresh temp file and run as `python3 -I <file> TOP SLUG HEAD`, and it prints ONE line, `PASSED <text>` or `FAILED <text>`, exit 0 (nothing is exec'd or compiled; anything else refuses GAP_READ_COUNT_ERROR, FAILED refuses GAP_READ_COUNT_FAILED). The tool of goal v120-how-we-build-1-2 must meet this contract; the join is issue 6121 on milestone v1.2.0. This replaces the function form named in the lines above.
+- After the first red run: cutcheck.py loads gaps with `importlib.import_module` (the form it uses for sizing), release.py passes its base to the cut gate without a second `origin/`, and merge.py checks COVER_NOBATCH before the batch fetch.
 No test ran locally; the toy runs on GitHub only.
 - idea and plan steps recorded after the fact from the accepted plan
 - CHECK lines written after the fact from the run folder

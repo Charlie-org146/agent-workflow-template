@@ -14,16 +14,19 @@ beside the run record (`SLUG.gaps.jsonl`). A gap marked safety or privacy is nev
 and its line number in the reply are kept (no text, no hash), it refuses the merge and stays held until the owner clears it at a new head. Any other `GAP` line that names safety or privacy without
 the exact marker is refused (GAP_MARKER_MALFORMED). An ordinary gap never refuses (DCID-7). Exit 4 refuses, 0 passes; merge.py and release.py call gate() and cut_gate() and print a Refused.
 The read-count result of goal v120-how-we-build-1 is only read, through one interface: READ_COUNT_TOOL on the base holds
-`result(top, slug, head) -> (passed, text)`, run from the base's blob (`git show`), not the working tree. While that file is not on the base the record says `read-count: not present`; once it is, an error
-loading or running it refuses (GAP_READ_COUNT_ERROR) and a failed check refuses (GAP_READ_COUNT_FAILED); a pass is noted `read-count: passed`. Standard library only."""
+a command, run from the base's blob (`git show`), not the working tree, as `python3 -I <temp file> TOP SLUG HEAD`; it prints ONE line, `PASSED <text>` or `FAILED <text>`, and exits 0
+(no `__file__` beyond that temp file, no package). While that file is not on the base the record says `read-count: not present`; once it is, anything else refuses (GAP_READ_COUNT_ERROR) and
+FAILED refuses (GAP_READ_COUNT_FAILED); a pass is noted `read-count: passed`. Standard library only."""
 import argparse
 import glob
 import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -98,20 +101,28 @@ def add(runs, slug, **data):
 
 def count_state(root, base, slug, head):
     """The read-count result of goal v120-how-we-build-1's check for this head. Its interface: the file READ_COUNT_TOOL on the base holds
-    `result(top, slug, head) -> (passed: bool, text: str)`. Not on the base: the note 'read-count: not present'. On the base: it is loaded and
-    asked; an import error, an exception or a malformed answer refuses (GAP_READ_COUNT_ERROR), a failed check refuses (GAP_READ_COUNT_FAILED)."""
+    a command: `python3 -I <temp file> TOP SLUG HEAD` printing ONE line, `PASSED <text>` or `FAILED <text>`, exit 0. Not on the base: the note
+    'read-count: not present'. On the base: any other output, a nonzero exit, a timeout or an unreadable blob refuses (GAP_READ_COUNT_ERROR), FAILED refuses (GAP_READ_COUNT_FAILED)."""
     if sh(["git", "cat-file", "-e", "%s:%s" % (base, READ_COUNT_TOOL)], root)[0] != 0:
         return "read-count: not present"
-    code, source = sh(["git", "show", "%s:%s" % (base, READ_COUNT_TOOL)], root)  # the base's blob, never the working tree: a pull request cannot edit its own check
-    (code or not source.strip()) and refuse("GAP_READ_COUNT_ERROR", "the read-count check's blob on %s cannot be read" % base)
-    try:
-        import types
-        module = types.ModuleType("read_counts_check")
-        exec(compile(source, "%s@%s" % (READ_COUNT_TOOL, base), "exec"), module.__dict__)
-        passed, text = module.result(root, slug, head)
-    except Exception as error:  # an unreadable check fails closed
+    folder = None
+    try:  # the base's blob (never the working tree: a pull request cannot edit its own check), run as its own process: no exec, no compile
+        blob = subprocess.run(["git", "show", "%s:%s" % (base, READ_COUNT_TOOL)], cwd=root, capture_output=True, timeout=60)
+        if blob.returncode or not blob.stdout.strip():
+            raise ValueError("blob")
+        folder = tempfile.mkdtemp(prefix="readcount-")
+        tool = os.path.join(folder, "read_counts.py")
+        with open(tool, "wb") as handle:
+            handle.write(blob.stdout)
+        done = subprocess.run([sys.executable, "-I", tool, root, slug, head], capture_output=True, text=True, timeout=60)
+        said = re.match(r"^(PASSED|FAILED)(?: (.*))?$", done.stdout.strip())
+        if done.returncode or not said or "\n" in done.stdout.strip():
+            raise ValueError("answer")
+    except Exception as error:  # an unreadable, unrunnable or malformed check fails closed
         refuse("GAP_READ_COUNT_ERROR", "the read-count check is on %s but could not be run (%s)" % (base, type(error).__name__))
-    passed is True or refuse("GAP_READ_COUNT_FAILED", "the read-count check failed for %s at %s: %s" % (slug, head[:12], str(text)[:120]))
+    finally:
+        folder and shutil.rmtree(folder, ignore_errors=True)
+    said.group(1) == "PASSED" or refuse("GAP_READ_COUNT_FAILED", "the read-count check failed for %s at %s: %s" % (slug, head[:12], (said.group(2) or "")[:120]))
     return "read-count: passed"
 
 

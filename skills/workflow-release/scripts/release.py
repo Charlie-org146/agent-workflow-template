@@ -343,7 +343,7 @@ def cmd_cut(args):
     gp, stop = autorelease.sibling("gaps")
     stop and sys.exit("REFUSED: %s" % stop[0])
     try:
-        gp.cut_gate(cwd, os.path.dirname(state_path(slug)), "origin/" + base)
+        gp.cut_gate(cwd, os.path.dirname(state_path(slug)), base)
     except gp.Refused as why:
         sys.exit("REFUSED: %s" % why)
     held = release_docs.debt(cwd, slug, os.path.dirname(state_path(slug)))
