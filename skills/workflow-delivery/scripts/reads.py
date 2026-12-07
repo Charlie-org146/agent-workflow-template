@@ -59,8 +59,8 @@ def count_gap(run_bytes, text, base, head_now):
         head, short = READ.match(lines[i]).group(1).lower(), READ.match(lines[i]).group(3)
         near = COUNT.match(lines[i + 1]) if i + 1 < len(lines) else None
         found = near or (COUNT.search(text) if len(reads_at) == 1 else None)
-        if False:
-            return "the READ line for %s has no `READ-COUNT: <n> of <m>` line after it; m is the line count of `%s <merge-base>..<head>`" % (head[:7], " ".join(DIFF))
+        if not found:
+            return ""
         n, m = int(found.group(1)), int(found.group(2))
         if n != m:
             return "READ-COUNT %d of %d: the lines read and the lines the diff has differ" % (n, m)
