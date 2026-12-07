@@ -304,6 +304,11 @@ def f_eta(rule):
         repo(root)
         run_record(root, "x", {"status": "running", "step": "idea", "log": [OLD + " start idea"], "eta": rule != "eta-missing" and {"minutes": 30}})
         rule == "eta-extended" and write(root, ".git/loop/runs/x.extra.json", '{"set": {"eta_extend": [{"by": 5}]}}')
+        rule == "eta-edited" and run_record(root, "x", {"status": "running", "step": "idea", "log": [OLD + " start idea"], "eta": {"minutes": 30, "first": 20}})
+        if rule == "eta-drift":  # the goal file at HEAD says 45m, the run record 30m
+            write(root, ".loop/goals/x.md", "# X\n\n- ETA: 45 active minutes (toy)\n")
+            commit(root, "goal x")
+            run_record(root, "x", {"status": "running", "step": "idea", "log": [OLD + " start idea"], "eta": {"minutes": 30}, "worktree": root})
     return fixture
 
 
@@ -355,7 +360,7 @@ CONTROLS = {
     "check-time": ("performance", "check-time", f_check_time),
     "idle-sessions": ("hygiene", "idle-sessions", f_idle_sessions),
 }
-CONTROLS.update({name: ("hygiene", name, f_eta(name)) for name in ("eta-missing", "eta-extended", "eta-overrun")})
+CONTROLS.update({name: ("hygiene", name, f_eta(name)) for name in ("eta-missing", "eta-extended", "eta-overrun", "eta-edited", "eta-drift")})
 CONTROLS.update({name: ("hygiene", name, f_auto) for name in ("auto-safety", "auto-record")})
 CONTROLS.update({name: ("hygiene", name, f_honest(name)) for name in ("eta-unmarked", "eta-missed", "eta-rate", "statement-wrong")})
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

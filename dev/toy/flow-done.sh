@@ -5,10 +5,12 @@
 export LOOP_ROLE=worker
 here=$(cd "$(dirname "$0")/../.." && pwd); slug=${1:?usage: flow-done.sh SLUG}
 runs="$(cd "$(git rev-parse --git-common-dir)" && pwd)/loop/runs"
+. "$here/dev/toy/records.sh"
 for step in idea plan review qa ship; do
   for _ in $(seq 20); do
     out=$(python3 "$here/skills/workflow-delivery/scripts/flow.py" "$slug" $step --wait 10) || exit 1
     grep -q "^NEXT:" <<<"$out" && break
   done
+  toy_records "$slug" $step  # the plan and review records the gate asks for, committed
   python3 "$here/skills/workflow-delivery/scripts/goal.py" record "$slug" $step --file "$runs/$slug.$step.txt" >/dev/null || exit 1
 done

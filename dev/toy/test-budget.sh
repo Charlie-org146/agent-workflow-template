@@ -101,6 +101,7 @@ import json, sys
 s = json.load(open(sys.argv[1])); s["flow"] = {"idea": "done", "plan": "done"}; s["step"] = "review"; json.dump(s, open(sys.argv[1], "w"))
 PY
 all=""; for _ in $(seq 12); do out=$($F bg review --wait 3 2>&1); all="$all$out"$'\n'; grep -q "^NEXT:" <<<"$out" && break; done
+. "$here/dev/toy/records.sh"; toy_records bg review
 out=$($goal record bg review --file "$runs/bg.review.txt" 2>&1); echo "$all$out"
 check "a review stopped at its limit records done with what it left, never a failed try" 'grep -q "^RECORDED review done: stopped at its" <<<"$out" && grep -q "TRIES\|\"tries\": 0" <(python3 -c "import json,sys;print(json.dumps(json.load(open(sys.argv[1]))))" "$runs/bg.json" | sed "s/\"tries\": 0/TRIES/")'
 check "the goal's run file names the step and what it left" 'python3 -c "

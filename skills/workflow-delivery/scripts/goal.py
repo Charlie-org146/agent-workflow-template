@@ -3,7 +3,7 @@
 
 usage: goal.py <command> <slug> [options]
 
-  new SLUG --here --goal TEXT --done LINE [--touches A,B ...] [--release R]
+  new SLUG --here --goal TEXT --done LINE [--touches A,B ...] [--release R] [--searched TEXT]
   queue SLUG --goal TEXT --done LINE [--touches A,B ...] [--depends-on A,B]
   step SLUG NAME [--note TEXT] [--tokens N]
   record SLUG STEP --file REPLY [--in-session] [--tokens N|unknown]
@@ -216,6 +216,7 @@ def cmd_new(args):
     valid(args)
     re.fullmatch(r"[1-9]\d{0,3}", args.task or "1") or no("--task is a plain task number. Fix: pass digits, e.g. --task 26.")
     fit.main_here(ME, args)
+    (gap := fit.searched_gap(ME, getattr(args, "searched", ""), touches_of(args.touches))) and no(gap)  # before any branch exists
     if os.path.exists(state_path(slug)):
         no("%s already exists. Fix: pick a new slug." % slug)
     cfg = config()
@@ -247,13 +248,14 @@ def cmd_new(args):
     text = TEMPLATE.format(goal=" ".join(args.goal.split()), slug=slug,
                            touches=", ".join(touches) or "not declared", eta=fit.eta_line(fields), done="\n".join(lines))
     text = text.replace("- Slug: %s\n" % slug, "- Slug: %s\n- Task: %s\n" % (slug, args.task), 1) if args.task else text  # the TEMPLATE keeps its fields
+    text = text.replace("\n\n## Done lines", "\n- Searched: %s\n\n## Done lines" % " ".join(args.searched.split()), 1) if getattr(args, "searched", "") else text  # a literal line, no new template key
     one = review.setting_at(root(), "HEAD")  # the committed setting, never the working copy's
     text = task_lists.write_sections(text, args.ins, args.nots) if lists else text
     text = review.marked_text(text) if one else text
     write(path, text)
     git("add", path)
     git("commit", "-m", "Goal: %s" % slug, "--", path)
-    state = {"slug": slug, "goal": args.goal, "status": "running", "step": "idea", "tries": 0, "flow": {}, "reads_from": 1,
+    state = {"slug": slug, "goal": args.goal, "status": "running", "step": "idea", "tries": 0, "flow": {}, "reads_from": 1, "checks_from": 1,
              "branch": branch, "worktree": root(), "touches": touches, "pid": None, "pr": "",
              "batch": bool(os.environ.get("LOOP_BATCH")), "done_sha": done_sha(lines), "task": int(args.task or 0) or None,
              "release": args.release, "waiting": None, "finding": "", "log": []}
@@ -331,7 +333,7 @@ def main():
             item.add_argument(flag, **kinds)
     goal = (("--goal", {"required": True}), ("--done", {"action": "append", "default": []}),
             ("--touches", {"action": "append", "default": []}), ("--release", {"default": ""}))
-    add("new", cmd_new, *goal, ("--here", {"action": "store_true"}), ("--task", {"default": ""}),
+    add("new", cmd_new, *goal, ("--here", {"action": "store_true"}), ("--task", {"default": ""}), ("--searched", {"default": ""}),
         ("--in", {"action": "append", "default": [], "dest": "ins"}), ("--not-in", {"action": "append", "default": [], "dest": "nots"}))
     add("queue", cmd_queue, *goal, ("--depends-on", {"default": ""}))
     add("adopt", cmd_adopt)
