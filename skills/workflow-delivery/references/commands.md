@@ -367,6 +367,7 @@ Proof: toy tests (test-guards.sh).
 | `RESUME_STATUS`, `RESUME_NO_SESSION`, `RESUME_NO_WORKTREE`, `SESSION_TAKEN`, `DONE_LINES_CHANGED` | resume can't run | As the message says |
 | `ANSWER_STATUS` | answer on a goal that isn't waiting | resume a stopped goal instead |
 | `TOUCHES_PATH` | touches PATH isn't repo-relative or is already there | Give a new repo-relative path |
+| `TOUCHES_UNCOMMITTED` | `goal.py pr` found a recorded touch that the `- Touches:` line of `.loop/goals/<slug>.md` at the head does not carry (no line or no file counts). Every run with recorded touches is checked, after the touches commit and before each push `pr` makes (the branch, the wiki update, a stop's finding); no try is used (exit 2), and after ten refusals the goal waits. Not checked: other pushes of `loop/<slug>` (a hand push, a machine handover, a finding from `goal.py record` or `goal.py finding`, a hand-run `wiki.py prepare --commit`) and a path recorded after the last check | A path recorded while `pr` ran: run `goal.py pr SLUG` again. No line, a failed touches commit, or a stop on the last try: clear any hook error, put the printed line in the goal file, commit that file alone as `Goal: <slug> touches`, run `pr`. No goal file: restore it from the last commit that has it, then the same, and run the review again |
 
 #### `show`
 

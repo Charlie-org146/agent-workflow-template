@@ -362,13 +362,14 @@ CASES = (
 
 def main():
     stub()
-    start, fails = os.getcwd(), []
+    start, fails, marks = os.getcwd(), [], []
     for letter, title, case in CASES:
         try:
             ok, detail = case(), ""
         except (SystemExit, Exception) as err:
             ok, detail = False, "%s: %s" % (type(err).__name__, err)
         print("%s: (%s) %s" % ("PASS" if ok else "FAIL", letter, title))
+        marks.append("(%s) %s" % (letter, "PASS" if ok else "FAIL"))
         if not ok:
             fails.append(letter)
             tail = detail or (BOXES and " | ".join(box().out.strip().splitlines()[-4:])) or "no output"
@@ -378,6 +379,7 @@ def main():
             shutil.rmtree(done.top, ignore_errors=True)
         del BOXES[:]
     print("%d of %d cases failed" % (len(fails), len(CASES)))
+    print("SUMMARY: " + "; ".join(marks))
     shutil.rmtree(TEMP_HOME, ignore_errors=True)
     return 1 if fails else 0
 

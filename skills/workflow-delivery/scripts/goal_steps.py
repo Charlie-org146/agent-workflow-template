@@ -187,9 +187,67 @@ def cmd_record(args):
     return 1
 
 
+def uncommitted(state, slug, ref="HEAD", rerun=False, error="", was=None):
+    """TOUCHES_UNCOMMITTED (no try used) unless the goal file at ref carries every recorded touch; nothing recorded passes."""
+    touches = _s.guards.touches_of(_s.state_dir(), state)
+    if not touches:
+        return
+    path = ".loop/goals/%s.md" % slug
+    code, data = git_bytes(["git", "show", "%s:%s" % (ref, path)])
+    found = None if code else re.search(r"^- Touches:(.*)$", data.decode("utf-8", "replace"), re.M)
+    carried = {item.strip() for item in found.group(1).split(",")} if found else set()
+    missing = [item for item in touches if item not in carried]
+    if not missing:
+        return
+    line = "- Touches: " + ", ".join(touches)
+    hand = ("put the line `%s` in %s, changing nothing else, then run `git add %s` and `git commit -m \"Goal: %s touches\" -- %s`, "
+            "leaving other edits out, then goal.py pr %s" % (line, path, path, slug, path, slug))
+    if error:
+        print(error, file=sys.stderr)  # the terminal only: never in the saved text
+        hand = "clear the error shown first (this commit runs the same hook; never bypass it), then " + hand
+    if code:  # no goal file at ref
+        if not os.path.exists(_s.goal_file(slug)):
+            hand = "restore it with `git checkout <commit> -- %s`, <commit> from `git log -1 --diff-filter=AMR --format=%%H -- %s`, then %s" % (path, path, hand)
+        hand += "; run the review again if pr says REVIEW_STALE (a restored file leaves it stale)"
+    fix = "run goal.py pr %s again; it writes and commits `%s`" % (slug, line) if rerun and found else hand
+    if was:
+        print("The stop held back: %s. Its fix: %s" % was)
+    _s.queue("free", slug)
+    why = "%s at %s does not carry the recorded touches: %s" % (path, ref, _s.dlf.safe(_s.root(), ", ".join(missing)))
+    _s.guards.refuse_no_try(state, why, fix, "TOUCHES_UNCOMMITTED", _s.save)
+
+
+def checked_held(slug):
+    """held, with the touches check first where held would stop: no working goal file, or changed done lines (their finding is pushed)."""
+    if os.path.exists(_s.state_path(slug)):
+        state = _s.load(slug)
+        if not os.path.exists(_s.goal_file(slug)) or _s.done_sha(_s.done_lines(slug)) != state.get("done_sha"):
+            uncommitted(state, slug)
+    return _s.held(slug)
+
+
+def last_try(state, cfg):
+    return state.get("tries", 0) + 1 >= int(cfg.get("max_tries") or _s.MAX_TRIES)
+
+
+def moved_stops(state, cfg):
+    """queue("moved") ends in a finding push only on the last try, past max_moved, or with no pool (failed_try follows it)."""
+    return last_try(state, cfg) and (not _s.pods or state.get("moved", 0) + 1 > int(cfg.get("max_moved") or 5))
+
+
+def lane_failed(state, slug, cfg, head, line, ids):
+    """pr_fail, with the touches check first when it would stop the goal: no off-platform wait, no free rerun, the last try."""
+    why = "regression lane failed: " + (", ".join(ids) or (line.splitlines() or [""])[-1][:200])
+    free = re.match(r"regression lane failed: (?:(MEMORY_WAIT|LANE_ENV)|LANE_DIED):", why)
+    spare = free and state.get("env" if free[1] else "free", 0) < (10 if free[1] else 3)
+    if not spare and not _s.fit.off_reply(line) and last_try(state, cfg):
+        uncommitted(state, slug, was=(why, "fix the failing rows, commit, then run pr again"))
+    return _s.fit.pr_fail(_s.ME, state, head, line, ids)
+
+
 def cmd_pr(args):
     slug, cfg = args.slug, _s.config()
-    state, base = _s.held(slug), cfg["base"]
+    state, base = checked_held(slug), cfg["base"]
     _s.fit.budget_stop(slug, state, _s.state_dir(), cfg, save=_s.save)
     _s.guards.waiting_gate(_s.ME, state)
     left = [step for step in _s.FLOW if not str(state.get("flow", {}).get(step, "")).startswith(("done", "skipped"))]
@@ -206,10 +264,12 @@ def cmd_pr(args):
     _s.queue("hold", slug)
     what, detail = _s.role.sync(base)
     if what == "merged":
-        state = _s.held(slug)
+        state = checked_held(slug)
     round_stop(_s.ME, state, what)
     if what == "conflict":
         why, fix = "merging %s conflicts in: %s" % (base, detail), "merge %s, resolve the conflicts, commit, then pr" % base
+        if moved_stops(state, cfg):
+            uncommitted(state, slug, was=(why, fix))
         return _s.queue("moved", _s.ME, state, why, fix) or _s.failed_try(state, why, "build", fix) or 1
     if what == "dirty":
         _s.no("the merge was refused: %s. Fix: commit or remove them, then run pr." % detail)
@@ -217,7 +277,12 @@ def cmd_pr(args):
         print("MERGED %s into the branch" % detail)
     _s.guards.sync_touches(_s.goal_file(slug), _s.guards.touches_of(_s.state_dir(), state))
     if _s.git("status", "--porcelain", "--", _s.goal_file(slug)):
-        _s.git("commit", "-m", "Goal: %s touches" % slug, "--", _s.goal_file(slug))
+        argv = ["git", "commit", "-m", "Goal: %s touches" % slug, "--", _s.goal_file(slug)]
+        done = _s.run(argv)
+        if done.returncode:
+            uncommitted(state, slug, error=done.stderr.strip())
+            _s.no("%s: %s" % (" ".join(argv), done.stderr.strip()))
+    uncommitted(state, slug, rerun=True)
     head = _s.git("rev-parse", "HEAD")
     owed = _s.fit.owed(_s.root(), _s.read(_s.goal_file(slug)))
     if owed:
@@ -228,6 +293,7 @@ def cmd_pr(args):
     if _s.git("status", "--porcelain", "--", "."):
         print("NOTE: uncommitted files stay out")
     head = _s.role.bump_version(_s.ME, state, head)
+    uncommitted(state, slug, rerun=True)  # regen can push through wiki.py prepare --commit
     head = _s.fit.regen(_s.ME, slug)
     gate, line, ids = cover.lane(_s.role.lane, _s.state_dir(), slug, "pr", _s.role.flow_spec(), cfg)
     print(line)
@@ -235,8 +301,11 @@ def cmd_pr(args):
         return 0
     if gate == "fail":
         if _s.queue("ahead", base):
-            return _s.queue("moved", _s.ME, state, "lane failed while %s moved" % base, "run pr")
-        return _s.fit.pr_fail(_s.ME, state, head, line, ids)
+            why = "lane failed while %s moved" % base
+            if moved_stops(state, cfg):
+                uncommitted(state, slug, was=(why, "run pr"))
+            return _s.queue("moved", _s.ME, state, why, "run pr")
+        return lane_failed(state, slug, cfg, head, line, ids)
     tested = _s.git("rev-parse", "HEAD")
     _s.role.record(state, base)
     late_check(state, slug, tested)
@@ -247,7 +316,7 @@ def cmd_pr(args):
         if gate == "running":
             return 0
         if gate == "fail":
-            return _s.fit.pr_fail(_s.ME, state, head, line, ids)
+            return lane_failed(state, slug, cfg, head, line, ids)
         tested = _s.git("rev-parse", "HEAD")
         _s.role.record(state, base)
         late_check(state, slug, tested)
@@ -257,6 +326,7 @@ def cmd_pr(args):
     body = _s.fit.pr_text(_s.ME, state)
     if left := _s.fit.monitor("pool").pr_closing(_s.root(), body):
         _s.no("the PR leaves %s open. Fix: add Fixes %s to the goal file, not its done lines." % (", ".join(left), left[0]))
+    uncommitted(state, slug, state["branch"], rerun=True)
     state["step"] = "pr"
     _s.save(state, "pr")
     url = _s.fit.pr_open(_s.ME, state, base, info, body)
