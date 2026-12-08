@@ -475,6 +475,24 @@ def case_real():
         fails(copy, "a shallow clone", "a shallow clone (%s)" % name)
 
 
+def case_frontdoor():
+    """A marked Rules page stays off the front door; the same page without its markers does not."""
+    repo = new("front")
+    shutil.copytree(ROOT + "/docs/wiki", repo + "/docs/wiki")
+    for rel in ("README.md", ".loop/config.json", ".loop/docs.tsv", "skills/workflow-health/references/commands.md"):
+        write(repo + "/" + rel, read(ROOT + "/" + rel))
+    marked = "<!-- workflow-docs -->\n# Rules\n\n- **RULE-1** (New) One line per rule.\n\n%s\n%s\n" % (BEGIN, END)
+    for label, text, named in (("marked", marked, False), ("unmarked", marked.replace(BEGIN + "\n" + END + "\n", ""), True)):
+        write(repo + "/docs/wiki/Rules.md", text)
+        code, out = sh(repo, sys.executable, "-B", "-c",
+                       "import sys; sys.path.insert(0, sys.argv[1]); import docs, render\n"
+                       "for x in render.front(sys.argv[2], docs.feature_pages(sys.argv[2])): print(*x)\n",
+                       ROOT + "/skills/workflow-docs/scripts", repo)
+        need(code == 0, "render.front", out)
+        found = any("DOC-23" in x and "RULE-1" in x for x in out.split("\n"))
+        need(found == named, "a %s Rules page: DOC-23 naming RULE-1 should be %s" % (label, named), out)
+
+
 def case_package():
     code, out = sh(ROOT, sys.executable, ROOT + "/dev/package.py", "--root", ROOT, "--out", TMP + "/package.zip", "--timeout", "240")
     need(code == 0, "the package check", out)
