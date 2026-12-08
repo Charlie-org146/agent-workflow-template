@@ -153,6 +153,13 @@ def fake_queue(op, *args):
     return box().ahead if op == "ahead" else ""
 
 
+class PodsStub:
+    """(o) only: pods is set, as in a live pool, and its queue goes through the case's own routing."""
+
+    def pr_queue(self, op, state_dir, *args):
+        return fake_queue(op, *args)
+
+
 def fake_regen(g, slug):
     box().regens += 1
     return g.git("rev-parse", "HEAD")
@@ -222,7 +229,7 @@ def case_d():
     b = Box()
     b.during_lane = lambda: b.record("b.py")
     b.pr()
-    return b.refused() and "goal.py pr %s" % SLUG in b.out
+    return b.refused() and "goal.py pr %s" % SLUG in b.out and "git commit" not in b.out and SUBJECT not in b.out
 
 
 def case_e():
@@ -313,19 +320,24 @@ def case_n():
 
 def case_o():
     """The one early stop that can reach fail_stop is queue("moved") past max_moved on the last try, at both of its sites."""
-    b = Box(tries=2, moved=5)
-    b.real_moved, b.sync = True, ("conflict", "x.py")
-    b.record("b.py")
-    b.pr()
-    conflict = b.refused() and b.unstopped(2)
-    if not conflict:
-        print("  conflict site: " + " | ".join(b.out.strip().splitlines()[-3:]))
-    b = Box(tries=2, moved=5)
-    b.real_moved, b.ahead = True, True
-    b.lane = ("fail", "LANE failed: row-x", ["row-x"])
-    b.during_lane = lambda: b.record("b.py")
-    b.pr()
-    return conflict and b.refused() and b.unstopped(2)
+    try:
+        b = Box(tries=2, moved=5)
+        b.real_moved, b.sync = True, ("conflict", "x.py")
+        b.record("b.py")
+        goal.pods = PodsStub()
+        b.pr()
+        conflict = b.refused() and b.unstopped(2)
+        if not conflict:
+            print("  conflict site: " + " | ".join(b.out.strip().splitlines()[-3:]))
+        b = Box(tries=2, moved=5)
+        b.real_moved, b.ahead = True, True
+        b.lane = ("fail", "LANE failed: row-x", ["row-x"])
+        b.during_lane = lambda: b.record("b.py")
+        goal.pods = PodsStub()
+        b.pr()
+        return conflict and b.refused() and b.unstopped(2)
+    finally:
+        goal.pods = None
 
 
 CASES = (
