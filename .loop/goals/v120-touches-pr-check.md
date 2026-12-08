@@ -15,3 +15,5 @@ Frozen. A wrong done line needs a new goal.
 ## Verify by hand
 
 <!-- Numbered steps for a person, each with an Expect: line. A release needs this. -->
+1. Run the new toy dev/toy/test-touches-pr-check.py from a clean checkout.
+   Expect: it prints one PASS line per case and exits 0.
