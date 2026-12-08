@@ -39,7 +39,7 @@ There is no second rule checker: rulebook.py never runs a rule or a test. It rea
 | .loop/regression-relevel.tsv | The test levels of the new rows. T1 and T2 never write it at once; T2 merges first and T1 merges main in afterwards. |
 | docs/wiki/How-to-use-Documentation.md, Documentation.md, Health.md, Home.md and README.md | Only as the docs tool regenerates them (console allow 2026-12-08 13:56), never by hand. Read from the code, not run: Documentation.md and Health.md are pointer pages the check never calls STALE (docs.py:188-189); only How-to-use-Documentation.md is expected STALE, and the restamp below clears it. |
 | .loop/kept/v130-rules-as-requirements.tsv | Only as `audit.py restamp` writes it at build, never by hand (console allow 2026-12-08 14:04). It clears How-to-use-Documentation.md, and any Automation page the workflow change makes stale (.loop/docs.tsv:2), where the page's text still holds; where it no longer holds, stop and ask. |
-| .github/workflows/quick-checks.yml | One cheap step only: the page-approval hold below (console allow 2026-12-08 14:04). |
+| .github/workflows/quick-checks.yml | One cheap step only: the page-approval hold below (console allow 2026-12-08 14:04), with its hash and public-pattern checks (console rulings C4475). |
 
 Read from the code, not run. Rejected: a .loop/docs.tsv row (the page would then be held to the old page format and fail it, unless marked as a guide page, which may hold no requirement); a spec_data.tsv row for Rules.md (viewer.py requires every registered ID to sit on a spec-*.md page).
 
@@ -57,9 +57,9 @@ Size: docs.py is 20,226 bytes, 254 under the 20,480 limit; its change is one cal
 
 Approval is one Revisions line, `- Approved by the owner DATE, record ID, text SHA256`, where the hash covers all page text outside the rules markers except that line.
 
-The hold is one step in .github/workflows/quick-checks.yml, the required check on main: it fails while docs/wiki/Rules.md carries the line `<!-- rules:begin -->` and says "draft, not yet approved" or lacks a line starting `- Approved by the owner `. No page, or no marker line, passes, so adopters are left alone. It only adds a failure. Row rulebook-hold.
+The hold is one step in .github/workflows/quick-checks.yml, the required check on main: while docs/wiki/Rules.md carries the line `<!-- rules:begin -->` it fails when the page says "draft, not yet approved", lacks a line starting `- Approved by the owner `, no longer matches that line's text SHA256 (so a later rewrite needs a new approval), or holds a home path or an email address. Only public patterns run there (private.py's `HOME_DIR` and `LOCAL_PATH`, `~/` and an email pattern): the step calls no `scan()` and reads no list, and the private list never goes to GitHub or CI. No page, or no marker line, passes, so adopters are left alone. It only adds failures (console rulings C4475). Row rulebook-hold.
 
-Row rulebook-page fails on the same two conditions and also when the text no longer matches the hash, so a later rewrite needs a new approval. It runs in `regression-pr`, which is not required. Neither can prove who wrote the approval line: the record ID is checked by a person. Both stay red until the owner approves, so the owner reads the text on the branch.
+Row rulebook-page fails on the draft, missing-line and hash conditions too; it runs in `regression-pr`, which is not required. Neither can prove who wrote the approval line: the record ID is checked by a person. Both stay red until the owner approves, so the owner reads the text on the branch.
 
 ### Rules file, .loop/rules.tsv
 
@@ -184,10 +184,10 @@ None.
 
 1. dev/toy/test-rulebook.sh with the 11 cases below, each on a throwaway git repo with HOME set to a new empty folder (case real reads this repo's rules file). All fail.
 2. rulebook.py: read and check the rules file; then items and marks; then the output and page write.
-3. The quick-checks.yml step; health.py `status`; .loop/rules.tsv header; docs/wiki/Rules.md; the `status` row in How-to-use-Health.md, which also says every rule's words are published with the wiki; the pageformat.py entry and the one docs.py check that applies it.
+3. The quick-checks.yml step (draft, approval line, text hash, public patterns); health.py `status`; .loop/rules.tsv header; docs/wiki/Rules.md; the `status` row in How-to-use-Health.md, which also says every rule's words are published with the wiki; the pageformat.py entry and the one docs.py check that applies it.
 4. Add the 11 rows and their levels in .loop/regression-relevel.tsv (only added lines; no existing line changes; a level the pull request run selects), then record each seen failing with the changed code undone: new files removed and health.py as at base 19f418f4; for rulebook-adopter, pageformat.py and docs.py as at base; for rulebook-hold, quick-checks.yml as at base.
 5. Run `health.py status --write` and commit the page. Run the docs check; regenerate any page it names, with the docs tool only; restamp with `audit.py restamp v130-rules-as-requirements PAGE` where a guide page's text still holds. Run the package check.
-6. No merge until the owner approves the final Rules page text: the quick-checks step is red until the approval line is in the page's Revisions and the words "draft, not yet approved" are removed.
+6. No merge until the owner approves the final Rules page text: the quick-checks step is red until the approval line, with the hash of the final text, is in the page's Revisions and the words "draft, not yet approved" are removed; a later change of that text turns it red again.
 
 ## Test rows
 
@@ -196,14 +196,14 @@ All: level land, category criterion, command `bash dev/toy/test-rulebook.sh CASE
 | Row | Done line | Shows |
 |---|---|---|
 | rulebook-file | 1 | each missing field, bad value, bad ID, repeated ID, removed ID, reworded ID, unknown "enforced by" ID, home path and email address in the words fails and is named; a good file passes |
-| rulebook-marks | 2 | a current clean lane PASS is met; a FAIL is not met, also beside a PASS on a second row; no row, no record, SKIPPED, flaky PASS, unclean PASS and a PASS only in the tracked table are not checked; an edited or deleted continuation line makes a PASS stale; a `red --break` run counts for nothing; a row another item owns (any of the three links) is refused |
+| rulebook-marks | 2 | a current clean lane PASS is met; a FAIL is not met, also beside a PASS on a second row; no row, no record, SKIPPED, flaky PASS, unclean PASS and a PASS only in the tracked table are not checked; an edited or deleted continuation line makes a PASS stale; a `red --break` run counts for nothing; a row another item owns (any of the three links) is refused; met is shown through a rule's `test` column, a RULE requirement's Tests cell and a spec requirement's goal-column row |
 | rulebook-hints | 3 | every not met item has a suggestion; every not checked requirement quotes its Tests-table line, every not checked rule its `check` or row; a rule with neither fails the file check; no hint suggests a goal column |
 | rulebook-moves | 4 | moves keep their dates and show for an active rule on the page; a dropped move, a broken chain and a changed enforcement with no move each fail, also when committed straight to the base branch; a retired rule leaves the active table and stays on the page with its enforcing requirement's mark; a recorded redaction passes the history comparison, an unrecorded rewording does not |
 | rulebook-output | 5 | one line per feature naming only not met items; `status` alone changes no file; `--write` puts the full table and its commit on the page; a home path, `~/`, email address, listed private name or missing name list writes nothing and exits 1; no absolute path is ever written; a missing page or markers write nothing, say what to add and exit 1; no rules and no requirements says nothing to check and exits 0 |
 | rulebook-same | 5 | two `--write` runs on the same inputs change no byte, each within 1 minute |
 | rulebook-page | 6 | the first line is `<!-- workflow-docs -->`; the page has the 10 sections in order, "Principle: 2 Sensed", RULE-1 to RULE-6, within FEAT-8's limits; docs.py reports no finding for it; it fails on "draft, not yet approved", on no approval line and on text that no longer matches the approved hash |
 | rulebook-adopter | 6 | a Rules.md with the line `<!-- rules:begin -->` is treated as generated (not UNMAPPED); one without it is still reported UNMAPPED and is not taken by publish |
-| rulebook-hold | 6 | the quick-checks step, run from the workflow file: no page and no marker pass; marker with draft, or with no approval line, fails; marker with the approval line and no draft passes |
+| rulebook-hold | 6 | the quick-checks step, run from the workflow file: no page and no marker pass; marker with draft, with no approval line, with text that no longer matches the approved hash, or with a home path or email address fails; marker with a matching approval line and no draft passes, with no private-name list present |
 | rulebook-real | 1 | the rules-file check passes on this repo's own .loop/rules.tsv, with history compared |
 | rulebook-package | 7 | the package check passes with rulebook.py in it, docs.py stays under the limit, and the other 10 rows exist, each with a seen-failing date |
 
@@ -219,7 +219,7 @@ All: level land, category criterion, command `bash dev/toy/test-rulebook.sh CASE
 2. **Done line 2** (met, not met, not checked with evidence; own test; older test): the items-and-marks table and lane-record freshness above. Row rulebook-marks.
 3. **Done line 3** (suggestion, or the check that would show it): the last column of that table, on the page for every such item. Row rulebook-hints.
 4. **Done line 4** (moves with dates; retired stays on the page): the `moves` and `retired` columns, the base comparison, the retired table. Row rulebook-moves.
-5. **Done line 5** (one line per feature, full table on the page): `health.py status` steps 2 and 3, the table by `--write`. "The feature's page" is read as the Rules page. Whether "a status check" means the `--write` run is owner item 80, below. Row rulebook-output.
+5. **Done line 5** (one line per feature, full table on the page): `health.py status` steps 2 and 3, the table by `--write`. "The feature's page" is read as the Rules page. The owner answered item 80 (below): "a status check" means that run. Row rulebook-output.
 6. **Done line 6** (Rules page, spec ID RULE, feature layout, owner approval): the draft above in docs/wiki/Rules.md; the approval is the PENDING line below, held by the quick-checks step. Rows rulebook-page, rulebook-adopter and rulebook-hold.
 7. **Done line 7** (a row per done line seen failing; package line): the table of rows, build step 4, and the package check. Row rulebook-package.
 
@@ -242,12 +242,10 @@ board_status.py (owned by v130-local-test-fallback), .loop/health-rules.json, an
 
 Touches widened by the console's scope word, console allow 2026-12-08 13:23: "skills/workflow-docs/scripts/pageformat.py: the one "Rules" GENERATED entry." "docs/wiki/Tests.md, Viewer.md and Viewer.html: only as the docs tool regenerates them, and only if its check names them stale. Never hand-edited. This is not Viewer work, which stays stopped." ".loop/regression-relevel.tsv ... T2 merges first." "T1 and T2 never write that file at once. T2 merges first; T1 merges main in afterwards." "The adopter risk is fixed inside T2, not accepted: the entry applies only to a Rules.md that carries the rules marker line, so another repo's own Rules.md and its wiki publishing are left alone. If that needs skills/workflow-docs/scripts/docs.py, docs.py joins Touches for that one check only, with its own test row seen failing on the old code." Beside it, console allow 2026-12-08 13:56: "TOUCHES, my scope word: the three doc pages the docs check names STALE, and the README and Home generated blocks, are allowed only as regenerated by the docs tool, never hand-edited." And console allow 2026-12-08 14:04: "Take (i), by my scope word. .github/workflows/quick-checks.yml joins Touches for one cheap step only. The step fails while docs/wiki/Rules.md carries the rules:begin marker and says draft or lacks the owner's approval record. No page, or no marker, passes, so adopters are left alone. It makes the check stricter, not looser. (ii) is a ruleset change: the owner's, not taken." ".loop/kept/v130-rules-as-requirements.tsv is allowed only as written by audit.py restamp at build, never by hand."
 
-PENDING: The owner's call (item 80): does "given a status check" in done line 5 mean the `status --write` run? Plain `status` stays read-only and writes no table.
-PENDING: The owner's call: `health.py check` fails a test row whose goal is a spec requirement ID (defects.py, outside this goal), so new tests cannot be linked to spec requirements and nearly all of the 197 stay not checked until a later goal.
-PENDING: The owner's call: the required check runs no private-name scan (the list stays off GitHub) and a hand `docs.py publish` scans nothing, so a private name in a rule's words is caught only where `status --write` or the push hook runs with the list.
-PENDING: The owner's call: after approval, a later rewrite of the page text outside the table is caught only by row rulebook-page in `regression-pr`, which is not required; the quick-checks step does not compare the text.
-PENDING: The owner's call: nothing runs `status --write` on a schedule or in CI, so the published table is as old as the commit it names.
-PENDING: The owner's call: approve the Rules page text (spec ID RULE, principle 2 Sensed) before it merges, including that `health.py status` writes its table into this hand-written source page (done line 5 asks for it; FEAT-1 otherwise keeps generated parts out of source pages) and that every rule's words are published with the wiki.
+The owner's answer (item 80, 2026-12-08 14:06): yes; 'given a status check' means the status --write run.
+Not in scope: later goal: `health.py check` fails a test row whose goal is a spec requirement ID (defects.py), so new tests are not linked to spec requirements here and nearly all of the 197 stay not checked. Done line 2's met path is shown by its own row without changing defects.py: rulebook-marks makes an item met through a rule's `test` column, through a RULE requirement's Tests cell and, for a spec requirement, through a goal-column row in a throwaway repo. So this is not left as a finding for pass 2.
+Not in scope: later goal: nothing runs `status --write` on a schedule or in CI, so the published table is as old as the commit it names.
+PENDING: The owner's call: approve the Rules page text (spec ID RULE, principle 2 Sensed) before it merges, including that `status --write` writes the table into this hand-written source page (done line 5 asks for it; FEAT-1 otherwise keeps generated parts out of source pages) and that every rule's words are published with the wiki, with this remaining gap: a private name in a rule's words is caught only where the list runs, and a hand docs.py publish scans nothing.
 
 <!-- autoplan-accepted:ceo -->
 - docs/wiki/Rules.md starts with the line `<!-- workflow-docs -->`, and row rulebook-page fails without it.
@@ -289,7 +287,7 @@ Three reviews, each by one fresh read-only reader given only the goal, design an
 
 One fresh reader of the recorded plan; 28 findings. These answers replace any earlier one they differ from. No reader has seen the revised plan.
 
-Done lines that may not be met as frozen: done line 5 only, if "given a status check" means every run and not just `status --write` (owner item 80).
+Done lines that may not be met as frozen: none known. Owner item 80 is answered: "given a status check" means the `status --write` run.
 
 1. R DL1: the file check ran only inside `status` on toy repos. Answer: row rulebook-real on the real file. (Test rows)
 2. R DL2: the run table's commit can be later than the run. Answer: freshness from the lane row's own commit. (Items and marks)
@@ -297,23 +295,23 @@ Done lines that may not be met as frozen: done line 5 only, if "given a status c
 4. R DL2: a later skip or a flaky pass showed met. Answer: neither is met. (Items and marks)
 5. R DL3: an item with no row named no check. Answer: it quotes its Tests-table line, or the rule's `check`. (Items and marks)
 6. R DL4: a rule retired to an unmet requirement was unwatched. Answer: the retired table shows that requirement's mark. (`health.py status`)
-7. A DL5: "the feature's page" is read as the Rules page. Answer: stated; the write run is item 80. (Done lines)
+7. A DL5: "the feature's page" is read as the Rules page. Answer: stated; the owner answered item 80. (Done lines)
 8. R DL6: nothing mechanical held the approval. Answer: the quick-checks step. (Approval of the Rules page text)
 9. A DL7: the break left health.py's new command in place. Answer: the break puts health.py back to base. (Build steps)
 10. R TOUCHES: pages would go stale outside the allow. Answer: console allows 13:56 and 14:04, docs tool and restamp only; from the code only How-to-use-Documentation.md of the named three goes stale. (Files beyond the frozen Touches)
 11. R TOUCHES: a full render rewrites README and Home blocks. Answer: allowed as regenerated only. (Files beyond the frozen Touches)
 12. R TOUCHES: docs.py has 254 bytes. Answer: one call line, at most 100; stop if over. (A Rules page in another repo)
 13. A ADOPTER: left alone, with a whole-line match; the message could invite handing over a page. Answer: whole line, and the message is conditional. (A Rules page in another repo; `health.py status`)
-14. R SPEC-ID: the goal-column hint would turn health red. Answer: no such hint; the limit is a PENDING. (Items and marks; For the owner and console)
+14. R SPEC-ID: the goal-column hint would turn health red. Answer: no such hint; the link limit is not in scope, a later goal. (Items and marks; For the owner and console)
 15. R SPEC-ID: unproven items hide behind a count; home checks must read spec lines. Answer: "N of M not checked", and spec.py `REQ`. (`health.py status`; Rules file)
 16. R OWNER: build step 6 did not hold the merge. Answer: the step in `quick-checks`, the required check on main. (Approval of the Rules page text)
-17. R SAFETY: a private name could be published. Answer: private.py's scan and patterns before any write; CI and hand publish are a PENDING. (Rules file; For the owner and console)
+17. R SAFETY: a private name could be published. Answer: private.py's scan and patterns before any write; the required step runs the public patterns; the gap is named in the owner's approval ask. (Rules file; For the owner and console)
 18. R SAFETY: history blocked scrubbing. Answer: a recorded redaction. (Rules file)
 19. R SAFETY: an absolute source path could reach the page. Answer: repo-relative names only, others refused. (Rules file)
 20. R: row rulebook-adopter was pinned to the base commit. Answer: it asserts behaviour directly. (Test rows)
-21. B1: approved text could be rewritten with every check green. Answer: row rulebook-page holds the hash; the required check does not, a PENDING. (Approval of the Rules page text)
+21. B1: approved text could be rewritten with every check green. Answer: the required step compares the approved text's hash, and so does row rulebook-page. (Approval of the Rules page text)
 22. B2: health is read-only and `status` wrote a page. Answer: writes only under `--write`. (`health.py status`)
-23. B2: the table goes stale silently. Answer: it names its commit; no schedule is a PENDING. (`health.py status`; For the owner and console)
+23. B2: the table goes stale silently. Answer: it names its commit; a schedule is not in scope, a later goal. (`health.py status`; For the owner and console)
 24. C: fail the page row while draft or unapproved. Answer: taken, and the required step added. (Approval of the Rules page text)
 25. C: a land row on the real rules file. Answer: taken. (Test rows)
 26. C: reuse private.py and allow redaction. Answer: taken. (Rules file)
