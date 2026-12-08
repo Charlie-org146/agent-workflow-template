@@ -165,3 +165,4 @@ promote-sha-mismatch	C1648	description rewritten into Given/when/then form; comm
 r3-task-files	C1767	seen_red set empty to 2026-12-02, byte-identical to PR 6049's line	changed	324d6c694607	90533fe07522
 spec-pages-listed	C1877	count 35 to 36 (the 36th spec page, spec-CDX); command and assertions otherwise unchanged	changed	ed302b871c8b	9edb8cf4747e
 skip:lanes-trace-nightly-main-6042	C2607, C2611	exit-77 guard: runs on GitHub only; skipped on machine lanes
+defect-5609-one-merge-path	C3810, C3813, C3837	excuse only an exact disarm (list or text form); hits must be exactly merge.py and merge_steps.py; seen red on run 47831946007	changed	708f32769dfd	d1afb0dc989e

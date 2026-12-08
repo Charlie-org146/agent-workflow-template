@@ -80,6 +80,7 @@ def main():
     release.criteria_trouble = lambda top, cfg: ([], [])
     release.save = lambda *a, **k: None
     autorelease.release_hold = lambda *a, **k: ""
+    autorelease.LOADED["gaps"] = types.SimpleNamespace(Refused=type("Refused", (Exception,), {}), cut_gate=lambda *a, **k: 0)  # the gap list gate is not under test here
     release_docs.verify_steps = lambda *a, **k: ["1"]
     release_docs.debt = lambda *a, **k: ""
     fake = types.ModuleType("review")

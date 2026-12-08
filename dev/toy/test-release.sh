@@ -17,7 +17,7 @@ d=${1:-$(mktemp -d)}; rm -rf "$d"; mkdir -p "$d"
 export LOOP_FLOW="$d/flow.json"
 export PATH="$here/dev/toy/fakegh:$PATH" FAKE_GH_DIR="$d/gh"
 goal="python3 $here/skills/workflow-delivery/scripts/goal.py"
-rel="python3 $here/skills/workflow-release/scripts/release.py"
+rel="python3 $here/dev/toy/gapfix.py release"  # release.py, with the gap list a cut wants made first
 cd "$d/repo"
 python3 "$here/skills/workflow-setup/scripts/setup.py" --bare >/dev/null
 git switch -q main; git merge -q --no-edit workflow-setup; git push -q origin main

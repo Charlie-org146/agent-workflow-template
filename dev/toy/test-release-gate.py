@@ -18,6 +18,8 @@ import tempfile
 
 root = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 sys.path.insert(0, os.path.join(root, "skills", "workflow-release", "scripts"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gapfix  # noqa: E402
 for key in ("AUTHOR", "COMMITTER"):  # a CI runner has no git identity: the tag and the revert commit need one
     os.environ.setdefault("GIT_%s_NAME" % key, "t")
     os.environ.setdefault("GIT_%s_EMAIL" % key, "t@t")
@@ -284,6 +286,7 @@ for name in ("g",):
     open(os.path.join(repo, ".loop", "goals", name + ".md"), "w").write("# fix\n\nfixes #8 in the gate\n")
     git("add", "-A"); git("commit", "-q", "-m", "goal work"); git("push", "-q", "origin", "loop/" + name)
     head = git("rev-parse", "HEAD").stdout.strip()
+    head = gapfix.record(repo, os.path.join(common, "loop", "runs"), name, "loop/" + name)  # the merge gate wants a fresh-reader record for the head
 git("switch", "-q", "main")
 tip[0] = head
 record = os.path.join(common, "loop", "runs", "g.json")

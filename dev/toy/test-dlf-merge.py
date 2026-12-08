@@ -52,6 +52,9 @@ head = git("rev-parse", "HEAD").stdout.strip()
 common = os.path.abspath(os.path.join(repo, git("rev-parse", "--git-common-dir").stdout.strip()))
 record = os.path.join(common, "loop", "runs", "g.json")
 os.makedirs(os.path.dirname(record), exist_ok=True)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gapfix  # noqa: E402  the merge gate wants a fresh-reader record for the head
+head = gapfix.record(repo, os.path.dirname(record), "g", "loop/g")
 
 import merge  # noqa: E402
 

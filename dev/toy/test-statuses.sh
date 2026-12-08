@@ -90,8 +90,9 @@ if want postfails; then reset; git push -q origin loop/g
 fi
 if want wikehead; then reset
   git push -q origin loop/g
+  common=$(git rev-parse --path-format=absolute --git-common-dir); mkdir -p "$common/loop/runs"
+  head=$(python3 "$here/dev/toy/gapfix.py" record g --root "$d/repo" --runs "$common/loop/runs" --branch loop/g)  # the reader record first, pushed: this is the head the lane passed on, so the wiki commit is the only move after it
   mkdir -p docs/wiki; echo page > docs/wiki/Page.md; git add docs/wiki/Page.md; git commit -qm "wiki page"; wiki=$(git rev-parse HEAD); git push -q origin loop/g
-  common=$(git rev-parse --git-common-dir); mkdir -p "$common/loop/runs"
   echo "{\"slug\": \"g\", \"branch\": \"loop/g\", \"status\": \"done\", \"pr\": \"https://example.test/pull/1\", \"pr_base\": \"$base\", \"pr_head\": \"$head\"}" > "$common/loop/runs/g.json"
   export FAKE_GH_REQUIRE=lane-a,lane-b FAKE_GH_PR_STATE=OPEN FAKE_GH_PR_HEAD=$wiki
   out=$(python3 "$M/merge.py" g 2>&1)

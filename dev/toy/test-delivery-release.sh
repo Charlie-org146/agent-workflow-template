@@ -78,6 +78,8 @@ open(path, "w").write(text)
 PY
   git commit -qam "Verify steps for $slug"
   bash "$here/dev/toy/flow-done.sh" "$slug" && $goal pr "$slug" >/dev/null || bad "goal $slug did not reach a pull request"
+  git switch -q "loop/$slug" 2>/dev/null || true
+  python3 "$here/dev/toy/gapfix.py" record "$slug" --root "$PWD" --runs "$(git rev-parse --path-format=absolute --git-common-dir)/loop/runs" --branch "loop/$slug" >/dev/null  # the merge gate wants a fresh-reader record for the head
 }
 
 if want norelease; then

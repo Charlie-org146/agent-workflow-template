@@ -127,6 +127,21 @@ def title_of(version, slug):
   return "Release v%s (%s)" % (version, slug)
 
 
+def gap_refusal(state, top, runs, slug, base, head, fetch=False, armed=None):
+  """"" or why the fresh-reader gap gate refuses this goal (done line 1; GAP_READER_MISSING and the rest); one gate for a single merge and a batch."""
+  gp, stop = ar.sibling("gaps")
+  if stop:
+    return stop[0]
+  try:
+    fetch and gp.fetch_branch(top, state.get("branch"))  # a batch: the gate reads the branch as it is on origin now; a failed fetch refuses (GAP_FETCH_ERROR)
+    gp.gate(top, runs, slug, "origin/" + base, head)
+  except gp.Refused as why:  # armed: any refusal also says to turn auto-merge off (GAP_AUTOMERGE)
+    return "%s. Nothing was merged.%s" % (why, gp.armed_note(1, armed, state.get("pr")))
+  except Exception as error:  # noqa: BLE001  a gate that cannot read refuses
+    return "the gap gate could not read its inputs (%s). Nothing was merged. (GAP_INTERNAL)%s" % (type(error).__name__, gp.armed_note(1, armed, state.get("pr")))
+  return ""
+
+
 def view(top, ref):
   got = ar.sh(["gh", "pr", "view", ref, "--json", FIELDS], cwd=top)
   try:
@@ -212,6 +227,10 @@ def main():
       sys.exit("REFUSED: several goals need --batch and merge_batch true. Nothing merged.")
     held = [s for s in args.slug if (load(os.path.join(os.path.abspath(common), "loop", "runs", s + ".cover.json")) or {}).get("claim")]
     held and sys.exit("REFUSED: %s ran with a cover and cannot join a batch; merge it alone: merge.py SLUG (COVER_NOBATCH)." % ", ".join(held))
+    for s in args.slug:  # a batch passes through the same fresh-reader gap gate, goal by goal, at each goal's own branch
+      one = load(os.path.join(os.path.abspath(common), "loop", "runs", s + ".json")) or {}
+      why = gap_refusal(one, top, os.path.join(os.path.abspath(common), "loop", "runs"), s, base, "origin/" + str(one.get("branch")), True)
+      why and sys.exit("REFUSED: %s: %s" % (s, why))
     pods and pods.merge_lock(os.path.abspath(common))
     spec = importlib.util.spec_from_file_location("batch", os.path.join(MON, "machines.py"))
     machines = importlib.util.module_from_spec(spec)
@@ -238,7 +257,7 @@ def main():
   why and sys.exit("REFUSED: %s was stopped for good: %s. Nothing was merged. (ONE_REVIEW_STOPPED)" % (slug, why))
   ar.mergeable(state) or sys.exit("REFUSED: %s has no finished pull request. Fix: run goal.py pr first." % slug)
   wiki.top_of() and print(run([sys.executable, OPERATE, "apply", slug, str(state.get("branch"))], top).stdout.strip())
-  view = run(["gh", "pr", "view", state["pr"], "--json", "state,headRefOid,statusCheckRollup"])
+  view = run(["gh", "pr", "view", state["pr"], "--json", "state,headRefOid,statusCheckRollup,autoMergeRequest"])
   info = json.loads(view.stdout or "{}") if view.returncode == 0 else {}
   known, new = info.get("state", ""), info.get("headRefOid")
   if known != "MERGED":
@@ -285,6 +304,9 @@ def main():
     rd, stop = ar.sibling("reads")  # done lines 1 and 2: a CHECK line that names a review needs a current recorded read
     stop and ar.fail(state, stop[0])  # a gate that cannot load refuses, as the private scan does
     gap = rd.review_gap(lambda a: (lambda r: (r.returncode, r.stdout))(run(a, top)), state, "origin/" + base, head, cfg)
+    gap and ar.fail(state, gap)
+    cfg.get("merge_queue") and ar.fail(state, "a merge queue merges later on GitHub, where the gap gate cannot refuse it. Fix: merge with merge_queue off, or make the gate a required check (GAP_QUEUE)")
+    gap = gap_refusal(state, top, runs, slug, base, new or head, armed=info.get("autoMergeRequest"))  # armed: GitHub could merge past any refusal
     gap and ar.fail(state, gap)
     held, noted = missing_ids(top, cfg, head)
     if held:

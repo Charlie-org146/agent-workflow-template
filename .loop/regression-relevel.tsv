@@ -947,6 +947,12 @@ skip-list-not-started	land	L1	none				src:2fbd769e51
 codex-live-asked-only	land	L1	none				src:2fbd769e51	
 health-round-runbook-guide	land	L1	none				src:17cd95f12b	
 runbook-no-home-path	land	L1	none				src:c47c426c16	
+merge-no-reader-refused	land	L1	none				default	
+reader-needs-count-check-result	land	L1	none				default	
+gap-line-never-blocks	land	L1	none				default	
+safety-gap-refuses-unposted	land	L1	none				default	
+gap-list-before-cut	land	L1	none				default	
+spec-change-issue-once	land	L1	none				default	
 cover-skips-on-github	land	L1	none				default	
 cover-runs-from-base	land	L1	none				default	
 task-end-refused	land	L1	none				default	
