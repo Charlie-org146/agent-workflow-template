@@ -22,6 +22,16 @@ EXT = re.compile(r"\.(py|sh|json|tsv|md)\b")
 ME = re.compile(r"\b(I|[Mm]y|[Mm]e)\b")
 
 
+def rules_page(folder):
+    """The wiki's Rules.md counts as generated only when it carries the rules marker line."""
+    try:
+        with open(folder + "/Rules.md", encoding="utf-8", errors="replace") as handle:
+            marked = "<!-- rules:begin -->" in handle.read().splitlines()
+    except OSError:
+        marked = False
+    (GENERATED.add if marked else GENERATED.discard)("Rules")
+
+
 def is_guide(text):
     return GUIDE in (text or "").splitlines()
 
