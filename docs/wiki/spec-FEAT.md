@@ -15,7 +15,7 @@ Principle 1, Guided · approved by you on 11-24 · 3 of 5 tools adopted
 | In the repo | Each feature is one source file in docs/wiki, and I'm its code owner. |
 | On the GitHub wiki | The published page adds the generated parts. |
 | In a pull request | A change to a page waits for my approving review. |
-| In the quick checks and health | The docs check reads every page. |
+| In the quick checks, and as a tool | On every pull request, quick-checks checks my cases' form and allowed values on every page; the whole docs check reads every page when it is run. |
 
 **Who writes what**
 
@@ -23,7 +23,7 @@ Principle 1, Guided · approved by you on 11-24 · 3 of 5 tools adopted
 |---|---|---|---|---|
 | Principles, features, requirement text | AI drafts, I approve | only with my approval | GitHub: code owners and my approving review (FEAT-4) | by rule only |
 | Test cases (the Tests table on each page) | me | only me | the same (FEAT-4) | by rule only |
-| Test code | AI | AI, but each test carries out one of my cases | the docs check (TEST-2) | not built |
+| Test code | AI | AI, but each test carries out one of my cases | the case checker, in my cases' step of quick-checks (TEST-2) | not built |
 | Code, plans, briefs | AI | AI | reviews and the red team | in use |
 | Merges and pushes | AI, under my standing approval | — | my standing-approve rule and the merge checks | in use |
 | Releases, privacy, the Rules page | me | me | my rules | in use, by hand |
@@ -32,10 +32,12 @@ Principle 1, Guided · approved by you on 11-24 · 3 of 5 tools adopted
 
 | Field | Value | Meaning |
 |---|---|---|
-| Runs | before merge | The case's test runs on a goal's pull request, before it is merged. |
-| Runs | daily on main | The case's test runs in the scheduled run on main, every day. |
+| Runs | before merge | The case's test runs in the required quick-checks check, on a goal's pull request and again in the merge queue. |
+| Runs | daily on main | The case's test runs once a day on main, in its own daily workflow. |
 | Checked by | script | A test carries the case out, on GitHub Actions. |
 | Checked by | owner | The owner checks the case by hand and writes the date of the latest check on its page. |
+| Blocking | yes | A failure of this case fails the required check and blocks the merge. |
+| Blocking | no | A failure is listed for me at review and does not block the merge. |
 
 ### Functional requirements
 

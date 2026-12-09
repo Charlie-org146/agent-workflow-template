@@ -346,9 +346,9 @@ def cmd_rows(root):
 
 
 def table_text(root):
-    """The allowed-values table: Runs from case-runs.tsv, then Checked by from case-checkers.tsv, one row per value."""
+    """The allowed-values table: Runs from case-runs.tsv, then Checked by from case-checkers.tsv, then Blocking from case-blocking.tsv, one row per value."""
     out = ["| Field | Value | Meaning |", "|---|---|---|"]
-    for field, rel in (("Runs", RUNS), ("Checked by", CHECKERS)):
+    for field, rel in (("Runs", RUNS), ("Checked by", CHECKERS), ("Blocking", BLOCKING)):
         path = Path(root) / rel
         rows = [ln.split("\t") + [""] for ln in path.read_text().splitlines() if ln.strip()] if path.is_file() else []
         out += ["| %s | %s | %s |" % (field, r[0].strip(), r[1].strip()) for r in rows[1:]]

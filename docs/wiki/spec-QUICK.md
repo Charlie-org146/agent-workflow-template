@@ -1,9 +1,9 @@
-# Quick checks: lint, docs, names and sizes before every push
+# Quick checks: my before-merge cases on every pull request
 Principle: 3 Fast
 
 Principle 3, Fast · approved by you on 11-24 · 3 of 4 tools adopted, 0 in use today
 
-*What it is:* Part of a goal's build step. Also a tool: one command runs them.
+*What it is:* The one required check on a pull request and in the merge queue.
 
 ### Problem
 
@@ -14,9 +14,7 @@ Principle 3, Fast · approved by you on 11-24 · 3 of 4 tools adopted, 0 in use 
 
 | Where | What happens there |
 |---|---|
-| In a goal's build step | pre-commit runs them before every commit and every push. |
-| As a tool | One command runs them on any change. |
-| In a goal's pull request | The same checks run once more in GitHub Actions, so a skipped hook can't hide (Guards). |
+| In a goal's pull request and the merge queue | GitHub Actions runs my before-merge cases, including the check that the loop changed none of my cases. |
 
 ### Functional requirements
 
@@ -36,14 +34,14 @@ Principle 3, Fast · approved by you on 11-24 · 3 of 4 tools adopted, 0 in use 
 ### Non-goals
 
 - It doesn't run tests (Pull request tests does).
-- It doesn't decide the size limits or the private names (Size limits and Private-name scan do). It runs them.
+- It doesn't write my cases or decide when they block; it runs them.
 - It never rewrites a file at pull request time: generated parts aren't committed (FEAT-1).
 
 ### Success metrics
 
 | ID | Metric | Target | Today |
 |---|---|---|---|
-| QUICK-1 | Pushes that skipped the quick checks. | 0 | pre-commit isn't in the repo. One hand-written git hook runs the private-name scan. |
+| QUICK-1 | Pull requests merged without quick-checks passing. | 0 | pre-commit isn't in the repo. One hand-written git hook runs the private-name scan. |
 | QUICK-2 | Scripts on main with a lint error. (set aside 2026-12-09) | 0 | No linter runs in the repo. |
 | QUICK-3 | Local full lanes while GitHub was available. | 0 | On 11-23 goals still ran local lanes: fast-cut ran three. |
 | QUICK-4 | Quick-check runs over their limit. | 0 | Not measured yet. |

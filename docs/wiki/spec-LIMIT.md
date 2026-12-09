@@ -3,7 +3,7 @@ Principle: 5 Small
 
 Principle 5, Small · approved by you on 11-24 · 2 of 3 tools adopted, 1 in use today
 
-*What it is:* A rule in the settings, run inside the quick checks and health.
+*What it is:* A rule in the settings, run by health.
 
 ### Problem
 
@@ -14,7 +14,6 @@ Principle 5, Small · approved by you on 11-24 · 2 of 3 tools adopted, 1 in use
 
 | Where | What happens there |
 |---|---|
-| In a goal's quick checks | pre-commit's file-size hook refuses a file over its fail line before the push. |
 | In health, on the schedule | Health checks main again, and warns on a file past its warning line. |
 | On the board | Each limit shows the file nearest to it. |
 

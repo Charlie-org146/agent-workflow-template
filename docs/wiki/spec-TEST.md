@@ -3,7 +3,7 @@ Principle: 2 Sensed
 
 Principle 2, Sensed · approved by you on 11-24 · 3 of 5 tools adopted, 1 in use today
 
-*What it is:* A tool of its own. A goal's pull request, the schedule and the release cut also run it.
+*What it is:* A tool of its own. A goal's pull request and the merge queue run my before-merge cases with it, and a daily workflow on main runs my daily cases.
 
 ### Problem
 
@@ -16,9 +16,9 @@ Principle 2, Sensed · approved by you on 11-24 · 3 of 5 tools adopted, 1 in us
 | Where | What happens there |
 |---|---|
 | As a tool | One command runs any test, or all of them, on a machine. |
-| In a goal's pull request | GitHub Actions runs the tests the change reaches, and they block the merge (GOAL-2). |
-| On main, on the schedule | The full set runs every `4 hours`. A red run opens one finding and blocks no pull request. |
-| At a release cut | The full set must be green on the release commit (RLS-5). |
+| In a goal's pull request | GitHub Actions runs my before-merge cases in quick-checks; a failing case marked as blocking blocks the merge (GOAL-2). |
+| On main, once a day | A daily workflow runs my daily cases. A failure blocks no pull request. |
+| At a release cut | My blocking cases must be green on the release commit (RLS-5). |
 
 ### Functional requirements
 
@@ -37,7 +37,6 @@ Principle 2, Sensed · approved by you on 11-24 · 3 of 5 tools adopted, 1 in us
 ### Non-goals
 
 - It doesn't decide which tests a merge waits for (GOAL-2 does).
-- It doesn't choose the tests a change reaches, or split them into jobs (Pull request tests does).
 - It doesn't check rules and pages (Health does).
 
 ### Success metrics
@@ -75,7 +74,7 @@ Principle 2, Sensed · approved by you on 11-24 · 3 of 5 tools adopted, 1 in us
 
 - adopted: [pytest](https://docs.pytest.org/) The test runner, with marks for the ID a test proves and for known-red tests. Not in use yet.
 - adopted: [pytest-cov](https://pytest-cov.readthedocs.io/) pytest's coverage plugin. Not in use yet.
-- adopted: [GitHub Actions](https://docs.github.com/en/actions) Runs the tests on pull requests and on the schedule. In use today.
+- adopted: [GitHub Actions](https://docs.github.com/en/actions) Runs my cases on pull requests, in the merge queue and once a day. In use today.
 - adapted: [Google flaky-test handling](https://testing.googleblog.com/2016/05/flaky-tests-at-google-and-how-we.html) A flaky test is marked, never silently retried.
 - adapted: [Test-driven development](https://martinfowler.com/bliki/TestDrivenDevelopment.html) A test is seen failing before it counts.
 

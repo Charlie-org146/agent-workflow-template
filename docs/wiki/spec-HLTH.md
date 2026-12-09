@@ -3,7 +3,7 @@ Principle: 2 Sensed
 
 Principle 2, Sensed · approved by you on 11-24 · 3 of 4 tools adopted, 1 in use today
 
-*What it is:* A tool of its own. The schedule, the quick checks and the release cut also run it.
+*What it is:* A tool of its own.
 
 ### Problem
 
@@ -16,7 +16,6 @@ Principle 2, Sensed · approved by you on 11-24 · 3 of 4 tools adopted, 1 in us
 |---|---|
 | As a tool | One command prints the report, with a verdict for each principle. |
 | On the schedule | A GitHub Actions workflow runs it every `4 hours`. |
-| In a goal's quick checks | The rules that need only the files, such as page layout and sizes, run before every push. |
 | At a release cut | A major needs health green (RLS-1). |
 | On the board | The latest verdict for each principle shows there. |
 

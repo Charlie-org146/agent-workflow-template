@@ -34,7 +34,7 @@ Principle 8, Autonomous and human-friendly · approved by you on 11-24 · 1 of 3
 
 ### Non-goals
 
-- It never skips the leak read, the PR's reached-test run before a merge, or a safety class.
+- It never skips the leak read, my before-merge cases, or a safety class.
 - It doesn't lower the bar for the release. It moves my review from each goal to the release, in one sitting.
 - It doesn't decide which checks a goal runs (Checks by size does).
 

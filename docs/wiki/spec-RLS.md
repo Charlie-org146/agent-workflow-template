@@ -69,7 +69,7 @@ Principle 1, Guided · approved by you on 11-24 · 6 of 9 tools adopted
 - adopted: [Semantic Versioning 2.0.0](https://semver.org/) The version number of each cut.
 - adopted: [GitHub milestones](https://docs.github.com/en/issues/using-labels-and-milestones-to-track-work/about-milestones) A release is one milestone: its version, its due date and its tasks.
 - adopted: [GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) Each cut publishes one, with its notes generated.
-- adopted: [GitHub Actions](https://docs.github.com/en/actions) The release workflow, and the full test set at the cut.
+- adopted: [GitHub Actions](https://docs.github.com/en/actions) The release workflow.
 - adopted: [GitHub environments with required reviewers](https://docs.github.com/en/actions/deployment/targeting-different-environments/using-environments-for-deployment) My approval of a major.
 - adopted: [GitLab Flow: a production branch, with fixes upstream first](https://about.gitlab.com/topics/version-control/what-is-gitlab-flow/) Main is staging, production holds what's released, and a fix lands on main before it's cherry-picked.
 - adapted: [Shape Up: the betting table](https://basecamp.com/shapeup) Pick the work for a cycle up front.

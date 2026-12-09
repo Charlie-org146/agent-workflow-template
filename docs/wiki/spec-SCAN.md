@@ -3,7 +3,7 @@ Principle: 6 Private and guarded
 
 Principle 6, Private and guarded · approved by you on 11-24 · 2 of 2 tools adopted, 1 in use today
 
-*What it is:* A tool of its own, run inside the quick checks and before every post.
+*What it is:* A tool of its own, run before every post.
 
 ### Problem
 
@@ -17,7 +17,6 @@ Principle 6, Private and guarded · approved by you on 11-24 · 2 of 2 tools ado
 | In a goal's build step | pre-commit runs it before every commit, with gitleaks for keys. |
 | Before any text is posted to GitHub | Every session scans an issue, a comment or a pull request body before it posts. |
 | At the push and on the pull request | GitHub push protection and GitGuardian check for keys (GOAL-9). |
-| In GitHub Actions | It runs with an empty list, so the list itself never leaves. |
 | As a tool | One command scans any file or text. |
 
 ### Functional requirements
@@ -57,7 +56,7 @@ Principle 6, Private and guarded · approved by you on 11-24 · 2 of 2 tools ado
 ### Reference
 
 - adopted: [gitleaks](https://github.com/gitleaks/gitleaks) The private-name scan runs as gitleaks rules. Not in use yet.
-- adopted: [GitHub Actions](https://docs.github.com/en/actions) Runs with an empty private list. In use today.
+- adopted: [GitHub Actions](https://docs.github.com/en/actions) Runs with an empty private list. In use today. (set aside 2026-12-09)
 
 ### Revisions
 

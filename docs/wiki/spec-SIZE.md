@@ -35,7 +35,7 @@ Principle 3, Fast · approved by you on 11-24 · 1 of 3 tools adopted, 1 in use 
 
 ### Non-goals
 
-- It doesn't make any check faster or cheaper (Quick checks, Pull request tests and Cheapest means do).
+- It doesn't make any check faster or cheaper (Quick checks and Cheapest means do).
 - It never sizes a safety-class goal below large.
 - It never skips a check on the fixed list.
 - It doesn't say what a merge waits for (GOAL-2 does).
