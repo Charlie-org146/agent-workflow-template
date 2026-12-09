@@ -111,7 +111,7 @@ def problems(root):
     out = []
     for rel, vals in ((RUNS, runs), (CHECKERS, checkers)):
         if vals is None:
-            out.append("%s: the file is missing" % rel)
+            out.append("NOTE %s is missing, so no value is checked against it" % rel)
     for c in read_cases(root):
         who = "%s case %d" % (c["req"], c["num"])
         for name in LINES:
@@ -123,7 +123,7 @@ def problems(root):
                 out.append("%s: %s '%s' is not a value in %s (%s)" % (who, name, value, rel, c["page"]))
     page = Path(root) / "docs" / "wiki" / "spec-FEAT.md"
     text = page.read_text() if page.is_file() else ""
-    if "**Run moments and who checks**" in text and table_text(root) not in text:
+    if runs is not None and checkers is not None and "**Run moments and who checks**" in text and table_text(root) not in text:
         out.append("the allowed-values table on spec-FEAT.md differs from `cases.py table`. Fix: paste its output")
     return out
 
