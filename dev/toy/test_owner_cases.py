@@ -377,11 +377,12 @@ def test_t7_cases_only(tmp_path):
     assert "unnamed" not in only.stdout and "named" in only.stdout, only.stdout
 
 
-def test_t7_regression_cases_only(tmp_path):
-    """T7, regression leg (a check of the checker): under LOOP_CASES_ONLY=1, `regression.py run land` runs only rows naming a before-merge case.
+def regression_repo(tmp_path):
+    """A fixture repo for regression.py run (BD7b1's), and what a run needs: (root, the file each row's command appends its id to, env).
 
-    The fixture holds only its .loop files, its page and one commit; regression.py is run by this repo's full path, so it
-    finds cases.py beside its own skill folder. Each row's command appends its id to a file outside the fixture repo.
+    It holds only its .loop files, its page and one commit; regression.py is run by this repo's full path, so it finds
+    cases.py beside its own skill folder. No wait: no slot, no memory floor, and LOOP_MEMLINE_GAP=0 (memline.steady sleeps one
+    gap, 60 s by default, before it takes its second memory reading: memline.py 134-150 and 25-29).
     """
     repo, out = tmp_path / "repo", tmp_path / "out"
     repo.mkdir()
@@ -398,16 +399,82 @@ def test_t7_regression_cases_only(tmp_path):
     for step in (["init", "-q"], ["add", "-A"], ["commit", "-q", "-m", "fixture"]):
         made = subprocess.run(git + step, cwd=root, capture_output=True, text=True, timeout=60)
         assert made.returncode == 0, "OTHER: fixture git %s failed: %s" % (step[0], made.stdout + made.stderr)
-    env = dict(os.environ, LOOP_CASES_ONLY="1", LOOP_LANE_LIMIT="0", LOOP_MEMORY_WAIT_SECONDS="30",
+    env = dict(os.environ, LOOP_CASES_ONLY="1", LOOP_LANE_LIMIT="0", LOOP_MEMORY_WAIT_SECONDS="30", LOOP_MEMLINE_GAP="0",
                LOOP_LANES_DIR=str(tmp_path / "lanes"))
+    return root, ran, env
+
+
+def run_regression(root, env, *args):
+    """`regression.py run ARGS...` by this repo's full path, cwd the fixture, with a timeout."""
     script = ROOT / "skills" / "workflow-regression" / "scripts" / "regression.py"
-    done = subprocess.run([sys.executable, str(script), "run", "land", "--timeout", "60"], cwd=root, env=env,
+    return subprocess.run([sys.executable, str(script), "run", *args], cwd=root, env=env,
                           capture_output=True, text=True, timeout=180)
+
+
+def test_t7_regression_cases_only(tmp_path):
+    """T7, regression leg (a check of the checker): under LOOP_CASES_ONLY=1, `regression.py run land` runs only rows naming a before-merge case."""
+    root, ran, env = regression_repo(tmp_path)
+    done = run_regression(root, env, "land", "--timeout", "60")
     shown = "exit %d\n%s%s" % (done.returncode, done.stdout, done.stderr)
     assert done.returncode == 0 and "RESULT" in done.stdout, "OTHER: the run did not complete: " + shown
     got = ran.read_text().split() if ran.is_file() else []
     assert "named" in got, "OTHER: the named row did not run: ran=%r; %s" % (got, shown)
     assert "unnamed" not in got, "UNNAMED RAN: a row naming no case ran under LOOP_CASES_ONLY=1: ran=%r; %s" % (got, shown)
+
+
+def lines_for(req, **kw):
+    """lines_of() for case 1 of another requirement."""
+    return ["**%s case 1** (fixture)" % req] + lines_of(**kw)[1:]
+
+
+def goal_rows(tmp_path):
+    """T9's fixture: FEAT-2's script case and FEAT-4's owner-checked case, and four regression rows, each with its own goal."""
+    root = make_root(tmp_path, case_row("FEAT-2", lines_of()) + case_row("FEAT-4", lines_for("FEAT-4", by="owner")))
+    rows = []
+    for key, goal, case in (("good", "FEAT-2", "FEAT-2.c1"), ("madeup", "FEAT-9", "FEAT-9.c7"),
+                            ("othergoal", "FEAT-6", "FEAT-2.c1"), ("byhand", "FEAT-4", "FEAT-4.c1")):
+        rows.append("\t".join((key, "land", "true", goal, "2026-01-01", "[%s] a fixture row" % case, "criterion", "")))
+    (root / ".loop" / "regression.tsv").write_text("\n".join(rows) + "\n")
+    return root
+
+
+def test_t9_rows_name_real_cases(tmp_path):
+    """T9 (a check of the checker): a row names a script case of its own goal; a made-up case, another goal's case and an owner-checked case are findings."""
+    out = check(goal_rows(tmp_path))
+    text = out.stdout + out.stderr
+    missed = [key for key in ("madeup", "othergoal", "byhand") if not re.search(r"\b%s\b" % key, text)]
+    assert not missed, "NOT FLAGGED: no finding names %s: %s" % (missed, text)
+    assert not re.search(r"\bgood\b", text), "NOT FLAGGED: the good row is named in a finding: " + text
+
+
+def test_t9_only_real_cases_count(tmp_path, monkeypatch):
+    """T9 (a check of the checker): only a row naming a script case of its own goal counts toward its requirement."""
+    root = goal_rows(tmp_path)
+    monkeypatch.chdir(root)
+    scripts = str(ROOT / "skills" / "workflow-docs" / "scripts")
+    if scripts not in sys.path:
+        sys.path.insert(0, scripts)
+    import criteria
+    import sections
+    linked, _ = criteria.test_rows(str(root))
+    counted = sorted(key for keys in linked.values() for key in keys)
+    assert linked.get("FEAT-2") == ["good"] and counted == ["good"], "COUNTED: only good counts, to FEAT-2: %r" % linked
+    tests = criteria.tsv(str(root), "regression.tsv")
+    runs = {row[0]: "PASS" for row in tests}
+    for req in ("FEAT-9", "FEAT-6", "FEAT-4"):
+        got = sections.confidence("[%s a fixture](u)" % req, tests, runs)
+        assert got == sections.UNDATA, "COUNTED: %s shows %s, and no row counts toward it" % (req, got)
+    assert sections.confidence("[FEAT-2 a fixture](u)", tests, runs) == "100% (1 of 1)", "COUNTED: FEAT-2 counts good alone"
+
+
+def test_t7_tree_says_nothing_ran(tmp_path):
+    """T7 (a check of the checker): the tree shard under LOOP_CASES_ONLY=1, with no whole-tree row among those selected, says so and exits 0."""
+    root, ran, env = regression_repo(tmp_path)
+    done = run_regression(root, env, "land", "--tree", "--timeout", "60")
+    shown = "exit %d\n%s%s" % (done.returncode, done.stdout, done.stderr)
+    line = "TREE: no whole-tree row among the 1 selected; nothing to run here"
+    assert line in done.stdout, "TREE NOT SAID: the output lacks %r: %s" % (line, shown)
+    assert done.returncode == 0, "TREE NOT SAID: the exit is not 0: " + shown
 
 
 # ---- part 3: red first.
