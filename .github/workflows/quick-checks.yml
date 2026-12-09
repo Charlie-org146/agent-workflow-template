@@ -16,12 +16,28 @@ concurrency:
 jobs:
   quick-checks:
     runs-on: ubuntu-latest
+    outputs:
+      flag: ${{ steps.guards.outputs.flag }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: guard lines (each set-aside step runs until the base's .loop/retired.tsv holds its guard line, so it stops only on merge; owner C4655, C4657; console C5127)
+        id: guards
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.sha }}
+        run: |
+          set -eu
+          git show "$BASE:.loop/retired.tsv" > "$RUNNER_TEMP/retired-base.tsv" 2>/dev/null || : > "$RUNNER_TEMP/retired-base.tsv"
+          for pair in private_scan:quick-checks-private-scan flag:quick-checks-flag machinery:quick-checks-machinery; do
+            if awk -F'\t' -v g="${pair#*:}" '$1 == "guard" && $2 == g { f = 1 } END { exit !f }' "$RUNNER_TEMP/retired-base.tsv"; then
+              echo "${pair%%:*}=off" >> "$GITHUB_OUTPUT"; echo "guard ${pair#*:}: off (set aside on the base)"
+            else
+              echo "${pair%%:*}=on" >> "$GITHUB_OUTPUT"; echo "guard ${pair#*:}: on"
+            fi
+          done
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -36,7 +52,7 @@ jobs:
         run: |
           python3 skills/workflow-docs/scripts/docs.py check || { echo "FAIL docs check: the docs check names the pages above"; exit 1; }
       - name: private-name scan (local only)
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.guards.outputs.private_scan != 'off' }}
         run: |
           echo "private-name scan: local only. The list stays off GitHub (owner o1192); the push hook scans before each push, and no secret is used here."
       - name: size limits
@@ -58,7 +74,7 @@ jobs:
           fi
           echo "NOTE: the case rows above changed; the author is not the loop's app, so the owner's review is the gate"
       - name: case machinery check (a check of the checker, not an owner case's test)
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.guards.outputs.machinery != 'off' }}
         timeout-minutes: 5
         run: |
           bash dev/toy/test-owner-cases.sh -m "not case"
@@ -73,7 +89,7 @@ jobs:
           bash dev/toy/test-owner-cases.sh -m "case and not daily"
   flag:
     needs: quick-checks
-    if: always() && github.event_name == 'push' && needs.quick-checks.result != 'success'
+    if: always() && github.event_name == 'push' && needs.quick-checks.result != 'success' && needs.quick-checks.outputs.flag != 'off'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:

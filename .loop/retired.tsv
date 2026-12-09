@@ -1339,3 +1339,6 @@ row	touches-pr-uncommitted	regression.tsv	2026-12-09	description kept in regress
 row	promote-red	regression.tsv	2026-12-09	description kept in regression.tsv
 row	promote-skips	regression.tsv	2026-12-09	description kept in regression.tsv
 row	promote-sha-mismatch	regression.tsv	2026-12-09	description kept in regression.tsv
+guard	quick-checks-private-scan	quick-checks.yml	2026-12-09	set aside on merge (owner C4655, C4657; console C5127): the private-name step, kept and not run
+guard	quick-checks-flag	quick-checks.yml	2026-12-09	set aside on merge (owner C4655, C4657, C4920; console C5127): the GUARD-3 flag job, kept and not run
+guard	quick-checks-machinery	quick-checks.yml	2026-12-09	set aside on merge (owner C4920; console C5117, C5127): the case machinery step, kept and not run
