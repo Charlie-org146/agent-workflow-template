@@ -21,3 +21,4 @@ Checks-by-size	skills/workflow-delivery,skills/workflow-monitoring,.loop/config.
 Fast-checks	skills/workflow-delivery,skills/workflow-regression,skills/workflow-release
 Cheap-checks	skills/workflow-monitoring,skills/workflow-delivery
 Autonomous-sizing	skills/workflow-delivery,skills/workflow-monitoring,.loop/config.json
+Rules	.loop/rules.tsv
