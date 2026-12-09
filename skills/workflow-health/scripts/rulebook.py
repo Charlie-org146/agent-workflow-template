@@ -10,6 +10,8 @@ import re
 import subprocess
 import tempfile
 
+os.environ.update(GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1", GIT_EDITOR="true", GIT_ASKPASS="true", SSH_ASKPASS="true")  # no prompt ever blocks (DEL-10)
+
 RULES = ".loop/rules.tsv"
 COLS = ("id", "words", "date", "enforcement", "home", "moves", "retired", "test", "check")
 KINDS = ("hand", "script", "tool")
