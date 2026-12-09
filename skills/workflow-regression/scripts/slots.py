@@ -451,9 +451,9 @@ ROUTINE_STEP = r"""      - name: Check the routine
           EVENT: ${{ github.event_name }}
         run: |
           cron=$(python3 -c 'import json; print(json.load(open(".loop/config.json")).get("regression_cron") or "")' 2>/dev/null || true)
-          if [ "$cron" = off ] && [ "$EVENT" = schedule ]; then
+          if [ "$EVENT" = push ] || { [ "$cron" = off ] && [ "$EVENT" = schedule ]; }; then
             echo "on=false" >> "$GITHUB_OUTPUT"
-            echo "OFF: regression is off in .loop/config.json (regression_cron), so this run writes nothing." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "OFF: push runs are set aside, or regression is off in .loop/config.json (regression_cron), so this run writes nothing." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           echo "on=true" >> "$GITHUB_OUTPUT"
