@@ -77,33 +77,18 @@ Principle 1, Guided · approved by you on 11-24 · 3 of 5 tools adopted
 
 ### Tests
 
-| ID | Test |
-|---|---|
-| FEAT-1 | A feature with Non-goals placed before its requirements fails the docs check. |
-| FEAT-1 | A feature with an empty Problem or Non-goals section fails. |
-| FEAT-1 | A Problem with more than `3` lines, or with none from my side, fails. |
-| FEAT-1 | The page's header shows how many of its requirements are Reviewed, and nobody types it. |
-| FEAT-1 | Refreshing a page's generated parts changes no source file on main. |
-| FEAT-2 | A requirement with no metric, or with no test, fails the docs check. |
-| FEAT-2 | A metric with no target or no today's value fails. |
-| FEAT-2 | A requirement nested under another fails. |
-| FEAT-2 | A requirement that names a setting missing from the settings file fails the docs check. |
-| FEAT-2 | Changing a setting's value changes the number on every page that names it, and leaves every Reviewed mark in place. |
-| FEAT-3 | Removing a requirement retires its ID, and a new requirement with a retired ID fails the docs check. |
-| FEAT-3 | A test row linked to an unknown ID fails the check. |
-| FEAT-4 | A pull request that changes a spec page, a release brief or the settings file can't merge without my approving review. |
-| FEAT-4 | A commit pushed after my approval needs a new approval. |
-| FEAT-4 | A pull request that changes the code owners file needs my approval. |
-| FEAT-4 | A pull request opened by the loop shows its app as the author, never my account. |
-| FEAT-4 | Editing one requirement leaves the others on its page Reviewed. |
-| FEAT-5 | A reference entry with no tag fails the docs check. |
-| FEAT-5 | A tool tagged adopted with no file or GitHub setting that proves it's in use fails health. |
-| FEAT-5 | A tool tagged adopted that no requirement on its page names fails the docs check. |
-| FEAT-5 | A plan that adds a home-made tool where an adopted one exists, with no reason written, is refused. |
-| FEAT-6 | A Reviewed requirement with no passing test shows as not enforced on its page and on the board. |
-| FEAT-7 | The docs check on main finishes in under `1 minute`. |
-| FEAT-8 | A page with one functional requirement over the limit fails the docs check. |
-| FEAT-8 | A requirement of more than `60` words fails the docs check. |
+| ID | Test | Checked on |
+|---|---|---|
+| FEAT-2 | **FEAT-2 case 1** (no case means not checked)<br>Given: a feature page where one requirement has no test case of mine<br>When: before merge<br>Then: when the docs check runs, that requirement shows as "not checked" on its page<br>Checked by: script | |
+| FEAT-2 | **FEAT-2 case 2** (the loop can't add or change a case)<br>Given: a pull request from the loop that adds, changes or deletes a line in a page's Tests table<br>When: before merge<br>Then: when the quick checks run, they fail and name the changed test case<br>Checked by: script | |
+| FEAT-2 | **FEAT-2 case 3** (the form)<br>Given: a test case on a page that has no "given", "when" or "then" part<br>When: before merge<br>Then: when the docs check runs, it fails and names the test case<br>Checked by: script | |
+| FEAT-2 | **FEAT-2 case 4** (only allowed values)<br>Given: a test case whose "When" value is not in .loop/case-runs.tsv, or whose "Checked by" value is not in .loop/case-checkers.tsv<br>When: before merge<br>Then: when the docs check runs, it fails and names the test case and the value<br>Checked by: script | |
+| FEAT-4 | **FEAT-4 case 1** (my review is required)<br>Given: a pull request that changes a spec page, with no approving review from me<br>When: daily on main<br>Then: when a merge is tried, gitHub refuses it<br>Checked by: script | |
+| FEAT-4 | **FEAT-4 case 2** (a new commit needs a new review)<br>Given: a pull request I approved, then one more commit pushed to it<br>When: daily on main<br>Then: when a merge is tried, gitHub refuses the merge<br>Checked by: script | |
+| FEAT-4 | **FEAT-4 case 4** (the enum files are mine)<br>Given: a pull request that adds or changes a value in .loop/case-runs.tsv or .loop/case-checkers.tsv, with no approving review from me<br>When: daily on main<br>Then: when a merge is tried, gitHub refuses it<br>Checked by: script | |
+| FEAT-4 | **FEAT-4 case 5** (my approval lets it merge)<br>Given: a pull request that changes a spec page, approved by me on its latest commit<br>When: before merge<br>Then: when i merge it, gitHub allows the merge<br>Checked by: owner | |
+| FEAT-6 | **FEAT-6 case 1** (no test means not enforced)<br>Given: a Reviewed requirement with a test case of mine but no test that carries it out<br>When: before merge<br>Then: when its feature page is shown, the requirement shows as "not enforced"<br>Checked by: script | |
+| FEAT-6 | **FEAT-6 case 2** (an old test doesn't count)<br>Given: a Reviewed requirement whose only passing test carries out no test case of mine<br>When: before merge<br>Then: when its feature page is shown, the requirement shows as "not enforced"<br>Checked by: script | |
 
 ### Settings
 

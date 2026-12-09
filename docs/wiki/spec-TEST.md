@@ -55,23 +55,11 @@ Principle 2, Sensed · approved by you on 11-24 · 3 of 5 tools adopted, 1 in us
 
 ### Tests
 
-| ID | Test |
-|---|---|
-| TEST-1 | A merged fix with no defect test is refused. |
-| TEST-1 | A flow named on a feature page with no flow test fails health. |
-| TEST-2 | A test with no ID mark fails the test check. |
-| TEST-2 | The same command gives the same result on a machine and in GitHub Actions. |
-| TEST-3 | A test never seen failing doesn't count as proven. |
-| TEST-3 | A test that passes only on a second try is marked flaky. |
-| TEST-4 | A known-red test with no open issue fails health. |
-| TEST-4 | A known-red test that starts passing fails until its mark is removed. |
-| TEST-5 | A coverage drop on main's full run opens one finding. |
-| TEST-6 | A missed run is caught up at the next start. |
-| TEST-6 | A run that skipped a test names the test and why. |
-| TEST-7 | A full run over its limit shows as missed, with the slowest test named. |
-| TEST-7 | A job past its timeout is stopped and shows as failed, never as green. |
-| TEST-8 | A test beyond the limit fails health. |
-| TEST-8 | Two tests in one file for the same requirement fail health. |
+| ID | Test | Checked on |
+|---|---|---|
+| TEST-2 | **TEST-2 case 1** (an unmarked test isn't run)<br>Given: a test marked with no test case of mine<br>When: before merge<br>Then: when a change is delivered, the test is neither run nor counted in the result<br>Checked by: script | |
+| TEST-2 | **TEST-2 case 2** (the mark must point at a real case)<br>Given: a test marked with a test case that doesn't exist on any page<br>When: before merge<br>Then: when the docs check runs, it fails and names the test<br>Checked by: script | |
+| TEST-2 | **TEST-2 case 3** (one command everywhere)<br>Given: a test marked with a test case of mine<br>When: before merge<br>Then: when the before-merge run and the daily run on main both run it, both runs give that test the same result<br>Checked by: script | |
 
 ### Settings
 
