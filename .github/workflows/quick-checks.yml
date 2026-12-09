@@ -39,6 +39,10 @@ jobs:
       - name: size limits
         run: |
           python3 dev/package.py --static || { echo "FAIL size limits: dev/package.py --static names the files above"; exit 1; }
+      - name: case machinery check (a check of the checker, not an owner case's test)
+        timeout-minutes: 5
+        run: |
+          bash dev/toy/test-owner-cases.sh
   flag:
     needs: quick-checks
     if: always() && github.event_name == 'push' && needs.quick-checks.result != 'success'
