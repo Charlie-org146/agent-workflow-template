@@ -983,4 +983,4 @@ test-2-c3	land	bash dev/toy/test-owner-cases.sh oc_TEST_2_c3	TEST-2	2026-12-09	[
 feat-4-c1	covered	bash dev/toy/test-owner-cases.sh test_oc_FEAT_4_c1	FEAT-4		[FEAT-4.c1] my review is required	criterion	
 feat-4-c2	covered	bash dev/toy/test-owner-cases.sh test_oc_FEAT_4_c2	FEAT-4		[FEAT-4.c2] a new commit needs a new review	criterion	
 feat-4-c4	covered	bash dev/toy/test-owner-cases.sh test_oc_FEAT_4_c4	FEAT-4		[FEAT-4.c4] the enum files are mine	criterion	
-feat-4-c3	land	bash dev/toy/test-owner-cases.sh test_oc_FEAT_4_c3	FEAT-4		[FEAT-4.c3] the loop is the app	criterion	
+feat-4-c3	land	bash dev/toy/test-owner-cases.sh test_oc_FEAT_4_c3	FEAT-4	2026-12-09	[FEAT-4.c3] the loop is the app	criterion	
