@@ -596,3 +596,53 @@ def test_oc_FEAT_4_c3():
 def test_oc_FEAT_4_c4():
     then = case_then("FEAT-4", 4)
     assert {".loop/case-runs.tsv", ".loop/case-checkers.tsv"} <= owned(), "not the owner's; Then: " + then
+
+
+# ---- part 4d step 1: red first. FEAT-4's daily cases run in their own workflow, and the confidence figure reads them (C4897, C4898).
+REGRESSION_YML_SHA = "1903fc43e9bc405953f8076ced6923ea8431a1073ed0bfdea785843da279c88e"  # sha256 of regression.yml at 5f7905fac99f41938b4fe72bd2c15aa7e887e203
+
+
+def daily_overlay():
+    """sections.daily_overlay, imported by path (as dev/toy/test-follows-adoption.py does), or None when sections has no such function."""
+    scripts = str(ROOT / "skills" / "workflow-docs" / "scripts")
+    if scripts not in sys.path:
+        sys.path.insert(0, scripts)
+    import sections
+    return getattr(sections, "daily_overlay", None)
+
+
+def test_daily_job():
+    """4d (a check of the checker): regression.yml is as it was, and a workflow of its own runs the daily cases once a day, read only."""
+    import hashlib
+    old = ROOT / ".github" / "workflows" / "regression.yml"
+    assert old.is_file(), "DAILY JOB: no regression.yml"
+    assert hashlib.sha256(old.read_bytes()).hexdigest() == REGRESSION_YML_SHA, "DAILY JOB: regression.yml changed"
+    new = ROOT / ".github" / "workflows" / "owner-cases-daily.yml"
+    assert new.is_file(), "DAILY JOB: no owner-cases-daily.yml"
+    text = new.read_text()
+    for need in ('cron: "0 8 * * *"', "workflow_dispatch", "results-owner-cases-daily"):
+        assert need in text, "DAILY JOB: owner-cases-daily.yml lacks %s" % need
+    assert ": write" not in text, "DAILY JOB: owner-cases-daily.yml grants write"
+
+
+def test_daily_overlay():
+    """4d (a check of the checker): a daily run's line replaces the full run's result for a covered row only."""
+    import datetime
+    overlay = daily_overlay()
+    assert overlay is not None, "DAILY OVERLAY: no sections.daily_overlay"
+    now = datetime.datetime(2026, 12, 9, 12, 0, tzinfo=datetime.timezone.utc)
+    got = overlay({"a": "PASS", "c": "FAIL"}, [("c", "PASS"), ("b", "FAIL"), ("a", "FAIL")], now - datetime.timedelta(hours=1), now, {"b", "c"})
+    assert got == {"a": "PASS", "b": "FAIL", "c": "PASS"}, "DAILY OVERLAY: got %r" % (got,)
+
+
+def test_daily_stale():
+    """4d (a check of the checker): a daily run older than a day, or none read, leaves no covered row with a result."""
+    import datetime
+    overlay = daily_overlay()
+    assert overlay is not None, "DAILY STALE: no sections.daily_overlay"
+    now = datetime.datetime(2026, 12, 9, 12, 0, tzinfo=datetime.timezone.utc)
+    lines = [("c", "PASS"), ("b", "FAIL"), ("a", "FAIL")]
+    old = overlay({"a": "PASS", "c": "FAIL"}, lines, now - datetime.timedelta(hours=49), now, {"b", "c"})
+    assert old == {"a": "PASS"}, "DAILY STALE: a run 49 hours old gave %r" % (old,)
+    none = overlay({"a": "PASS", "c": "FAIL"}, None, now - datetime.timedelta(hours=1), now, {"b", "c"})
+    assert none == {"a": "PASS"}, "DAILY STALE: no daily run gave %r" % (none,)
