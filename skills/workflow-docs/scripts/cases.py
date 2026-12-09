@@ -43,6 +43,7 @@ RUNNER = "bash dev/toy/test-owner-cases.sh"
 HEADING = re.compile(r"^\*\*([A-Z][A-Z0-9]*-\d+) case (\d+)\*\*")
 REQ_ID = re.compile(r"^[A-Z][A-Z0-9]*-\d+$")
 REQ_LINE = re.compile(r"^- \*\*([A-Z][A-Z0-9]*-\d+)\*\*")
+TOPS, PAGES = {}, {}  # the checkout of a working folder; {case ID: Checked by} of a root (each read once)
 
 
 def read_enum(root, rel):
@@ -121,6 +122,11 @@ def problems(root):
             value = c["got"].get(name)
             if value and vals is not None and value not in vals:
                 out.append("%s: %s '%s' is not a value in %s (%s)" % (who, name, value, rel, c["page"]))
+    path = Path(root) / ".loop" / "regression.tsv"
+    for line in path.read_text().splitlines() if path.is_file() else []:
+        cols = line.split("\t") + [""] * 8
+        reason = why(cols, root) if line.strip() and line[0] != "#" and names(cols) else ""
+        reason and out.append("row %s names %s: %s" % (cols[0], cols[5].strip().split("]")[0] + "]", reason))
     page = Path(root) / "docs" / "wiki" / "spec-FEAT.md"
     text = page.read_text() if page.is_file() else ""
     if runs is not None and checkers is not None and "**Run moments and who checks**" in text and table_text(root) not in text:
@@ -128,17 +134,45 @@ def problems(root):
     return out
 
 
+def where(root=None):
+    """ROOT, or with none the checkout of the working folder ('.' outside a git repo), found once per working folder."""
+    if root is not None:
+        return root
+    here = os.getcwd()
+    if here not in TOPS:
+        TOPS[here] = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True).stdout.strip() or "."
+    return TOPS[here]
+
+
 def on(root=None):
     """True where the case model is on: both value files exist (C4830). Else tests and rows count as before this goal; no root: the checkout of the working folder."""
-    if root is None:
-        got = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
-        root = got.stdout.strip() or "."
-    return all((Path(root) / rel).is_file() for rel in (RUNS, CHECKERS))
+    return all((Path(where(root)) / rel).is_file() for rel in (RUNS, CHECKERS))
 
 
 def names(row):
     """True when a regression row (its columns) names an owner case: its description starts [FEAT-2.c1]."""
     return len(row) > 5 and bool(re.match(r"\[[A-Z][A-Z0-9]*-\d+\.c\d+\]", row[5].strip()))
+
+
+def why(row, root=None):
+    """'' when a regression row's case counts for it, else why not in plain words: the case is on a spec page, is a case of the row's own goal (row[3]) and is checked by a script (C4845, C4880)."""
+    m = re.match(r"\[([A-Z][A-Z0-9]*-\d+)\.c(\d+)\]", row[5].strip()) if len(row) > 5 else None
+    if not m:
+        return "it names no case"
+    key = os.path.realpath(str(where(root)))
+    if key not in PAGES:
+        PAGES[key] = {case_id(c): c["got"].get("Checked by", "") for c in read_cases(key)}
+    by = PAGES[key].get("%s.c%d" % (m.group(1), int(m.group(2))))
+    if by is None:
+        return "no such case on any page"
+    if m.group(1) != row[3]:
+        return "it is a case of %s, and the row's goal is %s" % (m.group(1), row[3] or "none")
+    return "" if by == "script" else "the owner checks it by hand" if by == "owner" else "no script checks it (Checked by: %s)" % by
+
+
+def counts(row, root=None):
+    """True when a regression row counts toward its requirement: it names a case that why() accepts."""
+    return not why(row, root)
 
 
 def unchecked(root):

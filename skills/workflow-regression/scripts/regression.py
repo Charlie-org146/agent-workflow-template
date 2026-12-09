@@ -259,6 +259,7 @@ def cmd_run(args):
     if args.tree or n > 1:
         tree = {r["id"] for r in picked if lanes.whole(root, r, {})}
         todo = [k for k in todo if (k in tree) == args.tree and (ids or k not in completion.off_pr(root))]  # an explicit id list names every row it wants (QUICK-5)
+        args.tree and not todo and print("TREE: no whole-tree row among the %d selected; nothing to run here" % len(picked))
     every, seen = todo, merged(path)
     todo.sort(key=lambda k: seen.get(k, [0, ""])[1] != "CUT")  # TD497
     if n > 1:

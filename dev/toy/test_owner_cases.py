@@ -477,6 +477,14 @@ def test_t7_tree_says_nothing_ran(tmp_path):
     assert done.returncode == 0, "TREE NOT SAID: the exit is not 0: " + shown
 
 
+def test_follows_adoption_toy():
+    """A check of the checker: the follows-adoption toy passes (older regression rows no longer run on a pull request, so this is how a pull request sees it)."""
+    toy = ROOT / "dev" / "toy" / "test-follows-adoption.py"
+    done = subprocess.run([sys.executable, str(toy)], cwd=ROOT, capture_output=True, text=True, timeout=300)
+    last = (done.stdout.strip().splitlines() or [""])[-1]
+    assert last == "ALL PASS", "TOY FAILED: last line %r, exit %d: %s" % (last, done.returncode, done.stdout + done.stderr)
+
+
 # ---- part 3: red first.
 FOUR = {"FEAT-2", "FEAT-4", "FEAT-6", "TEST-2"}
 WIKI = ROOT / "docs" / "wiki"

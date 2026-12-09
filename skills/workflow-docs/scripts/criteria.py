@@ -130,7 +130,7 @@ def test_rows(root):
         if row[6] == "defect":
             continue
         key = "" if row[3] == "-" else next((item for item in (row[3], row[0]) if ID.match(item)), "")
-        if row[1] == "draft" or (cases.on(root) and not cases.names(row)):
+        if row[1] == "draft" or (cases.on(root) and not cases.counts(row, root)):
             continue
         if key:
             linked.setdefault(key, []).append(row[0])
