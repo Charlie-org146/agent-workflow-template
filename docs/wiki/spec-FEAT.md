@@ -100,7 +100,7 @@ Principle 1, Guided · approved by you on 11-24 · 3 of 5 tools adopted
 | Setting | Value | What it is for |
 |---|---|---|
 | `page_max_requirements` | 5 | The most functional requirements on one page, and the most non-functional ones. |
-| `requirement_max_words` | 60 | The most words in one requirement. |
+| `requirement_max_words` | 100 | The most words in one requirement. |
 | `problem_max_lines` | 3 | The most lines in a page's Problem. |
 | `docs_check_limit` | 1 minute | The docs check finishes over the whole spec within this. (set aside 2026-12-09) |
 

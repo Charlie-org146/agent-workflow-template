@@ -48,7 +48,7 @@ Principle 2, Sensed · approved by you on 11-24 · 3 of 5 tools adopted, 1 in us
 | TEST-3 | Tests counted as proven that were never seen failing, plus silent retries. | 0 | Not measured yet. |
 | TEST-4 | Known-red tests with no open issue or no fix goal. (set aside 2026-12-09) | 0 | Main is red on 3 tests (#5870 to #5872) and carries 2 known-red entries that a branch added, in a home-made list. |
 | TEST-5 | Coverage drops with no finding. (set aside 2026-12-09) | 0 | Not measured yet. |
-| TEST-6 | Daily runs missed. | 0 | Scheduled every 4 hours on main. |
+| TEST-6 | Daily runs missed. | 0 | Scheduled once a day on main. |
 | TEST-7 | Share of full runs that finish within the limit. (set aside 2026-12-09) | At least `9 in 10` | On #5880 the test jobs took 10 to 13 minutes each, under a 30-minute timeout. |
 | TEST-8 | Tests beyond the limit. (set aside 2026-12-09) | 0 | 717 rows on main. The wiki says 600, and the setting is 1,300. |
 
