@@ -9,6 +9,8 @@ copies it. A test marked `case` is a counted owner-case test; a test with no
 Part 1 pushes these before cases.py and the two enum files exist, so they fail
 first on GitHub. Run: bash dev/toy/test-owner-cases.sh [test name]
 """
+import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -46,6 +48,26 @@ def make_root(tmp_path, rows):
     return tmp_path
 
 
+def case_then(req, num):
+    """The Then line of case REQ/NUM as the owner wrote it, read from the requirement's spec page row.
+
+    Part 3 copies the owner's cases onto the pages; until then there is no row and the test fails (the red).
+    """
+    heading = "**%s case %d**" % (req, num)
+    for page in sorted((ROOT / "docs" / "wiki").glob("spec-*.md")):
+        for line in page.read_text().splitlines():
+            if line.startswith("| %s |" % req) and heading in line:
+                for part in line.split("<br>"):
+                    if part.strip().startswith("Then:"):
+                        return part.split(":", 1)[1].strip().rstrip("|").strip()
+    pytest.fail("%s case %d is not on a spec page yet: part 3 copies the owner's cases there" % (req, num))
+
+
+def quoted(text):
+    """The phrases the Then puts in double quotes."""
+    return re.findall(r'"([^"]+)"', text)
+
+
 def check(root):
     """Run `cases.py check ROOT`; a missing cases.py is a failure, not a skip."""
     assert CASES.is_file(), "cases.py does not exist yet: %s" % CASES
@@ -57,6 +79,7 @@ def check(root):
 @pytest.mark.case("FEAT-2.c3")
 def test_oc_FEAT_2_c3(tmp_path):
     """FEAT-2 case 3: a case with a line missing fails the docs check, and names the case."""
+    case_then("FEAT-2", 3)
     root_ok = tmp_path / "ok"
     root_ok.mkdir()
     ok = check(make_root(root_ok, case_row("FEAT-2", lines_of())))
@@ -73,6 +96,7 @@ def test_oc_FEAT_2_c3(tmp_path):
 @pytest.mark.case("FEAT-2.c4")
 def test_oc_FEAT_2_c4(tmp_path):
     """FEAT-2 case 4: only values in the two enum files pass, written exactly as in the files."""
+    case_then("FEAT-2", 4)
     for name, kwargs, word in (("runs", {"when": "whenever"}, "whenever"),
                                ("checkers", {"by": "somebody"}, "somebody")):
         root = tmp_path / name
@@ -80,6 +104,7 @@ def test_oc_FEAT_2_c4(tmp_path):
         bad = check(make_root(root, case_row("FEAT-2", lines_of(**kwargs))))
         assert bad.returncode == 1, "a value not in the file must fail: %s" % (bad.stdout + bad.stderr)
         assert word in bad.stdout + bad.stderr, "the finding must name the value"
+        assert "FEAT-2 case 1" in bad.stdout + bad.stderr, "the finding must name the case"
     for when in ("before merge", "daily on main"):
         for by in ("script", "owner"):
             root = tmp_path / (when.replace(" ", "-") + "-" + by)
@@ -110,22 +135,49 @@ def test_t7_enum_fields(tmp_path):
 WAITS = "waits on the owner, item 97: a real page test that stays red, no proxy, no skip"
 
 
-def run_cases(*args):
+GOAL = ROOT / ".loop" / "goals" / "v140-test-cases-mine-5.md"
+REQ_LINE = re.compile(r"^- \*\*([A-Z][A-Z0-9]*-\d+)\*\*\s*(.*)$")
+
+
+def run_cases(*args, env=None):
     """Run `cases.py ARGS...`; a missing cases.py is a failure, not a skip."""
     assert CASES.is_file(), "cases.py does not exist yet: %s" % CASES
     return subprocess.run([sys.executable, "-I", str(CASES), *map(str, args)],
-                          capture_output=True, text=True, timeout=120)
+                          capture_output=True, text=True, timeout=120, env=env)
 
 
-def page_row(page, req):
-    """The text of requirement REQ's row on the real spec page (its own feature page), or ''."""
-    path = ROOT / "docs" / "wiki" / page
+def page_reqs(page, root=ROOT):
+    """{requirement ID: its statement} from the `- **ID** (tags) statement` lines of a spec page."""
+    path = Path(root) / "docs" / "wiki" / page
     assert path.is_file(), "no such page: %s" % page
+    found = {}
     for line in path.read_text().splitlines():
-        cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if line.startswith("|") and cells and cells[0].strip("*` ") == req:
-            return line
-    return ""
+        m = REQ_LINE.match(line)
+        if m:
+            found[m.group(1)] = re.sub(r"^\([^)]*\)\s*", "", m.group(2)).strip()
+    return found
+
+
+def done_line(n):
+    """The text after `reads:` of numbered done line N in the goal file, read by script, never retyped."""
+    for line in GOAL.read_text().splitlines():
+        m = re.match(r"^%d\. \S+ on \S+ reads: (.*)$" % n, line)
+        if m:
+            return m.group(1).strip()
+    pytest.fail("done line %d has no `reads:` text in the goal file" % n)
+
+
+def case_ids_on_pages():
+    """Every `FEAT-2.c1`-style ID of a case heading on the real spec pages."""
+    ids = set()
+    for page in (ROOT / "docs" / "wiki").glob("spec-*.md"):
+        ids.update("%s.c%s" % m for m in re.findall(r"\*\*([A-Z][A-Z0-9]*-\d+) case (\d+)\*\*", page.read_text()))
+    return ids
+
+
+def case_ids_marked():
+    """Every case ID a test of this file carries out, from its `case` marks."""
+    return set(re.findall(r'mark\.case\("([^"]+)"\)', Path(__file__).read_text()))
 
 
 def tests_root(tmp_path, source):
@@ -143,15 +195,23 @@ MARKED = ('import pytest\n\n\n@pytest.mark.proves("FEAT-2")\n@pytest.mark.case("
 @pytest.mark.proves("FEAT-2")
 @pytest.mark.case("FEAT-2.c1")
 def test_oc_FEAT_2_c1():
-    """FEAT-2 case 1 (%s): FEAT-2's own page row says a requirement with no case is not checked.""" % WAITS
-    row = page_row("spec-FEAT.md", "FEAT-2")
-    assert "case" in row and "not checked" in row.lower(), WAITS
+    """FEAT-2 case 1 (waits on the owner, item 97): each requirement with no case shows the Then's phrase on its page."""
+    phrases = quoted(case_then("FEAT-2", 1))
+    assert phrases, "the Then quotes the phrase the page must show; " + WAITS
+    have = {c.split(".")[0] for c in case_ids_on_pages()}
+    lacking = [r for r in page_reqs("spec-FEAT.md") if r not in have]
+    assert lacking, "the Given needs a requirement with no case on the page; " + WAITS
+    lines = (ROOT / "docs" / "wiki" / "spec-FEAT.md").read_text().splitlines()
+    for req in lacking:
+        text = " ".join(ln for ln in lines if ("**%s**" % req) in ln)
+        assert all(p in text for p in phrases), "%s must show %s on its page; %s" % (req, phrases, WAITS)
 
 
 @pytest.mark.proves("FEAT-2")
 @pytest.mark.case("FEAT-2.c2")
 def test_oc_FEAT_2_c2(tmp_path):
-    """FEAT-2 case 2: a pull request from the loop that adds or changes a case is refused, naming the case."""
+    """FEAT-2 case 2: a pull request from the loop that adds, changes or deletes a case line is refused, naming the case."""
+    case_then("FEAT-2", 2)
     before = tmp_path / "before"
     after = tmp_path / "after"
     before.mkdir()
@@ -163,28 +223,49 @@ def test_oc_FEAT_2_c2(tmp_path):
     changed = run_cases("keep", after, before)
     assert changed.returncode == 1, "a changed case must be refused: " + changed.stdout + changed.stderr
     assert "FEAT-2 case 1" in changed.stdout + changed.stderr, "the finding must name the case"
+    gone = tmp_path / "gone"
+    gone.mkdir()
+    make_root(gone, "")
+    deleted = run_cases("keep", gone, before)
+    assert deleted.returncode == 1, "a deleted case must be refused: " + deleted.stdout + deleted.stderr
+    assert "FEAT-2 case 1" in deleted.stdout + deleted.stderr, "the finding must name the case"
+
+
+def shows_not_enforced(num, targets):
+    """The FEAT-6 page test: each target requirement's lines on spec-FEAT.md carry the phrase the Then quotes."""
+    phrases = quoted(case_then("FEAT-6", num))
+    assert phrases, "the Then quotes the phrase the page must show; " + WAITS
+    assert targets, "the Given needs such a requirement on the page; " + WAITS
+    lines = (ROOT / "docs" / "wiki" / "spec-FEAT.md").read_text().splitlines()
+    for req in targets:
+        text = " ".join(ln for ln in lines if ("**%s**" % req) in ln)
+        assert all(p in text for p in phrases), "%s must show %s on its page; %s" % (req, phrases, WAITS)
 
 
 @pytest.mark.proves("FEAT-6")
 @pytest.mark.case("FEAT-6.c1")
 def test_oc_FEAT_6_c1():
-    """FEAT-6 case 1 (%s): FEAT-6's own page row says a requirement with no test is not enforced.""" % WAITS
-    row = page_row("spec-FEAT.md", "FEAT-6")
-    assert "test" in row and "not enforced" in row.lower(), WAITS
+    """FEAT-6 case 1 (waits on the owner, item 97): a requirement with a case but no test carrying it out shows the Then's phrase."""
+    marked = case_ids_marked()
+    targets = sorted({c.split(".")[0] for c in case_ids_on_pages() if c not in marked})
+    shows_not_enforced(1, targets)
 
 
 @pytest.mark.proves("FEAT-6")
 @pytest.mark.case("FEAT-6.c2")
 def test_oc_FEAT_6_c2():
-    """FEAT-6 case 2 (%s): FEAT-6's own page row says a test older than its case does not count.""" % WAITS
-    row = page_row("spec-FEAT.md", "FEAT-6")
-    assert "older" in row.lower() and "count" in row.lower(), WAITS
+    """FEAT-6 case 2 (waits on the owner, item 97): a requirement whose only test carries out no case shows the Then's phrase."""
+    marked = {c.split(".")[0] for c in case_ids_marked()}
+    text = Path(__file__).read_text()
+    proved = set(re.findall(r'mark\.proves\("([^"]+)"\)', text))
+    shows_not_enforced(2, sorted(proved - marked))
 
 
 @pytest.mark.proves("TEST-2")
 @pytest.mark.case("TEST-2.c1")
 def test_oc_TEST_2_c1(tmp_path):
-    """TEST-2 case 1: a test with no case mark is not run as an owner case, and is named."""
+    """TEST-2 case 1: a test with no case mark is neither run nor counted, and is named."""
+    case_then("TEST-2", 1)
     unmarked = MARKED + "\n\ndef test_stray():\n    pass\n"
     (tmp_path / "ok").mkdir()
     ok = run_cases("names", tests_root(tmp_path / "ok", MARKED))
@@ -198,18 +279,21 @@ def test_oc_TEST_2_c1(tmp_path):
 @pytest.mark.proves("TEST-2")
 @pytest.mark.case("TEST-2.c2")
 def test_oc_TEST_2_c2(tmp_path):
-    """TEST-2 case 2: a case mark that points at no real case is refused, naming the mark."""
+    """TEST-2 case 2: a case mark that points at no real case is refused, naming the test."""
+    case_then("TEST-2", 2)
     pointing = MARKED.replace("FEAT-2.c1", "FEAT-2.c9")
     (tmp_path / "bad").mkdir()
     bad = run_cases("names", tests_root(tmp_path / "bad", pointing))
     assert bad.returncode == 1, bad.stdout + bad.stderr
     assert "FEAT-2.c9" in bad.stdout + bad.stderr, "the finding must name the mark"
+    assert "test_oc_FEAT_2_c1" in bad.stdout + bad.stderr, "the finding must name the test"
 
 
 @pytest.mark.proves("TEST-2")
 @pytest.mark.case("TEST-2.c3")
 def test_oc_TEST_2_c3(tmp_path):
     """TEST-2 case 3: one command runs a case's test, the same on a machine and on GitHub."""
+    case_then("TEST-2", 3)
     (tmp_path / "r").mkdir()
     out = run_cases("status", tests_root(tmp_path / "r", MARKED))
     assert out.returncode == 0, out.stdout + out.stderr
@@ -218,20 +302,49 @@ def test_oc_TEST_2_c3(tmp_path):
 
 @pytest.mark.proves("FEAT-2")
 def test_t1_feat_2_text():
-    """T1 (a check of the checker): FEAT-2's page text names both value files."""
-    row = page_row("spec-FEAT.md", "FEAT-2")
-    assert "case-runs.tsv" in row and "case-checkers.tsv" in row
+    """T1 (a check of the checker): FEAT-2's statement on spec-FEAT.md equals done line 1."""
+    assert page_reqs("spec-FEAT.md").get("FEAT-2") == done_line(1)
 
 
 @pytest.mark.proves("FEAT-6")
 def test_t3_feat_6_text():
-    """T3 (a check of the checker): FEAT-6's page row exists and speaks of cases and enforcement."""
-    row = page_row("spec-FEAT.md", "FEAT-6")
-    assert "case" in row and "enforced" in row.lower()
+    """T3 (a check of the checker): FEAT-6's statement on spec-FEAT.md equals done line 3."""
+    assert page_reqs("spec-FEAT.md").get("FEAT-6") == done_line(3)
 
 
 @pytest.mark.proves("TEST-2")
 def test_t4_test_2_text():
-    """T4 (a check of the checker): TEST-2's page row speaks of the case mark and one command."""
-    row = page_row("spec-TEST.md", "TEST-2")
-    assert "mark" in row.lower() and "command" in row.lower()
+    """T4 (a check of the checker): TEST-2's statement on spec-TEST.md equals done line 4."""
+    assert page_reqs("spec-TEST.md").get("TEST-2") == done_line(4)
+
+
+@pytest.mark.proves("FEAT-2")
+def test_t7_not_checked(tmp_path):
+    """T7 (a check of the checker): a requirement with no case is marked not checked, one with a case is not."""
+    root = make_root(tmp_path, case_row("FEAT-2", lines_of()))
+    page = root / "docs" / "wiki" / "spec-FEAT.md"
+    page.write_text("### Functional requirements\n\n- **FEAT-9** (New) a fixture requirement with no case\n"
+                    "- **FEAT-2** (New) a fixture requirement with a case\n\n" + page.read_text())
+    out = run_cases("status", root)
+    assert out.returncode == 0, out.stdout + out.stderr
+    lines = out.stdout.splitlines()
+    assert any("FEAT-9" in ln and "not checked" in ln for ln in lines), out.stdout
+    assert not any("FEAT-2 " in ln + " " and "not checked" in ln for ln in lines), out.stdout
+
+
+@pytest.mark.proves("FEAT-2")
+def test_t7_cases_only(tmp_path):
+    """T7 (a check of the checker): under LOOP_CASES_ONLY=1 a regression row naming no case is dropped.
+
+    The part of T7 that runs regression.py on a fixture waits for part 4, where LOOP_CASES_ONLY lands.
+    """
+    root = make_root(tmp_path, case_row("FEAT-2", lines_of()))
+    rows = ["named\ta\tb\tc\td\t[FEAT-2.c1] a fixture row", "unnamed\ta\tb\tc\td\ta fixture row with no case"]
+    (root / ".loop" / "regression.tsv").write_text("\n".join(rows) + "\n")
+    plain = {k: v for k, v in os.environ.items() if k != "LOOP_CASES_ONLY"}
+    every = run_cases("rows", root, env=plain)
+    assert every.returncode == 0, every.stdout + every.stderr
+    assert "named" in every.stdout and "unnamed" in every.stdout, every.stdout
+    only = run_cases("rows", root, env=dict(plain, LOOP_CASES_ONLY="1"))
+    assert only.returncode == 0, only.stdout + only.stderr
+    assert "unnamed" not in only.stdout and "named" in only.stdout, only.stdout
