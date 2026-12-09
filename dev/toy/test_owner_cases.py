@@ -23,7 +23,8 @@ CASES = ROOT / "skills" / "workflow-docs" / "scripts" / "cases.py"
 
 RUNS = "value\tmeaning\nbefore merge\tfixture\ndaily on main\tfixture\n"
 CHECKERS = "value\tmeaning\nscript\tfixture\nowner\tfixture\n"
-HEAD = "### Tests\n\n| ID | Test | Checked on |\n|---|---|---|\n"
+BLOCKING = "value\tmeaning\nyes\tfixture\nno\tfixture\n"
+HEAD ="### Tests\n\n| ID | Test | Checked on |\n|---|---|---|\n"
 
 
 def case_row(req, lines):
@@ -31,19 +32,25 @@ def case_row(req, lines):
     return "| %s | %s | |\n" % (req, "<br>".join(lines))
 
 
-def lines_of(when="before merge", by="script", drop=None):
-    """The fixture's own four lines (made up here, not an owner case)."""
-    got = {"Given": "a fixture", "When": when, "Then": "a fixture result", "Checked by": by}
+def lines_of(when="before merge", by="script", drop=None, blocking="yes", swap=None):
+    """The fixture's own five lines in order (made up here, not an owner case): Given, When, Then, Checked by, Blocking.
+    drop names a part to leave out; swap names two parts to put in each other's place."""
+    got = [("Given", "a fixture"), ("When", when), ("Then", "a fixture result"), ("Checked by", by), ("Blocking", blocking)]
     if drop:
-        del got[drop]
-    return ["**FEAT-2 case 1** (fixture)"] + ["%s: %s" % kv for kv in got.items()]
+        got = [kv for kv in got if kv[0] != drop]
+    if swap:
+        names = [name for name, _ in got]
+        i, j = names.index(swap[0]), names.index(swap[1])
+        got[i], got[j] = got[j], got[i]
+    return ["**FEAT-2 case 1** (fixture)"] + ["%s: %s" % kv for kv in got]
 
 
 def make_root(tmp_path, rows):
-    """A throwaway repo root: the two enum files and one spec page."""
+    """A throwaway repo root: the three value files and one spec page."""
     (tmp_path / ".loop").mkdir()
     (tmp_path / ".loop" / "case-runs.tsv").write_text(RUNS)
     (tmp_path / ".loop" / "case-checkers.tsv").write_text(CHECKERS)
+    (tmp_path / ".loop" / "case-blocking.tsv").write_text(BLOCKING)
     (tmp_path / "docs" / "wiki").mkdir(parents=True)
     (tmp_path / "docs" / "wiki" / "spec-FEAT.md").write_text(HEAD + rows)
     return tmp_path
@@ -79,25 +86,31 @@ def check(root):
 @pytest.mark.proves("FEAT-2")
 @pytest.mark.case("FEAT-2.c3")
 def test_oc_FEAT_2_c3(tmp_path):
-    """FEAT-2 case 3: a case with a line missing fails the docs check, and names the case."""
+    """FEAT-2 case 3: a case missing one of its five parts (given, when, then, checked by, blocking), or with them in another order, fails the docs check, and names the case."""
     root_ok = tmp_path / "ok"
     root_ok.mkdir()
     ok = check(make_root(root_ok, case_row("FEAT-2", lines_of())))
-    assert ok.returncode == 0, ok.stdout + ok.stderr
-    for line in ("Given", "When", "Then"):
-        root = tmp_path / ("no-" + line)
+    assert ok.returncode == 0, "a case with all five parts in order must pass: " + ok.stdout + ok.stderr
+    for line in ("Given", "When", "Then", "Checked by", "Blocking"):
+        root = tmp_path / ("no-" + line.replace(" ", "-"))
         root.mkdir()
         bad = check(make_root(root, case_row("FEAT-2", lines_of(drop=line))))
         assert bad.returncode == 1, "a case with no %s line must fail: %s" % (line, bad.stdout + bad.stderr)
         assert "FEAT-2 case 1" in bad.stdout + bad.stderr, "the finding must name the case"
+    swapped = tmp_path / "swapped"
+    swapped.mkdir()
+    bad = check(make_root(swapped, case_row("FEAT-2", lines_of(swap=("When", "Then")))))
+    assert bad.returncode == 1, "a case with two parts swapped must fail: " + bad.stdout + bad.stderr
+    assert "FEAT-2 case 1" in bad.stdout + bad.stderr, "the finding must name the case"
 
 
 @pytest.mark.proves("FEAT-2")
 @pytest.mark.case("FEAT-2.c4")
 def test_oc_FEAT_2_c4(tmp_path):
-    """FEAT-2 case 4: only values in the two enum files pass, written exactly as in the files."""
+    """FEAT-2 case 4: only values in the three value files pass (When in case-runs.tsv, Checked by in case-checkers.tsv, Blocking in case-blocking.tsv), written exactly as in the files."""
     for name, kwargs, word in (("runs", {"when": "whenever"}, "whenever"),
-                               ("checkers", {"by": "somebody"}, "somebody")):
+                               ("checkers", {"by": "somebody"}, "somebody"),
+                               ("blocking", {"blocking": "maybe"}, "maybe")):
         root = tmp_path / name
         root.mkdir()
         bad = check(make_root(root, case_row("FEAT-2", lines_of(**kwargs))))
@@ -110,6 +123,11 @@ def test_oc_FEAT_2_c4(tmp_path):
             root.mkdir()
             ok = check(make_root(root, case_row("FEAT-2", lines_of(when=when, by=by))))
             assert ok.returncode == 0, "%s / %s must pass: %s" % (when, by, ok.stdout + ok.stderr)
+    for blocking in ("yes", "no"):
+        root = tmp_path / ("blocking-" + blocking)
+        root.mkdir()
+        ok = check(make_root(root, case_row("FEAT-2", lines_of(blocking=blocking))))
+        assert ok.returncode == 0, "Blocking %s must pass: %s" % (blocking, ok.stdout + ok.stderr)
 
 
 def test_t7_enum_fields(tmp_path):
@@ -654,7 +672,7 @@ def test_oc_FEAT_4_c3():
 @pytest.mark.daily
 def test_oc_FEAT_4_c4():
     then = case_then("FEAT-4", 4)
-    assert {".loop/case-runs.tsv", ".loop/case-checkers.tsv"} <= owned(), "not the owner's; Then: " + then
+    assert {".loop/case-runs.tsv", ".loop/case-checkers.tsv", ".loop/case-blocking.tsv"} <= owned(), "not the owner's; Then: " + then
     assert any(p.get("require_code_owner_review") and p.get("required_approving_review_count", 0) >= 1 for p in main_rules()), "off; Then: " + then
     bypass_selfcheck()
     ok, message = bypass_verdict(main_rulesets())
