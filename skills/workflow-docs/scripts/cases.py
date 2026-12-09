@@ -2,12 +2,13 @@
 """The owner's test cases on the spec pages (goal v140-test-cases-mine-5), parts 1 and 2.
 
 A case is one row of a spec page's Tests table: the requirement ID, then the
-case's lines joined by <br> (a heading `**FEAT-2 case 1** (title)`, then
-`Given: ...`, `When: ...`, `Then: ...`, `Checked by: ...`), then the owner's
-`Checked on` cell. The When value must be a value in .loop/case-runs.tsv and the
-Checked by value one in .loop/case-checkers.tsv, written exactly as in the file.
-Only the owner writes a case or changes those two files; this script reads them
-and never writes.
+case's five parts in this order joined by <br> (a heading `**FEAT-2 case 1** (title)`,
+then `Given: ...`, `When: ...`, `Then: ...`, `Checked by: ...`, `Blocking: ...`), then
+the owner's `Checked on` cell. A case missing a part, or with them in another order,
+is a finding. The When value must be a value in .loop/case-runs.tsv, the Checked by
+value one in .loop/case-checkers.tsv and the Blocking value one in
+.loop/case-blocking.tsv, written exactly as in the file. Only the owner writes a
+case or changes those three files; this script reads them and never writes.
 
   cases.py check [ROOT]      exit 0 when clean; exit 1 with one finding per line,
                              each naming the case ("FEAT-2 case 1") and the bad value
@@ -36,9 +37,10 @@ import sys
 from pathlib import Path
 
 os.environ.update(GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1", GIT_EDITOR="true", GIT_ASKPASS="true", SSH_ASKPASS="true")  # no prompt ever blocks (DEL-10)
-LINES = ("Given", "When", "Then", "Checked by")
+LINES = ("Given", "When", "Then", "Checked by", "Blocking")
 RUNS = ".loop/case-runs.tsv"
 CHECKERS = ".loop/case-checkers.tsv"
+BLOCKING = ".loop/case-blocking.tsv"
 TESTS = "dev/toy/test_owner_cases.py"
 RUNNER = "bash dev/toy/test-owner-cases.sh"
 HEADING = re.compile(r"^\*\*([A-Z][A-Z0-9]*-\d+) case (\d+)\*\*")
@@ -62,7 +64,7 @@ def cells_of(line):
 
 
 def parse_page(text, page):
-    """Every case row in a page's text, as dicts: page, req, num, got (the four lines), row, on (Checked on)."""
+    """Every case row in a page's text, as dicts: page, req, num, got (the five parts), order (the part names as they appear), row, on (Checked on)."""
     found = []
     for line in text.splitlines():
         if not line.startswith("|"):
@@ -74,12 +76,13 @@ def parse_page(text, page):
         head = HEADING.match(parts[0])
         if not head:
             continue
-        got = {}
+        got, order = {}, []
         for part in parts[1:]:
             name, sep, value = part.partition(":")
             if sep and name.strip() in LINES:
                 got[name.strip()] = value.strip()
-        found.append({"page": page, "req": head.group(1), "num": int(head.group(2)), "got": got,
+                order.append(name.strip())
+        found.append({"page": page, "req": head.group(1), "num": int(head.group(2)), "got": got, "order": order,
                       "row": line.strip(), "on": cells[2] if len(cells) > 2 else ""})
     return found
 
@@ -112,14 +115,16 @@ def problems(root):
     """One finding per problem: a missing line, a value not in its file. With the case model off (a value file missing) nothing at all (C4841)."""
     if not on(root):
         return []
-    runs, checkers = read_enum(root, RUNS), read_enum(root, CHECKERS)
+    runs, checkers, blocking = read_enum(root, RUNS), read_enum(root, CHECKERS), read_enum(root, BLOCKING)
     out = []
     for c in read_cases(root):
         who = "%s case %d" % (c["req"], c["num"])
         for name in LINES:
             if not c["got"].get(name):
                 out.append("%s: no %s line (%s)" % (who, name, c["page"]))
-        for name, vals, rel in (("When", runs, RUNS), ("Checked by", checkers, CHECKERS)):
+        if c["order"] != [n for n in LINES if n in c["order"]]:
+            out.append("%s: its parts are not in the order %s (%s)" % (who, ", ".join(LINES), c["page"]))
+        for name, vals, rel in (("When", runs, RUNS), ("Checked by", checkers, CHECKERS), ("Blocking", blocking, BLOCKING)):
             value = c["got"].get(name)
             if value and vals is not None and value not in vals:
                 out.append("%s: %s '%s' is not a value in %s (%s)" % (who, name, value, rel, c["page"]))
