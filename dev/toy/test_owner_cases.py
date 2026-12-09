@@ -348,3 +348,113 @@ def test_t7_cases_only(tmp_path):
     only = run_cases("rows", root, env=dict(plain, LOOP_CASES_ONLY="1"))
     assert only.returncode == 0, only.stdout + only.stderr
     assert "unnamed" not in only.stdout and "named" in only.stdout, only.stdout
+
+
+# ---- part 3: red first.
+FOUR = {"FEAT-2", "FEAT-4", "FEAT-6", "TEST-2"}
+WIKI = ROOT / "docs" / "wiki"
+
+
+def owned():
+    path = ROOT / ".github" / "CODEOWNERS"
+    assert path.is_file(), "no code owners file yet"
+    rows = [ln.split() for ln in path.read_text().splitlines() if ln.strip() and not ln.startswith("#")]
+    return {r[0].lstrip("/") for r in rows if chr(64) + "jcl2018" in r[1:]}
+
+
+def main_rules():
+    import json
+    out = subprocess.run(["gh", "api", "repos/{owner}/{repo}/rules/branches/main"],
+                         capture_output=True, text=True)
+    assert out.returncode == 0, "needs gh and a token: " + out.stderr
+    return [x.get("parameters", {}) for x in json.loads(out.stdout) if x.get("type") == "pull_request"]
+
+
+def tests_rows(page):
+    sec = page.read_text().partition("### Tests")[2].split("\n### ")[0]
+    return [ln for ln in sec.splitlines() if ln.startswith("|") and not ln.startswith(("| ID", "|---"))]
+
+
+@pytest.mark.proves("TEST-2")
+def test_t8_proves_only(tmp_path):
+    src = MARKED + '\n\n@pytest.mark.proves("FEAT-2")\ndef test_only_proves():\n    pass\n'
+    out = run_cases("names", make_tests_root(tmp_path, src))
+    assert out.returncode == 1 and "test_only_proves" in out.stdout, out.stdout + out.stderr
+
+
+@pytest.mark.proves("FEAT-4")
+def test_t2_feat_4_text():
+    text = page_reqs("spec-FEAT.md").get("FEAT-4")
+    assert text == done_line(2) and len(text.split()) <= 60, text
+
+
+@pytest.mark.proves("FEAT-2")
+def test_t5_tables():
+    page = (WIKI / "spec-FEAT.md").read_text()
+    where = page.partition("### Where it runs")[2].split("\n### ")[0]
+    assert "**Who writes what**" in where and "**Run moments and who checks**" in where, "no tables yet"
+    out = run_cases("table", ROOT)
+    assert out.returncode == 0 and out.stdout.strip() in where, out.stdout + out.stderr
+
+
+@pytest.mark.proves("FEAT-4")
+def test_t6_codeowners():
+    need = {".github/CODEOWNERS", ".loop/case-runs.tsv", ".loop/case-checkers.tsv",
+            "skills/workflow-docs/scripts/spec_data.tsv"}
+    have = owned()
+    assert need <= have, "not owned yet: %s" % sorted(need - have)
+    assert any(p.startswith("docs/wiki/spec-") for p in have), "spec pages not owned"
+    keys = [w.name for w in (ROOT / ".github" / "workflows").glob("*.yml")
+            if re.search(r"(private|app)[_-]?key", w.read_text(), re.I)]
+    assert not keys, "app key in %s" % keys
+
+
+@pytest.mark.proves("TEST-2")
+def test_t8_set_aside_pages():
+    old = [r for p in sorted(WIKI.glob("spec-*.md")) for r in tests_rows(p) if r.split("|")[1].strip() not in FOUR]
+    assert not old, "%d old Tests rows remain" % len(old)
+    lines = (ROOT / ".loop" / "retired.tsv").read_text().splitlines()
+    kept = [ln.split("\t") for ln in lines if ln.startswith("case\t")]
+    assert kept and all(len(k) == 5 and k[4] for k in kept), "no readable case lines"
+
+
+@pytest.mark.proves("TEST-2")
+def test_t9_cases_and_rows():
+    text = "\n".join(p.read_text() for p in WIKI.glob("spec-*.md"))
+    script = re.findall(r"\*\*([A-Z][A-Z0-9]*-\d+) case (\d+)\*\*[^\n]*Checked by: script", text)
+    have = {c.split(".")[0] for c in case_ids_on_pages()}
+    assert FOUR <= have, "no case yet for %s" % sorted(FOUR - have)
+    rows = (ROOT / ".loop" / "regression.tsv").read_text()
+    assert not [s for s in script if "[%s.c%s]" % s not in rows], "a script case has no row"
+
+
+@pytest.mark.proves("FEAT-4")
+@pytest.mark.case("FEAT-4.c1")
+def test_oc_FEAT_4_c1():
+    then = case_then("FEAT-4", 1)
+    assert any(p.get("require_code_owner_review") for p in main_rules()), "off; Then: " + then
+
+
+@pytest.mark.proves("FEAT-4")
+@pytest.mark.case("FEAT-4.c2")
+def test_oc_FEAT_4_c2():
+    then = case_then("FEAT-4", 2)
+    assert any(p.get("require_last_push_approval") or p.get("dismiss_stale_reviews_on_push")
+               for p in main_rules()), "off; Then: " + then
+
+
+@pytest.mark.proves("FEAT-4")
+@pytest.mark.case("FEAT-4.c3")
+def test_oc_FEAT_4_c3():
+    try:
+        case_then("FEAT-4", 3)
+    except pytest.fail.Exception:
+        pass
+    pytest.fail("waits on the owner, item 98")
+
+
+@pytest.mark.proves("FEAT-4")
+@pytest.mark.case("FEAT-4.c4")
+def test_oc_FEAT_4_c4():
+    then = case_then("FEAT-4", 4)
+    assert {".loop/case-runs.tsv", ".loop/case-checkers.tsv"} <= owned(), "not the owner's; Then: " + then
