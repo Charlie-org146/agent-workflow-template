@@ -216,14 +216,11 @@ def names_findings(root):
 
 
 def reviewed(root):
-    """The Reviewed requirement IDs of the spec pages, by audit.py's rule: a `- ID: **Reviewed DATE**` line, or an `**Unreviewed**` one on a page with a `Review: **Reviewed ` line."""
+    """The Reviewed requirement IDs of the spec pages, in page order: the lines `- **ID** (Reviewed) ...` and `- **ID** (Reviewed, Sensed) ...`, the pages' own status word.
+    audit.py :79 still reads the old form (`- ID: **Reviewed DATE**` and a `Review: **Reviewed ` line), which is on no page: a finding, not fixed here."""
     found = []
     for page in spec_pages(root):
-        lines = page.read_text().splitlines()
-        signed = any(ln.startswith("Review: **Reviewed ") for ln in lines)
-        for m in filter(None, (re.match(r"^- ([A-Z][A-Z0-9]*-\d+): \*\*(Unreviewed|Reviewed \d{4}-\d\d-\d\d)\*\*", ln) for ln in lines)):
-            if signed or m.group(2).startswith("Reviewed"):
-                found.append(m.group(1))
+        found += [m.group(1) for m in (re.match(r"^- \*\*([A-Z][A-Z0-9]*-\d+)\*\* \(Reviewed[,)]", ln) for ln in page.read_text().splitlines()) if m]
     return list(dict.fromkeys(found))
 
 
