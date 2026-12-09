@@ -37,7 +37,7 @@ def cells_of(line):
 
 
 def read_cases(root):
-    """Every case on the spec pages: (page, requirement, number, {line name: value}, [lines seen])."""
+    """Every case on the spec pages, as (page name, requirement ID, case number, {line name: value})."""
     found = []
     for page in sorted((Path(root) / "docs" / "wiki").glob("spec-*.md")):
         for line in page.read_text().splitlines():
@@ -88,6 +88,9 @@ def cmd_check(root):
 
 
 def main(argv):
+    if argv and argv[0] in ("--help", "-h"):
+        print(__doc__)
+        return 0
     if not argv or argv[0] != "check":
         print(__doc__)
         return 2

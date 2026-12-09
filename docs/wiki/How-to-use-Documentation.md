@@ -66,6 +66,8 @@ Upgrading a repo whose pages still have Summary and Criteria:
 
 `criteria.py` joins page paths with `/` on every OS, so a page is named `docs/wiki/Setup.md` on Windows too.
 
+`python3 skills/workflow-docs/scripts/cases.py check` reads the owner's test cases on the spec pages and the two value files `.loop/case-runs.tsv` and `.loop/case-checkers.tsv`, and exits 1 naming each case with a value not in those files.
+
 Rollback is reverting that commit.
 
 | You say | What happens |
