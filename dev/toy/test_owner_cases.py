@@ -178,7 +178,7 @@ def case_ids_marked():
     return set(re.findall(r'mark\.case\("([^"]+)"\)', Path(__file__).read_text()))
 
 
-def tests_root(tmp_path, source):
+def make_tests_root(tmp_path, source):
     """A throwaway root: the fixture case on FEAT-2 and one test file, FEAT-2 case 1 as the owner's case."""
     root = make_root(tmp_path, case_row("FEAT-2", lines_of()))
     (root / "dev" / "toy").mkdir(parents=True)
@@ -270,10 +270,10 @@ def test_oc_TEST_2_c1(tmp_path):
     """TEST-2 case 1: a test with no case mark is neither run nor counted, and is named."""
     unmarked = MARKED + "\n\ndef test_stray():\n    pass\n"
     (tmp_path / "ok").mkdir()
-    ok = run_cases("names", tests_root(tmp_path / "ok", MARKED))
+    ok = run_cases("names", make_tests_root(tmp_path / "ok", MARKED))
     assert ok.returncode == 0, ok.stdout + ok.stderr
     (tmp_path / "bad").mkdir()
-    bad = run_cases("names", tests_root(tmp_path / "bad", unmarked))
+    bad = run_cases("names", make_tests_root(tmp_path / "bad", unmarked))
     assert bad.returncode == 1, bad.stdout + bad.stderr
     assert "test_stray" in bad.stdout + bad.stderr, "the finding must name the unmarked test"
 
@@ -284,7 +284,7 @@ def test_oc_TEST_2_c2(tmp_path):
     """TEST-2 case 2: a case mark that points at no real case is refused, naming the test."""
     pointing = MARKED.replace("FEAT-2.c1", "FEAT-2.c9")
     (tmp_path / "bad").mkdir()
-    bad = run_cases("names", tests_root(tmp_path / "bad", pointing))
+    bad = run_cases("names", make_tests_root(tmp_path / "bad", pointing))
     assert bad.returncode == 1, bad.stdout + bad.stderr
     assert "FEAT-2.c9" in bad.stdout + bad.stderr, "the finding must name the mark"
     assert "test_oc_FEAT_2_c1" in bad.stdout + bad.stderr, "the finding must name the test"
@@ -295,7 +295,7 @@ def test_oc_TEST_2_c2(tmp_path):
 def test_oc_TEST_2_c3(tmp_path):
     """TEST-2 case 3: one command runs a case's test, the same on a machine and on GitHub."""
     (tmp_path / "r").mkdir()
-    out = run_cases("status", tests_root(tmp_path / "r", MARKED))
+    out = run_cases("status", make_tests_root(tmp_path / "r", MARKED))
     assert out.returncode == 0, out.stdout + out.stderr
     assert "bash dev/toy/test-owner-cases.sh oc_FEAT_2_c1" in out.stdout, out.stdout
 
