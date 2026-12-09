@@ -984,9 +984,9 @@ feat-4-c1	covered	bash dev/toy/test-owner-cases.sh test_oc_FEAT_4_c1	FEAT-4		[FE
 feat-4-c2	covered	bash dev/toy/test-owner-cases.sh test_oc_FEAT_4_c2	FEAT-4		[FEAT-4.c2] a new commit needs a new review	criterion	
 feat-4-c4	covered	bash dev/toy/test-owner-cases.sh test_oc_FEAT_4_c4	FEAT-4		[FEAT-4.c4] the enum files are mine	criterion	
 feat-4-c3	land	bash dev/toy/test-owner-cases.sh test_oc_FEAT_4_c3	FEAT-4	2026-12-09	[FEAT-4.c3] the loop is the app	criterion	
-feat-2-c5	land	bash dev/toy/test-owner-cases.sh test_oc_FEAT_2_c5	FEAT-2		[FEAT-2.c5] a failure that doesn't block	criterion	
-feat-2-c6	land	bash dev/toy/test-owner-cases.sh test_oc_FEAT_2_c6	FEAT-2		[FEAT-2.c6] a broken test still blocks	criterion	
+feat-2-c5	land	bash dev/toy/test-owner-cases.sh test_oc_FEAT_2_c5	FEAT-2	2026-12-09	[FEAT-2.c5] a failure that doesn't block	criterion	
+feat-2-c6	land	bash dev/toy/test-owner-cases.sh test_oc_FEAT_2_c6	FEAT-2	2026-12-09	[FEAT-2.c6] a broken test still blocks	criterion	
 goal-2-c1	covered	bash dev/toy/test-owner-cases.sh test_oc_GOAL_2_c1	GOAL-2		[GOAL-2.c1] one required check	criterion	
-goal-2-c2	land	bash dev/toy/test-owner-cases.sh test_oc_GOAL_2_c2	GOAL-2		[GOAL-2.c2] the tables decide	criterion	
-test-6-c1	land	bash dev/toy/test-owner-cases.sh test_oc_TEST_6_c1	TEST-6		[TEST-6.c1] a stale daily result counts as none	criterion	
-rls-5-c1	land	bash dev/toy/test-owner-cases.sh test_oc_RLS_5_c1	RLS-5		[RLS-5.c1] promotion needs my blocking cases green	criterion	
+goal-2-c2	land	bash dev/toy/test-owner-cases.sh test_oc_GOAL_2_c2	GOAL-2	2026-12-09	[GOAL-2.c2] the tables decide	criterion	
+test-6-c1	land	bash dev/toy/test-owner-cases.sh test_oc_TEST_6_c1	TEST-6	2026-12-09	[TEST-6.c1] a stale daily result counts as none	criterion	
+rls-5-c1	land	bash dev/toy/test-owner-cases.sh test_oc_RLS_5_c1	RLS-5	2026-12-09	[RLS-5.c1] promotion needs my blocking cases green	criterion	
