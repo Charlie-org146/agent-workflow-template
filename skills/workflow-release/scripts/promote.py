@@ -9,7 +9,9 @@ usage: promote.py gate SHA --skips-result "RESULT <counts> @ SHA" [--run ID] [--
        promote.py start [--skips-cmd CMD] [--dry]                   when due: run the skips rows here, then dispatch promote.yml (the watcher's start)
        promote.py bootstrap [--yes]                                 cut production from main's head (the OWNER's step; --yes pushes it)
 
-Codes: PROMOTE_RED, PROMOTE_PENDING, PROMOTE_MISSING (the full run, or the quick-checks run, of that exact commit), PROMOTE_SKIPS_RED,
+The gate checks, in order: the commit is on main; its merge-queue quick-checks run passed; the daily owner cases (owner-cases-daily.yml) passed within 48 hours;
+the pinned full-run workflow; the skips RESULT; the full run and the quick-checks push run of that exact commit. A red, pending or missing run all refuse.
+Codes: PROMOTE_RED, PROMOTE_PENDING, PROMOTE_MISSING (the merge-queue run, the daily run, the full run, or the quick-checks run, of that exact commit), PROMOTE_SKIPS_RED,
 PROMOTE_SKIPS_MISSING, PROMOTE_NOT_MAIN, PROMOTE_SHA_MISMATCH. The skips RESULT is attested by whoever dispatches the promotion; nothing signs it.
 Every run is read by gh (a fake gh on PATH in the rows); nothing here pushes production: promote.yml does, fast-forward only."""
 import argparse
@@ -22,6 +24,9 @@ import sys
 os.environ.update(GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1", GIT_EDITOR="true", GIT_ASKPASS="true", SSH_ASKPASS="true")
 FULL, QUICK = "regression.yml", "quick-checks.yml"  # the workflow files whose push runs on main prove a commit
 MAIN, PROD = "main", "production"
+SHA = [""]  # the commit the gate is judging, for the refusals that are not about one commit's run
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gh_runs  # noqa: E402  (the read-only run lists, next to this script)
 
 
 def sh(*argv, cwd=None):
@@ -99,9 +104,49 @@ def pin_verdict(sha):
     return None
 
 
+def queue_verdict(sha, repo):
+    """The merge-queue (merge_group) quick-checks run of exactly this commit must have passed: red, pending and missing all refuse (owner RLS-5 case 1)."""
+    got = gh_runs.queue_runs(sha, repo)
+    fix = "wait for the merge queue's run of this commit, or promote a commit that went through the queue"
+    if got is None:
+        return refuse("PROMOTE_MISSING", "gh could not list the merge-queue quick-checks runs", sha, "check gh is signed in, then promote again")
+    if not got:
+        return refuse("PROMOTE_MISSING", "no merge-queue quick-checks run (merge_group) for this commit: missing", sha, fix)
+    last = sorted(got, key=lambda r: (r.get("createdAt", ""), r.get("attempt", 0)))[-1]
+    if last.get("status") != "completed":
+        return refuse("PROMOTE_PENDING", "the merge-queue quick-checks run %s is %s" % (last.get("databaseId"), last.get("status")), sha, "retry when the run ends")
+    if last.get("conclusion") != "success":
+        return refuse("PROMOTE_RED", "the merge-queue quick-checks run %s ended %s" % (last.get("databaseId"), last.get("conclusion")), sha, "fix main forward, then promote a green commit")
+    return None
+
+
+def daily_verdict(repo, now):
+    """The newest completed daily owner-cases run on main must be a success and at most 48 hours old; a newer run still going counts for nothing."""
+    import datetime
+    got = gh_runs.daily_runs(repo)
+    done = sorted((r for r in (got or []) if r.get("status") == "completed"), key=lambda r: (r.get("createdAt", ""), r.get("attempt", 0)))
+    last = done[-1] if done else None
+    try:
+        made = datetime.datetime.strptime(last.get("createdAt", ""), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc) if last else None
+    except ValueError:
+        made = None
+    if made is None or now - made > datetime.timedelta(hours=48):
+        return refuse("PROMOTE_MISSING", "the daily owner cases (owner-cases-daily.yml) have no run on main within 48 hours", sha_of(), "run owner-cases-daily.yml on main, then promote again")
+    if last.get("conclusion") != "success":
+        return refuse("PROMOTE_RED", "the daily owner cases run %s ended %s" % (last.get("databaseId"), last.get("conclusion")), sha_of(), "fix the failing owner case on main, then promote again")
+    return None
+
+
+def sha_of():
+    return SHA[0]
+
+
 def gate(sha, skips, repo, run_id):
+    import datetime
     sha = sha.strip()
-    for step in (lambda: lineage(sha), lambda: pin_verdict(sha), lambda: skips_verdict(skips, sha), lambda: verdict(FULL, "full", sha, repo, run_id),
+    SHA[0] = sha
+    now = datetime.datetime.now(datetime.timezone.utc)
+    for step in (lambda: lineage(sha), lambda: queue_verdict(sha, repo), lambda: daily_verdict(repo, now), lambda: pin_verdict(sha), lambda: skips_verdict(skips, sha), lambda: verdict(FULL, "full", sha, repo, run_id),
                  lambda: verdict(QUICK, "quick-checks", sha, repo, "")):
         why = step()
         if why:
