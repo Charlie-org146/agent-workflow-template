@@ -1073,3 +1073,24 @@ def test_promote_gate_set_aside(tmp_path):
     done = subprocess.run([sys.executable, str(PROMOTE), "gate", sha], cwd=repo, env=env, capture_output=True, text=True, timeout=120)
     text = done.stdout + done.stderr
     assert done.returncode == 0 and "PROMOTE_OK" in text, "a main commit with a green merge-queue run and a fresh green daily run must be promoted with no full run, no push run, no skips line and no pin: exit %d: %s" % (done.returncode, text)
+
+
+def test_full_workflow_set_aside(tmp_path):
+    """A check of the checker, not an owner case (step 6; console C5138): the full regression workflow's own row picker, as regression.yml carries it,
+    never picks a row set aside by a .loop/retired.tsv row line, on a level target or on a target naming that row. Red until S6b-7b."""
+    text = (ROOT / ".github" / "workflows" / "regression.yml").read_text()
+    script = text.split("python3 - $L <<'PY'\n", 1)[1].split("\n          def gh(", 1)[0]
+    pick = "\n".join(line[10:] for line in script.split("\n"))
+    pick += '\nprint(" ".join(sorted(r[0] for r in rows(".loop/regression.tsv") if len(r) > 2 and wanted(r))))\n'
+    repo = fresh(tmp_path, "fullaside")
+    (repo / ".loop").mkdir()
+    head = "# id\tlevel\tcommand\tgoal\tseen_red\tdescription\tcategory\tlink\n"
+    (repo / ".loop" / "regression.tsv").write_text(head + "".join("%s\tland\techo %s\t-\t2026-01-01\tA row.\tcriterion\t\n" % (n, n) for n in ("kept", "gone")))
+    (repo / ".loop" / "retired.tsv").write_text("row\tgone\t-\t-\tset aside by this test\n")
+    (repo / "pick.py").write_text(pick)
+    got = {}
+    for target in ("land", "gone"):
+        done = subprocess.run([sys.executable, "-I", "pick.py"], cwd=repo, env=dict(os.environ, REGRESSION_TARGET=target), capture_output=True, text=True, timeout=60)
+        got[target] = (done.returncode, done.stdout.strip().splitlines()[-1:], done.stderr.strip()[-300:])
+    assert got["land"][:2] == (0, ["kept"]), "the land target must pick only the row not set aside: %r" % (got["land"],)
+    assert "gone" not in " ".join(got["gone"][1]), "a target naming a set-aside row must not pick it: %r" % (got["gone"],)
