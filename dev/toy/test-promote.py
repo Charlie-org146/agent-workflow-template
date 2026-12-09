@@ -87,12 +87,13 @@ GREEN = "RESULT 2 passed (0 reused), 0 known, 0 failed, 0 unproven @ "
 
 
 def case_ok():
+    """Reworded (console C5125): the gate reads only lineage, the merge-queue run and the daily owner cases; no full run, push run or skips line."""
     here, s = repo()
-    env = fake_gh({"regression.yml": [one(s["b"])], "quick-checks.yml": [one(s["b"], rid=12)], **ex(s["b"])})
-    rc, out = run(here, env, "gate", s["b"], "--skips-result", GREEN + s["b"])
-    check(rc == 0 and "PROMOTE_OK" in out, "a main commit with a green full run, a green quick-checks run and a green skips run is promoted (ok): %s" % out.strip()[:80])
-    rc, out = run(here, env, "message", s["b"], "--skips-result", GREEN + s["b"])
-    check(s["b"] in out and "run 11" in out and "RESULT 2 passed" in out, "the record keeps the commit, the run and the skips RESULT line (ok)")
+    env = fake_gh(ex(s["b"]))
+    rc, out = run(here, env, "gate", s["b"])
+    check(rc == 0 and "PROMOTE_OK" in out, "a main commit with a green merge-queue run and a green daily run, and no other run, is promoted (ok): %s" % out.strip()[:80])
+    rc, out = run(here, env, "message", s["b"])
+    check(s["b"] in out and "merge-queue run 13" in out, "the record keeps the commit and the merge-queue run the gate judged (ok)")
 
 
 def case_red():
@@ -156,19 +157,18 @@ def case_mismatch():
 
 
 def case_start():
+    """Reworded (console C5125): when due the watcher's start dispatches promote.yml with the sha only; no skips rows are run."""
     here, s = repo()
     os.makedirs(os.path.join(here, ".loop"))
-    open(os.path.join(here, ".loop", "regression-skips.tsv"), "w").write("# id\treason\ns1\tmacOS only\n")
-    result = "RESULT 1 passed (0 reused), 0 known, 0 failed, 0 unproven"
     for limit, started in ((2, True), (99, False)):
         open(os.path.join(here, ".loop", "config.json"), "w").write(json.dumps({"promote_after_goals": limit}))
         env = fake_gh({})
         log = os.path.join(env["PATH"].split(os.pathsep)[0], "calls.log")
-        rc, out = run(here, env, "start", "--skips-cmd", "echo " + result)
+        rc, out = run(here, env, "start")
         calls = open(log).read().splitlines() if os.path.exists(log) else []
         if started:
-            want = "workflow run promote.yml -f sha=%s -f skips_result=%s @ %s" % (s["c"], result, s["c"])
-            check(rc == 0 and calls == [want] and "PROMOTION_STARTED" in out, "when due the watcher's start runs the skips rows and dispatches promote.yml with the sha and the RESULT line @ sha, nothing else (start): %s" % calls)
+            want = "workflow run promote.yml -f sha=%s" % s["c"]
+            check(rc == 0 and calls == [want] and "PROMOTION_STARTED" in out, "when due the watcher's start dispatches promote.yml with the sha, nothing else (start): %s" % calls)
         else:
             check(rc == 0 and calls == [] and "not due" in out, "when not due nothing is dispatched (start)")
         check(git(here, "rev-parse", "origin/production") == s["a"], "start moved nothing: production is where it was (start)")
@@ -176,11 +176,8 @@ def case_start():
     env = fake_gh({})
     log = os.path.join(env["PATH"].split(os.pathsep)[0], "calls.log")
     git(here, "update-ref", "refs/remotes/origin/main", s["b"])
-    rc, out = run(here, env, "start", "--skips-cmd", "echo " + result)
+    rc, out = run(here, env, "start")
     check(rc == 2 and "not origin/main" in out and not os.path.exists(log), "a checkout that is not origin/main dispatches nothing (start)")
-    git(here, "update-ref", "refs/remotes/origin/main", s["c"])
-    rc, out = run(here, env, "start", "--skips-cmd", "false")
-    check(rc == 2 and "exited 1" in out and not os.path.exists(log), "a failing skips run dispatches nothing (start)")
 
 
 def case_health():
@@ -206,9 +203,10 @@ def case_cover():
 
 
 def case_openissue():
-    """A green full run of the exact sha promotes while an open main-red issue exists: promotion reads run status only, never issues (the hold step was removed by task 16 goal 1)."""
+    """A commit the gate passes promotes while an open main-red issue exists: promotion reads run status only, never issues (the hold step was removed by task 16
+    goal 1; reworded, console C5125: only the merge-queue and daily runs are given)."""
     here, s = repo()
-    env = fake_gh({"regression.yml": [one(s["b"])], "quick-checks.yml": [one(s["b"], rid=12)], **ex(s["b"])})
+    env = fake_gh(ex(s["b"]))
     folder = env["PATH"].split(os.pathsep)[0]
     script = open(os.path.join(folder, "gh")).read()
     marker = 'elif a[:1] == ["api"]:'
@@ -216,8 +214,8 @@ def case_openissue():
     script = script.replace(marker, 'elif a[:1] == ["issue"]:\n    open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "calls.log"), "a").write(" ".join(a) + "\\n")\n'
                             '    print(json.dumps([{"number": 12, "title": "main red", "labels": [{"name": "main-red"}]}]))\n' + marker, 1)
     open(os.path.join(folder, "gh"), "w").write(script)
-    rc, out = run(here, env, "gate", s["b"], "--skips-result", GREEN + s["b"])
-    check(rc == 0 and "PROMOTE_OK" in out, "a green full run of the exact sha promotes while an open main-red issue exists (openissue): %s" % out.strip()[:80])
+    rc, out = run(here, env, "gate", s["b"])
+    check(rc == 0 and "PROMOTE_OK" in out, "a commit with a green merge-queue run and daily run promotes while an open main-red issue exists (openissue): %s" % out.strip()[:80])
     log = os.path.join(folder, "calls.log")
     check(not os.path.exists(log) or "issue" not in open(log).read(), "the promotion makes no gh issue call at all: it reads run status only (openissue)")
     # negative control (finding 14, C692): the same fake gh does log an issue call when one is made, so the check above can fail

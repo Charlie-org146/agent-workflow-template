@@ -1336,3 +1336,6 @@ row	how-we-build-1-b	regression.tsv	2026-12-09	description kept in regression.ts
 row	printed-lines-need-exit	regression.tsv	2026-12-09	description kept in regression.tsv
 row	levels-printed-unchanged	regression.tsv	2026-12-09	description kept in regression.tsv
 row	touches-pr-uncommitted	regression.tsv	2026-12-09	description kept in regression.tsv
+row	promote-red	regression.tsv	2026-12-09	description kept in regression.tsv
+row	promote-skips	regression.tsv	2026-12-09	description kept in regression.tsv
+row	promote-sha-mismatch	regression.tsv	2026-12-09	description kept in regression.tsv
