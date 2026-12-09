@@ -74,7 +74,7 @@ import os, re, shutil, sys, tempfile
 # anchored on its ID and status word, with its wording. Copies of the pages, each broken one way, prove the check fails: no line, the wording changed,
 # no status word. The old check (a sealed 'Reviewed 2026-11-08' line, or Unreviewed or 'moved to' plus an r1 revision row) and DEL-1's leg are gone:
 # the seals and the revision tables are not on the spec pages (task-end list).
-WANT = [("FEAT-6", "New, Sensed", 'Every Reviewed requirement has at least one passing test on main. One without shows as "not enforced".'),
+WANT = [("FEAT-6", "New, Sensed", 'Every Reviewed requirement has at least one test case of mine that passes on main: a script case by a passing test, a case checked by me by my latest check. One without shows as "not enforced".'),
         ("TEST-1", "New", "Every Reviewed requirement, whole flow and fixed issue has its kind of test: requirement, flow or defect. A fix leaves a defect test behind."),
         ("TEST-3", "New", "A test counts as proven only after it was seen failing. A flaky test is marked, never silently retried, and its first failure stays on record.")]
 

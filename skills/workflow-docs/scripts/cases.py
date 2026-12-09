@@ -34,6 +34,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+os.environ.update(GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1", GIT_EDITOR="true", GIT_ASKPASS="true", SSH_ASKPASS="true")  # no prompt ever blocks (DEL-10)
 LINES = ("Given", "When", "Then", "Checked by")
 RUNS = ".loop/case-runs.tsv"
 CHECKERS = ".loop/case-checkers.tsv"
@@ -106,12 +107,11 @@ def case_id(case):
 
 
 def problems(root):
-    """One finding per problem: a missing enum file, a missing line, a value not in its file."""
+    """One finding per problem: a missing line, a value not in its file. With the case model off (a value file missing) nothing at all (C4841)."""
+    if not on(root):
+        return []
     runs, checkers = read_enum(root, RUNS), read_enum(root, CHECKERS)
     out = []
-    for rel, vals in ((RUNS, runs), (CHECKERS, checkers)):
-        if vals is None:
-            out.append("NOTE %s is missing, so no value is checked against it" % rel)
     for c in read_cases(root):
         who = "%s case %d" % (c["req"], c["num"])
         for name in LINES:

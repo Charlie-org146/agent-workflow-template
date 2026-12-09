@@ -36,7 +36,7 @@ check("an old own tag stays own, and a source's own tag is kept", s.bullets("[A]
 check("a bullet cell is migrated to itself", s.bullets(new) == new)
 check("Adoption is the adopted lines over all lines", s.adoption("- [A](u): adopted<br>- [B](v): adapted<br>- [C](w): planned") == 33 and s.adoption("- [A](u): adopted") == 100)
 check("negative control: adapted and planned lines count 0, and no lines is not measured", s.adoption("- [A](u): adapted<br>- [B](v): planned") == 0 and s.adoption("") is None)
-tests = [["t1", "land", "x", "DEL-1"], ["t2", "land", "x", "DEL-1"], ["t3", "land", "x", "DEL-2"], ["t4", "land", "x", "OTHER"]]
+tests = [["t1", "land", "x", "DEL-1", "", "[DEL-1.c1] a"], ["t2", "land", "x", "DEL-1", "", "[DEL-1.c2] b"], ["t3", "land", "x", "DEL-2", "", "[DEL-2.c1] c"], ["t4", "land", "x", "OTHER"]]
 runs = {"t1": "PASS", "t2": "FAIL", "t3": "PASS"}
 row = "[DEL-1 Every change (absorbs DEL-2)](https://x.test/wiki/Delivery) ([DEL-1 flow](f.svg))"
 check("Confidence is the passing share of the requirement's tests, absorbed IDs included", s.confidence(row, tests, runs) == "67% (2 of 3)")
