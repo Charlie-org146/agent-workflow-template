@@ -190,14 +190,13 @@ MARKED = ('import pytest\n\n\n@pytest.mark.proves("FEAT-2")\n@pytest.mark.case("
           'def test_oc_FEAT_2_c1():\n    pass\n')
 
 
-def status_says(tmp_path, req, num, with_case, rows="", runs=""):
-    """Item 97 (C4930): the throwaway root of a Given, `cases.py status` run on it, and an assert that the report holds the line "REQ: phrase"
-    for each phrase the case's Then quotes. The page holds REQ as a Reviewed requirement in both forms the scripts read (audit.py's Reviewed
-    line and marker, and cases.py's requirement line), its script case only when with_case, and a test file that carries out no case."""
+def status_says(tmp_path, req, num, with_case, rows="", runs="", tag="Reviewed"):
+    """Item 97 (C4930, C4954): the throwaway root of a Given, `cases.py status` run on it, and an assert that the report holds the line "REQ: phrase"
+    for each phrase the case's Then quotes. The page holds REQ as one requirement line in the form the real pages use, "- **ID** (TAG) statement",
+    TAG being Reviewed or a tagged form such as "Reviewed, Sensed"; its script case only when with_case, and a test file that carries out no case."""
     phrases = quoted(case_then(req, num))
     assert phrases, "WAITS: the Then of %s case %d quotes no phrase yet; %s" % (req, num, WAITS)
-    head = ("### Functional requirements\n\n- **%s** (New) a fixture statement\n- %s: **Reviewed 2026-12-01** a fixture statement\n\n"
-            "Review: **Reviewed 2026-12-01** by the owner\n\n" % (req, req))
+    head = "### Functional requirements\n\n- **%s** (%s) a fixture statement\n\n" % (req, tag)
     lines = ["**%s case 1** (fixture)" % req, "Given: a fixture", "When: before merge", "Then: a fixture result", "Checked by: script"]
     root = make_root(tmp_path, case_row(req, lines) if with_case else "")
     page = root / "docs" / "wiki" / "spec-FEAT.md"
@@ -288,7 +287,7 @@ def shows_not_enforced(num, targets):
 @pytest.mark.case("FEAT-6.c1")
 def test_oc_FEAT_6_c1(tmp_path):
     """FEAT-6 case 1: a Reviewed requirement with a script case that no row carries out shows as "not enforced" in the case status report."""
-    status_says(tmp_path, "FEAT-6", 1, with_case=True)
+    status_says(tmp_path, "FEAT-6", 1, with_case=True, tag="Reviewed, Sensed")
 
 
 @pytest.mark.proves("FEAT-6")
