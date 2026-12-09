@@ -223,6 +223,13 @@ def cmd_run(args):
             row["level"] == "covered" and print("SKIP %s: covered" % row["id"])
         else:
             picked.append(row)
+    if os.environ.get("LOOP_CASES_ONLY"):  # TEST-2: only the rows naming a before-merge case; cases.py, beside this skill, is the one rule
+        cases = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "workflow-docs", "scripts", "cases.py")
+        os.path.isfile(cases) or sys.exit("REFUSED: LOOP_CASES_ONLY needs cases.py at %s. Fix: install workflow-docs beside workflow-regression." % cases)
+        named = subprocess.run([sys.executable, cases, "rows", root], cwd=root, capture_output=True, text=True, timeout=120)
+        named.returncode and sys.exit("REFUSED: cases.py rows failed: " + named.stderr.strip()[:300])
+        total, picked = len(picked), [row for row in picked if row["id"] in set(named.stdout.splitlines())]
+        print("CASES ONLY: kept %d of %d rows (rows naming a before-merge case; the rest are set aside under TEST-2)" % (len(picked), total))
     if args.target == "land" and args.reuse and args.tier and not ids:  # the goal lane leaves out what a PR shard leaves out: rows nightly in regression-limits.tsv (they still run nightly)
         nightly = completion.lane_left_out(root, print)  # not off_pr: the lane keeps every security or private row, armed table or not, from the base's or this branch's tags
         left = [row["id"] for row in picked if row["id"] in nightly]

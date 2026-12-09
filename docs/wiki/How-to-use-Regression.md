@@ -40,7 +40,7 @@ Keep tests visible and enforced:
 /workflow-regression workflow
 ```
 
-Today `LOOP_CASES_ONLY` is read by `cases.py rows`, which keeps only the rows of `.loop/regression.tsv` whose description starts with an owner case such as `[FEAT-2.c1]`; `regression_rows.py` reads every row, and the regression row reader takes the switch in part 4.
+Under `LOOP_CASES_ONLY=1` (set in `regression-pr.yml`) a pull request's shards run only the rows naming a before-merge case, found by `cases.py rows` in the workflow-docs skill beside this one; `regression.py run` refuses if that file is missing and never falls back to every row. The scheduled run on main runs every row.
 
 A row must be seen failing once before it counts. Known failures don't block, and each other failing row gets one issue.
 
