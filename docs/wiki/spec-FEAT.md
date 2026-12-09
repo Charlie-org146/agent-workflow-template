@@ -17,21 +17,41 @@ Principle 1, Guided · approved by you on 11-24 · 3 of 5 tools adopted
 | In a pull request | A change to a page waits for my approving review. |
 | In the quick checks and health | The docs check reads every page. |
 
+**Who writes what**
+
+| Thing | Who writes it | Who can change it | Enforced by | Today |
+|---|---|---|---|---|
+| Principles, features, requirement text | AI drafts, I approve | only with my approval | GitHub: code owners and my approving review (FEAT-4) | by rule only |
+| Test cases (the Tests table on each page) | me | only me | the same (FEAT-4) | by rule only |
+| Test code | AI | AI, but each test carries out one of my cases | the docs check (TEST-2) | not built |
+| Code, plans, briefs | AI | AI | reviews and the red team | in use |
+| Merges and pushes | AI, under my standing approval | — | my standing-approve rule and the merge checks | in use |
+| Releases, privacy, the Rules page | me | me | my rules | in use, by hand |
+
+**Run moments and who checks**
+
+| Field | Value | Meaning |
+|---|---|---|
+| Runs | before merge | The case's test runs on a goal's pull request, before it is merged. |
+| Runs | daily on main | The case's test runs in the scheduled run on main, every day. |
+| Checked by | script | A test carries the case out, on GitHub Actions. |
+| Checked by | owner | The owner checks the case by hand and writes the date of the latest check on its page. |
+
 ### Functional requirements
 
 - **FEAT-1** (Changed) A feature is one page with one promise, under exactly one principle, written as one source file in docs/wiki. Its sections, in this order: Problem, Where it runs, Functional requirements, Non-functional requirements, Non-goals, Success metrics, Tests, Settings, Reference, Revisions. The published GitHub wiki page adds what is generated: today's values, test results, settings and revisions.
   - *What changed:* The metrics and the tests are two tables after the requirements, one row per requirement. Adds Where it runs and Settings. The source file holds only what I write, and the GitHub wiki page adds the generated parts, so a refreshed number never needs my approval.
-- **FEAT-2** (Changed) Each requirement is one flat statement, with exactly one success metric and at least one test. The metric has a target and today's value, and detailed rules go in the tests. A number that could change is a setting: the requirement names it, and the page shows its value from the settings file.
+- **FEAT-2** (Changed) Each requirement is one flat statement with one success metric, with a target and today's value. Its test cases are mine, each given, when, then, with when it runs from case-runs.tsv and who checks it from case-checkers.tsv; the loop never adds or changes one. One with none shows as not checked. A changeable number is a setting it names.
   - *What changed:* Adds "flat", today's value and the last sentence, which is your rule on numbers. The limit of five moves to FEAT-8.
 - **FEAT-3** (New) Every requirement has a permanent ID that's never reused or renumbered. Tests, issues and pull requests point at that ID.
-- **FEAT-4** (Changed) Only my approval makes a requirement Reviewed, given as a GitHub review. I'm the code owner of what I write (the spec pages, the release briefs and the settings file), so a pull request that changes any of it merges only after I approve its latest commit. The loop works as its own GitHub App and can't approve.
+- **FEAT-4** (Changed) Only my approval makes a requirement or a test case Reviewed, given as a GitHub review. I'm the code owner of the spec pages with their test cases, the release briefs and the settings file, so a change to any of them merges only after I approve its latest commit. The loop is its own GitHub App and can't approve.
   - *What changed:* Was: only typed words naming one ID. Now: my approval is a GitHub review of the exact change, and GitHub refuses the merge without it. The loop gets its own GitHub App, so it can't approve for me. A revision is one approved pull request.
 - **FEAT-5** (Changed) Every feature names the standard, tool or system it follows, with a link and one tag: adopted, adapted or own. Adopted means in use, proven by a file or a GitHub setting. A requirement built on a tool names it in its text, and a home-made tool where an adopted one exists needs a written reason.
   - *What changed:* Adds that adopted means in use, with proof. Adds your rule on naming the tool. Adds that a home-made tool needs a written reason where an adopted one exists.
 
 ### Non-functional requirements
 
-- **FEAT-6** (New, Sensed) Every Reviewed requirement has at least one passing test on main. One without shows as "not enforced".
+- **FEAT-6** (New, Sensed) Every Reviewed requirement has at least one test case of mine that passes on main: a script case by a passing test, a case checked by me by my latest check. One without shows as "not enforced".
 - **FEAT-7** (New, Fast) The docs check runs over the whole spec in under `1 minute`.
 - **FEAT-8** (New, Small) A feature stays small enough to review in one sitting: at most `5` functional and `5` non-functional requirements, and at most `60` words in a requirement.
 

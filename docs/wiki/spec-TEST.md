@@ -23,7 +23,7 @@ Principle 2, Sensed · approved by you on 11-24 · 3 of 5 tools adopted, 1 in us
 ### Functional requirements
 
 - **TEST-1** (New) Every Reviewed requirement, whole flow and fixed issue has its kind of test: requirement, flow or defect. A fix leaves a defect test behind.
-- **TEST-2** (New) Tests are pytest tests in one format, each marked with the ID it proves. One command runs them everywhere: on a machine, or in GitHub Actions.
+- **TEST-2** (New) Tests are pytest tests in one format, each marked with the ID it proves and the test case of mine it carries out. A test that carries out none is neither run nor counted when a change is delivered. One command runs them everywhere: on a machine, or in GitHub Actions.
 - **TEST-3** (New) A test counts as proven only after it was seen failing. A flaky test is marked, never silently retried, and its first failure stays on record.
 - **TEST-4** (New) No test stays parked. A test known to be red is a strict expected failure in pytest, naming its open GitHub issue and its fix goal. A major release needs none left.
 - **TEST-5** (New) Coverage is measured on main's full run with pytest's coverage plugin, and a drop opens a finding.
