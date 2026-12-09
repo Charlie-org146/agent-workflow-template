@@ -128,8 +128,37 @@ def _latest_full(slug, ids):
             rows = [x.split("\t") for d, _, fs in os.walk(tmp) for f in fs for x in open(os.path.join(d, f), encoding="utf-8").read().splitlines() if x[:1] != "#"]
         results = {x[0]: x[1] for x in rows if len(x) > 1}
         if len(set(results) & set(ids)) * 5 >= len(ids) * 4:
-            return results
+            return _daily(slug, results)
     return None
+
+
+def daily_overlay(results, lines, ran_at, now, covered):
+    """C4897: the results with the covered rows read from the daily run's lines ((row id, state); None: no run read). A line for a row not covered is ignored; a run over 48 hours old, or none, leaves no covered row a result, never a pass."""
+    import datetime
+    out = {k: v for k, v in results.items() if k not in covered}
+    if lines is not None and now - ran_at <= datetime.timedelta(hours=48):
+        out.update({k: v for k, v in lines if k in covered})
+    return out
+
+
+def _daily(slug, results):
+    """The latest completed owner-cases-daily run on main, laid over `results` by daily_overlay for the covered rows."""
+    import datetime, json, subprocess, tempfile
+    import cases
+    try:
+        with open(os.path.join(cases.where(), ".loop", "regression.tsv"), encoding="utf-8") as table:
+            covered = {c[0] for c in (x.split("\t") for x in table) if c[1:2] == ["covered"]}
+    except OSError:
+        covered = set()
+    now, lines, ran_at = datetime.datetime.now(datetime.timezone.utc), None, None
+    got = subprocess.run(["gh", "run", "list", "-R", slug, "--workflow", "owner-cases-daily.yml", "--branch", "main", "--limit", "1", "--json", "databaseId,conclusion,createdAt"], capture_output=True, text=True)
+    last = (json.loads(got.stdout) if got.returncode == 0 and got.stdout.strip() else [])[:1]
+    if last and last[0]["conclusion"] in ("success", "failure"):
+        ran_at = datetime.datetime.strptime(last[0]["createdAt"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run(["gh", "run", "download", str(last[0]["databaseId"]), "-R", slug, "-p", "results-*", "-D", tmp], capture_output=True, text=True)
+            lines = [(x[0], x[1]) for d, _, fs in os.walk(tmp) for f in fs for x in (y.split("\t") for y in open(os.path.join(d, f), encoding="utf-8").read().splitlines() if y[:1] != "#") if len(x) > 1]
+    return daily_overlay(results, lines, ran_at or now, now, covered)
 
 
 def confidence(row, tests, runs):

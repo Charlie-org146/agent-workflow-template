@@ -567,7 +567,8 @@ def test_t9_cases_and_rows():
 @pytest.mark.daily
 def test_oc_FEAT_4_c1():
     then = case_then("FEAT-4", 1)
-    assert any(p.get("require_code_owner_review") for p in main_rules()), "off; Then: " + then
+    assert any(p.get("require_code_owner_review") and p.get("required_approving_review_count", 0) >= 1 for p in main_rules()), "off; Then: " + then
+    assert any(p.startswith("docs/wiki/spec-") for p in owned()), "spec pages not the owner's; Then: " + then
 
 
 @pytest.mark.proves("FEAT-4")
@@ -575,7 +576,7 @@ def test_oc_FEAT_4_c1():
 @pytest.mark.daily
 def test_oc_FEAT_4_c2():
     then = case_then("FEAT-4", 2)
-    assert any(p.get("require_last_push_approval") or p.get("dismiss_stale_reviews_on_push")
+    assert any(p.get("required_approving_review_count", 0) >= 1 and (p.get("require_last_push_approval") or p.get("dismiss_stale_reviews_on_push"))
                for p in main_rules()), "off; Then: " + then
 
 
@@ -596,6 +597,7 @@ def test_oc_FEAT_4_c3():
 def test_oc_FEAT_4_c4():
     then = case_then("FEAT-4", 4)
     assert {".loop/case-runs.tsv", ".loop/case-checkers.tsv"} <= owned(), "not the owner's; Then: " + then
+    assert any(p.get("require_code_owner_review") and p.get("required_approving_review_count", 0) >= 1 for p in main_rules()), "off; Then: " + then
 
 
 # ---- part 4d step 1: red first. FEAT-4's daily cases run in their own workflow, and the confidence figure reads them (C4897, C4898).

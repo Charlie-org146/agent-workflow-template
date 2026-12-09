@@ -40,7 +40,7 @@ Keep tests visible and enforced:
 /workflow-regression workflow
 ```
 
-Under `LOOP_CASES_ONLY=1` (set in `regression-pr.yml`) a pull request's shards run only the rows naming a before-merge case, found by `cases.py rows` in the workflow-docs skill beside this one; `regression.py run` refuses if that file is missing and never falls back to every row. The scheduled run on main runs every row. When `--tree` is given and no whole-tree row was selected, `regression.py run` says so in a line, `TREE: no whole-tree row among the N selected; nothing to run here`; its result and exit do not change.
+Under `LOOP_CASES_ONLY=1` (set in `regression-pr.yml`) a pull request's shards run only the rows naming a before-merge case, found by `cases.py rows` in the workflow-docs skill beside this one; `regression.py run` refuses if that file is missing and never falls back to every row. The scheduled run on main runs every row. When `--tree` is given and no whole-tree row was selected, `regression.py run` says so in a line, `TREE: no whole-tree row among the N selected; nothing to run here`; its result and exit do not change. Three covered rows, `feat-4-c1`, `feat-4-c2` and `feat-4-c4`, run only in `owner-cases-daily.yml`; `levels.py` excuses them by console C4907, and an excuse is never a pass.
 
 A row must be seen failing once before it counts. Known failures don't block, and each other failing row gets one issue.
 
