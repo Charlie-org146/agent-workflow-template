@@ -731,6 +731,65 @@ def test_daily_stale():
     assert none == {"a": "PASS"}, "DAILY STALE: no daily run gave %r" % (none,)
 
 
+def daily_toy(root):
+    """A toy root with one daily-on-main case (FEAT-2 case 1), one covered row t6row naming it, and a git repo with an origin remote."""
+    make_root(root, case_row("FEAT-2", lines_of(when="daily on main")))
+    (root / ".loop" / "regression.tsv").write_text("t6row\tcovered\ttrue\tFEAT-2\t\t[FEAT-2.c1] a fixture row\tcriterion\t\n")
+    git_in(root, "init", "-q")
+    git_in(root, "remote", "add", "origin", "https://github.com/example-org/toy.git")
+    return root
+
+
+def test_daily_reader_error(tmp_path):
+    """C5016 (a check of the checker): when the daily reader cannot read (gh exits 1 on every call), the case status shows READER ERROR with the error, never "no result".
+
+    The fake gh is the test's own, on PATH. Red first: today the status turns any reader error into "no result".
+    """
+    root = daily_toy(fresh(tmp_path, "toy"))
+    bindir = fresh(tmp_path, "errbin")
+    (bindir / "gh").write_text("#!%s\nimport sys\nsys.stderr.write('gh: the fixture reader is broken\\n')\nsys.exit(1)\n" % sys.executable)
+    (bindir / "gh").chmod(0o755)
+    env = dict(os.environ, PATH=str(bindir) + os.pathsep + os.environ["PATH"])
+    done = run_cases("status", root, env=env)
+    assert done.returncode == 0, "cases.py status must still exit 0: " + done.stdout + done.stderr
+    block, inside = [], False
+    for line in done.stdout.splitlines():
+        inside = line.startswith("FEAT-2 case 1") or (inside and line.startswith(" "))
+        if inside:
+            block.append(line)
+    mine = [line for line in block if "daily on main: t6row READER ERROR:" in line]
+    assert mine and mine[0].split("READER ERROR:", 1)[1].strip(), "the case must show a READER ERROR line with its text: " + done.stdout
+    assert not any("no result" in line for line in mine), "a reader error must not read as no result: " + mine[0]
+
+
+def test_daily_source(tmp_path, monkeypatch):
+    """C5007 (a check of the checker): the answer of the daily reader (sections._daily, through gh on PATH) decides the covered row's result.
+
+    Called from the toy root, twice, with a run made an hour ago whose download says PASS the first time and FAIL the second: t6row is PASS, then FAIL, whatever
+    the results given in. Both sides shown in one test; guards the BD9e-b switch (console C5017). No owner case drives FEAT-6's "passes on main" (FEAT-6 cases 1 and 2
+    are about "not enforced"), so no owner case is attached to this test.
+    """
+    import datetime
+    scripts = str(ROOT / "skills" / "workflow-docs" / "scripts")
+    if scripts not in sys.path:
+        sys.path.insert(0, scripts)
+    import sections
+    root = daily_toy(fresh(tmp_path, "toy"))
+    made = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    listing = [{"words": ["owner-cases-daily.yml"], "runs": [{"databaseId": 4242, "conclusion": "success", "createdAt": made}]}]
+    old = os.getcwd()
+    got = []
+    try:
+        os.chdir(root)
+        for state in ("PASS", "FAIL"):
+            env = fake_gh(fresh(tmp_path, "fake" + state), listing, {"owner-cases-results.tsv": "# started 1\nt6row\t%s\n" % state})
+            monkeypatch.setenv("PATH", env["PATH"])
+            got.append(sections._daily("example-org/toy", {"t6row": "FAIL"}).get("t6row"))
+    finally:
+        os.chdir(old)
+    assert got == ["PASS", "FAIL"], "the daily answer must decide t6row: got %r" % (got,)
+
+
 # ---- BD9a: the owner's six new cases (console C4996), red first. Each test builds a toy, clause by clause to its Given. The words a test asserts for the
 # code of BD9b to BD9d are my reading of the case's Then; the code that makes them pass may need those words changed with the owner's Then in view.
 OWNER_RUN = ["bash", "dev/toy/test-owner-cases.sh", "-m", "case and not daily"]  # the command the quick-checks step "owner cases (before merge, every PR)" runs
