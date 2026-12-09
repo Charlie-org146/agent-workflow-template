@@ -59,8 +59,10 @@ Principle 1, Guided · approved by you on 11-24 · 10 of 14 tools adopted
 
 ### Tests
 
-| ID | Test |
-|---|---|
+| ID | Test | Checked on |
+|---|---|---|
+| GOAL-2 | **GOAL-2 case 1** (one required check)<br>Given: main's merge rules on GitHub<br>When: daily on main<br>Then: when they are read, the only required check is quick-checks, and merges go through the merge queue<br>Checked by: script<br>Blocking: yes | |
+| GOAL-2 | **GOAL-2 case 2** (the tables decide)<br>Given: a test case whose "When" value is "daily on main"<br>When: before merge<br>Then: when quick-checks runs on a pull request, that case's test is not run<br>Checked by: script<br>Blocking: yes | |
 
 ### Settings
 

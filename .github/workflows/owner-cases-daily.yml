@@ -36,7 +36,7 @@ jobs:
           open(out, "w").write("# started %d\n" % time.time())
           for line in open(".loop/regression.tsv", encoding="utf-8"):
               cells = line.rstrip("\n").split("\t") + [""] * 8
-              if line[0] == "#" or cells[1] != "covered" or not re.match(r"\[FEAT-4\.c\d+\]", cells[5]):
+              if line[0] == "#" or cells[1] != "covered" or not re.match(r"\[(FEAT-4|GOAL-2)\.c\d+\]", cells[5]):
                   continue
               seen += 1
               done = subprocess.run(cells[2], shell=True, capture_output=True, text=True)

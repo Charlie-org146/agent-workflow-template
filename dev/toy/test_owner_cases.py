@@ -9,9 +9,11 @@ copies it. A test marked `case` is a counted owner-case test; a test with no
 Part 1 pushes these before cases.py and the two enum files exist, so they fail
 first on GitHub. Run: bash dev/toy/test-owner-cases.sh [test name]
 """
+import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -24,7 +26,7 @@ CASES = ROOT / "skills" / "workflow-docs" / "scripts" / "cases.py"
 RUNS = "value\tmeaning\nbefore merge\tfixture\ndaily on main\tfixture\n"
 CHECKERS = "value\tmeaning\nscript\tfixture\nowner\tfixture\n"
 BLOCKING = "value\tmeaning\nyes\tfixture\nno\tfixture\n"
-HEAD ="### Tests\n\n| ID | Test | Checked on |\n|---|---|---|\n"
+HEAD = "### Tests\n\n| ID | Test | Checked on |\n|---|---|---|\n"
 
 
 def case_row(req, lines):
@@ -513,7 +515,7 @@ def test_follows_adoption_toy():
 
 
 # ---- part 3: red first.
-FOUR = {"FEAT-2", "FEAT-4", "FEAT-6", "TEST-2"}
+FOUR = {"FEAT-2", "FEAT-4", "FEAT-6", "TEST-2", "GOAL-2", "TEST-6", "RLS-5"}  # the requirements with cases of the owner's on their pages (the name is from part 3; console C5001 added the last three)
 WIKI = ROOT / "docs" / "wiki"
 
 
@@ -727,3 +729,214 @@ def test_daily_stale():
     assert old == {"a": "PASS"}, "DAILY STALE: a run 49 hours old gave %r" % (old,)
     none = overlay({"a": "PASS", "c": "FAIL"}, None, now - datetime.timedelta(hours=1), now, {"b", "c"})
     assert none == {"a": "PASS"}, "DAILY STALE: no daily run gave %r" % (none,)
+
+
+# ---- BD9a: the owner's six new cases (console C4996), red first. Each test builds a toy, clause by clause to its Given. The words a test asserts for the
+# code of BD9b to BD9d are my reading of the case's Then; the code that makes them pass may need those words changed with the owner's Then in view.
+OWNER_RUN = ["bash", "dev/toy/test-owner-cases.sh", "-m", "case and not daily"]  # the command the quick-checks step "owner cases (before merge, every PR)" runs
+
+
+def fresh(tmp_path, name):
+    """A new empty folder under tmp_path."""
+    root = tmp_path / name
+    root.mkdir()
+    return root
+
+
+def toy_runner(root, rows, source):
+    """A toy repo root that runs like this one: the value files and one page of ROWS, this runner and cases.py copied, and one toy test file."""
+    make_root(root, rows)
+    (root / "dev" / "toy").mkdir(parents=True)
+    shutil.copy(ROOT / "dev" / "toy" / "test-owner-cases.sh", root / "dev" / "toy" / "test-owner-cases.sh")
+    (root / "dev" / "toy" / "test_owner_cases.py").write_text(source)
+    shutil.copytree(CASES.parent, root / "skills" / "workflow-docs" / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
+    return root
+
+
+def toy_source(body, header=""):
+    """One toy test, test_oc_FEAT_2_c1, carrying out case FEAT-2.c1 (the fixture case) with BODY as its lines."""
+    return header + 'import pytest\n\n\n@pytest.mark.proves("FEAT-2")\n@pytest.mark.case("FEAT-2.c1")\ndef test_oc_FEAT_2_c1():\n' + body
+
+
+def run_owner_cases(root):
+    """The owner-cases command of the quick-checks step, run in the toy root."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("PYTEST")}
+    return subprocess.run(OWNER_RUN, cwd=root, capture_output=True, text=True, timeout=300, env=env)
+
+
+def names_case(text, req, num):
+    """True when TEXT names case REQ/NUM as `REQ case N`, `REQ.cN` or by its toy test's name."""
+    return any(word in text for word in ("%s case %d" % (req, num), "%s.c%d" % (req, num), "oc_%s_c%d" % (req.replace("-", "_"), num)))
+
+
+@pytest.mark.proves("FEAT-2")
+@pytest.mark.case("FEAT-2.c5")
+def test_oc_FEAT_2_c5(tmp_path):
+    """FEAT-2 case 5: a case marked "Blocking: no" whose test fails; when the quick checks run, they pass and list the test case as a non-blocking failure.
+
+    My reading of the Then: the owner-cases command exits 0 and its output says "non-blocking" and names the case. BD9b sets the real wording.
+    """
+    root = toy_runner(fresh(tmp_path, "toy"), case_row("FEAT-2", lines_of(blocking="no")), toy_source('    assert False, "the toy case fails on its own assertion"\n'))
+    done = run_owner_cases(root)
+    text = done.stdout + done.stderr
+    assert done.returncode == 0, "a failing case marked Blocking: no must not fail the run: exit %d: %s" % (done.returncode, text)
+    assert "non-blocking" in text.lower() and names_case(text, "FEAT-2", 1), "the run must list the case as a non-blocking failure: " + text
+
+
+@pytest.mark.proves("FEAT-2")
+@pytest.mark.case("FEAT-2.c6")
+def test_oc_FEAT_2_c6(tmp_path):
+    """FEAT-2 case 6: a case marked "Blocking: no" whose test cannot run (it crashes before its check, or cannot be loaded); when the quick checks run, they fail and name the test case.
+
+    Two toys: one test that raises before its check, one test file that cannot be imported. My reading: exit not 0, and the output names the case. A collection
+    error names the file, not the case, so the import toy is expected red on the naming assert until the run names the case from the tables.
+    """
+    toys = (("raises", "", '    raise RuntimeError("the toy case raises before its check")\n'),
+            ("import", "import no_such_module_for_the_toy_case\n", "    assert True\n"))
+    for name, header, body in toys:
+        root = toy_runner(fresh(tmp_path, name), case_row("FEAT-2", lines_of(blocking="no")), toy_source(body, header))
+        done = run_owner_cases(root)
+        text = done.stdout + done.stderr
+        assert done.returncode != 0, "%s toy: a case that cannot run must fail the run even when it is Blocking: no: %s" % (name, text)
+        assert names_case(text, "FEAT-2", 1), "%s toy: the run must name the case: %s" % (name, text)
+
+
+def main_rule_list():
+    """Every rule that applies to main, as gh gives it: [{type, parameters}], by the same token route as main_rules."""
+    out = subprocess.run(["gh", "api", "repos/{owner}/{repo}/rules/branches/main"], capture_output=True, text=True)
+    assert out.returncode == 0, "needs gh and a token: " + out.stderr
+    return json.loads(out.stdout)
+
+
+@pytest.mark.proves("GOAL-2")
+@pytest.mark.case("GOAL-2.c1")
+@pytest.mark.daily
+def test_oc_GOAL_2_c1():
+    """GOAL-2 case 1: main's merge rules on GitHub; when they are read, the only required check is quick-checks, and merges go through the merge queue."""
+    then = case_then("GOAL-2", 1)
+    rules = main_rule_list()
+    checks = sorted(c.get("context") for r in rules if r.get("type") == "required_status_checks"
+                    for c in (r.get("parameters") or {}).get("required_status_checks", []))
+    assert checks == ["quick-checks"], "the required checks are %r, not only quick-checks; Then: %s" % (checks, then)
+    assert any(r.get("type") == "merge_queue" for r in rules), "no merge queue rule on main; Then: " + then
+
+
+@pytest.mark.proves("GOAL-2")
+@pytest.mark.case("GOAL-2.c2")
+def test_oc_GOAL_2_c2(tmp_path):
+    """GOAL-2 case 2: a case whose When is "daily on main"; when quick-checks runs on a pull request, that case's test is not run.
+
+    Selection follows the When value in the tables, not a pytest mark: the toy test carries no daily mark. The other side (C4996 (1)): the same toy with
+    the case's When set to "before merge" is selected and run. A test that is run writes ran.txt beside itself.
+    """
+    body = '    from pathlib import Path\n    Path(__file__).with_name("ran.txt").write_text("ran")\n'
+    for when, runs in (("daily on main", False), ("before merge", True)):
+        root = toy_runner(fresh(tmp_path, when.replace(" ", "-")), case_row("FEAT-2", lines_of(when=when)), toy_source(body))
+        done = run_owner_cases(root)
+        ran = (root / "dev" / "toy" / "ran.txt").is_file()
+        assert ran == runs, "a case whose When is %r: its test %s, and must%s: %s" % (when, "ran" if ran else "did not run", "" if runs else " not", done.stdout + done.stderr)
+        if runs:
+            assert done.returncode == 0, "the before merge toy must pass: " + done.stdout + done.stderr
+
+
+FAKE_GH = '''#!%s
+import json, os, sys
+here = os.path.dirname(os.path.abspath(__file__))
+args = sys.argv[1:]
+answers = json.load(open(os.path.join(here, "answers.json")))
+if args[:2] == ["run", "download"]:
+    out = args[args.index("-D") + 1]
+    for name, text in answers["download"].items():
+        os.makedirs(os.path.join(out, "results"), exist_ok=True)
+        open(os.path.join(out, "results", name), "w").write(text)
+    sys.exit(0)
+for rule in answers["list"]:
+    if all(word in args for word in rule["words"]):
+        print(json.dumps(rule["runs"]))
+        sys.exit(0)
+print("[]")
+'''
+
+
+def fake_gh(tmp_path, listing, download=None):
+    """A small gh of the test's own on PATH (dev/toy/fakegh answers no run list): `run list` gives the first LISTING entry whose words are all in the arguments,
+    `run download` writes DOWNLOAD's files. Returns the environment to run with."""
+    bindir = fresh(tmp_path, "bin")
+    gh = bindir / "gh"
+    gh.write_text(FAKE_GH % sys.executable)
+    gh.chmod(0o755)
+    (bindir / "answers.json").write_text(json.dumps({"list": listing, "download": download or {}}))
+    return dict(os.environ, PATH=str(bindir) + os.pathsep + os.environ["PATH"], GH_REPO="example-org/toy")
+
+
+def git_in(repo, *args):
+    who = ["-c", "user.name=t", "-c", "user.email=t" + chr(64) + "t.invalid", "-c", "commit.gpgsign=false"]
+    done = subprocess.run(["git", *who, *args], cwd=repo, capture_output=True, text=True)
+    assert done.returncode == 0, "OTHER: fixture git %s failed: %s" % (args[0], done.stderr)
+    return done.stdout.strip()
+
+
+@pytest.mark.proves("TEST-6")
+@pytest.mark.case("TEST-6.c1")
+def test_oc_TEST_6_c1(tmp_path):
+    """TEST-6 case 1: a daily case whose latest daily run on main is more than 48 hours old; when the case status report is shown, that case has no result.
+
+    My reading: the report is `cases.py status`, and the result is read as sections._daily reads it (gh run list and gh run download of owner-cases-daily.yml,
+    through a gh of this test's own). A 49-hour-old run shows no result for the case; a 47-hour-old run shows it (C4996 (1)). The status report shows no
+    daily result at all today, so the 47-hour side is red until BD9d.
+    """
+    import datetime
+    for hours, shown in ((49, False), (47, True)):
+        root = fresh(tmp_path, "h%d" % hours)
+        make_root(root, case_row("FEAT-2", lines_of(when="daily on main")))
+        (root / ".loop" / "regression.tsv").write_text("t6row\tcovered\ttrue\tFEAT-2\t\t[FEAT-2.c1] a fixture row\tcriterion\t\n")
+        git_in(root, "init", "-q")
+        git_in(root, "remote", "add", "origin", "https://github.com/example-org/toy.git")
+        made = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        listing = [{"words": ["owner-cases-daily.yml"], "runs": [{"databaseId": 4242, "conclusion": "success", "createdAt": made}]}]
+        env = fake_gh(fresh(tmp_path, "fake%d" % hours), listing, {"owner-cases-results.tsv": "# started 1\nt6row\tPASS\n"})
+        done = run_cases("status", root, env=env)
+        assert done.returncode == 0, "cases.py status failed: " + done.stdout + done.stderr
+        block, inside = [], False
+        for line in done.stdout.splitlines():
+            inside = line.startswith("FEAT-2 case 1") or (inside and line.startswith(" "))
+            if inside:
+                block.append(line)
+        has = any("PASS" in line for line in block)
+        assert has == shown, "a daily run %d hours old: the case %s a result, and must%s: %s" % (hours, "shows" if has else "shows no", "" if shown else " not show one", done.stdout)
+
+
+PROMOTE = ROOT / "skills" / "workflow-release" / "scripts" / "promote.py"
+
+
+@pytest.mark.proves("RLS-5")
+@pytest.mark.case("RLS-5.c1")
+def test_oc_RLS_5_c1(tmp_path):
+    """RLS-5 case 1: a main commit whose merge-queue run failed a blocking case, or has no run; when its promotion is tried, it is refused and names the failed or missing run.
+
+    The toy is a repo with the real regression.yml in one commit that origin/main holds. A gh of this test's own gives the full run and the push run of
+    quick-checks as green, and (a) a failed merge-queue quick-checks run, or (b) none. My reading of the refusal: exit 2, REFUSED, merge queue named, and for (a) the failed
+    run's id, for (b) the word missing. promote.py reads no merge-queue run today, so it prints PROMOTE_OK and both sides are red until BD9c.
+    """
+    green = lambda number: [{"databaseId": number, "headSha": "", "status": "completed", "conclusion": "success", "attempt": 1,
+                             "createdAt": "2026-12-09T00:00:00Z", "workflowName": "w"}]
+    for name, queue in (("failed", "failure"), ("none", None)):
+        repo = fresh(tmp_path, name)
+        (repo / ".github" / "workflows").mkdir(parents=True)
+        shutil.copy(ROOT / ".github" / "workflows" / "regression.yml", repo / ".github" / "workflows" / "regression.yml")
+        git_in(repo, "init", "-q", "-b", "main")
+        git_in(repo, "add", "-A")
+        git_in(repo, "commit", "-qm", "main commit")
+        sha = git_in(repo, "rev-parse", "HEAD")
+        git_in(repo, "update-ref", "refs/remotes/origin/main", sha)
+        runs = lambda number, conclusion: [dict(r, headSha=sha, conclusion=conclusion) for r in green(number)]
+        listing = [{"words": ["merge_group"], "runs": runs(4242, queue) if queue else []},
+                   {"words": ["regression.yml"], "runs": runs(1, "success")},
+                   {"words": ["quick-checks.yml"], "runs": runs(2, "success")}]
+        env = fake_gh(fresh(tmp_path, "fake-" + name), listing)
+        done = subprocess.run([sys.executable, str(PROMOTE), "gate", sha, "--skips-result", "RESULT 1 passed @ " + sha],
+                              cwd=repo, env=env, capture_output=True, text=True, timeout=120)
+        text = done.stdout + done.stderr
+        assert done.returncode == 2 and "REFUSED" in text, "the %s toy: the promotion must be refused: exit %d: %s" % (name, done.returncode, text)
+        assert re.search(r"(?i)merge[ _-]?(queue|group)", text), "the %s toy: the refusal must name the merge-queue run: %s" % (name, text)
+        assert ("4242" in text) if queue else ("missing" in text.lower()), "the %s toy: the refusal must name the %s run: %s" % (name, "failed" if queue else "missing", text)

@@ -984,3 +984,9 @@ feat-4-c1	covered	L1	none				excepted:C4907
 feat-4-c2	covered	L1	none				excepted:C4907	
 feat-4-c4	covered	L1	none				excepted:C4907	
 feat-4-c3	land	L1	none				default	
+feat-2-c5	land	L1	none				default	
+feat-2-c6	land	L1	none				default	
+goal-2-c1	covered	L1	none				excepted:C4996	
+goal-2-c2	land	L1	none				default	
+test-6-c1	land	L1	none				default	
+rls-5-c1	land	L1	none				default	

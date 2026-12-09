@@ -52,8 +52,9 @@ Principle 1, Guided · approved by you on 11-24 · 6 of 9 tools adopted
 
 ### Tests
 
-| ID | Test |
-|---|---|
+| ID | Test | Checked on |
+|---|---|---|
+| RLS-5 | **RLS-5 case 1** (promotion needs my blocking cases green)<br>Given: a main commit whose merge-queue run failed a blocking case of mine, or has no run<br>When: before merge<br>Then: when its promotion is tried, it is refused and names the failed or missing run<br>Checked by: script<br>Blocking: yes | |
 
 ### Settings
 
