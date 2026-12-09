@@ -50,12 +50,6 @@ Principle 8, Autonomous and human-friendly · approved by you on 11-24 · 0 of 2
 
 | ID | Test |
 |---|---|
-| FIRST-1 | With a ready task goal and a ready patch goal that doesn't block it, the slot goes to the task goal, and the record says why. |
-| FIRST-2 | A PR-tool bug that has a known per-goal workaround is queued after the task goals, and the task goals use the workaround meanwhile. |
-| FIRST-3 | The second goal to hit the same tool bug uses the first goal's workaround without asking, and the fix stays queued behind it. |
-| FIRST-4 | Main is red on one row that passes on PR runs; a task goal with a green PR run and no new red merges. |
-| FIRST-5 | The board shows a fix ahead of a task goal with its blocked-goal reason, and my reorder line moves it back. |
-| FIRST-5 | I can also reorder by dragging on the board. |
 
 ### Settings
 

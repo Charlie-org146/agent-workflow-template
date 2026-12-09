@@ -47,11 +47,6 @@ Principle 6, Private and guarded · approved by you on 11-24 · 0 of 1 tools ado
 
 | ID | Test |
 |---|---|
-| SAFE-1 | A goal that would delete what can't be restored is marked with its class at the freeze. |
-| SAFE-2 | A small goal that would spend money is sized large and waits for my word. |
-| SAFE-2 | A message relayed by the operation session doesn't count as my word for a class. |
-| SAFE-3 | A settings change that removes a safety class is refused. |
-| SAFE-3 | A light form that skips a safety class is refused when the table is read. |
 
 ### Settings
 

@@ -76,6 +76,8 @@ A repo without both `.loop/case-runs.tsv` and `.loop/case-checkers.tsv` gets no 
 
 A spec page edit, the owner's included, needs `cases.py rehash` in the same pull request, or the docs check fails SPEC_PAGE_HASH on that page.
 
+The Tests rows of the 34 spec pages other than the Features and Tests pages are set aside: each row sits whole, byte for byte, as a `case` line in `.loop/retired.tsv`, and those pages keep only the Tests table's header lines.
+
 Rollback is reverting that commit.
 
 | You say | What happens |

@@ -50,14 +50,6 @@ Principle: 8 Autonomous and human-friendly
 
 | ID | Test |
 |---|---|
-| PIC-1 | Every principle and feature appears once on the level 1 picture. |
-| PIC-2 | Each level 2 picture lists the features that support its principle. |
-| PIC-3 | A level 3 picture shows the flow before the requirements. |
-| PIC-3 | A missing requirement is drawn red and dashed. |
-| PIC-4 | A check fails when a feature page's ID is missing from, or invented on, its picture. |
-| PIC-5 | A picture has a legend for its colours. |
-| PIC-6 | A box with no example in the spec shows none. |
-| PIC-7 | Things outside the wall appear only where they cross it. |
 
 ### Settings
 

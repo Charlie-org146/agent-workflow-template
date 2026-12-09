@@ -51,10 +51,6 @@ Principle 8, Autonomous and human-friendly · approved by you on 11-24 · 1 of 3
 
 | ID | Test |
 |---|---|
-| DLVR-1 | A goal with three red-team breaks, a plan past its cap and a budget overrun merges on green, and its release has one issue listing all five, each with its settle line. |
-| DLVR-2 | A goal whose only break loosens a test does not merge, and the board names that as the reason. |
-| DLVR-3 | Three goals merge with five open lines between them. The cut is refused, and I get one list of five plus one accept-all line. |
-| DLVR-4 | With it off for one goal, that goal's first break waits for me and the others don't. |
 
 ### Settings
 

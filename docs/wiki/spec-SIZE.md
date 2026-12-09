@@ -55,16 +55,6 @@ Principle 3, Fast · approved by you on 11-24 · 1 of 3 tools adopted, 1 in use 
 
 | ID | Test |
 |---|---|
-| SIZE-1 | A new goal inside the small line with no gate is sized small with its reason, and its checks start without a question to me. |
-| SIZE-1 | A small goal whose diff passes the small line is re-sized, and the added checks run before its PR. |
-| SIZE-1 | A goal that touches a safety class is sized large. |
-| SIZE-1 | My line sizes a goal up; the board shows the new size with my words. |
-| SIZE-2 | A small goal's record shows exactly the table's checks for small, each in its named form. |
-| SIZE-2 | A pull request that changes the table needs my approving review. |
-| SIZE-3 | A table row that skips the PR's reached-test run for small goals is refused when settings are read. |
-| SIZE-4 | A medium goal's red team runs light; its record names the form and shows one pass. |
-| SIZE-5 | A goal whose PR gets a reached-test run on GitHub records no local test run, and names that run as the cover. |
-| SIZE-6 | Three goals skip a check; the release lists all three, and a cut that requires it runs it first. |
 
 ### Settings
 

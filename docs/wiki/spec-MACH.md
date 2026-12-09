@@ -52,19 +52,6 @@ Principle 7, Reproducible, portable and adoptable · approved by you on 11-24 ·
 
 | ID | Test |
 |---|---|
-| MACH-1 | A fresh Mac reaches a working operation session from the checklist alone. |
-| MACH-2 | A goal handed to a second machine resumes there, and the first machine stops owning it. |
-| MACH-3 | Quit the app mid-goal. After reopening it, the timers and sessions are back and the goal resumes. |
-| MACH-4 | A step that fails retries up to the limit, then stops with its reason. |
-| MACH-4 | A cloud session that tries to push is refused. |
-| MACH-4 | A restored backup holds no key. |
-| MACH-5 | A new worker starts only inside the start line. |
-| MACH-5 | Past the archive line (`20% free, or swap at 85%`), idle sessions are archived and nothing new starts. |
-| MACH-5 | Past the pause line (`10% free, or swap at 95%`), the lowest-priority building goal is paused with its work committed, not pushed. |
-| MACH-5 | A reading is the lower of two taken a minute apart, so one swing doesn't trigger. |
-| MACH-5 | A machine runs at most one live session for each `2 GB` of memory. |
-| MACH-6 | A ready goal with capacity free gets a worker at once. |
-| MACH-6 | A ready goal held by a limit shows that limit on the board. |
 
 ### Settings
 

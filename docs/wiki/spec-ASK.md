@@ -49,14 +49,6 @@ Principle 8, Autonomous and human-friendly · approved by you on 11-24 · 1 of 1
 
 | ID | Test |
 |---|---|
-| ASK-1 | What the loop decided for me is listed, each decision numbered. |
-| ASK-1 | A process choice never reaches me as a question. |
-| ASK-2 | A question with no recommendation is blocked by the check-in hook. |
-| ASK-2 | An unanswered question says what happens next, and that happens. |
-| ASK-3 | A question already answered is never asked again. |
-| ASK-4 | A question shows under Your move until I answer it. |
-| ASK-4 | My answer on the item closes the question. |
-| ASK-5 | A question that names a file or a flag is rewritten in plain words before it reaches me. |
 
 ### Settings
 

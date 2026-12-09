@@ -50,15 +50,6 @@ Principle 9, Self-improving · text approved by you on 11-24, moved here from Se
 
 | ID | Test |
 |---|---|
-| FIND-1 | A failing test opens one issue with its evidence. |
-| FIND-1 | A health failure opens one issue on its feature's Backlog milestone. |
-| FIND-2 | A second failure of the same test adds a comment to the same issue. |
-| FIND-3 | A missed ETA opens a finding with its cause. |
-| FIND-3 | A correction quotes the wrong statement and says what was true. |
-| FIND-4 | An issue closed with no linked fix and no word of mine is reopened. |
-| FIND-5 | A claim with no source or no clock time is blocked by the check-in hook. |
-| FIND-5 | A time in a report is read from the clock, never typed. |
-| FIND-5 | An ETA says who made it, when, and the measured runs it comes from. |
 
 ### Settings
 

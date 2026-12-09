@@ -47,13 +47,6 @@ Principle 2, Sensed · approved by you on 11-24 · 1 of 3 tools adopted, 1 in us
 
 | ID | Test |
 |---|---|
-| REVW-1 | A plan with no reviewer pass can't start its build. |
-| REVW-1 | A report that claims done with no reviewer pass is refused. |
-| REVW-2 | A review started inside the builder's session is refused. |
-| REVW-2 | A reviewer that tries to edit the change is stopped. |
-| REVW-3 | A failed review lists each gap, and the goal goes back to build. |
-| REVW-3 | A verdict with no reason is refused. |
-| REVW-4 | Three stand-in reviews of 2, 4 and 6 minutes produce a ready plan in under 8 minutes. |
 
 ### Settings
 

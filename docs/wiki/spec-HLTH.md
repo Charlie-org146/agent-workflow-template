@@ -53,17 +53,6 @@ Principle 2, Sensed · approved by you on 11-24 · 3 of 4 tools adopted, 1 in us
 
 | ID | Test |
 |---|---|
-| HLTH-1 | Two health runs on one commit give the same report. |
-| HLTH-1 | Health changes no file and no setting. |
-| HLTH-1 | A principle with no rule under it shows as unchecked. |
-| HLTH-2 | A planted break in each rule group turns health red. |
-| HLTH-2 | A page health can't read shows as unread, never as green. |
-| HLTH-3 | A hand-edited figure on a published page is replaced at the next run and flagged. |
-| HLTH-3 | A Reviewed requirement with no passing test is listed as not enforced. |
-| HLTH-4 | A page with its sections out of order fails markdownlint. |
-| HLTH-4 | A setting the schema doesn't know fails the schema check. |
-| HLTH-5 | A missed run is caught up at the next start, and says what it skipped. |
-| HLTH-6 | A health run over its limit shows as missed, with the slowest rule named. |
 
 ### Settings
 

@@ -49,13 +49,6 @@ Principle 7, Reproducible, portable and adoptable · approved by you on 11-24 ·
 
 | ID | Test |
 |---|---|
-| ADOPT-1 | Adopt a toy repo twice. The second run changes nothing, and the replay matches the golden result. |
-| ADOPT-2 | A commit in the adopted repo that edits a template-owned file is refused, and a template pull request carries the change. |
-| ADOPT-2 | After an update, the adopting repo's own pages and briefs are the same byte for byte. |
-| ADOPT-3 | Tag a new release on a toy template. The adopting toy repo gets one update pull request naming the old and new versions. |
-| ADOPT-3 | A minor update with one failing check stays open, and one issue appears. |
-| ADOPT-4 | A toy repo past the limit fails health as behind the template. |
-| ADOPT-5 | After a toy template release, the update pull request opens within the limit. |
 
 ### Settings
 

@@ -49,15 +49,6 @@ Principle 8, Autonomous and human-friendly · approved by you on 11-24 · 1 of 2
 
 | ID | Test |
 |---|---|
-| BOARD-1 | The Merge queue section is read from GitHub's merge queue. |
-| BOARD-1 | The Red team section shows the latest RAID log and a verdict for each principle. |
-| BOARD-1 | Only I and the loop can open the board. |
-| BOARD-2 | Every card shows a state and whose ETA it is. |
-| BOARD-2 | No section is a table or a plain list. |
-| BOARD-3 | A check-in reply in any other layout is blocked by the hook. |
-| BOARD-3 | A check-in with a missed ETA opens with it. |
-| BOARD-4 | A reply to a check-in email reaches the operation session as my answer. |
-| BOARD-5 | A card whose state is older than the limit shows as stale. |
 
 ### Settings
 

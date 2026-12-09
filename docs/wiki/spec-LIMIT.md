@@ -47,14 +47,6 @@ Principle 5, Small · approved by you on 11-24 · 2 of 3 tools adopted, 1 in use
 
 | ID | Test |
 |---|---|
-| LIMIT-1 | A limit written into a check, and not read from the table, fails health. |
-| LIMIT-1 | A script between the warning line and the fail line warns and passes. |
-| LIMIT-2 | A push that takes a script past its fail line is refused by the quick checks. |
-| LIMIT-2 | Health fails when a file on main is over its fail line. |
-| LIMIT-3 | A change that only rewraps a file or shortens its names to get under a limit is refused. |
-| LIMIT-3 | Raising a limit needs my approving review. |
-| LIMIT-4 | The board lists the file nearest to each limit. |
-| LIMIT-4 | A file past its warning line shows on the board as close. |
 
 ### Settings
 

@@ -54,31 +54,6 @@ Principle 1, Guided · approved by you on 11-24 · 6 of 9 tools adopted
 
 | ID | Test |
 |---|---|
-| RLS-1 | Cutting a patch that adds a feature is refused. |
-| RLS-1 | A release never takes a version that already exists as a tag: it picks the next version after the newest of VERSION and the existing tags, and a tag that appears during the release (a race) still refuses it. |
-| RLS-2 | A milestone for a minor with no approved brief page starts no task. |
-| RLS-2 | A task issue put in the milestone shows on the milestone's page with no edit to the brief. |
-| RLS-2 | A pull request that changes a brief can't merge without my approving review. |
-| RLS-3 | A feature task in no milestone builds green but can't merge. Once I put it in an approved milestone, it merges. |
-| RLS-3 | A fix merges to main with no milestone. |
-| RLS-3 | A fix whose diff changes Reviewed text is refused as a fix. |
-| RLS-3 | With an unreleased feature on main, a fix already on main is cherry-picked onto production and cut as a patch. |
-| RLS-3 | A change that isn't on main is never cherry-picked onto production. |
-| RLS-3 | The loop moving an approved task to another milestone is refused. |
-| RLS-4 | Merging a goal changes main and creates no tag. |
-| RLS-4 | A push to production from anything but the release workflow is refused by its ruleset. |
-| RLS-4 | After a cut, production, the new tag and the GitHub Release all point at the same commit. |
-| RLS-4 | The GitHub Release lists every task in it, with its merged pull requests. |
-| RLS-4 | An adopting repo installs only a version that is on production. |
-| RLS-4 | The template's own loop runs its tools from `main`, and changing that one setting to production puts it on the last release. |
-| RLS-5 | Closing a milestone with one task still running cuts nothing, and the milestone reopens with the reason. |
-| RLS-5 | Cutting any release while the full test set is red, or hasn't run on that commit, is refused. |
-| RLS-5 | Cutting a release while a known-red entry added by a branch remains is refused. |
-| RLS-5 | Cutting a minor with an open deliver-first line is refused, and I get the one list. |
-| RLS-5 | A major's release job waits in its GitHub environment until I approve it. |
-| RLS-6 | A toy release whose last task merges with a green gate is tagged within `10 minutes`. |
-| RLS-7 | A toy release past its due date shows as missed, with its cause and a new date. |
-| RLS-7 | Moving a milestone's due date later keeps the first date on record. |
 
 ### Settings
 

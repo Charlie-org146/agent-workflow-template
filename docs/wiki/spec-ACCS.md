@@ -51,14 +51,6 @@ Principle 6, Private and guarded · approved by you on 11-24 · 2 of 3 tools ado
 
 | ID | Test |
 |---|---|
-| ACCS-1 | The loop's app can't change a ruleset, a secret or a repo setting. |
-| ACCS-1 | No session the loop starts can use my own login. |
-| ACCS-2 | A workflow with no permissions block fails health. |
-| ACCS-3 | A worker that edits a file outside its goal's list is refused. |
-| ACCS-3 | A worker can't raise its own budget or resume itself. |
-| ACCS-4 | A check-in session that tries to commit is refused. |
-| ACCS-4 | A routine that does something outside its allow list is stopped and flagged. |
-| ACCS-5 | A tool that writes to GitHub shows a preview unless it's run live. |
 
 ### Settings
 

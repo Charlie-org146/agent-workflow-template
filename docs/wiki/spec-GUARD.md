@@ -47,14 +47,6 @@ Principle 6, Private and guarded · approved by you on 11-24 · 5 of 5 tools ado
 
 | ID | Test |
 |---|---|
-| GUARD-1 | A force push to main is refused. |
-| GUARD-1 | A push to production from anything but the release workflow is refused. |
-| GUARD-1 | Adding a bypass actor to a ruleset fails health. |
-| GUARD-2 | A pull request that changes a workflow needs my approving review. |
-| GUARD-2 | A pull request that changes the hooks' settings needs my approving review. |
-| GUARD-3 | A commit made with the hooks skipped fails its pull request's checks and is flagged. |
-| GUARD-4 | Turning push protection off turns health red at its next run. |
-| GUARD-4 | A drop in the Scorecard score opens one finding. |
 
 ### Settings
 

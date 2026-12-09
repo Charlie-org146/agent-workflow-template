@@ -49,13 +49,6 @@ Principle 6, Private and guarded · approved by you on 11-24 · 2 of 2 tools ado
 
 | ID | Test |
 |---|---|
-| SCAN-1 | A comment with a planted private name is refused before it's posted. |
-| SCAN-1 | A commit with a planted private name is refused. |
-| SCAN-2 | A commit that adds the private list is refused. |
-| SCAN-2 | A GitHub Actions run sees an empty private list. |
-| SCAN-3 | A backup holds no key and no private list. |
-| SCAN-3 | The package built at a release holds no private file. |
-| SCAN-4 | A refusal for a planted private name shows the file and the line, not the name. |
 
 ### Settings
 

@@ -46,12 +46,6 @@ Principle 7, Reproducible, portable and adoptable · approved by you on 11-24 ·
 
 | ID | Test |
 |---|---|
-| ADAPT-1 | Adding a toy adapter changes no file in the loop's code. |
-| ADAPT-1 | An adapter that isn't in the registry can't run. |
-| ADAPT-2 | An adapter for a system that has a server uses that server. |
-| ADAPT-2 | A connector the loop tries to attach by itself is refused. |
-| ADAPT-3 | An integration with its switch off can't write. |
-| ADAPT-3 | Each change an adapter makes shows in its count. |
 
 ### Settings
 

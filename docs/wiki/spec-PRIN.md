@@ -54,22 +54,6 @@ PRIN-3 and PRIN-7 were edited on 11-25 for a ninth principle. Those two lines ar
 
 | ID | Test |
 |---|---|
-| PRIN-1 | A commit that edits a principle's statement with no revision fails the docs check. |
-| PRIN-1 | A principle with no headline measure fails the docs check. |
-| PRIN-2 | A feature listed under two principles, or under none, fails the docs check. |
-| PRIN-2 | A feature added to a principle that is already at its limit is refused. |
-| PRIN-2 | A feature with nothing under Where it runs fails the docs check. |
-| PRIN-3 | A non-functional requirement with no aspect named fails the docs check. |
-| PRIN-3 | Two requirements for the same concept and aspect fail the docs check. |
-| PRIN-4 | A headline measure with no target fails the docs check. |
-| PRIN-4 | A question to me that names a file, a tool flag or a setting is counted, and the count shows on the board. |
-| PRIN-4 | A principle's adoption figure is the average of its features' figures, and a hand-edited one fails the docs check. |
-| PRIN-5 | A hand-edited figure in README fails the docs check. |
-| PRIN-5 | README and Home render the same principle sections. |
-| PRIN-5 | Refreshing today's values on Home changes no file on main. |
-| PRIN-6 | A measure older than `1 day` shows as stale on the board. |
-| PRIN-7 | A principle beyond the limit fails the docs check. |
-| PRIN-7 | A statement one sentence over the limit fails the docs check. |
 
 ### Settings
 

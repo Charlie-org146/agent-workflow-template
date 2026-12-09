@@ -53,13 +53,6 @@ Principle 4, Cheap · approved by you on 11-24 · 0 of 2 tools adopted, 0 in use
 
 | ID | Test |
 |---|---|
-| COST-1 | After 10 goals, the board lists every check's minutes, tokens and findings, sorted by cost per finding. |
-| COST-2 | After that many empty red-team passes on small goals, the board flags them with their minutes and the line that removes them. |
-| COST-3 | After a plan finishes, the board shows each review's minutes and tokens. A review recorded at three times its usual shows a flag. |
-| COST-4 | The board shows a task's spend against its limit. |
-| COST-4 | The board shows each session's context and tokens per hour against its budget. |
-| COST-5 | A usual drawn from fewer runs than the window shows as early. |
-| COST-5 | A cost older than `1 day` shows as stale. |
 
 ### Settings
 

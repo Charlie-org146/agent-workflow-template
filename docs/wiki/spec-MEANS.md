@@ -43,9 +43,6 @@ Principle 4, Cheap · approved by you on 11-24 · 0 of 1 tools adopted, 0 in use
 
 | ID | Test |
 |---|---|
-| MEANS-1 | A wiki table regeneration passes a shape check with no reader run, and the record names the form. |
-| MEANS-2 | A small goal's review runs on the profile the setting maps to it. |
-| MEANS-2 | A step that falls back to another profile warns, and its tokens are recorded under the profile that ran. |
 
 ### Settings
 

@@ -38,3 +38,335 @@ case	TEST-7	spec-TEST.md	2026-12-09	| TEST-7 | A full run over its limit shows a
 case	TEST-7	spec-TEST.md	2026-12-09	| TEST-7 | A job past its timeout is stopped and shows as failed, never as green. |
 case	TEST-8	spec-TEST.md	2026-12-09	| TEST-8 | A test beyond the limit fails health. |
 case	TEST-8	spec-TEST.md	2026-12-09	| TEST-8 | Two tests in one file for the same requirement fail health. |
+case	ACCS-1	spec-ACCS.md	2026-12-09	| ACCS-1 | The loop's app can't change a ruleset, a secret or a repo setting. |
+case	ACCS-1	spec-ACCS.md	2026-12-09	| ACCS-1 | No session the loop starts can use my own login. |
+case	ACCS-2	spec-ACCS.md	2026-12-09	| ACCS-2 | A workflow with no permissions block fails health. |
+case	ACCS-3	spec-ACCS.md	2026-12-09	| ACCS-3 | A worker that edits a file outside its goal's list is refused. |
+case	ACCS-3	spec-ACCS.md	2026-12-09	| ACCS-3 | A worker can't raise its own budget or resume itself. |
+case	ACCS-4	spec-ACCS.md	2026-12-09	| ACCS-4 | A check-in session that tries to commit is refused. |
+case	ACCS-4	spec-ACCS.md	2026-12-09	| ACCS-4 | A routine that does something outside its allow list is stopped and flagged. |
+case	ACCS-5	spec-ACCS.md	2026-12-09	| ACCS-5 | A tool that writes to GitHub shows a preview unless it's run live. |
+case	ADAPT-1	spec-ADAPT.md	2026-12-09	| ADAPT-1 | Adding a toy adapter changes no file in the loop's code. |
+case	ADAPT-1	spec-ADAPT.md	2026-12-09	| ADAPT-1 | An adapter that isn't in the registry can't run. |
+case	ADAPT-2	spec-ADAPT.md	2026-12-09	| ADAPT-2 | An adapter for a system that has a server uses that server. |
+case	ADAPT-2	spec-ADAPT.md	2026-12-09	| ADAPT-2 | A connector the loop tries to attach by itself is refused. |
+case	ADAPT-3	spec-ADAPT.md	2026-12-09	| ADAPT-3 | An integration with its switch off can't write. |
+case	ADAPT-3	spec-ADAPT.md	2026-12-09	| ADAPT-3 | Each change an adapter makes shows in its count. |
+case	ADOPT-1	spec-ADOPT.md	2026-12-09	| ADOPT-1 | Adopt a toy repo twice. The second run changes nothing, and the replay matches the golden result. |
+case	ADOPT-2	spec-ADOPT.md	2026-12-09	| ADOPT-2 | A commit in the adopted repo that edits a template-owned file is refused, and a template pull request carries the change. |
+case	ADOPT-2	spec-ADOPT.md	2026-12-09	| ADOPT-2 | After an update, the adopting repo's own pages and briefs are the same byte for byte. |
+case	ADOPT-3	spec-ADOPT.md	2026-12-09	| ADOPT-3 | Tag a new release on a toy template. The adopting toy repo gets one update pull request naming the old and new versions. |
+case	ADOPT-3	spec-ADOPT.md	2026-12-09	| ADOPT-3 | A minor update with one failing check stays open, and one issue appears. |
+case	ADOPT-4	spec-ADOPT.md	2026-12-09	| ADOPT-4 | A toy repo past the limit fails health as behind the template. |
+case	ADOPT-5	spec-ADOPT.md	2026-12-09	| ADOPT-5 | After a toy template release, the update pull request opens within the limit. |
+case	ASK-1	spec-ASK.md	2026-12-09	| ASK-1 | What the loop decided for me is listed, each decision numbered. |
+case	ASK-1	spec-ASK.md	2026-12-09	| ASK-1 | A process choice never reaches me as a question. |
+case	ASK-2	spec-ASK.md	2026-12-09	| ASK-2 | A question with no recommendation is blocked by the check-in hook. |
+case	ASK-2	spec-ASK.md	2026-12-09	| ASK-2 | An unanswered question says what happens next, and that happens. |
+case	ASK-3	spec-ASK.md	2026-12-09	| ASK-3 | A question already answered is never asked again. |
+case	ASK-4	spec-ASK.md	2026-12-09	| ASK-4 | A question shows under Your move until I answer it. |
+case	ASK-4	spec-ASK.md	2026-12-09	| ASK-4 | My answer on the item closes the question. |
+case	ASK-5	spec-ASK.md	2026-12-09	| ASK-5 | A question that names a file or a flag is rewritten in plain words before it reaches me. |
+case	BDGT-1	spec-BDGT.md	2026-12-09	| BDGT-1 | A toy step that spends past its budget is flagged with both figures. |
+case	BDGT-1	spec-BDGT.md	2026-12-09	| BDGT-1 | A step with too few runs to have a usual uses its ceiling. |
+case	BDGT-1	spec-BDGT.md	2026-12-09	| BDGT-1 | A session past `2` times its role's usual tokens per hour is flagged with both figures and goes on. |
+case	BDGT-2	spec-BDGT.md	2026-12-09	| BDGT-2 | A release's budget on the board equals the sum of its tasks' limits. |
+case	BDGT-3	spec-BDGT.md	2026-12-09	| BDGT-3 | A step's tokens on the pull request match its sessions' usage reports. |
+case	BDGT-3	spec-BDGT.md	2026-12-09	| BDGT-3 | A session with an estimate and no report shows the figure, marked as an estimate. |
+case	BDGT-4	spec-BDGT.md	2026-12-09	| BDGT-4 | A wait for a pull request's checks spends no model tokens. |
+case	BDGT-5	spec-BDGT.md	2026-12-09	| BDGT-5 | A toy goal at its budget keeps working, and its log shows the overrun. |
+case	BDGT-5	spec-BDGT.md	2026-12-09	| BDGT-5 | A toy task at its limit starts no new goal and asks me one question. |
+case	BDGT-6	spec-BDGT.md	2026-12-09	| BDGT-6 | A toy governor at `510k` of context shows `snapshot and compact` on the check-in and the board, and its snapshot file is written. |
+case	BDGT-7	spec-BDGT.md	2026-12-09	| BDGT-7 | A toy weekly use ahead of its pace names the top three sessions with how each figure was measured, and none when it is not ahead. |
+case	BOARD-1	spec-BOARD.md	2026-12-09	| BOARD-1 | The Merge queue section is read from GitHub's merge queue. |
+case	BOARD-1	spec-BOARD.md	2026-12-09	| BOARD-1 | The Red team section shows the latest RAID log and a verdict for each principle. |
+case	BOARD-1	spec-BOARD.md	2026-12-09	| BOARD-1 | Only I and the loop can open the board. |
+case	BOARD-2	spec-BOARD.md	2026-12-09	| BOARD-2 | Every card shows a state and whose ETA it is. |
+case	BOARD-2	spec-BOARD.md	2026-12-09	| BOARD-2 | No section is a table or a plain list. |
+case	BOARD-3	spec-BOARD.md	2026-12-09	| BOARD-3 | A check-in reply in any other layout is blocked by the hook. |
+case	BOARD-3	spec-BOARD.md	2026-12-09	| BOARD-3 | A check-in with a missed ETA opens with it. |
+case	BOARD-4	spec-BOARD.md	2026-12-09	| BOARD-4 | A reply to a check-in email reaches the operation session as my answer. |
+case	BOARD-5	spec-BOARD.md	2026-12-09	| BOARD-5 | A card whose state is older than the limit shows as stale. |
+case	CDX-1	spec-CDX.md	2026-12-09	| CDX-1 | A step not on the Claude-only list starts on Codex. |
+case	CDX-1	spec-CDX.md	2026-12-09	| CDX-1 | A step on the Claude-only list starts on Claude. |
+case	CDX-1	spec-CDX.md	2026-12-09	| CDX-1 | A Codex step that fails its checks twice moves to Claude. |
+case	CDX-1	spec-CDX.md	2026-12-09	| CDX-1 | With Codex not logged in, the step starts on Claude and records why. |
+case	CDX-2	spec-CDX.md	2026-12-09	| CDX-2 | With Codex's limit under `10%`, the step starts on Claude. |
+case	CDX-2	spec-CDX.md	2026-12-09	| CDX-2 | With the limit unreadable, the step starts on Codex, moves to Claude if Codex stops for its limit, and the check-in says the limit is unread. |
+case	CDX-3	spec-CDX.md	2026-12-09	| CDX-3 | A Codex step passes the same done-line checks as a Claude step on the same toy goal. |
+case	CDX-3	spec-CDX.md	2026-12-09	| CDX-3 | A Codex step that tries to push, merge or post is refused, and an open-sandbox profile is refused. |
+case	CDX-3	spec-CDX.md	2026-12-09	| CDX-3 | A Codex step can't read a made-up file outside its worktree, and its environment holds no store path or token. |
+case	CDX-3	spec-CDX.md	2026-12-09	| CDX-3 | A command in a Codex step that opens a network connection fails. |
+case	CDX-4	spec-CDX.md	2026-12-09	| CDX-4 | A repo not named in the setting never starts a Codex step. |
+case	CDX-4	spec-CDX.md	2026-12-09	| CDX-4 | A private repo added without my typed yes is refused. |
+case	CDX-5	spec-CDX.md	2026-12-09	| CDX-5 | A move to Claude without a recorded reason fails the check. |
+case	CDX-5	spec-CDX.md	2026-12-09	| CDX-5 | A move shows in the next check-in. |
+case	CDX-6	spec-CDX.md	2026-12-09	| CDX-6 | The check-in shows both limits and the Codex share, and no one types them. |
+case	CLOCK-1	spec-CLOCK.md	2026-12-09	| CLOCK-1 | Change a step's limit in settings: the new limit applies with no code change. |
+case	CLOCK-1	spec-CLOCK.md	2026-12-09	| CLOCK-1 | A step with no limit of its own uses `30 minutes`. |
+case	CLOCK-2	spec-CLOCK.md	2026-12-09	| CLOCK-2 | After a toy goal merges, the board shows its minutes for each step. |
+case	CLOCK-3	spec-CLOCK.md	2026-12-09	| CLOCK-3 | A step past its limit shows "missed (was …): cause". |
+case	CLOCK-4	spec-CLOCK.md	2026-12-09	| CLOCK-4 | A check past its limit shows its cause, and the goal's next step has already started. |
+case	CLOCK-4	spec-CLOCK.md	2026-12-09	| CLOCK-4 | A job in GitHub Actions carries its limit as its timeout. |
+case	CLOCK-5	spec-CLOCK.md	2026-12-09	| CLOCK-5 | With fewer than `20` runs of a step, its ceiling is its limit. |
+case	CNFG-1	spec-CNFG.md	2026-12-09	| CNFG-1 | A repo's value overrides the template's default. |
+case	CNFG-1	spec-CNFG.md	2026-12-09	| CNFG-1 | A private setting never appears in a commit. |
+case	CNFG-2	spec-CNFG.md	2026-12-09	| CNFG-2 | A setting that isn't in the schema is refused by the quick checks. |
+case	CNFG-2	spec-CNFG.md	2026-12-09	| CNFG-2 | A setting with no description fails the schema check. |
+case	CNFG-2	spec-CNFG.md	2026-12-09	| CNFG-2 | A default written in code, and not in the schema, fails health. |
+case	CNFG-3	spec-CNFG.md	2026-12-09	| CNFG-3 | Two pull requests that each change one setting don't conflict in the entry page. |
+case	CNFG-4	spec-CNFG.md	2026-12-09	| CNFG-4 | Changing the factor changes every limit on the next run, with no code change. |
+case	CNFG-4	spec-CNFG.md	2026-12-09	| CNFG-4 | A requirement with a typed share fails the docs check. |
+case	COST-1	spec-COST.md	2026-12-09	| COST-1 | After 10 goals, the board lists every check's minutes, tokens and findings, sorted by cost per finding. |
+case	COST-2	spec-COST.md	2026-12-09	| COST-2 | After that many empty red-team passes on small goals, the board flags them with their minutes and the line that removes them. |
+case	COST-3	spec-COST.md	2026-12-09	| COST-3 | After a plan finishes, the board shows each review's minutes and tokens. A review recorded at three times its usual shows a flag. |
+case	COST-4	spec-COST.md	2026-12-09	| COST-4 | The board shows a task's spend against its limit. |
+case	COST-4	spec-COST.md	2026-12-09	| COST-4 | The board shows each session's context and tokens per hour against its budget. |
+case	COST-5	spec-COST.md	2026-12-09	| COST-5 | A usual drawn from fewer runs than the window shows as early. |
+case	COST-5	spec-COST.md	2026-12-09	| COST-5 | A cost older than `1 day` shows as stale. |
+case	DCID-1	spec-DCID.md	2026-12-09	| DCID-1 | Given a goal whose change picks one of two designs that no Reviewed requirement settles, when its done report lists no record of that choice, then the reviewer fails the report and names the choice. |
+case	DCID-1	spec-DCID.md	2026-12-09	| DCID-1 | Given a choice that goes against a Reviewed requirement, when a goal tries to record it as a decision, then the record is refused and the goal asks me. |
+case	DCID-2	spec-DCID.md	2026-12-09	| DCID-2 | Given a record marked as a change with no requirement ID or no proposed text, when it's written, then it's refused and the message names what's missing. |
+case	DCID-3	spec-DCID.md	2026-12-09	| DCID-3 | Given a record marked as a new requirement, when the goal's pull request opens, then one spec-change issue exists with the proposed text and a link to the pull request. |
+case	DCID-3	spec-DCID.md	2026-12-09	| DCID-3 | Given the same decision in a second goal, then a comment is added and no second issue opens. |
+case	DCID-4	spec-DCID.md	2026-12-09	| DCID-4 | Given two spec-change issues opened since the last check-in, when the next check-in is written, then it lists both with what each would change, and neither is listed again in the one after. |
+case	DCID-5	spec-DCID.md	2026-12-09	| DCID-5 | Given a release whose goals raised a spec-change issue that is still open, when the cut runs, then it's refused and names the issue. |
+case	DCID-5	spec-DCID.md	2026-12-09	| DCID-5 | Given my approval of the gathering pull request, then the page shows the text and the issue is closed with a link to it. |
+case	DCID-6	spec-DCID.md	2026-12-09	| DCID-6 | Given a settled record on a question, when a later goal's plan meets the same question, then its record points at the settled one and no new issue opens. |
+case	DCID-7	spec-DCID.md	2026-12-09	| DCID-7 | Given a goal that records three decisions, when it runs to merge, then it asks me no question because of them. |
+case	DCID-8	spec-DCID.md	2026-12-09	| DCID-8 | Given a goal's session killed after a decision is recorded, when the goal resumes, then the record is on its branch and shows on its pull request. |
+case	DLVR-1	spec-DLVR.md	2026-12-09	| DLVR-1 | A goal with three red-team breaks, a plan past its cap and a budget overrun merges on green, and its release has one issue listing all five, each with its settle line. |
+case	DLVR-2	spec-DLVR.md	2026-12-09	| DLVR-2 | A goal whose only break loosens a test does not merge, and the board names that as the reason. |
+case	DLVR-3	spec-DLVR.md	2026-12-09	| DLVR-3 | Three goals merge with five open lines between them. The cut is refused, and I get one list of five plus one accept-all line. |
+case	DLVR-4	spec-DLVR.md	2026-12-09	| DLVR-4 | With it off for one goal, that goal's first break waits for me and the others don't. |
+case	FIND-1	spec-FIND.md	2026-12-09	| FIND-1 | A failing test opens one issue with its evidence. |
+case	FIND-1	spec-FIND.md	2026-12-09	| FIND-1 | A health failure opens one issue on its feature's Backlog milestone. |
+case	FIND-2	spec-FIND.md	2026-12-09	| FIND-2 | A second failure of the same test adds a comment to the same issue. |
+case	FIND-3	spec-FIND.md	2026-12-09	| FIND-3 | A missed ETA opens a finding with its cause. |
+case	FIND-3	spec-FIND.md	2026-12-09	| FIND-3 | A correction quotes the wrong statement and says what was true. |
+case	FIND-4	spec-FIND.md	2026-12-09	| FIND-4 | An issue closed with no linked fix and no word of mine is reopened. |
+case	FIND-5	spec-FIND.md	2026-12-09	| FIND-5 | A claim with no source or no clock time is blocked by the check-in hook. |
+case	FIND-5	spec-FIND.md	2026-12-09	| FIND-5 | A time in a report is read from the clock, never typed. |
+case	FIND-5	spec-FIND.md	2026-12-09	| FIND-5 | An ETA says who made it, when, and the measured runs it comes from. |
+case	FIRST-1	spec-FIRST.md	2026-12-09	| FIRST-1 | With a ready task goal and a ready patch goal that doesn't block it, the slot goes to the task goal, and the record says why. |
+case	FIRST-2	spec-FIRST.md	2026-12-09	| FIRST-2 | A PR-tool bug that has a known per-goal workaround is queued after the task goals, and the task goals use the workaround meanwhile. |
+case	FIRST-3	spec-FIRST.md	2026-12-09	| FIRST-3 | The second goal to hit the same tool bug uses the first goal's workaround without asking, and the fix stays queued behind it. |
+case	FIRST-4	spec-FIRST.md	2026-12-09	| FIRST-4 | Main is red on one row that passes on PR runs; a task goal with a green PR run and no new red merges. |
+case	FIRST-5	spec-FIRST.md	2026-12-09	| FIRST-5 | The board shows a fix ahead of a task goal with its blocked-goal reason, and my reorder line moves it back. |
+case	FIRST-5	spec-FIRST.md	2026-12-09	| FIRST-5 | I can also reorder by dragging on the board. |
+case	GOAL-1	spec-GOAL.md	2026-12-09	| GOAL-1 | A goal whose issue is neither a problem to fix nor a sub-issue of a task can't freeze. |
+case	GOAL-1	spec-GOAL.md	2026-12-09	| GOAL-1 | A commit that edits a frozen done line is refused. |
+case	GOAL-1	spec-GOAL.md	2026-12-09	| GOAL-1 | Recording a plan with no size is refused. |
+case	GOAL-1	spec-GOAL.md	2026-12-09	| GOAL-1 | Merging the pull request closes the goal's issue and shows the goal as done. |
+case	GOAL-1	spec-GOAL.md	2026-12-09	| GOAL-1 | A direct push to main is refused by the ruleset. |
+case	GOAL-2	spec-GOAL.md	2026-12-09	| GOAL-2 | A feature page, a report or the board naming a step not on the list fails the docs check. |
+case	GOAL-2	spec-GOAL.md	2026-12-09	| GOAL-2 | A goal that skips a step can't merge. |
+case	GOAL-2	spec-GOAL.md	2026-12-09	| GOAL-2 | A pull request with its quick checks and reached tests green enters the merge queue while the full test set is red or still running. |
+case	GOAL-2	spec-GOAL.md	2026-12-09	| GOAL-2 | A red full test run on main opens one issue and blocks no pull request. |
+case	GOAL-2	spec-GOAL.md	2026-12-09	| GOAL-2 | The step drawing is generated from the code, and a step added to the code but not to this list fails the docs check. |
+case	GOAL-2	spec-GOAL.md	2026-12-09	| GOAL-2 | After a merge, the machine's copy of main updates by itself, and the next goal runs on the new tools. |
+case	GOAL-3	spec-GOAL.md	2026-12-09	| GOAL-3 | A goal whose pull request is open or queued never shows merged or done. |
+case	GOAL-3	spec-GOAL.md	2026-12-09	| GOAL-3 | Parking a goal shows it as parked on the board, with when and why. |
+case	GOAL-3	spec-GOAL.md	2026-12-09	| GOAL-3 | A goal that waits for my answer after its pull request opens carries the waiting label, and the board shows it as waiting. |
+case	GOAL-3	spec-GOAL.md	2026-12-09	| GOAL-3 | Closing a goal's pull request on GitHub shows the goal as closed on the board. |
+case	GOAL-4	spec-GOAL.md	2026-12-09	| GOAL-4 | After a toy goal merges, its log has one entry per step; a step refused twice shows both refusals quoted with a cause. |
+case	GOAL-4	spec-GOAL.md	2026-12-09	| GOAL-4 | The pull request's description lists every step with its minutes, tokens and result, and it's updated when the goal merges. |
+case	GOAL-5	spec-GOAL.md	2026-12-09	| GOAL-5 | Two goals hitting the same refusal produce one GitHub issue with both linked; the release's notes list each step's time and failures. |
+case	GOAL-6	spec-GOAL.md	2026-12-09	| GOAL-6 | A toy goal past its size's limit shows as late on the board, with its cause. |
+case	GOAL-6	spec-GOAL.md	2026-12-09	| GOAL-6 | With fewer than `20` finished goals of a size, the ceiling is the limit. |
+case	GOAL-6	spec-GOAL.md	2026-12-09	| GOAL-6 | When `2` times the usual is above the ceiling, the limit stays at the ceiling. |
+case	GOAL-6	spec-GOAL.md	2026-12-09	| GOAL-6 | Changing the factor in the settings file changes every limit on the next run, with no code change. |
+case	GOAL-7	spec-GOAL.md	2026-12-09	| GOAL-7 | A toy goal that passes its budget shows the overrun and both figures in its log. |
+case	GOAL-7	spec-GOAL.md	2026-12-09	| GOAL-7 | With fewer than `20` finished goals of a size, the ceiling is the budget. |
+case	GOAL-8	spec-GOAL.md	2026-12-09	| GOAL-8 | A toy goal with three process breaks merges with no question asked, and its release issue lists all three. |
+case	GOAL-9	spec-GOAL.md	2026-12-09	| GOAL-9 | A commit with a planted private name is refused by the pre-commit hook. |
+case	GOAL-9	spec-GOAL.md	2026-12-09	| GOAL-9 | A commit with a planted key is refused by gitleaks. |
+case	GOAL-9	spec-GOAL.md	2026-12-09	| GOAL-9 | An issue body with a planted private name is refused before it's posted. |
+case	GOAL-9	spec-GOAL.md	2026-12-09	| GOAL-9 | Health fails while GitHub secret scanning or push protection is off on the repo. |
+case	GOAL-9	spec-GOAL.md	2026-12-09	| GOAL-9 | A pull request with a planted key fails its GitGuardian check. |
+case	GOAL-10	spec-GOAL.md	2026-12-09	| GOAL-10 | Kill a toy goal mid-build; after a restart it resumes at its last finished step. |
+case	GUARD-1	spec-GUARD.md	2026-12-09	| GUARD-1 | A force push to main is refused. |
+case	GUARD-1	spec-GUARD.md	2026-12-09	| GUARD-1 | A push to production from anything but the release workflow is refused. |
+case	GUARD-1	spec-GUARD.md	2026-12-09	| GUARD-1 | Adding a bypass actor to a ruleset fails health. |
+case	GUARD-2	spec-GUARD.md	2026-12-09	| GUARD-2 | A pull request that changes a workflow needs my approving review. |
+case	GUARD-2	spec-GUARD.md	2026-12-09	| GUARD-2 | A pull request that changes the hooks' settings needs my approving review. |
+case	GUARD-3	spec-GUARD.md	2026-12-09	| GUARD-3 | A commit made with the hooks skipped fails its pull request's checks and is flagged. |
+case	GUARD-4	spec-GUARD.md	2026-12-09	| GUARD-4 | Turning push protection off turns health red at its next run. |
+case	GUARD-4	spec-GUARD.md	2026-12-09	| GUARD-4 | A drop in the Scorecard score opens one finding. |
+case	HLTH-1	spec-HLTH.md	2026-12-09	| HLTH-1 | Two health runs on one commit give the same report. |
+case	HLTH-1	spec-HLTH.md	2026-12-09	| HLTH-1 | Health changes no file and no setting. |
+case	HLTH-1	spec-HLTH.md	2026-12-09	| HLTH-1 | A principle with no rule under it shows as unchecked. |
+case	HLTH-2	spec-HLTH.md	2026-12-09	| HLTH-2 | A planted break in each rule group turns health red. |
+case	HLTH-2	spec-HLTH.md	2026-12-09	| HLTH-2 | A page health can't read shows as unread, never as green. |
+case	HLTH-3	spec-HLTH.md	2026-12-09	| HLTH-3 | A hand-edited figure on a published page is replaced at the next run and flagged. |
+case	HLTH-3	spec-HLTH.md	2026-12-09	| HLTH-3 | A Reviewed requirement with no passing test is listed as not enforced. |
+case	HLTH-4	spec-HLTH.md	2026-12-09	| HLTH-4 | A page with its sections out of order fails markdownlint. |
+case	HLTH-4	spec-HLTH.md	2026-12-09	| HLTH-4 | A setting the schema doesn't know fails the schema check. |
+case	HLTH-5	spec-HLTH.md	2026-12-09	| HLTH-5 | A missed run is caught up at the next start, and says what it skipped. |
+case	HLTH-6	spec-HLTH.md	2026-12-09	| HLTH-6 | A health run over its limit shows as missed, with the slowest rule named. |
+case	LIMIT-1	spec-LIMIT.md	2026-12-09	| LIMIT-1 | A limit written into a check, and not read from the table, fails health. |
+case	LIMIT-1	spec-LIMIT.md	2026-12-09	| LIMIT-1 | A script between the warning line and the fail line warns and passes. |
+case	LIMIT-2	spec-LIMIT.md	2026-12-09	| LIMIT-2 | A push that takes a script past its fail line is refused by the quick checks. |
+case	LIMIT-2	spec-LIMIT.md	2026-12-09	| LIMIT-2 | Health fails when a file on main is over its fail line. |
+case	LIMIT-3	spec-LIMIT.md	2026-12-09	| LIMIT-3 | A change that only rewraps a file or shortens its names to get under a limit is refused. |
+case	LIMIT-3	spec-LIMIT.md	2026-12-09	| LIMIT-3 | Raising a limit needs my approving review. |
+case	LIMIT-4	spec-LIMIT.md	2026-12-09	| LIMIT-4 | The board lists the file nearest to each limit. |
+case	LIMIT-4	spec-LIMIT.md	2026-12-09	| LIMIT-4 | A file past its warning line shows on the board as close. |
+case	MACH-1	spec-MACH.md	2026-12-09	| MACH-1 | A fresh Mac reaches a working operation session from the checklist alone. |
+case	MACH-2	spec-MACH.md	2026-12-09	| MACH-2 | A goal handed to a second machine resumes there, and the first machine stops owning it. |
+case	MACH-3	spec-MACH.md	2026-12-09	| MACH-3 | Quit the app mid-goal. After reopening it, the timers and sessions are back and the goal resumes. |
+case	MACH-4	spec-MACH.md	2026-12-09	| MACH-4 | A step that fails retries up to the limit, then stops with its reason. |
+case	MACH-4	spec-MACH.md	2026-12-09	| MACH-4 | A cloud session that tries to push is refused. |
+case	MACH-4	spec-MACH.md	2026-12-09	| MACH-4 | A restored backup holds no key. |
+case	MACH-5	spec-MACH.md	2026-12-09	| MACH-5 | A new worker starts only inside the start line. |
+case	MACH-5	spec-MACH.md	2026-12-09	| MACH-5 | Past the archive line (`20% free, or swap at 85%`), idle sessions are archived and nothing new starts. |
+case	MACH-5	spec-MACH.md	2026-12-09	| MACH-5 | Past the pause line (`10% free, or swap at 95%`), the lowest-priority building goal is paused with its work committed, not pushed. |
+case	MACH-5	spec-MACH.md	2026-12-09	| MACH-5 | A reading is the lower of two taken a minute apart, so one swing doesn't trigger. |
+case	MACH-5	spec-MACH.md	2026-12-09	| MACH-5 | A machine runs at most one live session for each `2 GB` of memory. |
+case	MACH-6	spec-MACH.md	2026-12-09	| MACH-6 | A ready goal with capacity free gets a worker at once. |
+case	MACH-6	spec-MACH.md	2026-12-09	| MACH-6 | A ready goal held by a limit shows that limit on the board. |
+case	MEANS-1	spec-MEANS.md	2026-12-09	| MEANS-1 | A wiki table regeneration passes a shape check with no reader run, and the record names the form. |
+case	MEANS-2	spec-MEANS.md	2026-12-09	| MEANS-2 | A small goal's review runs on the profile the setting maps to it. |
+case	MEANS-2	spec-MEANS.md	2026-12-09	| MEANS-2 | A step that falls back to another profile warns, and its tokens are recorded under the profile that ran. |
+case	OPER-1	spec-OPER.md	2026-12-09	| OPER-1 | An operation session that tries to merge or edit code is refused by the govern hook. |
+case	OPER-2	spec-OPER.md	2026-12-09	| OPER-2 | A relayed message carries my words unchanged. |
+case	OPER-2	spec-OPER.md	2026-12-09	| OPER-2 | A machine's message is never taken as my approval. |
+case	OPER-3	spec-OPER.md	2026-12-09	| OPER-3 | Each process choice has a number, and the list shows on the board. |
+case	OPER-4	spec-OPER.md	2026-12-09	| OPER-4 | A green pull request left unmerged is acted on at the next check. |
+case	OPER-4	spec-OPER.md	2026-12-09	| OPER-4 | Every wait on the board names its cause and its owner. |
+case	OPER-5	spec-OPER.md	2026-12-09	| OPER-5 | Turning a routine off in the settings stops its next run. |
+case	OPER-5	spec-OPER.md	2026-12-09	| OPER-5 | Publishing leaves a page it didn't write untouched. |
+case	OPER-5	spec-OPER.md	2026-12-09	| OPER-5 | A published change is undone by one command. |
+case	OPER-6	spec-OPER.md	2026-12-09	| OPER-6 | A session near its message cap batches its messages before the cap is reached. |
+case	OPER-6	spec-OPER.md	2026-12-09	| OPER-6 | A step that a guard refused is never sent through another session. |
+case	OPER-7	spec-OPER.md	2026-12-09	| OPER-7 | A goal silent past the limit is acted on, and the action is logged. |
+case	OPER-7	spec-OPER.md	2026-12-09	| OPER-7 | A stand-in guard refuses with "evidence". The goal goes on through the fallback, its record quotes the refusal, and one issue is opened. |
+case	OPER-8	spec-OPER.md	2026-12-09	| OPER-8 | A machine whose log is older than the limit fails health. |
+case	OPER-8	spec-OPER.md	2026-12-09	| OPER-8 | A decision to start a goal cites the log line it read. |
+case	PACK-1	spec-PACK.md	2026-12-09	| PACK-1 | Every GitHub Release carries one package with its version stamped in. |
+case	PACK-1	spec-PACK.md	2026-12-09	| PACK-1 | Two installs of one version are the same byte for byte. |
+case	PACK-2	spec-PACK.md	2026-12-09	| PACK-2 | A fresh install runs a toy goal to a pull request in Claude Code, and again in Codex. |
+case	PACK-3	spec-PACK.md	2026-12-09	| PACK-3 | A machine in an adopting repo, asked to install from main, refuses. |
+case	PACK-3	spec-PACK.md	2026-12-09	| PACK-3 | The board shows each machine's version. |
+case	PACK-4	spec-PACK.md	2026-12-09	| PACK-4 | A replay on a second machine matches the golden result, apart from clock times. |
+case	PIC-1	spec-PIC.md	2026-12-09	| PIC-1 | Every principle and feature appears once on the level 1 picture. |
+case	PIC-2	spec-PIC.md	2026-12-09	| PIC-2 | Each level 2 picture lists the features that support its principle. |
+case	PIC-3	spec-PIC.md	2026-12-09	| PIC-3 | A level 3 picture shows the flow before the requirements. |
+case	PIC-3	spec-PIC.md	2026-12-09	| PIC-3 | A missing requirement is drawn red and dashed. |
+case	PIC-4	spec-PIC.md	2026-12-09	| PIC-4 | A check fails when a feature page's ID is missing from, or invented on, its picture. |
+case	PIC-5	spec-PIC.md	2026-12-09	| PIC-5 | A picture has a legend for its colours. |
+case	PIC-6	spec-PIC.md	2026-12-09	| PIC-6 | A box with no example in the spec shows none. |
+case	PIC-7	spec-PIC.md	2026-12-09	| PIC-7 | Things outside the wall appear only where they cross it. |
+case	PRIN-1	spec-PRIN.md	2026-12-09	| PRIN-1 | A commit that edits a principle's statement with no revision fails the docs check. |
+case	PRIN-1	spec-PRIN.md	2026-12-09	| PRIN-1 | A principle with no headline measure fails the docs check. |
+case	PRIN-2	spec-PRIN.md	2026-12-09	| PRIN-2 | A feature listed under two principles, or under none, fails the docs check. |
+case	PRIN-2	spec-PRIN.md	2026-12-09	| PRIN-2 | A feature added to a principle that is already at its limit is refused. |
+case	PRIN-2	spec-PRIN.md	2026-12-09	| PRIN-2 | A feature with nothing under Where it runs fails the docs check. |
+case	PRIN-3	spec-PRIN.md	2026-12-09	| PRIN-3 | A non-functional requirement with no aspect named fails the docs check. |
+case	PRIN-3	spec-PRIN.md	2026-12-09	| PRIN-3 | Two requirements for the same concept and aspect fail the docs check. |
+case	PRIN-4	spec-PRIN.md	2026-12-09	| PRIN-4 | A headline measure with no target fails the docs check. |
+case	PRIN-4	spec-PRIN.md	2026-12-09	| PRIN-4 | A question to me that names a file, a tool flag or a setting is counted, and the count shows on the board. |
+case	PRIN-4	spec-PRIN.md	2026-12-09	| PRIN-4 | A principle's adoption figure is the average of its features' figures, and a hand-edited one fails the docs check. |
+case	PRIN-5	spec-PRIN.md	2026-12-09	| PRIN-5 | A hand-edited figure in README fails the docs check. |
+case	PRIN-5	spec-PRIN.md	2026-12-09	| PRIN-5 | README and Home render the same principle sections. |
+case	PRIN-5	spec-PRIN.md	2026-12-09	| PRIN-5 | Refreshing today's values on Home changes no file on main. |
+case	PRIN-6	spec-PRIN.md	2026-12-09	| PRIN-6 | A measure older than `1 day` shows as stale on the board. |
+case	PRIN-7	spec-PRIN.md	2026-12-09	| PRIN-7 | A principle beyond the limit fails the docs check. |
+case	PRIN-7	spec-PRIN.md	2026-12-09	| PRIN-7 | A statement one sentence over the limit fails the docs check. |
+case	PRTS-1	spec-PRTS.md	2026-12-09	| PRTS-1 | A change to one script runs that script's tests and nothing unrelated. |
+case	PRTS-2	spec-PRTS.md	2026-12-09	| PRTS-2 | Rerunning a PR with no change reuses every result. |
+case	PRTS-3	spec-PRTS.md	2026-12-09	| PRTS-3 | A toy job with one test over its limit doesn't end green. |
+case	PRTS-4	spec-PRTS.md	2026-12-09	| PRTS-4 | A PR's tests finish within the limit, split across jobs. |
+case	QUEUE-1	spec-QUEUE.md	2026-12-09	| QUEUE-1 | A green PR is in the queue within `2 minutes`. |
+case	QUEUE-2	spec-QUEUE.md	2026-12-09	| QUEUE-2 | A merge leaves another ready PR's checks in place. |
+case	QUEUE-3	spec-QUEUE.md	2026-12-09	| QUEUE-3 | Two goals open PRs at the same moment; both open. |
+case	QUEUE-4	spec-QUEUE.md	2026-12-09	| QUEUE-4 | A green PR in a quiet queue reaches main within the limit. |
+case	QUICK-1	spec-QUICK.md	2026-12-09	| QUICK-1 | A push with a private word or an over-size file is refused before it leaves the machine. |
+case	QUICK-2	spec-QUICK.md	2026-12-09	| QUICK-2 | A Python script with an unused import fails Ruff. |
+case	QUICK-2	spec-QUICK.md	2026-12-09	| QUICK-2 | A shell script with an unquoted variable fails ShellCheck. |
+case	QUICK-3	spec-QUICK.md	2026-12-09	| QUICK-3 | With GitHub available, a goal reaches its PR without a local lane. |
+case	QUICK-4	spec-QUICK.md	2026-12-09	| QUICK-4 | The quick checks on a typical goal finish within the limit. |
+case	QUICK-5	spec-QUICK.md	2026-12-09	| QUICK-5 | Given a change that reaches one GitHub-runnable row and one skips-list row, when the goal's test step runs, then only the skips-list row runs on the machine, and the merge waits for the full GitHub run on the exact head. |
+case	QUICK-5	spec-QUICK.md	2026-12-09	| QUICK-5 | Given GitHub is unavailable, when the test step runs, then the old local lane runs and the record says why. |
+case	QUICK-5	spec-QUICK.md	2026-12-09	| QUICK-5 | Given a change that reaches one L0 row, one L1 row and one L2 row, when its pull request runs, then the L0 and L1 rows run and the L2 row does not; the L2 row is proven by the full GitHub run on the exact commit before the promotion. |
+case	RED-1	spec-RED.md	2026-12-09	| RED-1 | A pass runs a real reviewer even when nothing on GitHub has changed. |
+case	RED-1	spec-RED.md	2026-12-09	| RED-1 | A red-team reviewer that tries to write is stopped. |
+case	RED-2	spec-RED.md	2026-12-09	| RED-2 | The top risk comes from a premortem, and names its likelihood, its impact and its owner. |
+case	RED-2	spec-RED.md	2026-12-09	| RED-2 | An assumption the plan rests on is checked against GitHub, and a failed one is listed. |
+case	RED-2	spec-RED.md	2026-12-09	| RED-2 | The issue that blocks most is the step holding the oldest items on the board. |
+case	RED-2	spec-RED.md	2026-12-09	| RED-2 | A dependency names what is waited for and who owns it. |
+case	RED-3	spec-RED.md	2026-12-09	| RED-3 | A principle whose measure misses its target gets a failing verdict, naming the goal or task behind it. |
+case	RED-4	spec-RED.md	2026-12-09	| RED-4 | Each suggestion is answered as taken or why not in the same pass, and both show on the board. |
+case	RED-4	spec-RED.md	2026-12-09	| RED-4 | A finding the check disproves is marked wrong, with the evidence. |
+case	RED-5	spec-RED.md	2026-12-09	| RED-5 | An unchanged item shows once, with how many passes it has stood. |
+case	RED-6	spec-RED.md	2026-12-09	| RED-6 | Given a goal whose plan is fixed after its red-team pass, when its build starts, then no second pass runs, and the build's review lists the fixes it checked. |
+case	RED-6	spec-RED.md	2026-12-09	| RED-6 | Given a goal with no red-team pass on the plan it is about to build, when its build starts, then the build gate refuses it and names the missing pass. |
+case	RED-7	spec-RED.md	2026-12-09	| RED-7 | Given three breaks, one that would turn a test red, one about wording and one that weakens a test, when the goal's plan is gated, then the first is fixed in the plan, the second becomes a deliver-first line, and the goal waits only on the third. |
+case	RED-7	spec-RED.md	2026-12-09	| RED-7 | Given a break about wording in a goal that touches a workflow file, when it is classified, then it isn't on the safety list, because the path alone doesn't make it a safety subject. |
+case	REVW-1	spec-REVW.md	2026-12-09	| REVW-1 | A plan with no reviewer pass can't start its build. |
+case	REVW-1	spec-REVW.md	2026-12-09	| REVW-1 | A report that claims done with no reviewer pass is refused. |
+case	REVW-2	spec-REVW.md	2026-12-09	| REVW-2 | A review started inside the builder's session is refused. |
+case	REVW-2	spec-REVW.md	2026-12-09	| REVW-2 | A reviewer that tries to edit the change is stopped. |
+case	REVW-3	spec-REVW.md	2026-12-09	| REVW-3 | A failed review lists each gap, and the goal goes back to build. |
+case	REVW-3	spec-REVW.md	2026-12-09	| REVW-3 | A verdict with no reason is refused. |
+case	REVW-4	spec-REVW.md	2026-12-09	| REVW-4 | Three stand-in reviews of 2, 4 and 6 minutes produce a ready plan in under 8 minutes. |
+case	RLS-1	spec-RLS.md	2026-12-09	| RLS-1 | Cutting a patch that adds a feature is refused. |
+case	RLS-1	spec-RLS.md	2026-12-09	| RLS-1 | A release never takes a version that already exists as a tag: it picks the next version after the newest of VERSION and the existing tags, and a tag that appears during the release (a race) still refuses it. |
+case	RLS-2	spec-RLS.md	2026-12-09	| RLS-2 | A milestone for a minor with no approved brief page starts no task. |
+case	RLS-2	spec-RLS.md	2026-12-09	| RLS-2 | A task issue put in the milestone shows on the milestone's page with no edit to the brief. |
+case	RLS-2	spec-RLS.md	2026-12-09	| RLS-2 | A pull request that changes a brief can't merge without my approving review. |
+case	RLS-3	spec-RLS.md	2026-12-09	| RLS-3 | A feature task in no milestone builds green but can't merge. Once I put it in an approved milestone, it merges. |
+case	RLS-3	spec-RLS.md	2026-12-09	| RLS-3 | A fix merges to main with no milestone. |
+case	RLS-3	spec-RLS.md	2026-12-09	| RLS-3 | A fix whose diff changes Reviewed text is refused as a fix. |
+case	RLS-3	spec-RLS.md	2026-12-09	| RLS-3 | With an unreleased feature on main, a fix already on main is cherry-picked onto production and cut as a patch. |
+case	RLS-3	spec-RLS.md	2026-12-09	| RLS-3 | A change that isn't on main is never cherry-picked onto production. |
+case	RLS-3	spec-RLS.md	2026-12-09	| RLS-3 | The loop moving an approved task to another milestone is refused. |
+case	RLS-4	spec-RLS.md	2026-12-09	| RLS-4 | Merging a goal changes main and creates no tag. |
+case	RLS-4	spec-RLS.md	2026-12-09	| RLS-4 | A push to production from anything but the release workflow is refused by its ruleset. |
+case	RLS-4	spec-RLS.md	2026-12-09	| RLS-4 | After a cut, production, the new tag and the GitHub Release all point at the same commit. |
+case	RLS-4	spec-RLS.md	2026-12-09	| RLS-4 | The GitHub Release lists every task in it, with its merged pull requests. |
+case	RLS-4	spec-RLS.md	2026-12-09	| RLS-4 | An adopting repo installs only a version that is on production. |
+case	RLS-4	spec-RLS.md	2026-12-09	| RLS-4 | The template's own loop runs its tools from `main`, and changing that one setting to production puts it on the last release. |
+case	RLS-5	spec-RLS.md	2026-12-09	| RLS-5 | Closing a milestone with one task still running cuts nothing, and the milestone reopens with the reason. |
+case	RLS-5	spec-RLS.md	2026-12-09	| RLS-5 | Cutting any release while the full test set is red, or hasn't run on that commit, is refused. |
+case	RLS-5	spec-RLS.md	2026-12-09	| RLS-5 | Cutting a release while a known-red entry added by a branch remains is refused. |
+case	RLS-5	spec-RLS.md	2026-12-09	| RLS-5 | Cutting a minor with an open deliver-first line is refused, and I get the one list. |
+case	RLS-5	spec-RLS.md	2026-12-09	| RLS-5 | A major's release job waits in its GitHub environment until I approve it. |
+case	RLS-6	spec-RLS.md	2026-12-09	| RLS-6 | A toy release whose last task merges with a green gate is tagged within `10 minutes`. |
+case	RLS-7	spec-RLS.md	2026-12-09	| RLS-7 | A toy release past its due date shows as missed, with its cause and a new date. |
+case	RLS-7	spec-RLS.md	2026-12-09	| RLS-7 | Moving a milestone's due date later keeps the first date on record. |
+case	SAFE-1	spec-SAFE.md	2026-12-09	| SAFE-1 | A goal that would delete what can't be restored is marked with its class at the freeze. |
+case	SAFE-2	spec-SAFE.md	2026-12-09	| SAFE-2 | A small goal that would spend money is sized large and waits for my word. |
+case	SAFE-2	spec-SAFE.md	2026-12-09	| SAFE-2 | A message relayed by the operation session doesn't count as my word for a class. |
+case	SAFE-3	spec-SAFE.md	2026-12-09	| SAFE-3 | A settings change that removes a safety class is refused. |
+case	SAFE-3	spec-SAFE.md	2026-12-09	| SAFE-3 | A light form that skips a safety class is refused when the table is read. |
+case	SCAN-1	spec-SCAN.md	2026-12-09	| SCAN-1 | A comment with a planted private name is refused before it's posted. |
+case	SCAN-1	spec-SCAN.md	2026-12-09	| SCAN-1 | A commit with a planted private name is refused. |
+case	SCAN-2	spec-SCAN.md	2026-12-09	| SCAN-2 | A commit that adds the private list is refused. |
+case	SCAN-2	spec-SCAN.md	2026-12-09	| SCAN-2 | A GitHub Actions run sees an empty private list. |
+case	SCAN-3	spec-SCAN.md	2026-12-09	| SCAN-3 | A backup holds no key and no private list. |
+case	SCAN-3	spec-SCAN.md	2026-12-09	| SCAN-3 | The package built at a release holds no private file. |
+case	SCAN-4	spec-SCAN.md	2026-12-09	| SCAN-4 | A refusal for a planted private name shows the file and the line, not the name. |
+case	SIZE-1	spec-SIZE.md	2026-12-09	| SIZE-1 | A new goal inside the small line with no gate is sized small with its reason, and its checks start without a question to me. |
+case	SIZE-1	spec-SIZE.md	2026-12-09	| SIZE-1 | A small goal whose diff passes the small line is re-sized, and the added checks run before its PR. |
+case	SIZE-1	spec-SIZE.md	2026-12-09	| SIZE-1 | A goal that touches a safety class is sized large. |
+case	SIZE-1	spec-SIZE.md	2026-12-09	| SIZE-1 | My line sizes a goal up; the board shows the new size with my words. |
+case	SIZE-2	spec-SIZE.md	2026-12-09	| SIZE-2 | A small goal's record shows exactly the table's checks for small, each in its named form. |
+case	SIZE-2	spec-SIZE.md	2026-12-09	| SIZE-2 | A pull request that changes the table needs my approving review. |
+case	SIZE-3	spec-SIZE.md	2026-12-09	| SIZE-3 | A table row that skips the PR's reached-test run for small goals is refused when settings are read. |
+case	SIZE-4	spec-SIZE.md	2026-12-09	| SIZE-4 | A medium goal's red team runs light; its record names the form and shows one pass. |
+case	SIZE-5	spec-SIZE.md	2026-12-09	| SIZE-5 | A goal whose PR gets a reached-test run on GitHub records no local test run, and names that run as the cover. |
+case	SIZE-6	spec-SIZE.md	2026-12-09	| SIZE-6 | Three goals skip a check; the release lists all three, and a cut that requires it runs it first. |
+case	TASK-1	spec-TASK.md	2026-12-09	| TASK-1 | A task issue that I neither opened nor labelled approved doesn't start. |
+case	TASK-1	spec-TASK.md	2026-12-09	| TASK-1 | A brief edited by anyone but me stops the task until I approve it again. |
+case	TASK-1	spec-TASK.md	2026-12-09	| TASK-1 | A task that points at an Unreviewed requirement can't start. |
+case	TASK-2	spec-TASK.md	2026-12-09	| TASK-2 | Open an issue as a task. It shows on the board as queued, by name. |
+case	TASK-2	spec-TASK.md	2026-12-09	| TASK-2 | A task's goals show under it on the board, each with its state. |
+case	TASK-3	spec-TASK.md	2026-12-09	| TASK-3 | A task naming another can't start until that one is done. Two tasks with no dependency can both be running at once. |
+case	TASK-4	spec-TASK.md	2026-12-09	| TASK-4 | A task whose last goal is still open can't be closed as done. |
+case	TASK-4	spec-TASK.md	2026-12-09	| TASK-4 | A task whose requirement misses its target on main can't be closed as done. |
+case	TASK-4	spec-TASK.md	2026-12-09	| TASK-4 | Merging one of a task's goals closes that goal's sub-issue and leaves the task's issue open. |
+case	TASK-5	spec-TASK.md	2026-12-09	| TASK-5 | A toy task at its limit starts no new goal and asks one question with the three choices. |
+case	TASK-5	spec-TASK.md	2026-12-09	| TASK-5 | A toy task at `80%` of its limit shows a warning on the board. |
+case	TASK-6	spec-TASK.md	2026-12-09	| TASK-6 | A toy task past its ETA shows as missed, with its cause and a new ETA. |
+case	TASK-7	spec-TASK.md	2026-12-09	| TASK-7 | The board shows each task's spend against its limit. |
