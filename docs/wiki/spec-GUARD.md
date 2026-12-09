@@ -22,7 +22,7 @@ Principle 6, Private and guarded · approved by you on 11-24 · 5 of 5 tools ado
 
 - **GUARD-1** (New) A GitHub ruleset refuses direct pushes, force pushes and deletion on main and on production. Merges to main go only through the merge queue, and only the release workflow changes production. No one has a bypass.
 - **GUARD-2** (New) I'm the code owner of the guards: the workflows, the hooks' settings and the code owners file. A pull request that changes one merges only after I approve it.
-- **GUARD-3** (New) A commit that skips the hooks is caught: the same checks run again in GitHub Actions on the pull request, and the skip is flagged.
+- **GUARD-3** (New) A commit that skips the hooks is caught: the same checks run again in GitHub Actions on the pull request, and the skip is flagged. *Set aside 2026-12-09: no check runs this since my two test points.*
 
 ### Non-functional requirements
 
@@ -40,7 +40,7 @@ Principle 6, Private and guarded · approved by you on 11-24 · 5 of 5 tools ado
 |---|---|---|---|
 | GUARD-1 | Bypass actors on a ruleset, plus changes that reached main or production another way. | 0 | The Main ruleset is active with no bypass actor. There is no production branch. |
 | GUARD-2 | Changes to a guard merged without my approving review. | 0 | There is no code owners file. |
-| GUARD-3 | Commits on main that skipped the hooks. | 0 | Not measured yet. |
+| GUARD-3 | Commits on main that skipped the hooks. (set aside 2026-12-09) | 0 | Not measured yet. |
 | GUARD-4 | Guards found off. | 0 | Secret scanning and push protection are off, and there is no code owners file. |
 
 ### Tests
@@ -52,13 +52,13 @@ Principle 6, Private and guarded · approved by you on 11-24 · 5 of 5 tools ado
 
 | Setting | Value | What it is for |
 |---|---|---|
-| `full_run_every` | 4 hours | How often health and the full test set run. |
+| `full_run_every` | 4 hours | How often health and the full test set run. (set aside 2026-12-09) |
 
 ### Reference
 
 - adopted: [GitHub rulesets with merge queue and required checks](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets) Main and production can't be pushed to, forced or deleted. In use today.
 - adopted: [GitHub code owners](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners) I own the guards, so a change to one needs my approval. Not in use yet.
-- adopted: [GitHub Actions](https://docs.github.com/en/actions) Runs the quick checks again on the pull request. In use today.
+- adopted: [GitHub Actions](https://docs.github.com/en/actions) Runs the quick checks again on the pull request. In use today. (set aside 2026-12-09)
 - adopted: [GitHub secret scanning and push protection](https://docs.github.com/en/code-security/concepts/secret-security/push-protection) Refuses a push that holds a key. Not in use yet.
 - adopted: [OpenSSF Scorecard](https://github.com/ossf/scorecard) Scores the repo's guards. Not in use yet.
 

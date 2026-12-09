@@ -52,7 +52,7 @@ Principle 1, Guided · approved by you on 11-24 · 3 of 5 tools adopted
 ### Non-functional requirements
 
 - **FEAT-6** (New, Sensed) Every Reviewed requirement has at least one test case of mine that passes on main: a script case by a passing test, a case checked by me by my latest check. One without shows as "not enforced".
-- **FEAT-7** (New, Fast) The docs check runs over the whole spec in under `1 minute`.
+- **FEAT-7** (New, Fast) The docs check runs over the whole spec in under `1 minute`. *Set aside 2026-12-09: no check runs this since my two test points.*
 - **FEAT-8** (New, Small) A feature stays small enough to review in one sitting: at most `5` functional and `5` non-functional requirements, and at most `60` words in a requirement.
 
 ### Non-goals
@@ -72,7 +72,7 @@ Principle 1, Guided · approved by you on 11-24 · 3 of 5 tools adopted
 | FEAT-4 | Changes to what I write that reached main without my approving review. | 0 | Not measured yet. The loop works as my account, there is no code owners file, and on 11-23 one typed record marked seven IDs. |
 | FEAT-5 | Features with no reference entry, entries with no link or tag, adopted tags with no proof, and home-made tools with no written reason. | 0 | 3 tools tagged adopted on main aren't in use: pre-commit, gitleaks and GitHub push protection. |
 | FEAT-6 | Share of Reviewed requirements with a passing test on main. | 100% | 3 of 16 Reviewed requirements have a linked test. |
-| FEAT-7 | Time the docs check takes on main. | Under `1 minute` | Not measured yet |
+| FEAT-7 | Time the docs check takes on main. (set aside 2026-12-09) | Under `1 minute` | Not measured yet |
 | FEAT-8 | Pages over the requirement limit, plus requirements over the word limit. | 0 | 0 on these five pages. The Fast page holds 8 requirements. |
 
 ### Tests
@@ -100,7 +100,7 @@ Principle 1, Guided · approved by you on 11-24 · 3 of 5 tools adopted
 | `page_max_requirements` | 5 | The most functional requirements on one page, and the most non-functional ones. |
 | `requirement_max_words` | 60 | The most words in one requirement. |
 | `problem_max_lines` | 3 | The most lines in a page's Problem. |
-| `docs_check_limit` | 1 minute | The docs check finishes over the whole spec within this. |
+| `docs_check_limit` | 1 minute | The docs check finishes over the whole spec within this. (set aside 2026-12-09) |
 
 ### Reference
 

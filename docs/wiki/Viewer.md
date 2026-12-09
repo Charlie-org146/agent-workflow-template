@@ -18,7 +18,7 @@ Built: 11. Credited through an old ID: 108. Missing: 78. Total: 197.
 | FEAT-4 | (Changed) Only my approval makes a requirement or a test case Reviewed, given as a GitHub review... | built | [DOC-2](flows/DOC-2.svg) [DOC-27](flows/DOC-27.svg) [INT-2](flows/INT-2.svg) [INT-7](flows/INT-7.svg) |
 | FEAT-5 | (Changed) Every feature names the standard, tool or system it follows, with a link and one tag: adopted, adapted or own... | credited through DEL-21 | [DEL-21](flows/DEL-21.svg) [DOC-24](flows/DOC-24.svg) [DOC-27](flows/DOC-27.svg) |
 | FEAT-6 | (New, Sensed) Every Reviewed requirement has at least one test case of mine that passes on main: a script case by a passing test, a case checked by me by my latest check... | built | [REG-1](flows/REG-1.svg) [REG-4](flows/REG-4.svg) [REG-9](flows/REG-9.svg) |
-| FEAT-7 | (New, Fast) The docs check runs over the whole spec in under `1 minute`. | missing |  |
+| FEAT-7 | (New, Fast) The docs check runs over the whole spec in under `1 minute`. *Set aside 2026-12-09: no check runs this since my two test points.* | missing |  |
 | FEAT-8 | (New, Small) A feature stays small enough to review in one sitting: at most `5` functional and `5` non-functional requirements, and at most `60` words in a requirement. | missing | [DOC-27](flows/DOC-27.svg) |
 
 ### Goals
@@ -102,10 +102,10 @@ Built: 11. Credited through an old ID: 108. Missing: 78. Total: 197.
 | TEST-2 | (New) Tests are pytest tests in one format, each marked with the ID it proves and the test case of mine it carries out... | built | [REG-1](flows/REG-1.svg) [REG-4](flows/REG-4.svg) [REG-9](flows/REG-9.svg) |
 | TEST-3 | (New) A test counts as proven only after it was seen failing... | credited through REG-4 | [REG-1](flows/REG-1.svg) [REG-4](flows/REG-4.svg) [REG-9](flows/REG-9.svg) |
 | TEST-4 | (New) No test stays parked... | credited through REG-4 | [REG-1](flows/REG-1.svg) [REG-4](flows/REG-4.svg) [REG-9](flows/REG-9.svg) |
-| TEST-5 | (New) Coverage is measured on main's full run with pytest's coverage plugin, and a drop opens a finding. | credited through REG-4 | [REG-1](flows/REG-1.svg) [REG-4](flows/REG-4.svg) [REG-9](flows/REG-9.svg) |
+| TEST-5 | (New) Coverage is measured on main's full run with pytest's coverage plugin, and a drop opens a finding. *Set aside 2026-12-09: no check runs this since my two test... | credited through REG-4 | [REG-1](flows/REG-1.svg) [REG-4](flows/REG-4.svg) [REG-9](flows/REG-9.svg) |
 | TEST-6 | (Changed, Sensed) My daily cases run on main once a day as a scheduled GitHub Actions workflow... | built | [AUT-1](flows/AUT-1.svg) |
-| TEST-7 | (New, Fast) A full run finishes within `47 minutes`, and each job carries its limit as its timeout in GitHub Actions. | credited through DEL-17 | [DEL-17](flows/DEL-17.svg) [GRD-7](flows/GRD-7.svg) [REG-7](flows/REG-7.svg) [REL-13](flows/REL-13.svg) |
-| TEST-8 | (New, Small) The test set stays small: at most `1,300` tests, one for each test file and requirement; a row runs every case of its script. | credited through REG-4 | [REG-1](flows/REG-1.svg) [REG-4](flows/REG-4.svg) [REG-9](flows/REG-9.svg) |
+| TEST-7 | (New, Fast) A full run finishes within `47 minutes`, and each job carries its limit as its timeout in GitHub Actions. *Set aside 2026-12-09: no check runs this since my... | credited through DEL-17 | [DEL-17](flows/DEL-17.svg) [GRD-7](flows/GRD-7.svg) [REG-7](flows/REG-7.svg) [REL-13](flows/REL-13.svg) |
+| TEST-8 | (New, Small) The test set stays small: at most `1,300` tests, one for each test file and requirement; a row runs every case of its script. *Set aside 2026-12-09: no check... | credited through REG-4 | [REG-1](flows/REG-1.svg) [REG-4](flows/REG-4.svg) [REG-9](flows/REG-9.svg) |
 
 ## 3. Fast
 [principle picture](principle-03-fast.svg)
@@ -143,7 +143,7 @@ Built: 11. Credited through an old ID: 108. Missing: 78. Total: 197.
 | ID | Requirement | Status | Flowchart |
 |---|---|---|---|
 | QUICK-1 | (Changed) Quick checks are one required GitHub Actions check, quick-checks, on every pull request and in the merge queue... | missing | [DEL-25](flows/DEL-25.svg) |
-| QUICK-2 | (New) Lint is Ruff for the Python scripts and ShellCheck for the shell scripts, each run as a pre-commit hook. | missing | [DEL-25](flows/DEL-25.svg) |
+| QUICK-2 | (New) Lint is Ruff for the Python scripts and ShellCheck for the shell scripts, each run as a pre-commit hook. *Set aside 2026-12-09: no check runs this since my two... | missing | [DEL-25](flows/DEL-25.svg) |
 | QUICK-3 | (Changed) No test lane runs on the machine... | built | [DEL-25](flows/DEL-25.svg) |
 | QUICK-5 | (New) A machine runs only the tests GitHub can't run: the rows in the skips list that the change reaches, before the pull request, and all of them on the main commit... | built |  |
 | QUICK-4 | (Changed, Fast) The quick checks finish within `1 minute`. | missing | [DEL-25](flows/DEL-25.svg) |
@@ -232,7 +232,7 @@ Built: 11. Credited through an old ID: 108. Missing: 78. Total: 197.
 |---|---|---|---|
 | GUARD-1 | (New) A GitHub ruleset refuses direct pushes, force pushes and deletion on main and on production... | credited through GRD-6 | [GRD-6](flows/GRD-6.svg) |
 | GUARD-2 | (New) I'm the code owner of the guards: the workflows, the hooks' settings and the code owners file... | missing |  |
-| GUARD-3 | (New) A commit that skips the hooks is caught: the same checks run again in GitHub Actions on the pull request, and the skip is flagged. | credited through GRD-6 | [GRD-6](flows/GRD-6.svg) |
+| GUARD-3 | (New) A commit that skips the hooks is caught: the same checks run again in GitHub Actions on the pull request, and the skip is flagged. *Set aside 2026-12-09: no... | credited through GRD-6 | [GRD-6](flows/GRD-6.svg) |
 | GUARD-4 | (New, Sensed) Health reads every guard every `4 hours` and fails when one is off: the rulesets, secret scanning, push protection, the code owners file and the app's access... | missing |  |
 
 ### Safety classes

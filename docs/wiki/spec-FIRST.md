@@ -24,7 +24,7 @@ Principle 8, Autonomous and human-friendly · approved by you on 11-24 · 0 of 2
 - **FIRST-2** (Reviewed) A fix goal may go ahead of a task goal only when that task goal can't reach its merge without it, and there's no workaround the loop already has. The operation names the blocked goal and why no workaround fits. A fix that only makes things cleaner or faster waits.
 - **FIRST-3** (Changed) When a tool bug hits a task goal, the operation uses a recorded workaround for that goal at once, opens one issue, and queues the real fix after the current task goals. The workaround never skips anything on Deliver first's stop list.
   - *What changed:* Your TSK-1.3. "DLF-1.3's list" is now Deliver first's stop list.
-- **FIRST-4** (Reviewed) When main's own test run is red only on rows that pass on PR runs, task goals keep merging on their own green PR runs with no new reds. A red that reaches PR runs or a safety class still stops merges.
+- **FIRST-4** (Reviewed) When main's own test run is red only on rows that pass on PR runs, task goals keep merging on their own green PR runs with no new reds. A red that reaches PR runs or a safety class still stops merges. *Set aside 2026-12-09: no check runs this since my two test points.*
 - **FIRST-5** (Reviewed) The board shows the schedule in order, each goal marked task or fix, with the reason any fix is ahead of a task. One line from me reorders it.
 
 ### Non-functional requirements
@@ -43,7 +43,7 @@ Principle 8, Autonomous and human-friendly · approved by you on 11-24 · 0 of 2
 | FIRST-1 | Minutes a ready task goal waits behind a fix goal that doesn't block it. | 0 | On 11-23 four tool fixes in a row went ahead of my Task 1 goals. |
 | FIRST-2 | Fix goals scheduled ahead of a task goal without a named blocked goal and reason. | 0 | Not measured yet. |
 | FIRST-3 | Task goals stopped by a tool bug that had a recorded workaround. | 0 | Not measured yet. |
-| FIRST-4 | Task merges held by a red main whose red rows pass on PR runs. | 0 | Main is red on 3 tests today. |
+| FIRST-4 | Task merges held by a red main whose red rows pass on PR runs. (set aside 2026-12-09) | 0 | Main is red on 3 tests today. |
 | FIRST-5 | Fix goals ahead of task goals with no reason shown. | 0 | Not measured yet. |
 
 ### Tests

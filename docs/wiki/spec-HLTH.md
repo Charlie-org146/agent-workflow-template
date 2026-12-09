@@ -59,7 +59,7 @@ Principle 2, Sensed · approved by you on 11-24 · 3 of 4 tools adopted, 1 in us
 | Setting | Value | What it is for |
 |---|---|---|
 | `target_share` | 9 in 10 | What "most" means, wherever a requirement sets a share. |
-| `full_run_every` | 4 hours | How often health and the full test set run. |
+| `full_run_every` | 4 hours | How often health and the full test set run. (set aside 2026-12-09) |
 | `health_limit` | 10 minutes | A full health run finishes within this. |
 
 ### Reference

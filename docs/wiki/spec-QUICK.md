@@ -21,10 +21,10 @@ Principle 3, Fast · approved by you on 11-24 · 3 of 4 tools adopted, 0 in use 
 ### Functional requirements
 
 - **QUICK-1** (Changed) Quick checks are one required GitHub Actions check, quick-checks, on every pull request and in the merge queue. It runs my before-merge cases and nothing else, and only a failing case marked as blocking fails it.
-- **QUICK-2** (New) Lint is Ruff for the Python scripts and ShellCheck for the shell scripts, each run as a pre-commit hook.
+- **QUICK-2** (New) Lint is Ruff for the Python scripts and ShellCheck for the shell scripts, each run as a pre-commit hook. *Set aside 2026-12-09: no check runs this since my two test points.*
 - **QUICK-3** (Changed) No test lane runs on the machine. My cases run on GitHub: before merge in quick-checks, and daily on main in their own workflow. A machine runs them only when GitHub is unavailable.
   - *What changed:* Your DEL-25.3. The pointer "DEL-26" is now the feature's name.
-- **QUICK-5** (New) A machine runs only the tests GitHub can't run: the rows in the skips list that the change reaches, before the pull request, and all of them on the main commit before its promotion. A pull request's GitHub run runs only the rows the change reaches at L0 and L1 (not L2); every other test, L2 included, is proven by the full GitHub run on that exact commit, before the promotion to production.
+- **QUICK-5** (New) A machine runs only the tests GitHub can't run: the rows in the skips list that the change reaches, before the pull request, and all of them on the main commit before its promotion. A pull request's GitHub run runs only the rows the change reaches at L0 and L1 (not L2); every other test, L2 included, is proven by the full GitHub run on that exact commit, before the promotion to production. *Set aside 2026-12-09: no check runs this since my two test points.*
   - *What changed:* QUICK-3's text and QUICK-5 are the owner's yes-93 answer (o1186, staging-feature-changes-draft-2026-11-28.md, sha 13c74ff1).
   - *What changed:* QUICK-5 changed on the owner's item 145 (C488), 2026-11-29.
 
@@ -44,10 +44,10 @@ Principle 3, Fast · approved by you on 11-24 · 3 of 4 tools adopted, 0 in use 
 | ID | Metric | Target | Today |
 |---|---|---|---|
 | QUICK-1 | Pushes that skipped the quick checks. | 0 | pre-commit isn't in the repo. One hand-written git hook runs the private-name scan. |
-| QUICK-2 | Scripts on main with a lint error. | 0 | No linter runs in the repo. |
+| QUICK-2 | Scripts on main with a lint error. (set aside 2026-12-09) | 0 | No linter runs in the repo. |
 | QUICK-3 | Local full lanes while GitHub was available. | 0 | On 11-23 goals still ran local lanes: fast-cut ran three. |
 | QUICK-4 | Quick-check runs over their limit. | 0 | Not measured yet. |
-| QUICK-5 | Rows run on the machine that GitHub can run, while GitHub is available. | 0 | Not measured yet. |
+| QUICK-5 | Rows run on the machine that GitHub can run, while GitHub is available. (set aside 2026-12-09) | 0 | Not measured yet. |
 
 ### Tests
 
@@ -62,9 +62,9 @@ Principle 3, Fast · approved by you on 11-24 · 3 of 4 tools adopted, 0 in use 
 
 ### Reference
 
-- adopted: [pre-commit](https://pre-commit.com/) Runs the quick checks before every push. Not in use yet.
-- adopted: [Ruff](https://docs.astral.sh/ruff/) Lint for the Python scripts. Not in use yet.
-- adopted: [ShellCheck](https://www.shellcheck.net/) Lint for the shell scripts. Not in use yet.
+- adopted: [pre-commit](https://pre-commit.com/) Runs the quick checks before every push. Not in use yet. (set aside 2026-12-09)
+- adopted: [Ruff](https://docs.astral.sh/ruff/) Lint for the Python scripts. Not in use yet. (set aside 2026-12-09)
+- adopted: [ShellCheck](https://www.shellcheck.net/) Lint for the shell scripts. Not in use yet. (set aside 2026-12-09)
 - adapted: [Trunk-based development](https://trunkbaseddevelopment.com/) Small changes, checked fast.
 
 ### Revisions
