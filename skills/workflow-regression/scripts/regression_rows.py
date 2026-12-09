@@ -5,6 +5,7 @@ import glob
 import json
 import levels_cli, levels_gate, levels_read, levels_write  # noqa: E401,E402
 import os
+import re
 import subprocess
 import sys
 os.environ.update(GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1", GIT_EDITOR="true", GIT_ASKPASS="true", SSH_ASKPASS="true")  # no prompt ever blocks (DEL-10)
@@ -35,9 +36,12 @@ def path_of(root, name):
 def cells_of(root, name):
     try:
         with open(path_of(root, name)) as handle:
-            return [line.rstrip("\n").split("\t") + [""] * 8 for line in handle if line.strip() and line[0] != "#"]
+            rows = [line.rstrip("\n").split("\t") + [""] * 8 for line in handle if line.strip() and line[0] != "#"]
     except OSError:
         return []
+    if name == "regression.tsv" and os.environ.get("LOOP_CASES_ONLY"):  # a row names an owner case: [FEAT-2.c1] first in its description
+        rows = [r for r in rows if re.match(r"\[[A-Z][A-Z0-9]*-\d+\.c\d+\]", r[5].strip())]
+    return rows
 
 
 def read_rows(root):

@@ -40,6 +40,8 @@ Keep tests visible and enforced:
 /workflow-regression workflow
 ```
 
+With `LOOP_CASES_ONLY` set, `regression_rows.py` reads only the rows of `.loop/regression.tsv` whose description starts with an owner case such as `[FEAT-2.c1]`; with it unset it reads every row.
+
 A row must be seen failing once before it counts. Known failures don't block, and each other failing row gets one issue.
 
 | You say | What happens |

@@ -121,7 +121,16 @@ def problems(root):
             value = c["got"].get(name)
             if value and vals is not None and value not in vals:
                 out.append("%s: %s '%s' is not a value in %s (%s)" % (who, name, value, rel, c["page"]))
+    page = Path(root) / "docs" / "wiki" / "spec-FEAT.md"
+    text = page.read_text() if page.is_file() else ""
+    if "**Run moments and who checks**" in text and table_text(root) not in text:
+        out.append("the allowed-values table on spec-FEAT.md differs from `cases.py table`. Fix: paste its output")
     return out
+
+
+def names(row):
+    """True when a regression row (its columns) names an owner case: its description starts [FEAT-2.c1]."""
+    return len(row) > 5 and bool(re.match(r"\[[A-Z][A-Z0-9]*-\d+\.c\d+\]", row[5].strip()))
 
 
 def unchecked(root):

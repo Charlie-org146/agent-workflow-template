@@ -70,6 +70,8 @@ Upgrading a repo whose pages still have Summary and Criteria:
 
 The same script has `status` (the requirements with no case as "not checked", and each script case's one test command), `notes`, `names` (exits 1 naming a test with no mark, a test with a proves mark and no case mark, or a case mark that points at no case), `table` (prints the allowed-values table from the two value files), `rehash` (writes each spec page's sha256 into its row of `spec_data.tsv` and changes no other byte), `rows`, `owner`, `keep NEW OLD` and `guard BASE HEAD` (each exits 1 naming a case row that was added, changed or deleted).
 
+`docs.py check` runs the same case check and prints one `CASES` line per problem, including an allowed-values table on the Features page that differs from `cases.py table`. The generated Tests tables (`criteria.py`) and the Confidence figure (`sections.py`) count only the regression rows whose description starts with an owner case such as `[FEAT-2.c1]`.
+
 Rollback is reverting that commit.
 
 | You say | What happens |
