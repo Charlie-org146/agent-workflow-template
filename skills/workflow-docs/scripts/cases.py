@@ -1,25 +1,43 @@
 #!/usr/bin/env python3
-"""The owner's test cases on the spec pages (goal v140-test-cases-mine-5), part 1.
+"""The owner's test cases on the spec pages (goal v140-test-cases-mine-5), parts 1 and 2.
 
 A case is one row of a spec page's Tests table: the requirement ID, then the
 case's lines joined by <br> (a heading `**FEAT-2 case 1** (title)`, then
-`Given: ...`, `When: ...`, `Then: ...`, `Checked by: ...`). The When value must
-be a value in .loop/case-runs.tsv and the Checked by value one in
-.loop/case-checkers.tsv, written exactly as in the file. Only the owner writes a
-case or changes those two files; this script reads them and never writes.
+`Given: ...`, `When: ...`, `Then: ...`, `Checked by: ...`), then the owner's
+`Checked on` cell. The When value must be a value in .loop/case-runs.tsv and the
+Checked by value one in .loop/case-checkers.tsv, written exactly as in the file.
+Only the owner writes a case or changes those two files; this script reads them
+and never writes.
 
-  cases.py check [ROOT]   exit 0 when clean; exit 1 with one finding per line,
-                          each naming the case ("FEAT-2 case 1") and the bad value
+  cases.py check [ROOT]      exit 0 when clean; exit 1 with one finding per line,
+                             each naming the case ("FEAT-2 case 1") and the bad value
+  cases.py status [ROOT]     per requirement with no case "REQ: not checked"; per case
+                             its checker, and for a script case the command of its test
+  cases.py notes [ROOT]      the NOTE lines of the requirements with no case; exit 0
+  cases.py names [ROOT]      exit 1 naming a test with no mark, or a case mark that
+                             points at no case on any page
+  cases.py owner [ROOT]      the owner-checked cases and whether the owner has checked them
+  cases.py rows [ROOT]       the ids of the regression rows; with LOOP_CASES_ONLY set, only
+                             the rows whose description starts with the ID of a
+                             `before merge` case, written [FEAT-2.c1]
+  cases.py keep NEW OLD      exit 1 naming each case row deleted, changed or added
+                             between the two roots
+  cases.py guard BASE HEAD   keep's comparison between two git refs (read by git show)
 """
+import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
 LINES = ("Given", "When", "Then", "Checked by")
 RUNS = ".loop/case-runs.tsv"
 CHECKERS = ".loop/case-checkers.tsv"
+TESTS = "dev/toy/test_owner_cases.py"
+RUNNER = "bash dev/toy/test-owner-cases.sh"
 HEADING = re.compile(r"^\*\*([A-Z][A-Z0-9]*-\d+) case (\d+)\*\*")
 REQ_ID = re.compile(r"^[A-Z][A-Z0-9]*-\d+$")
+REQ_LINE = re.compile(r"^- \*\*([A-Z][A-Z0-9]*-\d+)\*\*")
 
 
 def read_enum(root, rel):
@@ -36,27 +54,51 @@ def cells_of(line):
     return [c.strip() for c in line.strip().strip("|").split("|")]
 
 
-def read_cases(root):
-    """Every case on the spec pages, as (page name, requirement ID, case number, {line name: value})."""
+def parse_page(text, page):
+    """Every case row in a page's text, as dicts: page, req, num, got (the four lines), row, on (Checked on)."""
     found = []
-    for page in sorted((Path(root) / "docs" / "wiki").glob("spec-*.md")):
-        for line in page.read_text().splitlines():
-            if not line.startswith("|"):
-                continue
-            cells = cells_of(line)
-            if len(cells) < 2 or not REQ_ID.match(cells[0]):
-                continue
-            parts = [p.strip() for p in cells[1].split("<br>")]
-            head = HEADING.match(parts[0])
-            if not head:
-                continue
-            got = {}
-            for part in parts[1:]:
-                name, sep, value = part.partition(":")
-                if sep and name.strip() in LINES:
-                    got[name.strip()] = value.strip()
-            found.append((page.name, head.group(1), int(head.group(2)), got))
+    for line in text.splitlines():
+        if not line.startswith("|"):
+            continue
+        cells = cells_of(line)
+        if len(cells) < 2 or not REQ_ID.match(cells[0]):
+            continue
+        parts = [p.strip() for p in cells[1].split("<br>")]
+        head = HEADING.match(parts[0])
+        if not head:
+            continue
+        got = {}
+        for part in parts[1:]:
+            name, sep, value = part.partition(":")
+            if sep and name.strip() in LINES:
+                got[name.strip()] = value.strip()
+        found.append({"page": page, "req": head.group(1), "num": int(head.group(2)), "got": got,
+                      "row": line.strip(), "on": cells[2] if len(cells) > 2 else ""})
     return found
+
+
+def spec_pages(root):
+    return sorted((Path(root) / "docs" / "wiki").glob("spec-*.md"))
+
+
+def read_cases(root):
+    """Every case on the spec pages of ROOT."""
+    found = []
+    for page in spec_pages(root):
+        found += parse_page(page.read_text(), page.name)
+    return found
+
+
+def read_reqs(root):
+    """Every requirement ID of the `- **ID** ...` lines on the spec pages, in order."""
+    found = []
+    for page in spec_pages(root):
+        found += [m.group(1) for m in map(REQ_LINE.match, page.read_text().splitlines()) if m]
+    return list(dict.fromkeys(found))
+
+
+def case_id(case):
+    return "%s.c%d" % (case["req"], case["num"])
 
 
 def problems(root):
@@ -66,36 +108,158 @@ def problems(root):
     for rel, vals in ((RUNS, runs), (CHECKERS, checkers)):
         if vals is None:
             out.append("%s: the file is missing" % rel)
-    for page, req, num, got in read_cases(root):
-        who = "%s case %d" % (req, num)
+    for c in read_cases(root):
+        who = "%s case %d" % (c["req"], c["num"])
         for name in LINES:
-            if not got.get(name):
-                out.append("%s: no %s line (%s)" % (who, name, page))
+            if not c["got"].get(name):
+                out.append("%s: no %s line (%s)" % (who, name, c["page"]))
         for name, vals, rel in (("When", runs, RUNS), ("Checked by", checkers, CHECKERS)):
-            value = got.get(name)
+            value = c["got"].get(name)
             if value and vals is not None and value not in vals:
-                out.append("%s: %s '%s' is not a value in %s (%s)" % (who, name, value, rel, page))
+                out.append("%s: %s '%s' is not a value in %s (%s)" % (who, name, value, rel, c["page"]))
     return out
 
 
-def cmd_check(root):
-    found = problems(root)
+def unchecked(root):
+    """The requirements with no case on any page."""
+    have = {c["req"] for c in read_cases(root)}
+    return [r for r in read_reqs(root) if r not in have]
+
+
+def read_tests(root):
+    """(test name, case IDs it carries out, IDs it proves) for each test_ function of the test file."""
+    path = Path(root) / TESTS
+    tests, marks = [], []
+    if not path.is_file():
+        return tests
+    for line in path.read_text().splitlines():
+        s = line.strip()
+        if s.startswith("@"):
+            marks.append(s)
+        elif line.startswith("def "):
+            m = re.match(r"def (test_\w+)\(", line)
+            if m:
+                joined = " ".join(marks)
+                tests.append((m.group(1), re.findall(r'mark\.case\("([^"]+)"\)', joined),
+                              re.findall(r'mark\.proves\("([^"]+)"\)', joined)))
+            marks = []
+        elif s and not s.startswith("#"):
+            marks = []
+    return tests
+
+
+def names_findings(root):
+    """A test with no case and no proves mark, and a case mark that points at no case on any page."""
+    ids = {case_id(c) for c in read_cases(root)}
+    out = []
+    for name, cases, proves in read_tests(root):
+        if not cases and not proves:
+            out.append("%s: no case or proves mark, so it is neither run nor counted" % name)
+        out += ["%s: case mark %s points at no case on any page" % (name, c) for c in cases if c not in ids]
+    return out
+
+
+def status_lines(root):
+    out = ["%s: not checked" % r for r in unchecked(root)]
+    carried = {}
+    for name, cases, _ in read_tests(root):
+        for c in cases:
+            carried.setdefault(c, []).append(name)
+    for c in read_cases(root):
+        by = c["got"].get("Checked by", "")
+        out.append("%s case %d: checked by %s, runs %s" % (c["req"], c["num"], by, c["got"].get("When", "")))
+        if by == "script":
+            tests = carried.get(case_id(c), [])
+            out += ["  %s %s" % (RUNNER, t[len("test_"):]) for t in tests] or ["  no test carries it out yet"]
+        elif by == "owner":
+            out.append("  checked on %s" % c["on"] if c["on"] else "  waiting for the owner")
+    return out
+
+
+def keep_findings(new, old):
+    """One finding per case row deleted, changed or added from OLD to NEW (lists of parsed cases)."""
+    a = {(c["req"], c["num"]): c["row"] for c in new}
+    b = {(c["req"], c["num"]): c["row"] for c in old}
+    out = []
+    for key in sorted(set(a) | set(b)):
+        who = "%s case %d" % key
+        if key not in b:
+            out.append("%s: added" % who)
+        elif key not in a:
+            out.append("%s: deleted" % who)
+        elif a[key] != b[key]:
+            out.append("%s: changed" % who)
+    return out
+
+
+def git(*args):
+    p = subprocess.run(["git", *args], capture_output=True, text=True)
+    if p.returncode:
+        raise SystemExit("cases: git %s failed: %s" % (" ".join(args), p.stderr.strip()))
+    return p.stdout
+
+
+def cases_at(ref):
+    """The cases on the spec pages as they are at a git ref, read by git show."""
+    found = []
+    for path in git("ls-tree", "-r", "--name-only", ref, "docs/wiki").split("\n"):
+        if re.match(r"^docs/wiki/spec-[^/]+\.md$", path):
+            found += parse_page(git("show", "%s:%s" % (ref, path)), Path(path).name)
+    return found
+
+
+def report(found, ok):
     for item in found:
         print("FINDING cases: " + item)
     if not found:
-        print("cases: ok, %d case(s)" % len(read_cases(root)))
+        print(ok)
     return 1 if found else 0
+
+
+def cmd_rows(root):
+    only = os.environ.get("LOOP_CASES_ONLY")
+    before = {case_id(c) for c in read_cases(root) if c["got"].get("When") == "before merge"}
+    path = Path(root) / ".loop" / "regression.tsv"
+    for line in path.read_text().splitlines() if path.is_file() else []:
+        cols = line.split("\t")
+        if not line.strip() or (only and len(cols) < 6):
+            continue
+        m = re.match(r"\[([A-Z][A-Z0-9]*-\d+\.c\d+)\]", cols[5].strip()) if only else None
+        if only and not (m and m.group(1) in before):
+            continue
+        print(cols[0])
+    return 0
 
 
 def main(argv):
     if argv and argv[0] in ("--help", "-h"):
         print(__doc__)
         return 0
-    if not argv or argv[0] != "check":
-        print(__doc__)
-        return 2
-    root = argv[1] if len(argv) > 1 else str(Path(__file__).resolve().parents[3])
-    return cmd_check(root)
+    cmd, args = (argv[0], argv[1:]) if argv else ("", [])
+    root = args[0] if args else str(Path(__file__).resolve().parents[3])
+    if cmd == "check":
+        return report(problems(root), "cases: ok, %d case(s)" % len(read_cases(root)))
+    if cmd == "status":
+        print("\n".join(status_lines(root)))
+        return 0
+    if cmd == "notes":
+        for r in unchecked(root):
+            print("NOTE cases: %s is not checked (no owner case)" % r)
+        return 0
+    if cmd == "names":
+        return report(names_findings(root), "cases: every test is marked and every case mark is real")
+    if cmd == "owner":
+        for c in read_cases(root):
+            if c["got"].get("Checked by") == "owner":
+                print("%s case %d: %s" % (c["req"], c["num"], "checked on " + c["on"] if c["on"] else "waiting for the owner"))
+        return 0
+    if cmd == "rows":
+        return cmd_rows(root)
+    if cmd in ("keep", "guard") and len(args) == 2:
+        new, old = (read_cases(args[0]), read_cases(args[1])) if cmd == "keep" else (cases_at(args[1]), cases_at(args[0]))
+        return report(keep_findings(new, old), "cases: no case row was added, changed or deleted")
+    print(__doc__)
+    return 2
 
 
 if __name__ == "__main__":

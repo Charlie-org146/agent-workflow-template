@@ -68,6 +68,8 @@ Upgrading a repo whose pages still have Summary and Criteria:
 
 `python3 skills/workflow-docs/scripts/cases.py check` reads the owner's test cases on the spec pages and the two value files `.loop/case-runs.tsv` and `.loop/case-checkers.tsv`, and exits 1 naming each case with a value not in those files.
 
+The same script has `status` (the requirements with no case as "not checked", and each script case's one test command), `notes`, `names` (exits 1 naming a test with no mark or a case mark that points at no case), `rows`, `owner`, `keep NEW OLD` and `guard BASE HEAD` (each exits 1 naming a case row that was added, changed or deleted).
+
 Rollback is reverting that commit.
 
 | You say | What happens |
