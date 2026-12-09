@@ -634,6 +634,25 @@ def test_t8_set_aside_pages():
     assert kept and all(len(k) == 5 and k[4] for k in kept), "no readable case lines"
 
 
+def test_t8_set_aside_rows():
+    """T8, rows half (console C5076): every regression row that names no owner case and is not a promote row has a row line in .loop/retired.tsv, and the row list every event reads leaves it out; red until S6b-2b"""
+    promote = ("promote-ok", "promote-red", "promote-skips", "promote-not-main", "promote-sha-mismatch", "promote-openissue")  # the six promote rows (console C5007): reworded, not set aside
+    rows = [ln.split("\t") for ln in (ROOT / ".loop" / "regression.tsv").read_text().splitlines() if ln.strip() and not ln.startswith("#")]
+    kept = {r[0] for r in rows if re.search(r"\[[A-Z][A-Z0-9]*-\d+\.c\d+\]", "\t".join(r))}
+    lines = (ROOT / ".loop" / "retired.tsv").read_text().splitlines()
+    done = {ln.split("\t")[1] for ln in lines if ln.startswith("row\t") and ln.count("\t") >= 1}
+    owed = [r[0] for r in rows if r[0] not in kept and r[0] not in promote and r[0] not in done]
+    assert not owed, "%d regression rows name no owner case and have no row line in retired.tsv" % len(owed)
+    bad = [ln.split("\t")[:2] for ln in lines if ln.startswith("row\t") and (len(ln.split("\t")) != 5 or not ln.split("\t")[4])]
+    assert not bad, "%d row lines in retired.tsv are not 5 fields with the last filled: %s" % (len(bad), bad[:3])
+    scripts = str(ROOT / "skills" / "workflow-regression" / "scripts")
+    if scripts not in sys.path:
+        sys.path.insert(0, scripts)
+    import regression_rows
+    listed = set(regression_rows.read_rows(str(ROOT)))
+    assert not (listed & done), "%d set-aside rows are still in the row list every event reads" % len(listed & done)
+
+
 def test_t9_cases_and_rows():
     text = "\n".join(p.read_text() for p in WIKI.glob("spec-*.md"))
     script = re.findall(r"\*\*([A-Z][A-Z0-9]*-\d+) case (\d+)\*\*[^\n]*Checked by: script", text)
