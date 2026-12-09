@@ -10,4 +10,4 @@ if [ "$#" -gt 0 ] && [ "${1#-}" = "$1" ]; then
   shift
   set -- -k "$name" "$@"
 fi
-exec python3 -m pytest -q -W ignore::pytest.PytestUnknownMarkWarning dev/toy/test_owner_cases.py "$@"
+PYTHONPATH="$PWD/skills/workflow-docs/scripts${PYTHONPATH:+:$PYTHONPATH}" exec python3 -m pytest -q -p case_runner -W ignore::pytest.PytestUnknownMarkWarning dev/toy/test_owner_cases.py "$@"
