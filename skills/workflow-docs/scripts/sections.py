@@ -141,23 +141,25 @@ def daily_overlay(results, lines, ran_at, now, covered):
     return out
 
 
-def _daily(slug, results):
-    """The latest completed owner-cases-daily run on main, laid over `results` by daily_overlay for the covered rows."""
-    import datetime, json, subprocess, tempfile
+def _daily(slug, results, root=None, strict=False):
+    """The latest ended owner-cases-daily run on main (read by workflow-release's gh_runs), laid over `results` by daily_overlay for the covered rows of ROOT's table (None: the working folder). A read error raises RuntimeError when strict; else no covered row gets a result."""
+    import datetime, importlib.util
     import cases
     try:
-        with open(os.path.join(cases.where(), ".loop", "regression.tsv"), encoding="utf-8") as table:
+        with open(os.path.join(cases.where(root), ".loop", "regression.tsv"), encoding="utf-8") as table:
             covered = {c[0] for c in (x.split("\t") for x in table) if c[1:2] == ["covered"]}
     except OSError:
         covered = set()
     now, lines, ran_at = datetime.datetime.now(datetime.timezone.utc), None, None
-    got = subprocess.run(["gh", "run", "list", "-R", slug, "--workflow", "owner-cases-daily.yml", "--branch", "main", "--limit", "1", "--json", "databaseId,conclusion,createdAt"], capture_output=True, text=True)
-    last = (json.loads(got.stdout) if got.returncode == 0 and got.stdout.strip() else [])[:1]
-    if last and last[0]["conclusion"] in ("success", "failure"):
-        ran_at = datetime.datetime.strptime(last[0]["createdAt"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
-        with tempfile.TemporaryDirectory() as tmp:
-            subprocess.run(["gh", "run", "download", str(last[0]["databaseId"]), "-R", slug, "-p", "results-*", "-D", tmp], capture_output=True, text=True)
-            lines = [(x[0], x[1]) for d, _, fs in os.walk(tmp) for f in fs for x in (y.split("\t") for y in open(os.path.join(d, f), encoding="utf-8").read().splitlines() if y[:1] != "#") if len(x) > 1]
+    try:  # gh_runs sits beside this skill, loaded by its path (the route regression.py takes to cases.py), never imported at the top
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "workflow-release", "scripts", "gh_runs.py")
+        spec = importlib.util.spec_from_file_location("gh_runs", path)
+        reader = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(reader)
+        ran_at, lines = reader.daily_results(slug) or (None, None)
+    except (RuntimeError, OSError) as err:
+        if strict:
+            raise RuntimeError(str(err))
     return daily_overlay(results, lines, ran_at or now, now, covered)
 
 

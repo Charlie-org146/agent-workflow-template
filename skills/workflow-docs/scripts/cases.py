@@ -243,38 +243,34 @@ def enforced(root, req):
 
 
 def daily_states(root):
-    """{row id: PASS or FAIL} of the covered rows in the latest daily run on main, read as sections._daily reads it (C5015); {} with no remote, no gh or no run.
-    sections._daily finds the covered rows from the working folder, so the call is made from ROOT and the old folder is put back."""
-    root, old = os.path.abspath(root), os.getcwd()
+    """({row id: PASS or FAIL}, reader error): the covered rows in the latest daily run on main, read by sections._daily (C5015, C5016) for the table of ROOT.
+    The error is the first line of what went wrong reading ("" when none); with no remote there is no reader and no error."""
+    root = os.path.abspath(root)
+    url = subprocess.run(["git", "-C", root, "remote", "get-url", "origin"], capture_output=True, text=True).stdout.strip()
+    if not url:
+        return {}, ""
     try:
-        url = subprocess.run(["git", "-C", root, "remote", "get-url", "origin"], capture_output=True, text=True).stdout.strip()
-        slug = "/".join(re.split(r"[:/]", url[:-4] if url.endswith(".git") else url)[-2:])
-        if not url:
-            return {}
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import sections
-        os.chdir(root)
-        return sections._daily(slug, {})
-    except Exception:
-        return {}
-    finally:
-        os.chdir(old)
+        return sections._daily("/".join(re.split(r"[:/]", url[:-4] if url.endswith(".git") else url)[-2:]), {}, root, strict=True), ""
+    except Exception as err:
+        return {}, (str(err).strip().splitlines() or [type(err).__name__])[0]
 
 
-def daily_lines(root, c, states):
-    """One line per covered regression row that names case C, with the daily result of the row or that there is none."""
+def daily_lines(root, c, states, error=""):
+    """One line per covered regression row that names case C: the row's daily result, READER ERROR with the reader's error, or that there is no result."""
     try:
         with open(os.path.join(root, ".loop", "regression.tsv"), encoding="utf-8") as table:
             rows = [x.split("\t") + [""] * 6 for x in table if x[:1] != "#"]
     except OSError:
         return []
-    return ["  daily on main: %s %s" % (r[0], states[r[0]] if r[0] in states else "no result (no daily run on main within 48 hours)")
+    return ["  daily on main: %s %s" % (r[0], "READER ERROR: " + error if error else states[r[0]] if r[0] in states else "no result (no daily run on main within 48 hours)")
             for r in rows if r[1] == "covered" and r[5].startswith("[%s]" % case_id(c))]
 
 
 def status_lines(root):
     out = ["%s: not checked" % r for r in unchecked(root)]
-    states = None
+    daily = None
     out += ["%s: not enforced" % r for r in reviewed(root) if not enforced(root, r)]
     carried = {}
     for name, cases, _ in read_tests(root):
@@ -289,8 +285,8 @@ def status_lines(root):
         elif by == "owner":
             out.append("  checked on %s" % c["on"] if c["on"] else "  waiting for the owner")
         if c["got"].get("When") == "daily on main":
-            states = daily_states(root) if states is None else states
-            out += daily_lines(root, c, states)
+            daily = daily_states(root) if daily is None else daily
+            out += daily_lines(root, c, *daily)
     return out
 
 
