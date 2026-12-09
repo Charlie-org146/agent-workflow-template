@@ -57,9 +57,9 @@ Principle 2, Sensed · approved by you on 11-24 · 3 of 5 tools adopted, 1 in us
 
 | ID | Test | Checked on |
 |---|---|---|
-| TEST-2 | **TEST-2 case 1** (an unmarked test isn't run)<br>Given: a test marked with no test case of mine<br>When: before merge<br>Then: when a change is delivered, the test is neither run nor counted in the result<br>Checked by: script | |
-| TEST-2 | **TEST-2 case 2** (the mark must point at a real case)<br>Given: a test marked with a test case that doesn't exist on any page<br>When: before merge<br>Then: when the docs check runs, it fails and names the test<br>Checked by: script | |
-| TEST-2 | **TEST-2 case 3** (one command everywhere)<br>Given: a test marked with a test case of mine<br>When: before merge<br>Then: when the before-merge run and the daily run on main both run it, both runs give that test the same result<br>Checked by: script | |
+| TEST-2 | **TEST-2 case 1** (an unmarked test isn't run)<br>Given: a test marked with no test case of mine<br>When: before merge<br>Then: when a change is delivered, the test is neither run nor counted in the result<br>Checked by: script<br>Blocking: yes | |
+| TEST-2 | **TEST-2 case 2** (the mark must point at a real case)<br>Given: a test marked with a test case that doesn't exist on any page<br>When: before merge<br>Then: when the docs check runs, it fails and names the test<br>Checked by: script<br>Blocking: yes | |
+| TEST-2 | **TEST-2 case 3** (one command everywhere)<br>Given: a test marked with a test case of mine<br>When: before merge<br>Then: when the before-merge run and the daily run on main both run it, both runs give that test the same result<br>Checked by: script<br>Blocking: yes | |
 
 ### Settings
 
