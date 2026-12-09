@@ -649,7 +649,7 @@ def test_t8_set_aside_rows():
     if scripts not in sys.path:
         sys.path.insert(0, scripts)
     import regression_rows
-    listed = set(regression_rows.read_rows(str(ROOT)))
+    listed = set(regression_rows.live_rows(str(ROOT)))
     assert not (listed & done), "%d set-aside rows are still in the row list every event reads" % len(listed & done)
 
 

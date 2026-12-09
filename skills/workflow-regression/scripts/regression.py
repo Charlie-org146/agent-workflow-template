@@ -53,7 +53,7 @@ if not sys.stdin or not sys.stdin.isatty():
 
 LEVELS = ("land", "nightly", "draft", "covered")
 ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,60}$")
-from regression_rows import FIELDS, active, cells_of, cmd_criteria, cmd_ids, gaps, git, read_rows, run, top  # noqa: E402,F401
+from regression_rows import FIELDS, active, cells_of, cmd_criteria, cmd_ids, gaps, git, live_rows, read_rows, run, top  # noqa: E402,F401
 
 
 def path_of(root, name):
@@ -207,7 +207,7 @@ def cmd_red(args):
 def cmd_run(args):
     root = top()
     levels_gate.check_read(root)
-    rows = read_rows(root)
+    rows = live_rows(root)
     level_words.not_run(rows)
     if not rows:
         print("NO ROWS: nothing to run" if args.reuse else "NO ROWS: run add first")

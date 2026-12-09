@@ -47,6 +47,17 @@ def read_rows(root):
     return rows
 
 
+def live_rows(root):
+    """read_rows minus the rows set aside by retired.tsv row lines (console C5076, C5085): the list every event runs from; the writer keeps read_rows."""
+    rows = read_rows(root)
+    try:
+        with open(path_of(root, "retired.tsv"), encoding="utf-8") as handle:
+            aside = {line.split("\t")[1] for line in handle if line.startswith("row\t") and line.count("\t") >= 1}
+    except OSError:
+        return rows
+    return {key: row for key, row in rows.items() if key not in aside}
+
+
 def active(root, slug):
     """A goal still being built: its run record is not done, failed, retired or stopped."""
     common = os.path.join(root, git("rev-parse", "--git-common-dir", cwd=root) or ".git")
