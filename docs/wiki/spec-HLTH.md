@@ -30,7 +30,7 @@ Principle 2, Sensed · approved by you on 11-24 · 3 of 4 tools adopted, 1 in us
 ### Non-functional requirements
 
 - **HLTH-5** (New, Sensed) Health runs every `4 hours` as a scheduled GitHub Actions workflow. Each run says where it ran and what it skipped, and a missed run is caught up at the next start.
-- **HLTH-6** (New, Fast) A full health run finishes within `10 minutes`, and the rules that run in the quick checks fit inside the quick checks' limit.
+- **HLTH-6** (New, Fast) A full health run finishes within `10 minutes`.
 
 ### Non-goals
 

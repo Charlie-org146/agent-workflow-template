@@ -18,14 +18,14 @@ Principle 1, Guided · approved by you on 11-24 · 6 of 9 tools adopted
 
 ### Functional requirements
 
-- **RLS-1** (Reviewed) Three kinds of release, each with one job. A major is a clean-up (no open issues, an empty known-red list, health green). A minor adds what its brief names. A patch fixes bugs only. Version numbers follow the kind.
+- **RLS-1** (Reviewed) Three kinds of release, each with one job. A major is a clean-up (no open issues, health green). A minor adds what its brief names. A patch fixes bugs only. Version numbers follow the kind.
 - **RLS-2** (Changed) Before a major or minor, I approve a release brief: what it's about and what "done" means. The brief is a page in the repo, approved like a requirement. The release is one GitHub milestone, named by its version, that holds its tasks and its due date. A change to the brief is a pull request I approve.
   - *What changed:* The brief is a page I approve as a GitHub review, not a frozen file that gets replaced. The release is a GitHub milestone, which lists its tasks by itself. The record of what shipped moves to the GitHub Release (RLS-4).
 - **RLS-3** (Changed) A release contains exactly the task issues in its milestone. A task that adds a feature merges to main only once it is in a milestone whose brief I've approved. A fix, a goal whose issue is a problem to fix, merges at any time and ships in the next release, or sooner as a patch cherry-picked onto production.
   - *What changed:* Membership is the task issue's milestone, not a frozen list in the brief. Says what a fix is. A fix ships in the next release, or sooner as a patch cherry-picked onto production, which is new with the production branch.
 - **RLS-4** (Changed) Main is staging, and the production branch holds only what's released, as in GitLab Flow. Only a cut changes production: a workflow in GitHub Actions merges main into it, tags the result by Semantic Versioning and publishes a GitHub Release. A goal's merge never cuts a release. Adopting repos run only production, and the template's own loop runs main.
   - *What changed:* New with your staging and production idea. Main becomes the staging branch, and a production branch holds only releases, following GitLab Flow. A cut is the only thing that changes production, and it also tags and publishes. Other repos run production, and the template's own loop runs main, as you chose on 11-24.
-- **RLS-5** (New) The loop cuts a major or minor by closing its milestone once its tasks are done, and a patch when fixes have merged. Every cut needs the full test set green on its commit and no known-red entry a branch added. A minor also needs its deliver-first issue settled; a major, its clean-up and my approval in a GitHub environment.
+- **RLS-5** (New) The loop cuts a major or minor by closing its milestone once its tasks are done, and a patch when fixes have merged. Every cut needs my blocking cases green on its commit: in the merge-queue run that put it on main, and in the latest daily run. A minor also needs its deliver-first issue settled; a major, its clean-up and my approval in a GitHub environment.
 
 ### Non-functional requirements
 
@@ -46,7 +46,7 @@ Principle 1, Guided · approved by you on 11-24 · 6 of 9 tools adopted
 | RLS-2 | Majors and minors whose milestone has no brief I approved, plus brief changes with no approving review. | 0 | The v1.1.0 brief has been replaced at least twice, and adding three tasks needed a goal. The v1.1.0 milestone exists, with 27 open issues. |
 | RLS-3 | Feature changes on main from a task in no approved milestone, plus changes on production that aren't on main. | 0 | Not measured yet |
 | RLS-4 | Changes to production made by anything but a cut, plus adopting repos running something that isn't on production. | 0 | There is one branch, main, and each merge to it has cut a patch release, 169 so far. |
-| RLS-5 | Releases cut with the full test set red or not run, a branch's known-red entry left, or an open deliver-first line. | 0 | Main is red on 3 tests, and it carries 2 known-red entries that a branch added. |
+| RLS-5 | Releases cut with a blocking case of mine red or not run, or an open deliver-first line. | 0 | Main is red on 3 tests, and it carries 2 known-red entries that a branch added. |
 | RLS-6 | Share of releases cut within the cut limit of becoming whole. | 100% | Not measured yet |
 | RLS-7 | Share of minors cut by their first due date. | At least `9 in 10` | The v1.1.0 milestone has no due date: its cut is "not estimated". |
 

@@ -20,9 +20,9 @@ Principle 3, Fast · approved by you on 11-24 · 3 of 4 tools adopted, 0 in use 
 
 ### Functional requirements
 
-- **QUICK-1** (Reviewed) Quick checks run before every push through the standard pre-commit framework: lint, the docs check, the private-name scan and the size limits.
+- **QUICK-1** (Changed) Quick checks are one required GitHub Actions check, quick-checks, on every pull request and in the merge queue. It runs my before-merge cases and nothing else, and only a failing case marked as blocking fails it.
 - **QUICK-2** (New) Lint is Ruff for the Python scripts and ShellCheck for the shell scripts, each run as a pre-commit hook.
-- **QUICK-3** (Changed) No full test lane runs on the machine. Tests run on GitHub, the full set on main (Pull request tests). A machine runs a lane only when GitHub is unavailable.
+- **QUICK-3** (Changed) No test lane runs on the machine. My cases run on GitHub: before merge in quick-checks, and daily on main in their own workflow. A machine runs them only when GitHub is unavailable.
   - *What changed:* Your DEL-25.3. The pointer "DEL-26" is now the feature's name.
 - **QUICK-5** (New) A machine runs only the tests GitHub can't run: the rows in the skips list that the change reaches, before the pull request, and all of them on the main commit before its promotion. A pull request's GitHub run runs only the rows the change reaches at L0 and L1 (not L2); every other test, L2 included, is proven by the full GitHub run on that exact commit, before the promotion to production.
   - *What changed:* QUICK-3's text and QUICK-5 are the owner's yes-93 answer (o1186, staging-feature-changes-draft-2026-11-28.md, sha 13c74ff1).

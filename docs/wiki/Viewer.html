@@ -67,7 +67,7 @@
 <tr><td>HLTH-3</td><td>(New) Health computes what the pages show and nobody types: each principle&#x27;s headline measure and adoption, each requirement&#x27;s value today, and which Reviewed...</td><td>credited through HLT-2</td><td><a href="flows/HLT-2.svg">HLT-2</a></td></tr>
 <tr><td>HLTH-4</td><td>(New) Page layout is checked by markdownlint, and the settings file by its JSON Schema...</td><td>credited through HLT-2</td><td><a href="flows/HLT-2.svg">HLT-2</a></td></tr>
 <tr><td>HLTH-5</td><td>(New, Sensed) Health runs every `4 hours` as a scheduled GitHub Actions workflow...</td><td>credited through AUT-1</td><td><a href="flows/AUT-1.svg">AUT-1</a></td></tr>
-<tr><td>HLTH-6</td><td>(New, Fast) A full health run finishes within `10 minutes`, and the rules that run in the quick checks fit inside the quick checks&#x27; limit.</td><td>credited through DEL-17</td><td><a href="flows/DEL-17.svg">DEL-17</a> <a href="flows/GRD-7.svg">GRD-7</a> <a href="flows/REG-7.svg">REG-7</a> <a href="flows/REL-13.svg">REL-13</a></td></tr>
+<tr><td>HLTH-6</td><td>(New, Fast) A full health run finishes within `10 minutes`.</td><td>credited through DEL-17</td><td><a href="flows/DEL-17.svg">DEL-17</a> <a href="flows/GRD-7.svg">GRD-7</a> <a href="flows/REG-7.svg">REG-7</a> <a href="flows/REL-13.svg">REL-13</a></td></tr>
 </table>
 <h3>Reviewer</h3>
 <table><tr><th>ID</th><th>Requirement</th><th>Status</th><th>Flowchart</th></tr>
@@ -83,7 +83,7 @@
 <tr><td>TEST-3</td><td>(New) A test counts as proven only after it was seen failing...</td><td>credited through REG-4</td><td><a href="flows/REG-1.svg">REG-1</a> <a href="flows/REG-4.svg">REG-4</a> <a href="flows/REG-9.svg">REG-9</a></td></tr>
 <tr><td>TEST-4</td><td>(New) No test stays parked...</td><td>credited through REG-4</td><td><a href="flows/REG-1.svg">REG-1</a> <a href="flows/REG-4.svg">REG-4</a> <a href="flows/REG-9.svg">REG-9</a></td></tr>
 <tr><td>TEST-5</td><td>(New) Coverage is measured on main&#x27;s full run with pytest&#x27;s coverage plugin, and a drop opens a finding.</td><td>credited through REG-4</td><td><a href="flows/REG-1.svg">REG-1</a> <a href="flows/REG-4.svg">REG-4</a> <a href="flows/REG-9.svg">REG-9</a></td></tr>
-<tr><td>TEST-6</td><td>(New, Sensed) The full test set runs on main every `4 hours` as a scheduled GitHub Actions workflow...</td><td>built</td><td><a href="flows/AUT-1.svg">AUT-1</a></td></tr>
+<tr><td>TEST-6</td><td>(Changed, Sensed) My daily cases run on main once a day as a scheduled GitHub Actions workflow...</td><td>built</td><td><a href="flows/AUT-1.svg">AUT-1</a></td></tr>
 <tr><td>TEST-7</td><td>(New, Fast) A full run finishes within `47 minutes`, and each job carries its limit as its timeout in GitHub Actions.</td><td>credited through DEL-17</td><td><a href="flows/DEL-17.svg">DEL-17</a> <a href="flows/GRD-7.svg">GRD-7</a> <a href="flows/REG-7.svg">REG-7</a> <a href="flows/REL-13.svg">REL-13</a></td></tr>
 <tr><td>TEST-8</td><td>(New, Small) The test set stays small: at most `1,300` tests, one for each test file and requirement; a row runs every case of its script.</td><td>credited through REG-4</td><td><a href="flows/REG-1.svg">REG-1</a> <a href="flows/REG-4.svg">REG-4</a> <a href="flows/REG-9.svg">REG-9</a></td></tr>
 </table>
@@ -113,17 +113,17 @@
 </table>
 <h3>Quick checks</h3>
 <table><tr><th>ID</th><th>Requirement</th><th>Status</th><th>Flowchart</th></tr>
-<tr><td>QUICK-1</td><td>(Reviewed) Quick checks run before every push through the standard pre-commit framework: lint, the docs check, the private-name scan and the size limits.</td><td>missing</td><td><a href="flows/DEL-25.svg">DEL-25</a></td></tr>
+<tr><td>QUICK-1</td><td>(Changed) Quick checks are one required GitHub Actions check, quick-checks, on every pull request and in the merge queue...</td><td>missing</td><td><a href="flows/DEL-25.svg">DEL-25</a></td></tr>
 <tr><td>QUICK-2</td><td>(New) Lint is Ruff for the Python scripts and ShellCheck for the shell scripts, each run as a pre-commit hook.</td><td>missing</td><td><a href="flows/DEL-25.svg">DEL-25</a></td></tr>
-<tr><td>QUICK-3</td><td>(Changed) No full test lane runs on the machine...</td><td>built</td><td><a href="flows/DEL-25.svg">DEL-25</a></td></tr>
+<tr><td>QUICK-3</td><td>(Changed) No test lane runs on the machine...</td><td>built</td><td><a href="flows/DEL-25.svg">DEL-25</a></td></tr>
 <tr><td>QUICK-5</td><td>(New) A machine runs only the tests GitHub can&#x27;t run: the rows in the skips list that the change reaches, before the pull request, and all of them on the main commit...</td><td>built</td><td></td></tr>
 <tr><td>QUICK-4</td><td>(Changed, Fast) The quick checks finish within `1 minute`.</td><td>missing</td><td><a href="flows/DEL-25.svg">DEL-25</a></td></tr>
 </table>
 <h3>Checks by size</h3>
 <table><tr><th>ID</th><th>Requirement</th><th>Status</th><th>Flowchart</th></tr>
 <tr><td>SIZE-1</td><td>(Changed) The loop sizes each goal at the freeze from its plan...</td><td>credited through ASZ-1</td><td></td></tr>
-<tr><td>SIZE-2</td><td>(Changed) One settings table lists, for small, medium and large goals, which checks run and in which named form, from the plan&#x27;s reviews to the PR&#x27;s tests...</td><td>credited through CBS-1</td><td><a href="flows/DEL-22.svg">DEL-22</a></td></tr>
-<tr><td>SIZE-3</td><td>(Reviewed) Some checks are in every row and can&#x27;t be lightened: the build gate, the PR&#x27;s reached-test run before merge, two leak readers on hand-written text before any...</td><td>credited through CBS-1</td><td></td></tr>
+<tr><td>SIZE-2</td><td>(Changed) One settings table lists, for small, medium and large goals, which checks run and in which named form, from the plan&#x27;s reviews to my before-merge cases...</td><td>credited through CBS-1</td><td><a href="flows/DEL-22.svg">DEL-22</a></td></tr>
+<tr><td>SIZE-3</td><td>(Reviewed) Some checks are in every row and can&#x27;t be lightened: the build gate, my before-merge cases, two leak readers on hand-written text before any push, and every...</td><td>credited through CBS-1</td><td></td></tr>
 <tr><td>SIZE-4</td><td>(Reviewed) Each lighter form is defined in advance and says what it still covers, such as one review round, or one red-team pass with no reruns...</td><td>credited through CBS-1</td><td></td></tr>
 <tr><td>SIZE-5</td><td>(Reviewed) Each check names the later check that covers the same risk...</td><td>credited through SKP-1</td><td></td></tr>
 <tr><td>SIZE-6</td><td>(Reviewed, Sensed) Every check a goal skipped or ran light is listed on its release...</td><td>credited through CBS-1</td><td></td></tr>
@@ -167,7 +167,7 @@
 <h3>Size limits</h3>
 <table><tr><th>ID</th><th>Requirement</th><th>Status</th><th>Flowchart</th></tr>
 <tr><td>LIMIT-1</td><td>(New) One table in the settings holds every size limit: scripts, skills, pages, requirements per page, words per requirement, tests and files in the package...</td><td>credited through GRD-20</td><td><a href="flows/GRD-20.svg">GRD-20</a> <a href="flows/HLT-11.svg">HLT-11</a></td></tr>
-<tr><td>LIMIT-2</td><td>(New) Nothing on main is over its fail line...</td><td>credited through GRD-20</td><td><a href="flows/GRD-20.svg">GRD-20</a> <a href="flows/HLT-11.svg">HLT-11</a></td></tr>
+<tr><td>LIMIT-2</td><td>(New) Nothing on main is over its fail line; health checks main.</td><td>credited through GRD-20</td><td><a href="flows/GRD-20.svg">GRD-20</a> <a href="flows/HLT-11.svg">HLT-11</a></td></tr>
 <tr><td>LIMIT-3</td><td>(New) Growth is paid for, never hidden...</td><td>credited through GRD-20</td><td><a href="flows/GRD-20.svg">GRD-20</a> <a href="flows/HLT-11.svg">HLT-11</a></td></tr>
 <tr><td>LIMIT-4</td><td>(New, Sensed) The board shows, for each limit, the file nearest to it and how close it is, so growth shows before it fails.</td><td>missing</td><td></td></tr>
 </table>

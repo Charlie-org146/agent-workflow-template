@@ -21,7 +21,7 @@ Principle 5, Small · approved by you on 11-24 · 2 of 3 tools adopted, 1 in use
 ### Functional requirements
 
 - **LIMIT-1** (New) One table in the settings holds every size limit: scripts, skills, pages, requirements per page, words per requirement, tests and files in the package. A script warns at `19,000 bytes` and fails at `20,480 bytes`, which is the Agensi packaging rule, kept as it is. A skill file holds at most `150 lines`.
-- **LIMIT-2** (New) Nothing on main is over its fail line. The quick checks refuse a push that takes a file over it, through pre-commit's own file-size hook, and health checks main again.
+- **LIMIT-2** (New) Nothing on main is over its fail line; health checks main.
 - **LIMIT-3** (New) Growth is paid for, never hidden. Reformatting a file only to fit a limit is refused. A file that must grow past its limit is split, or the limit is raised by a pull request I approve.
 
 ### Non-functional requirements

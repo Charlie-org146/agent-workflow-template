@@ -23,7 +23,7 @@ Principle 6, Private and guarded · approved by you on 11-24 · 2 of 2 tools ado
 ### Functional requirements
 
 - **SCAN-1** (New) The private-name scan covers everything that leaves the machine, from any session: every commit, push, pull request, issue and comment.
-- **SCAN-2** (New) The scan runs as gitleaks rules. The list of private names is a file on the machine that is never committed, and GitHub Actions runs with an empty list.
+- **SCAN-2** (New) The scan runs as gitleaks rules. The list of private names is a file on the machine that is never committed, and the scan never runs in GitHub Actions.
 - **SCAN-3** (New) Private files, the mail address and keys stay on the machine and are never copied. A backup and a release package hold none of them.
 
 ### Non-functional requirements

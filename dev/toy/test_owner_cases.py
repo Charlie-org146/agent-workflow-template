@@ -361,9 +361,21 @@ def test_oc_TEST_2_c3(tmp_path):
     assert "bash dev/toy/test-owner-cases.sh oc_FEAT_2_c1" in out.stdout, out.stdout
 
 
-def test_t1_feat_2_text():
-    """T1 (a check of the checker): FEAT-2's statement on spec-FEAT.md equals done line 1."""
-    assert page_reqs("spec-FEAT.md").get("FEAT-2") == done_line(1)
+def test_t1_feat_2_text(tmp_path):
+    """T1 (a check of the checker): FEAT-2's statement on spec-FEAT.md is the owner's C1 wording, pinned by sha256; red shown on the old statement in a temp copy (console C5034)."""
+    import hashlib
+    # done line 1 superseded by the owner's C1 (C4966); goal.py cannot re-freeze a done line (goal.py:158)
+    pinned = "97d66dd716daf84128ca9e171ffd8b1fa2b8ecccfc0afcdfd531e37b354bd3ad"
+    sha = lambda text: hashlib.sha256(text.encode("utf-8")).hexdigest()
+    assert sha(page_reqs("spec-FEAT.md").get("FEAT-2") or "") == pinned, "FEAT-2's statement is not the owner's C1 wording"
+    old = "- **FEAT-2** (Changed) Each requirement is one flat statement with one success metric, with a target and today's value. Its test cases are mine, each given, when, then, with when it runs from case-runs.tsv and who checks it from case-checkers.tsv; the loop never adds or changes one. One with none shows as not checked. A changeable number is a setting it names."
+    page = (ROOT / "docs" / "wiki" / "spec-FEAT.md").read_text().split("\n")
+    at = [i for i, line in enumerate(page) if line.startswith("- **FEAT-2** ")]
+    assert len(at) == 1, "FEAT-2 must be on its page once"
+    page[at[0]] = old
+    (tmp_path / "docs" / "wiki").mkdir(parents=True)
+    (tmp_path / "docs" / "wiki" / "spec-FEAT.md").write_text("\n".join(page))
+    assert sha(page_reqs("spec-FEAT.md", tmp_path).get("FEAT-2") or "") != pinned, "the old statement must not match the pin"
 
 
 def test_t3_feat_6_text():

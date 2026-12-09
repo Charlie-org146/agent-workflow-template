@@ -23,11 +23,11 @@ Principle 3, Fast · approved by you on 11-24 · 1 of 3 tools adopted, 1 in use 
 
 - **SIZE-1** (Changed) The loop sizes each goal at the freeze from its plan. Small is at most `3 files and 150 lines` with no gate; medium is at most `10 files`; anything else, and any goal touching a safety class, is large. A label on the goal's GitHub issue shows the size. It only goes up during a goal, and I can change it.
   - *What changed:* Your ASZ-1.1 to ASZ-1.3 in one statement, with the size lines moved to settings. Adds that the size shows as a label on the goal's GitHub issue.
-- **SIZE-2** (Changed) One settings table lists, for small, medium and large goals, which checks run and in which named form, from the plan's reviews to the PR's tests. The template ships defaults, and a change to the table is a pull request I approve.
+- **SIZE-2** (Changed) One settings table lists, for small, medium and large goals, which checks run and in which named form, from the plan's reviews to my before-merge cases. The template ships defaults, and a change to the table is a pull request I approve.
   - *What changed:* Your CBS-1.1. "Only my words change the table" becomes a pull request I approve. The table also says how deep the plan goes, which was DEL-22's plan level, so a goal has one size.
-- **SIZE-3** (Reviewed) Some checks are in every row and can't be lightened: the build gate, the PR's reached-test run before merge, two leak readers on hand-written text before any push, and every safety class.
+- **SIZE-3** (Reviewed) Some checks are in every row and can't be lightened: the build gate, my before-merge cases, two leak readers on hand-written text before any push, and every safety class.
 - **SIZE-4** (Reviewed) Each lighter form is defined in advance and says what it still covers, such as one review round, or one red-team pass with no reruns. A goal never improvises a lighter check.
-- **SIZE-5** (Reviewed) Each check names the later check that covers the same risk. When that later check is certain to run on the same change, the earlier one is skipped, and the record names the cover. One example: the local test run, when the PR's reached-test run on GitHub is the merge evidence.
+- **SIZE-5** (Reviewed) Each check names the later check that covers the same risk. When that later check is certain to run on the same change, the earlier one is skipped, and the record names the cover. One example: the local test run, when my before-merge cases on GitHub are the merge evidence.
 
 ### Non-functional requirements
 

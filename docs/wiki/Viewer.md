@@ -83,7 +83,7 @@ Built: 11. Credited through an old ID: 108. Missing: 78. Total: 197.
 | HLTH-3 | (New) Health computes what the pages show and nobody types: each principle's headline measure and adoption, each requirement's value today, and which Reviewed... | credited through HLT-2 | [HLT-2](flows/HLT-2.svg) |
 | HLTH-4 | (New) Page layout is checked by markdownlint, and the settings file by its JSON Schema... | credited through HLT-2 | [HLT-2](flows/HLT-2.svg) |
 | HLTH-5 | (New, Sensed) Health runs every `4 hours` as a scheduled GitHub Actions workflow... | credited through AUT-1 | [AUT-1](flows/AUT-1.svg) |
-| HLTH-6 | (New, Fast) A full health run finishes within `10 minutes`, and the rules that run in the quick checks fit inside the quick checks' limit. | credited through DEL-17 | [DEL-17](flows/DEL-17.svg) [GRD-7](flows/GRD-7.svg) [REG-7](flows/REG-7.svg) [REL-13](flows/REL-13.svg) |
+| HLTH-6 | (New, Fast) A full health run finishes within `10 minutes`. | credited through DEL-17 | [DEL-17](flows/DEL-17.svg) [GRD-7](flows/GRD-7.svg) [REG-7](flows/REG-7.svg) [REL-13](flows/REL-13.svg) |
 
 ### Reviewer
 
@@ -103,7 +103,7 @@ Built: 11. Credited through an old ID: 108. Missing: 78. Total: 197.
 | TEST-3 | (New) A test counts as proven only after it was seen failing... | credited through REG-4 | [REG-1](flows/REG-1.svg) [REG-4](flows/REG-4.svg) [REG-9](flows/REG-9.svg) |
 | TEST-4 | (New) No test stays parked... | credited through REG-4 | [REG-1](flows/REG-1.svg) [REG-4](flows/REG-4.svg) [REG-9](flows/REG-9.svg) |
 | TEST-5 | (New) Coverage is measured on main's full run with pytest's coverage plugin, and a drop opens a finding. | credited through REG-4 | [REG-1](flows/REG-1.svg) [REG-4](flows/REG-4.svg) [REG-9](flows/REG-9.svg) |
-| TEST-6 | (New, Sensed) The full test set runs on main every `4 hours` as a scheduled GitHub Actions workflow... | built | [AUT-1](flows/AUT-1.svg) |
+| TEST-6 | (Changed, Sensed) My daily cases run on main once a day as a scheduled GitHub Actions workflow... | built | [AUT-1](flows/AUT-1.svg) |
 | TEST-7 | (New, Fast) A full run finishes within `47 minutes`, and each job carries its limit as its timeout in GitHub Actions. | credited through DEL-17 | [DEL-17](flows/DEL-17.svg) [GRD-7](flows/GRD-7.svg) [REG-7](flows/REG-7.svg) [REL-13](flows/REL-13.svg) |
 | TEST-8 | (New, Small) The test set stays small: at most `1,300` tests, one for each test file and requirement; a row runs every case of its script. | credited through REG-4 | [REG-1](flows/REG-1.svg) [REG-4](flows/REG-4.svg) [REG-9](flows/REG-9.svg) |
 
@@ -142,9 +142,9 @@ Built: 11. Credited through an old ID: 108. Missing: 78. Total: 197.
 
 | ID | Requirement | Status | Flowchart |
 |---|---|---|---|
-| QUICK-1 | (Reviewed) Quick checks run before every push through the standard pre-commit framework: lint, the docs check, the private-name scan and the size limits. | missing | [DEL-25](flows/DEL-25.svg) |
+| QUICK-1 | (Changed) Quick checks are one required GitHub Actions check, quick-checks, on every pull request and in the merge queue... | missing | [DEL-25](flows/DEL-25.svg) |
 | QUICK-2 | (New) Lint is Ruff for the Python scripts and ShellCheck for the shell scripts, each run as a pre-commit hook. | missing | [DEL-25](flows/DEL-25.svg) |
-| QUICK-3 | (Changed) No full test lane runs on the machine... | built | [DEL-25](flows/DEL-25.svg) |
+| QUICK-3 | (Changed) No test lane runs on the machine... | built | [DEL-25](flows/DEL-25.svg) |
 | QUICK-5 | (New) A machine runs only the tests GitHub can't run: the rows in the skips list that the change reaches, before the pull request, and all of them on the main commit... | built |  |
 | QUICK-4 | (Changed, Fast) The quick checks finish within `1 minute`. | missing | [DEL-25](flows/DEL-25.svg) |
 
@@ -153,8 +153,8 @@ Built: 11. Credited through an old ID: 108. Missing: 78. Total: 197.
 | ID | Requirement | Status | Flowchart |
 |---|---|---|---|
 | SIZE-1 | (Changed) The loop sizes each goal at the freeze from its plan... | credited through ASZ-1 |  |
-| SIZE-2 | (Changed) One settings table lists, for small, medium and large goals, which checks run and in which named form, from the plan's reviews to the PR's tests... | credited through CBS-1 | [DEL-22](flows/DEL-22.svg) |
-| SIZE-3 | (Reviewed) Some checks are in every row and can't be lightened: the build gate, the PR's reached-test run before merge, two leak readers on hand-written text before any... | credited through CBS-1 |  |
+| SIZE-2 | (Changed) One settings table lists, for small, medium and large goals, which checks run and in which named form, from the plan's reviews to my before-merge cases... | credited through CBS-1 | [DEL-22](flows/DEL-22.svg) |
+| SIZE-3 | (Reviewed) Some checks are in every row and can't be lightened: the build gate, my before-merge cases, two leak readers on hand-written text before any push, and every... | credited through CBS-1 |  |
 | SIZE-4 | (Reviewed) Each lighter form is defined in advance and says what it still covers, such as one review round, or one red-team pass with no reruns... | credited through CBS-1 |  |
 | SIZE-5 | (Reviewed) Each check names the later check that covers the same risk... | credited through SKP-1 |  |
 | SIZE-6 | (Reviewed, Sensed) Every check a goal skipped or ran light is listed on its release... | credited through CBS-1 |  |
@@ -210,7 +210,7 @@ Built: 11. Credited through an old ID: 108. Missing: 78. Total: 197.
 | ID | Requirement | Status | Flowchart |
 |---|---|---|---|
 | LIMIT-1 | (New) One table in the settings holds every size limit: scripts, skills, pages, requirements per page, words per requirement, tests and files in the package... | credited through GRD-20 | [GRD-20](flows/GRD-20.svg) [HLT-11](flows/HLT-11.svg) |
-| LIMIT-2 | (New) Nothing on main is over its fail line... | credited through GRD-20 | [GRD-20](flows/GRD-20.svg) [HLT-11](flows/HLT-11.svg) |
+| LIMIT-2 | (New) Nothing on main is over its fail line; health checks main. | credited through GRD-20 | [GRD-20](flows/GRD-20.svg) [HLT-11](flows/HLT-11.svg) |
 | LIMIT-3 | (New) Growth is paid for, never hidden... | credited through GRD-20 | [GRD-20](flows/GRD-20.svg) [HLT-11](flows/HLT-11.svg) |
 | LIMIT-4 | (New, Sensed) The board shows, for each limit, the file nearest to it and how close it is, so growth shows before it fails. | missing |  |
 
