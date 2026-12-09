@@ -11,6 +11,7 @@ first on GitHub. Run: bash dev/toy/test-owner-cases.sh [test name]
 """
 import os
 import re
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -374,6 +375,39 @@ def test_t7_cases_only(tmp_path):
     only = run_cases("rows", root, env=dict(plain, LOOP_CASES_ONLY="1"))
     assert only.returncode == 0, only.stdout + only.stderr
     assert "unnamed" not in only.stdout and "named" in only.stdout, only.stdout
+
+
+def test_t7_regression_cases_only(tmp_path):
+    """T7, regression leg (a check of the checker): under LOOP_CASES_ONLY=1, `regression.py run land` runs only rows naming a before-merge case.
+
+    The fixture holds only its .loop files, its page and one commit; regression.py is run by this repo's full path, so it
+    finds cases.py beside its own skill folder. Each row's command appends its id to a file outside the fixture repo.
+    """
+    repo, out = tmp_path / "repo", tmp_path / "out"
+    repo.mkdir()
+    out.mkdir()
+    ran = out / "ran.txt"
+    root = make_root(repo, case_row("FEAT-2", lines_of()))
+    rows = []
+    for key, text in (("named", "[FEAT-2.c1] a fixture row"), ("unnamed", "a fixture row with no case")):
+        command = "echo %s >> %s" % (key, shlex.quote(str(ran)))
+        rows.append("\t".join((key, "land", command, "", "2026-01-01", text, "criterion", "")))
+    (root / ".loop" / "regression.tsv").write_text("\n".join(rows) + "\n")
+    (root / ".loop" / "config.json").write_text('{"min_free_memory_gb": 0}\n')
+    git = ["git", "-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid"]
+    for step in (["init", "-q"], ["add", "-A"], ["commit", "-q", "-m", "fixture"]):
+        made = subprocess.run(git + step, cwd=root, capture_output=True, text=True, timeout=60)
+        assert made.returncode == 0, "OTHER: fixture git %s failed: %s" % (step[0], made.stdout + made.stderr)
+    env = dict(os.environ, LOOP_CASES_ONLY="1", LOOP_LANE_LIMIT="0", LOOP_MEMORY_WAIT_SECONDS="30",
+               LOOP_LANES_DIR=str(tmp_path / "lanes"))
+    script = ROOT / "skills" / "workflow-regression" / "scripts" / "regression.py"
+    done = subprocess.run([sys.executable, str(script), "run", "land", "--timeout", "60"], cwd=root, env=env,
+                          capture_output=True, text=True, timeout=180)
+    shown = "exit %d\n%s%s" % (done.returncode, done.stdout, done.stderr)
+    assert done.returncode == 0 and "RESULT" in done.stdout, "OTHER: the run did not complete: " + shown
+    got = ran.read_text().split() if ran.is_file() else []
+    assert "named" in got, "OTHER: the named row did not run: ran=%r; %s" % (got, shown)
+    assert "unnamed" not in got, "UNNAMED RAN: a row naming no case ran under LOOP_CASES_ONLY=1: ran=%r; %s" % (got, shown)
 
 
 # ---- part 3: red first.
