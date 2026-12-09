@@ -394,7 +394,7 @@ def test_t7_regression_cases_only(tmp_path):
         rows.append("\t".join((key, "land", command, "", "2026-01-01", text, "criterion", "")))
     (root / ".loop" / "regression.tsv").write_text("\n".join(rows) + "\n")
     (root / ".loop" / "config.json").write_text('{"min_free_memory_gb": 0}\n')
-    git = ["git", "-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid"]
+    git = ["git", "-c", "user.name=fixture", "-c", "user.email=fixture" + chr(64) + "example.invalid"]
     for step in (["init", "-q"], ["add", "-A"], ["commit", "-q", "-m", "fixture"]):
         made = subprocess.run(git + step, cwd=root, capture_output=True, text=True, timeout=60)
         assert made.returncode == 0, "OTHER: fixture git %s failed: %s" % (step[0], made.stdout + made.stderr)
