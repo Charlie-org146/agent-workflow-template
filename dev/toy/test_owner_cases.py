@@ -79,7 +79,6 @@ def check(root):
 @pytest.mark.case("FEAT-2.c3")
 def test_oc_FEAT_2_c3(tmp_path):
     """FEAT-2 case 3: a case with a line missing fails the docs check, and names the case."""
-    case_then("FEAT-2", 3)
     root_ok = tmp_path / "ok"
     root_ok.mkdir()
     ok = check(make_root(root_ok, case_row("FEAT-2", lines_of())))
@@ -96,7 +95,6 @@ def test_oc_FEAT_2_c3(tmp_path):
 @pytest.mark.case("FEAT-2.c4")
 def test_oc_FEAT_2_c4(tmp_path):
     """FEAT-2 case 4: only values in the two enum files pass, written exactly as in the files."""
-    case_then("FEAT-2", 4)
     for name, kwargs, word in (("runs", {"when": "whenever"}, "whenever"),
                                ("checkers", {"by": "somebody"}, "somebody")):
         root = tmp_path / name
@@ -211,7 +209,6 @@ def test_oc_FEAT_2_c1():
 @pytest.mark.case("FEAT-2.c2")
 def test_oc_FEAT_2_c2(tmp_path):
     """FEAT-2 case 2: a pull request from the loop that adds, changes or deletes a case line is refused, naming the case."""
-    case_then("FEAT-2", 2)
     before = tmp_path / "before"
     after = tmp_path / "after"
     before.mkdir()
@@ -223,6 +220,12 @@ def test_oc_FEAT_2_c2(tmp_path):
     changed = run_cases("keep", after, before)
     assert changed.returncode == 1, "a changed case must be refused: " + changed.stdout + changed.stderr
     assert "FEAT-2 case 1" in changed.stdout + changed.stderr, "the finding must name the case"
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    make_root(empty, "")
+    added = run_cases("keep", before, empty)
+    assert added.returncode == 1, "an added case must be refused: " + added.stdout + added.stderr
+    assert "FEAT-2 case 1" in added.stdout + added.stderr, "the finding must name the case"
     gone = tmp_path / "gone"
     gone.mkdir()
     make_root(gone, "")
@@ -265,7 +268,6 @@ def test_oc_FEAT_6_c2():
 @pytest.mark.case("TEST-2.c1")
 def test_oc_TEST_2_c1(tmp_path):
     """TEST-2 case 1: a test with no case mark is neither run nor counted, and is named."""
-    case_then("TEST-2", 1)
     unmarked = MARKED + "\n\ndef test_stray():\n    pass\n"
     (tmp_path / "ok").mkdir()
     ok = run_cases("names", tests_root(tmp_path / "ok", MARKED))
@@ -280,7 +282,6 @@ def test_oc_TEST_2_c1(tmp_path):
 @pytest.mark.case("TEST-2.c2")
 def test_oc_TEST_2_c2(tmp_path):
     """TEST-2 case 2: a case mark that points at no real case is refused, naming the test."""
-    case_then("TEST-2", 2)
     pointing = MARKED.replace("FEAT-2.c1", "FEAT-2.c9")
     (tmp_path / "bad").mkdir()
     bad = run_cases("names", tests_root(tmp_path / "bad", pointing))
@@ -293,7 +294,6 @@ def test_oc_TEST_2_c2(tmp_path):
 @pytest.mark.case("TEST-2.c3")
 def test_oc_TEST_2_c3(tmp_path):
     """TEST-2 case 3: one command runs a case's test, the same on a machine and on GitHub."""
-    case_then("TEST-2", 3)
     (tmp_path / "r").mkdir()
     out = run_cases("status", tests_root(tmp_path / "r", MARKED))
     assert out.returncode == 0, out.stdout + out.stderr
