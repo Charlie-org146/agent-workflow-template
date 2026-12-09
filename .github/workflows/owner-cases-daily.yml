@@ -57,3 +57,12 @@ jobs:
           path: ${{ runner.temp }}/owner-cases-results.tsv
           if-no-files-found: ignore
           retention-days: 30
+  case-3-pr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Wait for the app token
+        run: |
+          echo "case-3-pr: waits for app setup Part 2; the app token is not placed"

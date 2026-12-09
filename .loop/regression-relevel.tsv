@@ -983,3 +983,4 @@ test-2-c3	land	L1	none				default
 feat-4-c1	covered	L1	none				excepted:C4907	
 feat-4-c2	covered	L1	none				excepted:C4907	
 feat-4-c4	covered	L1	none				excepted:C4907	
+feat-4-c3	land	L1	none				default	

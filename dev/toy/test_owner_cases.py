@@ -582,13 +582,16 @@ def test_oc_FEAT_4_c2():
 
 @pytest.mark.proves("FEAT-4")
 @pytest.mark.case("FEAT-4.c3")
-@pytest.mark.daily
 def test_oc_FEAT_4_c3():
-    try:
-        case_then("FEAT-4", 3)
-    except pytest.fail.Exception:
-        pass
-    pytest.fail("waits on the owner, item 98")
+    import json
+    app = os.environ.get("LOOP_APP_LOGIN", "")
+    assert app, "waits for app setup Part 2: LOOP_APP_LOGIN is not set"
+    path = os.environ.get("GITHUB_EVENT_PATH", "")
+    event = json.loads(Path(path).read_text()) if path and Path(path).is_file() else {}
+    pull = event.get("pull_request") if isinstance(event, dict) else None
+    assert isinstance(pull, dict), "no pull request event: case 3 is checked on a pull request"
+    author = (pull.get("user") or {}).get("login", "")
+    assert author == app, "author is not the app; Then: " + case_then("FEAT-4", 3)
 
 
 @pytest.mark.proves("FEAT-4")
