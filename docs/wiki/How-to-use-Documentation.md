@@ -72,6 +72,8 @@ The same script has `status` (the requirements with no case as "not checked", an
 
 `docs.py check` runs the same case check and prints one `CASES` line per problem, including an allowed-values table on the Features page that differs from `cases.py table`. The generated Tests tables (`criteria.py`) and the Confidence figure (`sections.py`) count only the regression rows whose description starts with an owner case such as `[FEAT-2.c1]`.
 
+A spec page edit, the owner's included, needs `cases.py rehash` in the same pull request, or the docs check fails SPEC_PAGE_HASH on that page.
+
 Rollback is reverting that commit.
 
 | You say | What happens |

@@ -13,11 +13,11 @@ Built: 4. Credited through an old ID: 114. Missing: 79. Total: 197.
 | ID | Requirement | Status | Flowchart |
 |---|---|---|---|
 | FEAT-1 | (Changed) A feature is one page with one promise, under exactly one principle, written as one source file in docs/wiki... | missing | [DOC-27](flows/DOC-27.svg) |
-| FEAT-2 | (Changed) Each requirement is one flat statement, with exactly one success metric and at least one test... | missing | [DOC-27](flows/DOC-27.svg) |
+| FEAT-2 | (Changed) Each requirement is one flat statement with one success metric, with a target and today's value... | missing | [DOC-27](flows/DOC-27.svg) |
 | FEAT-3 | (New) Every requirement has a permanent ID that's never reused or renumbered... | credited through DOC-2 | [DOC-2](flows/DOC-2.svg) [INT-2](flows/INT-2.svg) [INT-7](flows/INT-7.svg) |
-| FEAT-4 | (Changed) Only my approval makes a requirement Reviewed, given as a GitHub review... | credited through DOC-2 | [DOC-2](flows/DOC-2.svg) [DOC-27](flows/DOC-27.svg) [INT-2](flows/INT-2.svg) [INT-7](flows/INT-7.svg) |
+| FEAT-4 | (Changed) Only my approval makes a requirement or a test case Reviewed, given as a GitHub review... | credited through DOC-2 | [DOC-2](flows/DOC-2.svg) [DOC-27](flows/DOC-27.svg) [INT-2](flows/INT-2.svg) [INT-7](flows/INT-7.svg) |
 | FEAT-5 | (Changed) Every feature names the standard, tool or system it follows, with a link and one tag: adopted, adapted or own... | credited through DEL-21 | [DEL-21](flows/DEL-21.svg) [DOC-24](flows/DOC-24.svg) [DOC-27](flows/DOC-27.svg) |
-| FEAT-6 | (New, Sensed) Every Reviewed requirement has at least one passing test on main... | credited through REG-4 | [REG-1](flows/REG-1.svg) [REG-4](flows/REG-4.svg) [REG-9](flows/REG-9.svg) |
+| FEAT-6 | (New, Sensed) Every Reviewed requirement has at least one test case of mine that passes on main: a script case by a passing test, a case checked by me by my latest check... | credited through REG-4 | [REG-1](flows/REG-1.svg) [REG-4](flows/REG-4.svg) [REG-9](flows/REG-9.svg) |
 | FEAT-7 | (New, Fast) The docs check runs over the whole spec in under `1 minute`. | missing |  |
 | FEAT-8 | (New, Small) A feature stays small enough to review in one sitting: at most `5` functional and `5` non-functional requirements, and at most `60` words in a requirement. | missing | [DOC-27](flows/DOC-27.svg) |
 
@@ -99,7 +99,7 @@ Built: 4. Credited through an old ID: 114. Missing: 79. Total: 197.
 | ID | Requirement | Status | Flowchart |
 |---|---|---|---|
 | TEST-1 | (New) Every Reviewed requirement, whole flow and fixed issue has its kind of test: requirement, flow or defect... | credited through REG-4 | [REG-1](flows/REG-1.svg) [REG-4](flows/REG-4.svg) [REG-9](flows/REG-9.svg) |
-| TEST-2 | (New) Tests are pytest tests in one format, each marked with the ID it proves... | credited through REG-4 | [REG-1](flows/REG-1.svg) [REG-4](flows/REG-4.svg) [REG-9](flows/REG-9.svg) |
+| TEST-2 | (New) Tests are pytest tests in one format, each marked with the ID it proves and the test case of mine it carries out... | credited through REG-4 | [REG-1](flows/REG-1.svg) [REG-4](flows/REG-4.svg) [REG-9](flows/REG-9.svg) |
 | TEST-3 | (New) A test counts as proven only after it was seen failing... | credited through REG-4 | [REG-1](flows/REG-1.svg) [REG-4](flows/REG-4.svg) [REG-9](flows/REG-9.svg) |
 | TEST-4 | (New) No test stays parked... | credited through REG-4 | [REG-1](flows/REG-1.svg) [REG-4](flows/REG-4.svg) [REG-9](flows/REG-9.svg) |
 | TEST-5 | (New) Coverage is measured on main's full run with pytest's coverage plugin, and a drop opens a finding. | credited through REG-4 | [REG-1](flows/REG-1.svg) [REG-4](flows/REG-4.svg) [REG-9](flows/REG-9.svg) |
