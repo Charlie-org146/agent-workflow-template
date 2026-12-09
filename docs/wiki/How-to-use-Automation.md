@@ -74,7 +74,7 @@ Desk-only setup (the folded AUT-9): `setup.py desk` lists every desk-only setup 
 
 Regression runs every 4 hours in GitHub Actions for a public repo, or on your Mac; health runs every 4 hours on your always-on machine and never in Actions. `health_cron` in `.loop/config.json` changes the health schedule, and one digest per round is posted to the pinned digest issue. Each routine's Runbook is kept in the repo, where its one-line scheduled prompt points.
 
-The quick-checks workflow has a step named "case machinery check" that runs `bash dev/toy/test-owner-cases.sh`, the runner of the owner-case tests, on every pull request, merge-queue run and push to main. On a pull request it also has a step that runs `cases.py guard` against the base and fails, naming the case, when the loop's app (`charlie-agent-loop`) added, changed or deleted a case row.
+The quick-checks workflow has a step named "case machinery check" that runs `bash dev/toy/test-owner-cases.sh`, the runner of the owner-case tests, on every pull request, merge-queue run and push to main. On a pull request it also has a step that runs `cases.py guard` against the base and fails, naming the case, when the loop's app login (repository variable LOOP_APP_LOGIN) added, changed or deleted a case row.
 
 <!-- automation:begin -->
 ### Automation
