@@ -79,7 +79,7 @@ Principle 1, Guided · approved by you on 11-24 · 3 of 5 tools adopted
 
 | ID | Test | Checked on |
 |---|---|---|
-| FEAT-2 | **FEAT-2 case 1** (no case means not checked)<br>Given: a feature page where one requirement has no test case of mine<br>When: before merge<br>Then: when the docs check runs, that requirement shows as "not checked" on its page<br>Checked by: script | |
+| FEAT-2 | **FEAT-2 case 1** (no case means not checked)<br>Given: a feature page where one requirement has no test case of mine<br>When: before merge<br>Then: when the case status report (cases.py status) runs, that requirement shows as "not checked"<br>Checked by: script | |
 | FEAT-2 | **FEAT-2 case 2** (the loop can't add or change a case)<br>Given: a pull request from the loop that adds, changes or deletes a line in a page's Tests table<br>When: before merge<br>Then: when the quick checks run, they fail and name the changed test case<br>Checked by: script | |
 | FEAT-2 | **FEAT-2 case 3** (the form)<br>Given: a test case on a page that has no "given", "when" or "then" part<br>When: before merge<br>Then: when the docs check runs, it fails and names the test case<br>Checked by: script | |
 | FEAT-2 | **FEAT-2 case 4** (only allowed values)<br>Given: a test case whose "When" value is not in .loop/case-runs.tsv, or whose "Checked by" value is not in .loop/case-checkers.tsv<br>When: before merge<br>Then: when the docs check runs, it fails and names the test case and the value<br>Checked by: script | |
@@ -88,8 +88,8 @@ Principle 1, Guided · approved by you on 11-24 · 3 of 5 tools adopted
 | FEAT-4 | **FEAT-4 case 3** (the loop is the app)<br>Given: a pull request opened by the loop<br>When: before merge<br>Then: when it is listed on GitHub, its author is the loop's app (the login in the repository variable LOOP_APP_LOGIN), never my account<br>Checked by: script | |
 | FEAT-4 | **FEAT-4 case 4** (the enum files are mine)<br>Given: a pull request that adds or changes a value in .loop/case-runs.tsv or .loop/case-checkers.tsv, with no approving review from me<br>When: daily on main<br>Then: when a merge is tried, gitHub refuses it<br>Checked by: script | |
 | FEAT-4 | **FEAT-4 case 5** (my approval lets it merge)<br>Given: a pull request that changes a spec page, approved by me on its latest commit<br>When: before merge<br>Then: when i merge it, gitHub allows the merge<br>Checked by: owner | |
-| FEAT-6 | **FEAT-6 case 1** (no test means not enforced)<br>Given: a Reviewed requirement with a test case of mine but no test that carries it out<br>When: before merge<br>Then: when its feature page is shown, the requirement shows as "not enforced"<br>Checked by: script | |
-| FEAT-6 | **FEAT-6 case 2** (an old test doesn't count)<br>Given: a Reviewed requirement whose only passing test carries out no test case of mine<br>When: before merge<br>Then: when its feature page is shown, the requirement shows as "not enforced"<br>Checked by: script | |
+| FEAT-6 | **FEAT-6 case 1** (no test means not enforced)<br>Given: a Reviewed requirement with a test case of mine but no test that carries it out<br>When: before merge<br>Then: when the case status report (cases.py status) runs, the requirement shows as "not enforced"<br>Checked by: script | |
+| FEAT-6 | **FEAT-6 case 2** (an old test doesn't count)<br>Given: a Reviewed requirement whose only passing test carries out no test case of mine<br>When: before merge<br>Then: when the case status report (cases.py status) runs, the requirement shows as "not enforced"<br>Checked by: script | |
 
 ### Settings
 

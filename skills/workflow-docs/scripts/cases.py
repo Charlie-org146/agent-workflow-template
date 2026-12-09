@@ -11,7 +11,8 @@ and never writes.
 
   cases.py check [ROOT]      exit 0 when clean; exit 1 with one finding per line,
                              each naming the case ("FEAT-2 case 1") and the bad value
-  cases.py status [ROOT]     per requirement with no case "REQ: not checked"; per case
+  cases.py status [ROOT]     per requirement with no case "REQ: not checked"; per Reviewed
+                             requirement none of whose cases counts "REQ: not enforced"; per case
                              its checker, and for a script case the command of its test
   cases.py notes [ROOT]      the NOTE lines of the requirements with no case; exit 0
   cases.py names [ROOT]      exit 1 naming a test with a proves mark and no case mark, or a
@@ -214,8 +215,34 @@ def names_findings(root):
     return out
 
 
+def reviewed(root):
+    """The Reviewed requirement IDs of the spec pages, by audit.py's rule: a `- ID: **Reviewed DATE**` line, or an `**Unreviewed**` one on a page with a `Review: **Reviewed ` line."""
+    found = []
+    for page in spec_pages(root):
+        lines = page.read_text().splitlines()
+        signed = any(ln.startswith("Review: **Reviewed ") for ln in lines)
+        for m in filter(None, (re.match(r"^- ([A-Z][A-Z0-9]*-\d+): \*\*(Unreviewed|Reviewed \d{4}-\d\d-\d\d)\*\*", ln) for ln in lines)):
+            if signed or m.group(2).startswith("Reviewed"):
+                found.append(m.group(1))
+    return list(dict.fromkeys(found))
+
+
+def enforced(root, req):
+    """True when one case of REQ counts: a script case named by a regression row that counts, or an owner case with a checked-on date."""
+    if any(c["req"] == req and c["got"].get("Checked by") == "owner" and c["on"] for c in read_cases(root)):
+        return True
+    path = Path(root) / ".loop" / "regression.tsv"
+    for line in path.read_text().splitlines() if path.is_file() else []:
+        cols = line.split("\t") + [""] * 8
+        m = re.match(r"\[([A-Z][A-Z0-9]*-\d+)\.c\d+\]", cols[5].strip()) if line.strip() and line[0] != "#" else None
+        if m and m.group(1) == req and counts(cols, root):
+            return True
+    return False
+
+
 def status_lines(root):
     out = ["%s: not checked" % r for r in unchecked(root)]
+    out += ["%s: not enforced" % r for r in reviewed(root) if not enforced(root, r)]
     carried = {}
     for name, cases, _ in read_tests(root):
         for c in cases:

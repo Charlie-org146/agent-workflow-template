@@ -296,7 +296,7 @@ def test_oc_FEAT_6_c1(tmp_path):
 def test_oc_FEAT_6_c2(tmp_path):
     """FEAT-6 case 2: a Reviewed requirement whose only passing row names no case shows as "not enforced" in the case status report."""
     row = "\t".join(("plain", "land", "true", "FEAT-6", "2026-01-01", "a fixture row that names no case", "criterion", ""))
-    status_says(tmp_path, "FEAT-6", 2, with_case=True, rows=row + "\n", runs="plain\tPASS\t2026-12-01\t\n")
+    status_says(tmp_path, "FEAT-6", 2, with_case=False, rows=row + "\n", runs="plain\tPASS\t2026-12-01\t\n")
 
 
 @pytest.mark.proves("TEST-2")
