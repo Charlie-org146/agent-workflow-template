@@ -713,7 +713,7 @@ def test_oc_FEAT_4_c4():
 
 
 # ---- part 4d step 1: red first. FEAT-4's daily cases run in their own workflow, and the confidence figure reads them (C4897, C4898).
-REGRESSION_YML_SHA = "1903fc43e9bc405953f8076ced6923ea8431a1073ed0bfdea785843da279c88e"  # sha256 of regression.yml at 5f7905fac99f41938b4fe72bd2c15aa7e887e203
+REGRESSION_YML_SHA = "724ad0b435d12bf72303ca3b7f31ac7a7c9436da668991ca232ff1d9c57e8e79"  # sha256 of regression.yml at 5f7905fac99f41938b4fe72bd2c15aa7e887e203; re-pinned for owner C4920 schedule off (console C5107)
 
 
 def daily_overlay():
