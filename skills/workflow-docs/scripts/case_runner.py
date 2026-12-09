@@ -15,14 +15,25 @@ from pathlib import Path
 
 import cases  # the sibling script; no pytest import here, since dev/package.py --static allows a skill script only the standard library and its siblings
 
-STATE = {"blocking": {}, "lines": [], "roots": []}
+STATE = {"blocking": {}, "daily": set(), "lines": [], "roots": []}
 MARK = re.compile(r'mark\.case\("([A-Z][A-Z0-9]*-\d+)\.c(\d+)"\)')
 
 
 def pytest_configure(config):
     here = Path(str(config.invocation_params.dir))
     found = {"%s.c%d" % (c["req"], c["num"]): c["got"].get("Blocking", "") for c in cases.read_cases(str(here))}
-    STATE.update(blocking=found, lines=[], roots=[here, Path(str(config.rootpath))])
+    daily = {"%s.c%d" % (c["req"], c["num"]) for c in cases.read_cases(str(here)) if c["got"].get("When") == "daily on main"}
+    STATE.update(blocking=found, daily=daily, lines=[], roots=[here, Path(str(config.rootpath))])
+
+
+def pytest_collection_modifyitems(config, items):
+    """GOAL-2 case 2: when the mark expression holds "not daily" (the pull request run), a test whose case has When "daily on main" is deselected, mark or no mark."""
+    if "not daily" not in str(getattr(config.option, "markexpr", "") or ""):
+        return
+    out = [i for i in items if (i.get_closest_marker("case") or None) and i.get_closest_marker("case").args[:1] and i.get_closest_marker("case").args[0] in STATE["daily"]]
+    if out:
+        items[:] = [i for i in items if i not in out]
+        config.hook.pytest_deselected(items=out)
 
 
 def first(text):

@@ -764,6 +764,15 @@ def run_owner_cases(root):
     return subprocess.run(OWNER_RUN, cwd=root, capture_output=True, text=True, timeout=300, env=env)
 
 
+def run_plugin_off(root):
+    """The same toy run once more with the plugin left out: the toy's own copy of test-owner-cases.sh without "-p case_runner" (the real script is not touched)."""
+    script = root / "dev" / "toy" / "test-owner-cases.sh"
+    text = script.read_text()
+    assert " -p case_runner" in text, "the runner no longer loads the plugin with -p case_runner"
+    script.write_text(text.replace(" -p case_runner", ""))
+    return run_owner_cases(root)
+
+
 def names_case(text, req, num):
     """True when TEXT names case REQ/NUM as `REQ case N`, `REQ.cN` or by its toy test's name."""
     return any(word in text for word in ("%s case %d" % (req, num), "%s.c%d" % (req, num), "oc_%s_c%d" % (req.replace("-", "_"), num)))
@@ -775,12 +784,16 @@ def test_oc_FEAT_2_c5(tmp_path):
     """FEAT-2 case 5: a case marked "Blocking: no" whose test fails; when the quick checks run, they pass and list the test case as a non-blocking failure.
 
     My reading of the Then: the owner-cases command exits 0 and its output says "non-blocking" and names the case. BD9b sets the real wording.
+    Tightened after green; proven against a plugin-off toy (console C5011): the line "NON-BLOCKING FAIL: FEAT-2 case 1" is found, and with the plugin left out it is not.
     """
     root = toy_runner(fresh(tmp_path, "toy"), case_row("FEAT-2", lines_of(blocking="no")), toy_source('    assert False, "the toy case fails on its own assertion"\n'))
     done = run_owner_cases(root)
     text = done.stdout + done.stderr
     assert done.returncode == 0, "a failing case marked Blocking: no must not fail the run: exit %d: %s" % (done.returncode, text)
     assert "non-blocking" in text.lower() and names_case(text, "FEAT-2", 1), "the run must list the case as a non-blocking failure: " + text
+    assert "NON-BLOCKING FAIL: FEAT-2 case 1" in text, "the run must print the plugin's line for the case: " + text
+    off = run_plugin_off(root)
+    assert "NON-BLOCKING FAIL: FEAT-2 case 1" not in off.stdout + off.stderr, "the plugin-off toy must not print the plugin's line: " + off.stdout + off.stderr
 
 
 @pytest.mark.proves("FEAT-2")
@@ -790,6 +803,8 @@ def test_oc_FEAT_2_c6(tmp_path):
 
     Two toys: one test that raises before its check, one test file that cannot be imported. My reading: exit not 0, and the output names the case. A collection
     error names the file, not the case, so the import toy is expected red on the naming assert until the run names the case from the tables.
+    Tightened after green; proven against a plugin-off toy (console C5011): the raise toy prints "BLOCKING: FEAT-2 case 1" and "crashed", the import toy prints
+    "BLOCKING: cannot load" and names FEAT-2 case 1, and with the plugin left out neither line is found.
     """
     toys = (("raises", "", '    raise RuntimeError("the toy case raises before its check")\n'),
             ("import", "import no_such_module_for_the_toy_case\n", "    assert True\n"))
@@ -799,6 +814,10 @@ def test_oc_FEAT_2_c6(tmp_path):
         text = done.stdout + done.stderr
         assert done.returncode != 0, "%s toy: a case that cannot run must fail the run even when it is Blocking: no: %s" % (name, text)
         assert names_case(text, "FEAT-2", 1), "%s toy: the run must name the case: %s" % (name, text)
+        lines = ("BLOCKING: FEAT-2 case 1", "crashed") if name == "raises" else ("BLOCKING: cannot load", "FEAT-2 case 1")
+        assert all(word in text for word in lines), "%s toy: the run must print the plugin's line %r: %s" % (name, lines, text)
+        off = run_plugin_off(root)
+        assert lines[0] not in off.stdout + off.stderr, "%s toy: the plugin-off toy must not print %r: %s" % (name, lines[0], off.stdout + off.stderr)
 
 
 def main_rule_list():
