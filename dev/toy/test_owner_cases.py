@@ -375,6 +375,11 @@ def test_t8_proves_only(tmp_path):
     assert out.returncode == 1 and "test_only_proves" in out.stdout, out.stdout + out.stderr
 
 
+def test_t9_unmarked_is_machinery(tmp_path):
+    out = run_cases("names", make_tests_root(tmp_path, MARKED + "\n\ndef test_t_plain():\n    pass\n"))
+    assert out.returncode == 0 and "test_t_plain" not in out.stdout, out.stdout + out.stderr
+
+
 def test_t2_feat_4_text():
     text = page_reqs("spec-FEAT.md").get("FEAT-4")
     assert text == done_line(2) and len(text.split()) <= 60, text
