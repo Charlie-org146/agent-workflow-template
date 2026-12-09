@@ -136,7 +136,7 @@ def confidence(row, tests, runs):
     """DEL-21: the share of the requirement's tests (rows of .loop/regression.tsv naming it or an ID it absorbs) that PASS on the latest run; not measured with none."""
     ids = re.findall(r"\b[A-Z]{2,5}-\d+\b", (re.match(r"\[([^\]]*)\]", row) or [0, ""])[1])
     import cases
-    ran = [runs.get(t[0]) for t in tests if len(t) > 3 and t[3] in ids and cases.names(t)]
+    ran = [runs.get(t[0]) for t in tests if len(t) > 3 and t[3] in ids and (cases.names(t) or not cases.on())]
     ran = [r for r in ran if r in ("PASS", "FAIL")]
     return "%d%% (%d of %d)" % (round(100 * ran.count("PASS") / len(ran)), ran.count("PASS"), len(ran)) if ran else UNDATA
 

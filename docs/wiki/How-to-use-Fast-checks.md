@@ -23,7 +23,7 @@ Legend: a box is Kind, Component and where it runs; --text--> a flow of data or 
 
 Nothing is built yet, so there is nothing to say or run. Goal v110-skp-1 builds SKP-1; until it merges, this page and the feature page [Fast-checks](Fast-checks) hold the whole description.
 
-The one switch that exists today: with `LOOP_CASES_ONLY` set, the regression row reader keeps only the rows whose description starts with an owner case such as `[FEAT-2.c1]`.
+The one switch that exists today: with `LOOP_CASES_ONLY` set, `cases.py rows` keeps only the rows whose description starts with an owner case such as `[FEAT-2.c1]`; the regression row reader takes it in part 4.
 
 Each requirement and how it is delivered:
 

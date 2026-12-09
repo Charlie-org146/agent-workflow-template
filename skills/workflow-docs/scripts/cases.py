@@ -14,8 +14,8 @@ and never writes.
   cases.py status [ROOT]     per requirement with no case "REQ: not checked"; per case
                              its checker, and for a script case the command of its test
   cases.py notes [ROOT]      the NOTE lines of the requirements with no case; exit 0
-  cases.py names [ROOT]      exit 1 naming a test with no mark, a test with a proves mark
-                             and no case mark, or a case mark that points at no case
+  cases.py names [ROOT]      exit 1 naming a test with a proves mark and no case mark, or a
+                             case mark that points at no case (a test with no mark is machinery)
   cases.py table [ROOT]      print the allowed-values table from the two value files
   cases.py rehash [ROOT]     write each spec page's sha256 into its row of spec_data.tsv,
                              changing no other byte; refuses if another line would change
@@ -128,6 +128,14 @@ def problems(root):
     return out
 
 
+def on(root=None):
+    """True where the case model is on: both value files exist (C4830). Else tests and rows count as before this goal; no root: the checkout of the working folder."""
+    if root is None:
+        got = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+        root = got.stdout.strip() or "."
+    return all((Path(root) / rel).is_file() for rel in (RUNS, CHECKERS))
+
+
 def names(row):
     """True when a regression row (its columns) names an owner case: its description starts [FEAT-2.c1]."""
     return len(row) > 5 and bool(re.match(r"\[[A-Z][A-Z0-9]*-\d+\.c\d+\]", row[5].strip()))
@@ -162,13 +170,11 @@ def read_tests(root):
 
 
 def names_findings(root):
-    """A test with no mark, a proves mark and no case mark (TEST-2 case 1), and a case mark that points at no case."""
+    """A test with a proves mark and no case mark (TEST-2 case 1; a test with no mark is a machinery test, C4791), and a case mark that points at no case."""
     ids = {case_id(c) for c in read_cases(root)}
     out = []
     for name, cases, proves in read_tests(root):
-        if not cases and not proves:
-            out.append("%s: no case or proves mark, so it is neither run nor counted" % name)
-        elif not cases:
+        if proves and not cases:
             out.append("%s: a proves mark and no case mark, so it carries out no case of the owner's and is neither run nor counted" % name)
         out += ["%s: case mark %s points at no case on any page" % (name, c) for c in cases if c not in ids]
     return out

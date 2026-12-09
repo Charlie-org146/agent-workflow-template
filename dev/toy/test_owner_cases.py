@@ -231,6 +231,31 @@ def test_oc_FEAT_2_c2(tmp_path):
     deleted = run_cases("keep", gone, before)
     assert deleted.returncode == 1, "a deleted case must be refused: " + deleted.stdout + deleted.stderr
     assert "FEAT-2 case 1" in deleted.stdout + deleted.stderr, "the finding must name the case"
+    repo = tmp_path / "repo"
+    (repo / "docs" / "wiki").mkdir(parents=True)
+    page = repo / "docs" / "wiki" / "spec-FEAT.md"
+
+    def numbered(num, when):
+        return case_row("FEAT-2", lines_of(when=when)).replace("case 1", "case %d" % num)
+
+    def git(*args):
+        who = ["-c", "user.name=t", "-c", "user.email=t" + chr(64) + "t.invalid", "-c", "commit.gpgsign=false"]
+        done = subprocess.run(["git", *who, *args], cwd=repo, capture_output=True, text=True)
+        assert done.returncode == 0, done.stderr
+        return done.stdout.strip()
+
+    git("init", "-q")
+    page.write_text(HEAD + numbered(1, "before merge") + numbered(3, "before merge"))
+    git("add", "-A")
+    git("commit", "-qm", "base")
+    base = git("rev-parse", "HEAD")
+    page.write_text(HEAD + numbered(1, "daily on main") + numbered(2, "before merge"))
+    git("add", "-A")
+    git("commit", "-qm", "head")
+    out = subprocess.run([sys.executable, "-I", str(CASES), "guard", base, "HEAD"], cwd=repo, capture_output=True, text=True)
+    assert out.returncode == 1, out.stdout + out.stderr
+    for want in ("FEAT-2 case 1", "FEAT-2 case 2", "FEAT-2 case 3"):
+        assert want in out.stdout, "the guard must name %s: %s" % (want, out.stdout)
 
 
 def shows_not_enforced(num, targets):
@@ -266,15 +291,22 @@ def test_oc_FEAT_6_c2():
 @pytest.mark.proves("TEST-2")
 @pytest.mark.case("TEST-2.c1")
 def test_oc_TEST_2_c1(tmp_path):
-    """TEST-2 case 1: a test with no case mark is neither run nor counted, and is named."""
-    unmarked = MARKED + "\n\ndef test_stray():\n    pass\n"
+    """TEST-2 case 1: a test with a proves mark and no case mark is neither run nor counted, and is named."""
+    stray = MARKED + '\n\n@pytest.mark.proves("FEAT-2")\ndef test_stray():\n    pass\n'
     (tmp_path / "ok").mkdir()
     ok = run_cases("names", make_tests_root(tmp_path / "ok", MARKED))
     assert ok.returncode == 0, ok.stdout + ok.stderr
     (tmp_path / "bad").mkdir()
-    bad = run_cases("names", make_tests_root(tmp_path / "bad", unmarked))
+    root = make_tests_root(tmp_path / "bad", stray)
+    (root / ".loop" / "regression.tsv").write_text("oc-FEAT-2-c1\ta\tb\tc\td\t[FEAT-2.c1] the marked test\n")
+    status = run_cases("status", root)
+    assert status.returncode == 0, status.stdout + status.stderr
+    assert "test_stray" not in status.stdout and "test-owner-cases.sh stray" not in status.stdout, "delivery must not run it: " + status.stdout
+    rows = run_cases("rows", root, env=dict(os.environ, LOOP_CASES_ONLY="1"))
+    assert "stray" not in rows.stdout, "no row may name it: " + rows.stdout
+    bad = run_cases("names", root)
     assert bad.returncode == 1, bad.stdout + bad.stderr
-    assert "test_stray" in bad.stdout + bad.stderr, "the finding must name the unmarked test"
+    assert "test_stray" in bad.stdout + bad.stderr, "the finding must name the test"
 
 
 @pytest.mark.proves("TEST-2")
@@ -423,6 +455,7 @@ def test_t9_cases_and_rows():
 
 @pytest.mark.proves("FEAT-4")
 @pytest.mark.case("FEAT-4.c1")
+@pytest.mark.daily
 def test_oc_FEAT_4_c1():
     then = case_then("FEAT-4", 1)
     assert any(p.get("require_code_owner_review") for p in main_rules()), "off; Then: " + then
@@ -430,6 +463,7 @@ def test_oc_FEAT_4_c1():
 
 @pytest.mark.proves("FEAT-4")
 @pytest.mark.case("FEAT-4.c2")
+@pytest.mark.daily
 def test_oc_FEAT_4_c2():
     then = case_then("FEAT-4", 2)
     assert any(p.get("require_last_push_approval") or p.get("dismiss_stale_reviews_on_push")
@@ -438,6 +472,7 @@ def test_oc_FEAT_4_c2():
 
 @pytest.mark.proves("FEAT-4")
 @pytest.mark.case("FEAT-4.c3")
+@pytest.mark.daily
 def test_oc_FEAT_4_c3():
     try:
         case_then("FEAT-4", 3)
@@ -448,6 +483,7 @@ def test_oc_FEAT_4_c3():
 
 @pytest.mark.proves("FEAT-4")
 @pytest.mark.case("FEAT-4.c4")
+@pytest.mark.daily
 def test_oc_FEAT_4_c4():
     then = case_then("FEAT-4", 4)
     assert {".loop/case-runs.tsv", ".loop/case-checkers.tsv"} <= owned(), "not the owner's; Then: " + then
