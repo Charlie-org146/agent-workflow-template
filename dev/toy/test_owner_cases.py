@@ -505,6 +505,46 @@ def main_rules():
     return [x.get("parameters", {}) for x in json.loads(out.stdout) if x.get("type") == "pull_request"]
 
 
+def bypass_verdict(rulesets):
+    """(ok, message): ok only when there is a ruleset, each has the key bypass_actors, and every list is empty (no actor at all can bypass). No id or login in a message."""
+    if not rulesets:
+        return False, "no ruleset covers main"
+    if any("bypass_actors" not in r for r in rulesets):
+        return False, "waits for app setup Part 2: cannot read who may bypass the rule"
+    for r in rulesets:
+        for actor in r["bypass_actors"]:
+            return False, "a bypass actor can skip the rule: %s %s" % (actor.get("actor_type"), actor.get("bypass_mode"))
+    return True, "no actor can bypass the rule"
+
+
+def bypass_selfcheck():
+    """The six fixed inputs of bypass_verdict (C4921): the logic is checked before it is used on GitHub's answer."""
+    waits = "waits for app setup Part 2: cannot read who may bypass the rule"
+    user = {"actor_type": "User", "bypass_mode": "always"}
+    cases = (("a", [{"bypass_actors": []}], lambda v: v == (True, "no actor can bypass the rule")),
+             ("b", [{}], lambda v: v == (False, waits)),
+             ("c", [{"bypass_actors": [{"actor_type": "RepositoryRole", "bypass_mode": "always"}]}],
+              lambda v: v[0] is False and v[1].startswith("a bypass actor can skip the rule")),
+             ("d", [{"bypass_actors": [{"actor_type": "Team", "bypass_mode": "pull_request"}]}], lambda v: v[0] is False),
+             ("e", [{"bypass_actors": []}, {"bypass_actors": [user]}], lambda v: v[0] is False),
+             ("f", [], lambda v: v == (False, "no ruleset covers main")))
+    for name, given, right in cases:
+        assert right(bypass_verdict(given)), "bypass logic wrong: " + name
+
+
+def main_rulesets():
+    """The rulesets behind main's rules, each as GET rulesets/ID returns it (with bypass_actors)."""
+    import json
+    out = subprocess.run(["gh", "api", "repos/{owner}/{repo}/rules/branches/main"], capture_output=True, text=True)
+    assert out.returncode == 0, "needs gh and a token: " + out.stderr
+    found = []
+    for one in sorted({x["ruleset_id"] for x in json.loads(out.stdout) if x.get("ruleset_id") is not None}):
+        got = subprocess.run(["gh", "api", "repos/{owner}/{repo}/rulesets/%s" % one], capture_output=True, text=True)
+        assert got.returncode == 0, "needs gh and a token: " + got.stderr
+        found.append(json.loads(got.stdout))
+    return found
+
+
 def spec_tests_rows(page):
     sec = page.read_text().partition("### Tests")[2].split("\n### ")[0]
     return [ln for ln in sec.splitlines() if ln.startswith("|") and not ln.startswith(("| ID", "|---"))]
@@ -569,6 +609,9 @@ def test_oc_FEAT_4_c1():
     then = case_then("FEAT-4", 1)
     assert any(p.get("require_code_owner_review") and p.get("required_approving_review_count", 0) >= 1 for p in main_rules()), "off; Then: " + then
     assert any(p.startswith("docs/wiki/spec-") for p in owned()), "spec pages not the owner's; Then: " + then
+    bypass_selfcheck()
+    ok, message = bypass_verdict(main_rulesets())
+    assert ok, message + "; Then: " + then
 
 
 @pytest.mark.proves("FEAT-4")
@@ -578,6 +621,9 @@ def test_oc_FEAT_4_c2():
     then = case_then("FEAT-4", 2)
     assert any(p.get("required_approving_review_count", 0) >= 1 and (p.get("require_last_push_approval") or p.get("dismiss_stale_reviews_on_push"))
                for p in main_rules()), "off; Then: " + then
+    bypass_selfcheck()
+    ok, message = bypass_verdict(main_rulesets())
+    assert ok, message + "; Then: " + then
 
 
 @pytest.mark.proves("FEAT-4")
@@ -601,6 +647,9 @@ def test_oc_FEAT_4_c4():
     then = case_then("FEAT-4", 4)
     assert {".loop/case-runs.tsv", ".loop/case-checkers.tsv"} <= owned(), "not the owner's; Then: " + then
     assert any(p.get("require_code_owner_review") and p.get("required_approving_review_count", 0) >= 1 for p in main_rules()), "off; Then: " + then
+    bypass_selfcheck()
+    ok, message = bypass_verdict(main_rulesets())
+    assert ok, message + "; Then: " + then
 
 
 # ---- part 4d step 1: red first. FEAT-4's daily cases run in their own workflow, and the confidence figure reads them (C4897, C4898).
