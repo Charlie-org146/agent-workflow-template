@@ -18,7 +18,7 @@ SECTIONS = ["Problem", "Where it runs", "Functional requirements", "Non-function
 
 for key in [k for k in os.environ if k.startswith(("GIT_", "LOOP_"))]:
     del os.environ[key]
-os.environ.update(HOME=TMP + "/home", XDG_CONFIG_HOME=TMP + "/home/.config", GIT_CONFIG_GLOBAL="/dev/null",
+os.environ.update(HOME=TMP + "/home", USERPROFILE=TMP + "/home", XDG_CONFIG_HOME=TMP + "/home/.config", GIT_CONFIG_GLOBAL="/dev/null",
                   GIT_CONFIG_NOSYSTEM="1", GIT_AUTHOR_NAME="toy", GIT_COMMITTER_NAME="toy",
                   GIT_AUTHOR_EMAIL="toy" + AT + "example.invalid", GIT_COMMITTER_EMAIL="toy" + AT + "example.invalid",
                   LOOP_PRIVATE_NAMES=TMP + "/names", PYTHONDONTWRITEBYTECODE="1")
