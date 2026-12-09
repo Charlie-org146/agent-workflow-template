@@ -111,7 +111,6 @@ def test_oc_FEAT_2_c4(tmp_path):
             assert ok.returncode == 0, "%s / %s must pass: %s" % (when, by, ok.stdout + ok.stderr)
 
 
-@pytest.mark.proves("FEAT-2")
 def test_t7_enum_fields(tmp_path):
     """T7 (a check of the checker, not an owner case): both fields are checked against their file."""
     for name, kwargs in (("runs", {"when": "once"}), ("checkers", {"by": "when I check"})):
@@ -300,25 +299,21 @@ def test_oc_TEST_2_c3(tmp_path):
     assert "bash dev/toy/test-owner-cases.sh oc_FEAT_2_c1" in out.stdout, out.stdout
 
 
-@pytest.mark.proves("FEAT-2")
 def test_t1_feat_2_text():
     """T1 (a check of the checker): FEAT-2's statement on spec-FEAT.md equals done line 1."""
     assert page_reqs("spec-FEAT.md").get("FEAT-2") == done_line(1)
 
 
-@pytest.mark.proves("FEAT-6")
 def test_t3_feat_6_text():
     """T3 (a check of the checker): FEAT-6's statement on spec-FEAT.md equals done line 3."""
     assert page_reqs("spec-FEAT.md").get("FEAT-6") == done_line(3)
 
 
-@pytest.mark.proves("TEST-2")
 def test_t4_test_2_text():
     """T4 (a check of the checker): TEST-2's statement on spec-TEST.md equals done line 4."""
     assert page_reqs("spec-TEST.md").get("TEST-2") == done_line(4)
 
 
-@pytest.mark.proves("FEAT-2")
 def test_t7_not_checked(tmp_path):
     """T7 (a check of the checker): a requirement with no case is marked not checked, one with a case is not."""
     root = make_root(tmp_path, case_row("FEAT-2", lines_of()))
@@ -332,7 +327,6 @@ def test_t7_not_checked(tmp_path):
     assert not any("FEAT-2 " in ln + " " and "not checked" in ln for ln in lines), out.stdout
 
 
-@pytest.mark.proves("FEAT-2")
 def test_t7_cases_only(tmp_path):
     """T7 (a check of the checker): under LOOP_CASES_ONLY=1 a regression row naming no case is dropped.
 
@@ -370,25 +364,22 @@ def main_rules():
     return [x.get("parameters", {}) for x in json.loads(out.stdout) if x.get("type") == "pull_request"]
 
 
-def tests_rows(page):
+def spec_tests_rows(page):
     sec = page.read_text().partition("### Tests")[2].split("\n### ")[0]
     return [ln for ln in sec.splitlines() if ln.startswith("|") and not ln.startswith(("| ID", "|---"))]
 
 
-@pytest.mark.proves("TEST-2")
 def test_t8_proves_only(tmp_path):
     src = MARKED + '\n\n@pytest.mark.proves("FEAT-2")\ndef test_only_proves():\n    pass\n'
     out = run_cases("names", make_tests_root(tmp_path, src))
     assert out.returncode == 1 and "test_only_proves" in out.stdout, out.stdout + out.stderr
 
 
-@pytest.mark.proves("FEAT-4")
 def test_t2_feat_4_text():
     text = page_reqs("spec-FEAT.md").get("FEAT-4")
     assert text == done_line(2) and len(text.split()) <= 60, text
 
 
-@pytest.mark.proves("FEAT-2")
 def test_t5_tables():
     page = (WIKI / "spec-FEAT.md").read_text()
     where = page.partition("### Where it runs")[2].split("\n### ")[0]
@@ -397,7 +388,6 @@ def test_t5_tables():
     assert out.returncode == 0 and out.stdout.strip() in where, out.stdout + out.stderr
 
 
-@pytest.mark.proves("FEAT-4")
 def test_t6_codeowners():
     need = {".github/CODEOWNERS", ".loop/case-runs.tsv", ".loop/case-checkers.tsv",
             "skills/workflow-docs/scripts/spec_data.tsv"}
@@ -409,16 +399,14 @@ def test_t6_codeowners():
     assert not keys, "app key in %s" % keys
 
 
-@pytest.mark.proves("TEST-2")
 def test_t8_set_aside_pages():
-    old = [r for p in sorted(WIKI.glob("spec-*.md")) for r in tests_rows(p) if r.split("|")[1].strip() not in FOUR]
+    old = [r for p in sorted(WIKI.glob("spec-*.md")) for r in spec_tests_rows(p) if r.split("|")[1].strip() not in FOUR]
     assert not old, "%d old Tests rows remain" % len(old)
     lines = (ROOT / ".loop" / "retired.tsv").read_text().splitlines()
     kept = [ln.split("\t") for ln in lines if ln.startswith("case\t")]
     assert kept and all(len(k) == 5 and k[4] for k in kept), "no readable case lines"
 
 
-@pytest.mark.proves("TEST-2")
 def test_t9_cases_and_rows():
     text = "\n".join(p.read_text() for p in WIKI.glob("spec-*.md"))
     script = re.findall(r"\*\*([A-Z][A-Z0-9]*-\d+) case (\d+)\*\*[^\n]*Checked by: script", text)

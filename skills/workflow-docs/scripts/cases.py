@@ -14,8 +14,11 @@ and never writes.
   cases.py status [ROOT]     per requirement with no case "REQ: not checked"; per case
                              its checker, and for a script case the command of its test
   cases.py notes [ROOT]      the NOTE lines of the requirements with no case; exit 0
-  cases.py names [ROOT]      exit 1 naming a test with no mark, or a case mark that
-                             points at no case on any page
+  cases.py names [ROOT]      exit 1 naming a test with no mark, a test with a proves mark
+                             and no case mark, or a case mark that points at no case
+  cases.py table [ROOT]      print the allowed-values table from the two value files
+  cases.py rehash [ROOT]     write each spec page's sha256 into its row of spec_data.tsv,
+                             changing no other byte; refuses if another line would change
   cases.py owner [ROOT]      the owner-checked cases and whether the owner has checked them
   cases.py rows [ROOT]       the ids of the regression rows; with LOOP_CASES_ONLY set, only
                              the rows whose description starts with the ID of a
@@ -24,6 +27,7 @@ and never writes.
                              between the two roots
   cases.py guard BASE HEAD   keep's comparison between two git refs (read by git show)
 """
+import hashlib
 import os
 import re
 import subprocess
@@ -149,12 +153,14 @@ def read_tests(root):
 
 
 def names_findings(root):
-    """A test with no case and no proves mark, and a case mark that points at no case on any page."""
+    """A test with no mark, a proves mark and no case mark (TEST-2 case 1), and a case mark that points at no case."""
     ids = {case_id(c) for c in read_cases(root)}
     out = []
     for name, cases, proves in read_tests(root):
         if not cases and not proves:
             out.append("%s: no case or proves mark, so it is neither run nor counted" % name)
+        elif not cases:
+            out.append("%s: a proves mark and no case mark, so it carries out no case of the owner's and is neither run nor counted" % name)
         out += ["%s: case mark %s points at no case on any page" % (name, c) for c in cases if c not in ids]
     return out
 
@@ -231,6 +237,36 @@ def cmd_rows(root):
     return 0
 
 
+def table_text(root):
+    """The allowed-values table: Runs from case-runs.tsv, then Checked by from case-checkers.tsv, one row per value."""
+    out = ["| Field | Value | Meaning |", "|---|---|---|"]
+    for field, rel in (("Runs", RUNS), ("Checked by", CHECKERS)):
+        path = Path(root) / rel
+        rows = [ln.split("\t") + [""] for ln in path.read_text().splitlines() if ln.strip()] if path.is_file() else []
+        out += ["| %s | %s | %s |" % (field, r[0].strip(), r[1].strip()) for r in rows[1:]]
+    return "\n".join(out)
+
+
+def cmd_rehash(root):
+    """Write each spec page's sha256 into column 4 of its `page` row of spec_data.tsv; no other byte changes."""
+    path = Path(root) / "skills" / "workflow-docs" / "scripts" / "spec_data.tsv"
+    old = path.read_bytes().decode().splitlines(keepends=True)
+    new = []
+    for line in old:
+        cols = line.rstrip("\n").split("\t")
+        page = Path(root) / "docs" / "wiki" / cols[1] if cols[0] == "page" and len(cols) == 4 else None
+        if page and not page.is_file():
+            print("REFUSED: %s has no page file" % cols[1])
+            return 1
+        new.append(line if not page else "\t".join(cols[:3] + [hashlib.sha256(page.read_bytes()).hexdigest()]) + line[len(line.rstrip("\n")):])
+    if [a for a, b in zip(old, new) if a != b and not a.startswith("page\t")] or len(old) != len(new):
+        print("REFUSED: a line other than a page row would change")
+        return 1
+    path.write_bytes("".join(new).encode())
+    print("rehash: %d page row(s) rewritten" % sum(a != b for a, b in zip(old, new)))
+    return 0
+
+
 def main(argv):
     if argv and argv[0] in ("--help", "-h"):
         print(__doc__)
@@ -255,6 +291,11 @@ def main(argv):
         return 0
     if cmd == "rows":
         return cmd_rows(root)
+    if cmd == "table":
+        print(table_text(root))
+        return 0
+    if cmd == "rehash":
+        return cmd_rehash(root)
     if cmd in ("keep", "guard") and len(args) == 2:
         new, old = (read_cases(args[0]), read_cases(args[1])) if cmd == "keep" else (cases_at(args[1]), cases_at(args[0]))
         return report(keep_findings(new, old), "cases: no case row was added, changed or deleted")
