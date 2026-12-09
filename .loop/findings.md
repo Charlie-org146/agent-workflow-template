@@ -77,3 +77,4 @@ Open (from the issue-cleanup triage of the open non-regression issues, 2026-11-1
 - how-to-use-docs: Failed 3 tries (+1 free reruns). Last: regression lane failed: migration-v1
 - row886-runtime-path: Failed 3 tries. Last: regression lane failed: no-done-line-refused
 - v110-lvl-l1: SIZING_LINE forces the stored form 'full' even when no full run happened; the tool should state that itself (honesty principle).
+- v140-test-cases-mine-4: superseded by v140-test-cases-mine-5 on the owner's approval of item 95 (console C4711, C4712); nothing was pushed before this finding
