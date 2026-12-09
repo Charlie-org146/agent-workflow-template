@@ -1049,3 +1049,27 @@ def test_oc_RLS_5_c1(tmp_path):
         assert done.returncode == 2 and "REFUSED" in text, "the %s toy: the promotion must be refused: exit %d: %s" % (name, done.returncode, text)
         assert re.search(r"(?i)merge[ _-]?(queue|group)", text), "the %s toy: the refusal must name the merge-queue run: %s" % (name, text)
         assert ("4242" in text) if queue else ("missing" in text.lower()), "the %s toy: the refusal must name the %s run: %s" % (name, "failed" if queue else "missing", text)
+
+
+def test_promote_gate_set_aside(tmp_path):
+    """A check of the checker, not an owner case (step 6 item 4; console C5007, C5121): the promote gate reads only the commit's place on main,
+    its merge-queue quick-checks run (owner RLS-5 case 1) and the daily owner cases. A main commit with those green is promoted with no full run,
+    no quick-checks push run, no skips RESULT line and a regression.yml that is not the old pinned text. Red until S6b-5b removes those steps."""
+    import datetime
+    repo = fresh(tmp_path, "setaside")
+    (repo / ".github" / "workflows").mkdir(parents=True)
+    (repo / ".github" / "workflows" / "regression.yml").write_text("# not the pinned full-run text\n")
+    git_in(repo, "init", "-q", "-b", "main")
+    git_in(repo, "add", "-A")
+    git_in(repo, "commit", "-qm", "main commit")
+    sha = git_in(repo, "rev-parse", "HEAD")
+    git_in(repo, "update-ref", "refs/remotes/origin/main", sha)
+    hour = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    green = lambda number, made: [{"databaseId": number, "headSha": sha, "status": "completed", "conclusion": "success", "attempt": 1,
+                                   "createdAt": made, "workflowName": "w"}]
+    listing = [{"words": ["merge_group"], "runs": green(4242, "2026-12-09T00:00:00Z")},
+               {"words": ["owner-cases-daily.yml"], "runs": green(4343, hour)}]
+    env = fake_gh(fresh(tmp_path, "fake"), listing)
+    done = subprocess.run([sys.executable, str(PROMOTE), "gate", sha], cwd=repo, env=env, capture_output=True, text=True, timeout=120)
+    text = done.stdout + done.stderr
+    assert done.returncode == 0 and "PROMOTE_OK" in text, "a main commit with a green merge-queue run and a fresh green daily run must be promoted with no full run, no push run, no skips line and no pin: exit %d: %s" % (done.returncode, text)
