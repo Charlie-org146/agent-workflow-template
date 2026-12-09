@@ -40,7 +40,7 @@ jobs:
         run: |
           python3 dev/package.py --static || { echo "FAIL size limits: dev/package.py --static names the files above"; exit 1; }
       - name: FEAT-2 case 2 (a pull request from the loop may not add, change or delete a case row)
-        if: github.event_name == 'pull_request'
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         env:
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
           LOOP_APP_LOGIN: ${{ vars.LOOP_APP_LOGIN }}
@@ -54,10 +54,12 @@ jobs:
           fi
           echo "NOTE: the case rows above changed; the author is not the loop's app, so the owner's review is the gate"
       - name: case machinery check (a check of the checker, not an owner case's test)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: |
           bash dev/toy/test-owner-cases.sh -m "not case"
       - name: owner cases (before merge, every PR)
+        if: ${{ !cancelled() }}
         timeout-minutes: 5
         run: |
           bash dev/toy/test-owner-cases.sh -m "case and not daily"
