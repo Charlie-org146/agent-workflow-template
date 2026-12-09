@@ -80,6 +80,7 @@ or a batch with a real agent. Records older than these goals may be gone, so "no
 | "File the docs findings" | Only that group's findings become issues, each tagged with its group and its feature (Other when none), and the table is printed again naming each issue. |
 | "Judge the repo" | The report, plus suggestions on requirement wording, test strength and speed, with ranked next steps; the verdict doesn't change. |
 | "Is this machine set up like my other one?" | The Adoption group's machine rule runs `machine.py check` and lists each gap as one WARN with its one-line fix. |
+| "Which of my rules are kept?" | `health.py status` prints one line per feature naming its not met rules and requirements; it runs no test and writes no file. With `--write` it also writes the full table to the [Rules](Rules) page. Every rule's words are published with the wiki. |
 
 The consistency group counts definitions in Requirements sections; How-to items refer to those definitions. Reworded savings about the same file keep the same issue subject.
 

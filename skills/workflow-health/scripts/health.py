@@ -2,6 +2,7 @@
 """Check a repo's health with fixed rules. Same repo, same answer. check writes no file and calls no model.
 
 usage: health.py check [--json] [--group NAME[,NAME]] [--skip NAME[,NAME]]
+       health.py status [--write]                          (rulebook.py; --write writes the wiki's Rules page table)
        health.py review [--feature NAME] [--json]          (judge.py; judge and suggest are aliases)
        health.py preview [--group NAME[,NAME]] [--feature NAME] [--review FILE]
        health.py file --group NAME[,NAME] [--feature NAME] [--review FILE]
@@ -377,6 +378,9 @@ def main():
     item.add_argument("--group", "--family", dest="group", help="one of: " + ", ".join(NAMES))
     item.add_argument("--skip", default="", help="groups to leave out")
     item.set_defaults(func=cmd_check)
+    item = sub.add_parser("status", help="mark rules and requirements met, not met or not checked")
+    item.add_argument("--write", action="store_true", help="also write the table to the wiki's Rules page")
+    item.set_defaults(func=lambda args: sibling_module("rulebook").status(repo_root(), args.write))
     if commands:
         commands.add(sub, sys.modules[__name__])
     args = parser.parse_args()

@@ -36,6 +36,58 @@ jobs:
       - name: private-name scan (local only)
         run: |
           echo "private-name scan: local only. The list stays off GitHub (owner o1192); the push hook scans before each push, and no secret is used here."
+      - name: Rules page approval hold
+        run: |
+          python3 -B - <<'PY'
+          # No page, or no rules marker line, passes. Public patterns only: no private-name list is read here.
+          import hashlib, os, re, sys
+          page = "docs/wiki/Rules.md"
+          text = open(page, encoding="utf-8").read() if os.path.exists(page) else ""
+          lines = [x.rstrip("\r") for x in text.split("\n")]
+          begin, end, prefix = "<!-- rules:begin -->", "<!-- rules:end -->", "- Approved by the owner "
+          if begin not in lines and end not in lines:
+              sys.exit(0)
+          sys.path.insert(0, "skills/workflow-delivery/scripts")
+          from private import HOME_DIR, LOCAL_PATH
+          bad, outside = [], lines
+          if lines.count(begin) != 1 or lines.count(end) != 1 or lines.index(begin) > lines.index(end):
+              bad.append("it needs exactly one rules:begin line and one rules:end line, in that order")
+          else:
+              first, last = lines.index(begin), lines.index(end)
+              outside = lines[:first + 1] + lines[last:]
+              headers = ("| computed at |",
+                         "| item | feature | words | date | enforcement | moves | mark | evidence | suggestion or check |",
+                         "| item | words | date | retired | moves | mark |")
+              width, separator = 0, False
+              for line in lines[first + 1:last]:
+                  cells = len(re.split(r"(?<!\\)\|", line)) - 2
+                  if not line.strip():
+                      width = 0
+                  elif not width and line in headers:
+                      width, separator = cells, True
+                  elif width and separator and line == "|" + "---|" * width:
+                      separator = False
+                  elif not (width and not separator and line[:1] == "|" and line[-1:] == "|" and cells == width):
+                      bad.append("the block holds a line that is no generated table line")
+                      break
+          if "draft, not yet approved" in text:
+              bad.append('it still says "draft, not yet approved"')
+          approvals = [x for x in lines if x.startswith(prefix)]
+          shape = prefix + r"\d{4}-\d{2}-\d{2}, record \S+, text ([0-9a-f]{64})"
+          found = re.fullmatch(shape, approvals[0]) if len(approvals) == 1 else None
+          digest = hashlib.sha256("\n".join(x for x in outside if not x.startswith(prefix)).encode()).hexdigest()
+          if not found:
+              bad.append("it needs exactly one full approval line: %sDATE, record ID, text %s" % (prefix, digest))
+          elif found.group(1) != digest:
+              bad.append("its text no longer matches the approved hash (the text now hashes to %s)" % digest)
+          if HOME_DIR.search(text) or LOCAL_PATH.search(text) or "~/" in text:
+              bad.append("it holds a home folder path")
+          if re.search(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", text):
+              bad.append("it holds an email address")
+          for why in bad:
+              print("FAIL Rules page approval hold: %s: %s" % (page, why))
+          sys.exit(1 if bad else 0)
+          PY
       - name: size limits
         run: |
           python3 dev/package.py --static || { echo "FAIL size limits: dev/package.py --static names the files above"; exit 1; }

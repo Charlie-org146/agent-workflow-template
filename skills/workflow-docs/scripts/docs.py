@@ -171,6 +171,7 @@ def netless(root, judged, mine):
 def problems(root, base):
     found = []
     folder = wiki_dir(root)
+    pageformat.rules_page(os.path.join(root, folder))
     rows = deployments.mapped(root, read_map(root), folder)
     merged = from_base(root, base)
     pointers = spec.pointers(root)
