@@ -97,7 +97,7 @@ One test row per case, each a pytest function in `dev/toy/test_owner_cases.py`, 
 
 | Case (the owner's title) | When | Checked by | Serves done lines | Test row |
 |---|---|---|---|---|
-| FEAT-2 case 1 (no case means not checked) | before merge | script | 1, 7 | oc-FEAT-2-c1 |
+| FEAT-2 case 1 (no case means not checked) | before merge | script | 1, 7 | oc-FEAT-2-c1 (waits on the owner, item 97) |
 | FEAT-2 case 2 (the loop can't add or change a case) | before merge | script | 1 | oc-FEAT-2-c2 |
 | FEAT-2 case 3 (the form) | before merge | script | 1, 7 | oc-FEAT-2-c3 |
 | FEAT-2 case 4 (only allowed values) | before merge | script | 1, 5, 7 | oc-FEAT-2-c4 |
@@ -106,11 +106,13 @@ One test row per case, each a pytest function in `dev/toy/test_owner_cases.py`, 
 | FEAT-4 case 3 (the loop is the app) | before merge | script | 2 | oc-FEAT-4-c3 |
 | FEAT-4 case 4 (the enum files are mine) | daily on main | script | 2, 5, 6 | oc-FEAT-4-c4 |
 | FEAT-4 case 5 (my approval lets it merge) | before merge | owner | 2, 6 | none: listed for the owner by `cases.py owner` |
-| FEAT-6 case 1 (no test means not enforced) | before merge | script | 3 | oc-FEAT-6-c1 |
-| FEAT-6 case 2 (an old test doesn't count) | before merge | script | 3, 7 | oc-FEAT-6-c2 |
+| FEAT-6 case 1 (no test means not enforced) | before merge | script | 3 | oc-FEAT-6-c1 (waits on the owner, item 97) |
+| FEAT-6 case 2 (an old test doesn't count) | before merge | script | 3, 7 | oc-FEAT-6-c2 (waits on the owner, item 97) |
 | TEST-2 case 1 (an unmarked test isn't run) | before merge | script | 4, 7 | oc-TEST-2-c1 |
 | TEST-2 case 2 (the mark must point at a real case) | before merge | script | 4, 7 | oc-TEST-2-c2 |
 | TEST-2 case 3 (one command everywhere) | before merge | script | 4 | oc-TEST-2-c3 |
+
+Item 97 (console C4734): FEAT-2 case 1, FEAT-6 case 1 and FEAT-6 case 2 each get one real test that reads the requirement's own feature page (the spec-*.md file) and checks the Then as written. Each is seen failing first on GitHub and STAYS red, so those three show as not enforced, honestly. Each waits on the owner, item 97: the owner decides in the morning between carrying the words and a page writer. No proxy counts for them: `cases.py status`, the docs-check NOTE and the Confidence count may show information, but never count as meeting these three cases. Neither option is taken tonight.
 
 That is 13 script cases with one test each and one owner case (FEAT-4 case 5), with no test, listed for the owner. Done lines 6, 8 and 9 have no owner case of their own for the machinery they ask for (the code owners file, the set-aside, the stop of the scans): T6 and T8 below check them as machinery, named so, and by TEST-2 they are neither run nor counted at delivery (P2).
 
@@ -260,5 +262,3 @@ Read the plan as it stood after the first red team pass, and again from the top 
 - Residual (recorded): the plan does not read tiers.py, completion.py, lanes.py, runs.py, levels_*.py, cutgate.py, docs.tsv, regression.yml, tests.py, viewer.py or the whole of the owner's spec pages other than FEAT and TEST; each is covered by a stop condition above (T7's fixture, `render --tables --check`, the GitHub runs), not assumed.
 - Residual (recorded): the sha of the owner's cases file was not computed in this step; the copy script checks it first.
 - No finding that makes the plan wrong remains. Reads stopped at two red team passes, as the rule says.
-
-PENDING: console: "shows on its page" (FEAT-2 case 1; FEAT-6 cases 1 and 2) cannot be written into the spec-*.md file inside the Touches, so no test can read it there. From the files read: "not enforced" needs the latest regression run on main, which only `gh run list` and `gh run download` give (sections.py lines 119-132), so a written line would be one run's result and stale at the next; docs.py `cmd_check` (lines 284-314) writes no file and has 254 bytes free; and every spec page is hash-locked in spec_data.tsv (spec.py SPEC_PAGE_HASH, lines 116-118) and code-owned, so each written status would be a commit to a spec page that waits for the owner's approval, while FEAT-2 case 2 forbids the loop from changing a Tests-table line. Until you decide, the words are carried by `cases.py status`, the docs-check NOTE and the Confidence count, and no case text is reworded. Options: accept that carrying; or put the status writer (and its owner-review path) in a goal of its own. Recommended: accept the carrying for this goal, with the writer as a follow-up goal.
