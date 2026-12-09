@@ -13,6 +13,7 @@ import json
 import os
 import subprocess
 import tempfile
+os.environ.update(GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1", GIT_EDITOR="true", GIT_ASKPASS="true", SSH_ASKPASS="true")
 
 FIELDS = "databaseId,headSha,status,conclusion,attempt,createdAt,workflowName"
 
