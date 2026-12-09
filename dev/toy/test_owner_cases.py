@@ -190,19 +190,33 @@ MARKED = ('import pytest\n\n\n@pytest.mark.proves("FEAT-2")\n@pytest.mark.case("
           'def test_oc_FEAT_2_c1():\n    pass\n')
 
 
+def status_says(tmp_path, req, num, with_case, rows="", runs=""):
+    """Item 97 (C4930): the throwaway root of a Given, `cases.py status` run on it, and an assert that the report holds the line "REQ: phrase"
+    for each phrase the case's Then quotes. The page holds REQ as a Reviewed requirement in both forms the scripts read (audit.py's Reviewed
+    line and marker, and cases.py's requirement line), its script case only when with_case, and a test file that carries out no case."""
+    phrases = quoted(case_then(req, num))
+    assert phrases, "WAITS: the Then of %s case %d quotes no phrase yet; %s" % (req, num, WAITS)
+    head = ("### Functional requirements\n\n- **%s** (New) a fixture statement\n- %s: **Reviewed 2026-12-01** a fixture statement\n\n"
+            "Review: **Reviewed 2026-12-01** by the owner\n\n" % (req, req))
+    lines = ["**%s case 1** (fixture)" % req, "Given: a fixture", "When: before merge", "Then: a fixture result", "Checked by: script"]
+    root = make_root(tmp_path, case_row(req, lines) if with_case else "")
+    page = root / "docs" / "wiki" / "spec-FEAT.md"
+    page.write_text(head + page.read_text())
+    (root / "dev" / "toy").mkdir(parents=True)
+    (root / "dev" / "toy" / "test_owner_cases.py").write_text("def test_other():\n    pass\n")
+    (root / ".loop" / "regression.tsv").write_text(rows)
+    (root / ".loop" / "regression-runs.tsv").write_text(runs)
+    done = run_cases("status", root)
+    assert done.returncode == 0, "cases.py status failed: " + done.stdout + done.stderr
+    for phrase in phrases:
+        assert "%s: %s" % (req, phrase) in done.stdout.splitlines(), "%s must show %r in the case status report; got: %s" % (req, phrase, done.stdout)
+
+
 @pytest.mark.proves("FEAT-2")
 @pytest.mark.case("FEAT-2.c1")
-def test_oc_FEAT_2_c1():
-    """FEAT-2 case 1 (waits on the owner, item 97): each requirement with no case shows the Then's phrase on its page."""
-    phrases = quoted(case_then("FEAT-2", 1))
-    assert phrases, "the Then quotes the phrase the page must show; " + WAITS
-    have = {c.split(".")[0] for c in case_ids_on_pages()}
-    lacking = [r for r in page_reqs("spec-FEAT.md") if r not in have]
-    assert lacking, "the Given needs a requirement with no case on the page; " + WAITS
-    lines = (ROOT / "docs" / "wiki" / "spec-FEAT.md").read_text().splitlines()
-    for req in lacking:
-        text = " ".join(ln for ln in lines if ("**%s**" % req) in ln)
-        assert all(p in text for p in phrases), "%s must show %s on its page; %s" % (req, phrases, WAITS)
+def test_oc_FEAT_2_c1(tmp_path):
+    """FEAT-2 case 1: a Reviewed requirement with no case shows as "not checked" in the case status report."""
+    status_says(tmp_path, "FEAT-2", 1, with_case=False)
 
 
 @pytest.mark.proves("FEAT-2")
@@ -272,21 +286,17 @@ def shows_not_enforced(num, targets):
 
 @pytest.mark.proves("FEAT-6")
 @pytest.mark.case("FEAT-6.c1")
-def test_oc_FEAT_6_c1():
-    """FEAT-6 case 1 (waits on the owner, item 97): a requirement with a case but no test carrying it out shows the Then's phrase."""
-    marked = case_ids_marked()
-    targets = sorted({c.split(".")[0] for c in case_ids_on_pages() if c not in marked})
-    shows_not_enforced(1, targets)
+def test_oc_FEAT_6_c1(tmp_path):
+    """FEAT-6 case 1: a Reviewed requirement with a script case that no row carries out shows as "not enforced" in the case status report."""
+    status_says(tmp_path, "FEAT-6", 1, with_case=True)
 
 
 @pytest.mark.proves("FEAT-6")
 @pytest.mark.case("FEAT-6.c2")
-def test_oc_FEAT_6_c2():
-    """FEAT-6 case 2 (waits on the owner, item 97): a requirement whose only test carries out no case shows the Then's phrase."""
-    marked = {c.split(".")[0] for c in case_ids_marked()}
-    text = Path(__file__).read_text()
-    proved = set(re.findall(r'mark\.proves\("([^"]+)"\)', text))
-    shows_not_enforced(2, sorted(proved - marked))
+def test_oc_FEAT_6_c2(tmp_path):
+    """FEAT-6 case 2: a Reviewed requirement whose only passing row names no case shows as "not enforced" in the case status report."""
+    row = "\t".join(("plain", "land", "true", "FEAT-6", "2026-01-01", "a fixture row that names no case", "criterion", ""))
+    status_says(tmp_path, "FEAT-6", 2, with_case=True, rows=row + "\n", runs="plain\tPASS\t2026-12-01\t\n")
 
 
 @pytest.mark.proves("TEST-2")
