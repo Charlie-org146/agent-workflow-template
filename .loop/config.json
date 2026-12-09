@@ -51,7 +51,7 @@
   "full_auto": true,
   "pool_size": 20,
   "silent_minutes": 30,
-  "min_free_memory_gb": 3.0,
+  "min_free_memory_gb": 2.0,
   "memory_start_line": "25% free",
   "memory_swap_stop": 95,
   "govern_hook": true,
