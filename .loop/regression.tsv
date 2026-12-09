@@ -971,12 +971,12 @@ how-we-build-1-b	land	out=$(python3 dev/toy/test-review-reads.py 2>&1); printf "
 printed-lines-need-exit	land	python3 dev/toy/test-printed-lines.py	REG-4	2026-12-06	Given a regression row whose command checks a toys printed lines, when regression.py add reads a new row or a changed command, then it is refused with PRINTED_LINES_NO_EXIT unless the same command also requires the toys exit status (a captured out=$(...) && form, or set -o pipefail); each false-negative shape (a pipe into grep, tail then grep, 2>&1 then grep -q, awk, sed, a here-string) is refused, and a pre-existing row with its command unchanged is not.	criterion	
 levels-printed-unchanged	land	python3 dev/toy/test-levels-printed.py	REG-4	2026-12-06	Given the levels table and its record, when the record is written again by the writer, then every cell of every entry (each rows level and command hash included), the set of rows, the states and the validation problems are unchanged.	criterion	
 touches-pr-uncommitted	land	python3 dev/toy/test-touches-pr-check.py	v120-touches-pr-check:1	2026-12-07	Given a goal whose recorded touches are not all carried by the Touches line of the goal file at the head goal.py pr would push (a missing Touches line or goal file counts as not carried), when goal.py pr runs, then it refuses with TOUCHES_UNCOMMITTED, naming the goal file and the fix, and pushes nothing; goal.py touches makes no commit.	criterion	
-feat-2-c1	land	bash dev/toy/test-owner-cases.sh oc_FEAT_2_c1	FEAT-2		[FEAT-2.c1] no case means not checked	criterion	
-feat-2-c2	land	bash dev/toy/test-owner-cases.sh test_oc_FEAT_2_c2	FEAT-2		[FEAT-2.c2] the loop can't add or change a case	criterion	
-feat-2-c3	land	bash dev/toy/test-owner-cases.sh oc_FEAT_2_c3	FEAT-2		[FEAT-2.c3] the form	criterion	
-feat-2-c4	land	bash dev/toy/test-owner-cases.sh oc_FEAT_2_c4	FEAT-2		[FEAT-2.c4] only allowed values	criterion	
-feat-6-c1	land	bash dev/toy/test-owner-cases.sh oc_FEAT_6_c1	FEAT-6		[FEAT-6.c1] no test means not enforced	criterion	
-feat-6-c2	land	bash dev/toy/test-owner-cases.sh oc_FEAT_6_c2	FEAT-6		[FEAT-6.c2] an old test doesn't count	criterion	
-test-2-c1	land	bash dev/toy/test-owner-cases.sh oc_TEST_2_c1	TEST-2		[TEST-2.c1] an unmarked test isn't run	criterion	
-test-2-c2	land	bash dev/toy/test-owner-cases.sh oc_TEST_2_c2	TEST-2		[TEST-2.c2] the mark must point at a real case	criterion	
-test-2-c3	land	bash dev/toy/test-owner-cases.sh oc_TEST_2_c3	TEST-2		[TEST-2.c3] one command everywhere	criterion	
+feat-2-c1	land	bash dev/toy/test-owner-cases.sh oc_FEAT_2_c1	FEAT-2	2026-12-09	[FEAT-2.c1] no case means not checked	criterion	
+feat-2-c2	land	bash dev/toy/test-owner-cases.sh test_oc_FEAT_2_c2	FEAT-2	2026-12-09	[FEAT-2.c2] the loop can't add or change a case	criterion	
+feat-2-c3	land	bash dev/toy/test-owner-cases.sh oc_FEAT_2_c3	FEAT-2	2026-12-09	[FEAT-2.c3] the form	criterion	
+feat-2-c4	land	bash dev/toy/test-owner-cases.sh oc_FEAT_2_c4	FEAT-2	2026-12-09	[FEAT-2.c4] only allowed values	criterion	
+feat-6-c1	land	bash dev/toy/test-owner-cases.sh oc_FEAT_6_c1	FEAT-6	2026-12-09	[FEAT-6.c1] no test means not enforced	criterion	
+feat-6-c2	land	bash dev/toy/test-owner-cases.sh oc_FEAT_6_c2	FEAT-6	2026-12-09	[FEAT-6.c2] an old test doesn't count	criterion	
+test-2-c1	land	bash dev/toy/test-owner-cases.sh oc_TEST_2_c1	TEST-2	2026-12-09	[TEST-2.c1] an unmarked test isn't run	criterion	
+test-2-c2	land	bash dev/toy/test-owner-cases.sh oc_TEST_2_c2	TEST-2	2026-12-09	[TEST-2.c2] the mark must point at a real case	criterion	
+test-2-c3	land	bash dev/toy/test-owner-cases.sh oc_TEST_2_c3	TEST-2	2026-12-09	[TEST-2.c3] one command everywhere	criterion	

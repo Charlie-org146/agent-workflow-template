@@ -41,3 +41,12 @@ merge-no-reader-refused	2026-12-07	linux-ci	c8721d31c1c7cc3bd1634d6e1eb8118ef9ae
 reader-needs-count-check-result	2026-12-07	linux-ci	c8721d31c1c7cc3bd1634d6e1eb8118ef9ae01e5
 safety-gap-refuses-unposted	2026-12-07	linux-ci	c8721d31c1c7cc3bd1634d6e1eb8118ef9ae01e5
 defect-5609-one-merge-path	2026-12-07	linux-ci	0021331dd656fb8ccb97f34feb5b58492f1c053a
+feat-2-c1	2026-12-09	github-actions-ubuntu	764f8a29adf09ea6274cc0d29acbd76c8bfe43aa
+feat-2-c2	2026-12-09	github-actions-ubuntu	764f8a29adf09ea6274cc0d29acbd76c8bfe43aa
+feat-6-c1	2026-12-09	github-actions-ubuntu	764f8a29adf09ea6274cc0d29acbd76c8bfe43aa
+feat-6-c2	2026-12-09	github-actions-ubuntu	764f8a29adf09ea6274cc0d29acbd76c8bfe43aa
+test-2-c1	2026-12-09	github-actions-ubuntu	764f8a29adf09ea6274cc0d29acbd76c8bfe43aa
+test-2-c2	2026-12-09	github-actions-ubuntu	764f8a29adf09ea6274cc0d29acbd76c8bfe43aa
+test-2-c3	2026-12-09	github-actions-ubuntu	764f8a29adf09ea6274cc0d29acbd76c8bfe43aa
+feat-2-c3	2026-12-09	github-actions-ubuntu	4a409fcb3c4a732d40ea88ba52f5b7bb08b31215
+feat-2-c4	2026-12-09	github-actions-ubuntu	4a409fcb3c4a732d40ea88ba52f5b7bb08b31215
