@@ -92,6 +92,7 @@ APP_WAIT, APP_POLL = 120, 5
 APP_NOTES = {
     "unset": "NOTE: this pull request is opened as your account. Owner step: set the repository variables LOOP_APP_ID and LOOP_APP_LOGIN and the repository secret LOOP_APP_KEY so the loop opens it as its GitHub App (the steps are in the pull request body).",
     "unreadable": "NOTE: could not read the repository variables, so this pull request is opened as your account. Owner step: set the repository variables LOOP_APP_ID and LOOP_APP_LOGIN and the repository secret LOOP_APP_KEY so the loop opens it as its GitHub App (the steps are in the pull request body).",
+    "dispatch": "NOTE: the open-pr workflow could not be started (it must be on the base branch, and gh must be allowed to run workflows), so this pull request is opened as your account. Owner step: see the steps in the pull request body.",
     "late": "NOTE: the app route was tried and no pull request appeared in %d s, so it is opened as your account. Look at the open-pr workflow run and the repository secret LOOP_APP_KEY (with the variable set and the secret missing, each pr waits this long and leaves one red run)." % APP_WAIT,
 }
 
@@ -129,10 +130,10 @@ def app_found(g, state):
 
 
 def app_open(g, state, base, body):
-    """dispatch open-pr.yml and wait for its pull request; "" when none appears in time"""
+    """dispatch open-pr.yml and wait for its pull request; "" when none appears in time, None when the dispatch itself failed"""
     fields = ["-f", "branch=" + state["branch"], "-f", "base=" + base, "-f", "title=" + state["goal"][:70], "-f", "body=" + app_body(body)]
     if g.run(["gh", "workflow", "run", "open-pr.yml", "--ref", base] + fields).returncode:
-        return ""
+        return None
     for _ in range(APP_WAIT // APP_POLL):
         time.sleep(APP_POLL)
         if url := app_found(g, state):
@@ -155,7 +156,8 @@ def pr_open(g, state, base, info, body):
         url = app_open(g, state, base, body)
         if url:
             return url
-    print(APP_NOTES["late" if seen == "set" else seen])
+        seen = "late" if url == "" else "dispatch"
+    print(APP_NOTES[seen])
     path = g.state_path(state["slug"]) + ".body"
     g.write(path, body)
     done = g.run(["gh", "pr", "create", "--base", base, "--head", state["branch"], "--title", state["goal"][:70], "--body-file", path])
