@@ -19,7 +19,7 @@ Takes one sentence and its done lines to a merged, released pull request (a draf
 ```text
 [Skill: workflow-delivery | the agent session] --freezes the done lines--> [Command: goal.py | the worker's worktree]
 [Command: goal.py | the worker's worktree] --runs each step: idea, plan, build, review, qa, ship--> [Command: flow.py | the worker's worktree]
-[Command: goal.py | the worker's worktree] --pr opens it, as the loop's app once it is set up--> (GitHub pull request)
+[Command: goal.py | the worker's worktree] --pr opens it--> (GitHub pull request)
 (GitHub pull request) --a ready pull request--> [Skill: workflow-release | the agent session]
 [Skill: workflow-release | the agent session] --merges and publishes--> (main and its release)
 
@@ -113,16 +113,6 @@ Delivery subprocesses fail instead of waiting for terminal prompts, including ro
 
 The pull request's own record commit (the regression run and issue files, with re-rendered wiki tables) never sends a goal back to pr: a commit that moves only stamp files, or stamp files plus wiki pages, is tree-equal modulo stamps to the tested head and carries its pass. Any code path, symlink, rename or delete breaks that match. See the Release page for the rule.
 
-**Opening pull requests as the loop's app.** Until the app is set up, `goal.py pr` opens each pull request as your account and prints one NOTE naming the step below. Once it is set up, `pr` pushes the branch, finds the repository variable LOOP_APP_ID by name (it never lists secrets and never reads a value), and dispatches the open-pr workflow, which mints the app's token inside its own run from the repository secret LOOP_APP_KEY and opens the pull request as the app. The workflow file must be on main before it can be dispatched, so the first pull request after it merges is the first the app can open. The steps are yours, and the goal creates none of it:
-
-0. The loop's GitHub App exists and is installed on this repository with pull-requests write and contents read, and the signed-in gh can run workflows.
-1. Set the repository variables LOOP_APP_ID and LOOP_APP_LOGIN (the app's slug, without "[bot]"). Set both.
-2. Set the repository secret LOOP_APP_KEY. The key lives only in that secret; no session reads, prints or moves it.
-3. Turn on code-owner review on main's ruleset.
-4. After an app-opened pull request merges with your review, remove the temporary bypass. Look at the first app-opened pull request: its author is the app, and the quick-checks workflow started.
-
-If the variable is set and the secret is missing, each `pr` waits two minutes for the workflow, leaves one red run, prints a NOTE and opens the pull request as your account.
-
 **The clock, from my ask to main (DEL-17).**
 
 Every change runs on one clock, from my ask to main. The normal goal and the small fix (one script or page, a few lines, no requirement change) run side by side:
@@ -173,7 +163,7 @@ Each requirement and how it is delivered:
 - **Command:** `python3 skills/workflow-delivery/scripts/goal.py new SLUG --goal "goal" --done "line"` (also `record`, `pr`, `goal.py adopt SLUG`, `show`)
 - **Dry run:** none: `new` freezes the goal when it runs; `show SLUG` only prints the record.
 - **Reads:** `.loop/config.json` and the goal's run record under the git common dir's `loop/runs`.
-- **Writes:** `.loop/goals/SLUG.md`, the goal's branch and its run record; `pr` pushes the branch and opens the pull request, as the loop's GitHub App through the open-pr workflow once the app is set up, and as your account until then.
+- **Writes:** `.loop/goals/SLUG.md`, the goal's branch and its run record; `pr` pushes the branch and opens the pull request.
 - **Exit codes:** 0 when the command is done; nonzero with a `REFUSED` line that names the fix (a budget, a missing step or the queue).
 
 ### Command: flow.py
