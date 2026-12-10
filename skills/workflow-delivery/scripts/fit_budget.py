@@ -76,6 +76,70 @@ def eta_line(fields):
     return "%d active minutes (%s)" % (eta.get("minutes", 0), eta.get("basis", "none"))
 
 
+APP_MARK = "## Owner steps for the loop's app"
+APP_STEPS = APP_MARK + """
+
+Ignore these once the app is set up.
+
+0. The loop's GitHub App exists and is installed on this repository with pull-requests write and contents read, and the signed-in gh can run workflows. This goal creates none of it.
+1. Set the repository variables LOOP_APP_ID and LOOP_APP_LOGIN (the app's slug, without "[bot]"). Set both.
+2. Set the repository secret LOOP_APP_KEY.
+3. Turn on code-owner review on main's ruleset.
+4. After an app-opened pull request merges with your review, remove the temporary bypass. Look at the first app-opened pull request: its author is the app and the quick-check workflow started.
+"""
+APP_BODY_LIMIT = 60000  # a workflow_dispatch input holds about 65,535 characters in all
+APP_WAIT, APP_POLL = 120, 5
+APP_NOTES = {
+    "unset": "NOTE: this pull request is opened as your account. Owner step: set the repository variables LOOP_APP_ID and LOOP_APP_LOGIN and the repository secret LOOP_APP_KEY so the loop opens it as its GitHub App (the steps are in the pull request body).",
+    "unreadable": "NOTE: could not read the repository variables, so this pull request is opened as your account. Owner step: set the repository variables LOOP_APP_ID and LOOP_APP_LOGIN and the repository secret LOOP_APP_KEY so the loop opens it as its GitHub App (the steps are in the pull request body).",
+    "late": "NOTE: the app route was tried and no pull request appeared in %d s, so it is opened as your account. Look at the open-pr workflow run and the repository secret LOOP_APP_KEY (with the variable set and the secret missing, each pr waits this long and leaves one red run)." % APP_WAIT,
+}
+
+
+def app_state(g):
+    """"set" when the repository variable LOOP_APP_ID exists, "unset" when it does not, "unreadable" when gh cannot say. Names only: no value and no secret is ever read."""
+    done = g.run(["gh", "variable", "list", "--json", "name"])
+    if done.returncode:
+        return "unreadable"
+    try:
+        names = [item.get("name") for item in json.loads(done.stdout or "[]")]
+    except (ValueError, AttributeError):
+        return "unreadable"
+    return "set" if "LOOP_APP_ID" in names else "unset"
+
+
+def app_body(body):
+    """the body as a dispatch input: whole, or cut from the front so the owner-steps block (found by its marker line) and what follows it stay"""
+    if len(body) <= APP_BODY_LIMIT:
+        return body
+    at = body.find(APP_MARK)
+    if at < 0:
+        return body[:APP_BODY_LIMIT]
+    keep, cut = body[at:][:APP_BODY_LIMIT], "\n(the earlier text is cut here; see the goal file)\n\n"
+    room = APP_BODY_LIMIT - len(keep) - len(cut)
+    return body[:room] + cut + keep if room > 0 else keep
+
+
+def app_found(g, state):
+    done = g.run(["gh", "pr", "list", "--head", state["branch"], "--state", "open", "--json", "url"])
+    try:
+        return (json.loads(done.stdout or "[]") or [{}])[0].get("url", "") if not done.returncode else ""
+    except (ValueError, AttributeError, IndexError):
+        return ""
+
+
+def app_open(g, state, base, body):
+    """dispatch open-pr.yml and wait for its pull request; "" when none appears in time"""
+    fields = ["-f", "branch=" + state["branch"], "-f", "base=" + base, "-f", "title=" + state["goal"][:70], "-f", "body=" + app_body(body)]
+    if g.run(["gh", "workflow", "run", "open-pr.yml", "--ref", base] + fields).returncode:
+        return ""
+    for _ in range(APP_WAIT // APP_POLL):
+        time.sleep(APP_POLL)
+        if url := app_found(g, state):
+            return url
+    return ""
+
+
 def pr_open(g, state, base, info, body):
     for wait in (2, 5, 0):
         pushed = g.run(["git", "push", "-u", "origin", state["branch"]])
@@ -86,9 +150,19 @@ def pr_open(g, state, base, info, body):
         g.no("push failed:\n" + pushed.stderr)
     if info.get("state") == "OPEN":
         return info["url"]
+    seen = app_state(g)
+    if seen == "set":
+        url = app_open(g, state, base, body)
+        if url:
+            return url
+    print(APP_NOTES["late" if seen == "set" else seen])
     path = g.state_path(state["slug"]) + ".body"
     g.write(path, body)
-    done = g.run(["gh", "pr", "create", "--base", base, "--head", state["branch"], "--title", state["goal"][:70], "--body-file", path], check=True)
+    done = g.run(["gh", "pr", "create", "--base", base, "--head", state["branch"], "--title", state["goal"][:70], "--body-file", path])
+    if done.returncode:
+        if url := app_found(g, state):  # the workflow's late run won the race
+            return url
+        g.no("%s: %s" % ("gh pr create", done.stderr.strip()))
     return done.stdout.strip().splitlines()[-1]
 
 
@@ -150,7 +224,7 @@ def pr_body(goal_text, seen, cfg, setting, scan_note, warnings, base_note=""):
         body += base_note + "\n"
     if warnings:
         body += "\n" + "\n".join("- " + w for w in warnings) + "\n"
-    return body
+    return body + "\n" + APP_STEPS
 
 
 def off_rows(text):
