@@ -1,9 +1,9 @@
 # Plan: the loop opens its pull requests as its GitHub App (app-opens-prs-2)
 
-Plan step, written before any review pass. It builds the design in the idea reply (pull request body and goal file are the record) and adds no file outside the three frozen Touches. It does not change the six done lines.
+Plan step, written before any review pass. It builds the design in the second idea reply (recorded 18:47, after the first was cleared; no secret list anywhere) and adds no file outside the three frozen Touches. It does not change the six done lines.
 
 Files: skills/workflow-delivery/scripts/fit_budget.py, .github/workflows/open-pr.yml, docs/wiki/How-to-use-Delivery.md
-Lines: 150 estimated (open-pr.yml about 55, fit_budget.py about 60 for app_ready, dispatch and poll, the how-to page about 35)
+Lines: 165 estimated (open-pr.yml about 55, fit_budget.py about 75 for the name check, dispatch, poll and the body's owner-steps block, the how-to page about 35)
 Gates: quick-checks and regression-pr, the two checks that run on a pull request; no gate is added and no GitHub setting, variable or secret changes
 Classes: safety (a workflow that holds an app token and a secret reference; a third-party action pinned by sha), github (a new workflow file)
 
@@ -15,7 +15,7 @@ The six done lines are frozen. Each names the part that meets it.
 2. No file and no session reads, prints, stores or moves the key: part 1 reads the secret only inside the run; part 2 never lists secrets and never reads a value.
 3. Until the app is set up, goal.py pr opens the pull request as today and prints one NOTE naming the owner's setup step: part 2's fallback.
 4. After the setup, FEAT-4 case 3 passes on an app-opened pull request, and the FEAT-2 case 2 step (quick-checks.yml, already accepting LOOP_APP_LOGIN with or without "[bot]") treats it as the loop's: nothing to change in quick-checks.yml; the first app-opened pull request is the proof.
-5. The pull request body lists the owner's steps in the done line's order: part 3 puts them on the how-to page, and part 2 adds them to the body text pr_open sends.
+5. The pull request body lists the owner's steps in the done line's order: part 3 puts them on the how-to page, and part 2 appends the same steps, as one fixed block, to the text pr_body builds, so every pull request body carries them whichever route opens it.
 6. The goal changes no GitHub setting, variable or secret and creates no app, key or identity: no part does.
 
 ## Parts, in build order
@@ -31,10 +31,11 @@ Part 2: `fit_budget.py` pr_open.
 - After the push and the existing "already open" return, call a new helper that runs `gh variable list --json name` and looks for the name LOOP_APP_ID. No secret list of any kind and no value is read (console C5211). Unreadable list, missing name, or any gh error means "not set up".
 - Set up: `gh workflow run open-pr.yml --ref <base>` with the four inputs (body from a file, cut at 60,000 characters with a pointer line if longer), then poll `gh pr list --head <branch> --json url` about every 5 seconds for up to 120 seconds; return the url when found.
 - Not set up, or nothing appears in time (including a variable set with the secret missing, where the mint step fails): print one NOTE naming the owner's setup step (the how-to page's steps), then run gh pr create exactly as today. If the workflow had started, its late run finds the open pull request and stops, so there is no second pull request.
+- pr_body gets a fixed "Owner steps for the loop's app" block (the four steps of part 3, in order), appended after the existing lines, before pr_open sends the body either way.
 - Nothing fails because the app is not set up; the push failure path is unchanged.
 
 Part 3: `docs/wiki/How-to-use-Delivery.md`.
-- A short section "Opening pull requests as the loop's app" with the owner's steps in the done line's order: the variables LOOP_APP_ID and LOOP_APP_LOGIN, the secret LOOP_APP_KEY, code-owner review on main's ruleset, then removing the temporary bypass after an app-opened pull request merges with the owner's review. It names what the NOTE means and that the first pull request after this one merges is the first the app can open (the workflow must be on main to be dispatched).
+- A short section "Opening pull requests as the loop's app", placed after the paragraph on the pull request's own record commit and before the clock table, with the owner's steps in the done line's order: the variables LOOP_APP_ID and LOOP_APP_LOGIN, the secret LOOP_APP_KEY, code-owner review on main's ruleset, then removing the temporary bypass after an app-opened pull request merges with the owner's review. It names what the NOTE means and that the first pull request after this one merges is the first the app can open (the workflow must be on main to be dispatched).
 
 ## Risks and build notes
 
