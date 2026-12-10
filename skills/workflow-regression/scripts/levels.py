@@ -31,6 +31,14 @@ EXCUSED = {
                                 "operation decision TD2022, not an owner record"),
     "done-gap-wave1-small-4": ("gap-wave1-small:4", "42801ac5c3919e607a19e59c38f2d500f24af1c1", "o988",
                                "owner record o988"),
+    "feat-4-c1": ("FEAT-4", "1ad6d68fa15cf8513645871a4ae06556379033dc", "C4907",
+                  "console C4907 (operation decision): the owner's FEAT-4 daily cases run once a day in owner-cases-daily.yml with the token; no PR or nightly row can run them"),
+    "feat-4-c2": ("FEAT-4", "2efe968331d3c5f99271108c5deb1aa027734520", "C4907",
+                  "console C4907 (operation decision): the owner's FEAT-4 daily cases run once a day in owner-cases-daily.yml with the token; no PR or nightly row can run them"),
+    "feat-4-c4": ("FEAT-4", "12e1830ddc8b6e16d09a621baae3caed81d81259", "C4907",
+                  "console C4907 (operation decision): the owner's FEAT-4 daily cases run once a day in owner-cases-daily.yml with the token; no PR or nightly row can run them"),
+    "goal-2-c1": ("GOAL-2", "6fc7d3e8b154de8d914d6fc7e35852d4f04d8996", "C4996",
+                  "console C4996 (2) (operation decision): the owner's daily on main cases run once a day in owner-cases-daily.yml with the token; no PR row can run them"),
 }
 CODE = "python3 <workflow-regression>/scripts/regression.py "
 

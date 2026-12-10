@@ -53,7 +53,7 @@ if not sys.stdin or not sys.stdin.isatty():
 
 LEVELS = ("land", "nightly", "draft", "covered")
 ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,60}$")
-from regression_rows import FIELDS, active, cells_of, cmd_criteria, cmd_ids, gaps, git, read_rows, run, top  # noqa: E402,F401
+from regression_rows import FIELDS, active, cells_of, cmd_criteria, cmd_ids, gaps, git, live_rows, read_rows, run, top  # noqa: E402,F401
 
 
 def path_of(root, name):
@@ -207,7 +207,7 @@ def cmd_red(args):
 def cmd_run(args):
     root = top()
     levels_gate.check_read(root)
-    rows = read_rows(root)
+    rows = live_rows(root)
     level_words.not_run(rows)
     if not rows:
         print("NO ROWS: nothing to run" if args.reuse else "NO ROWS: run add first")
@@ -223,6 +223,13 @@ def cmd_run(args):
             row["level"] == "covered" and print("SKIP %s: covered" % row["id"])
         else:
             picked.append(row)
+    if os.environ.get("LOOP_CASES_ONLY"):  # TEST-2: only the rows naming a before-merge case; cases.py, beside this skill, is the one rule
+        cases = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "workflow-docs", "scripts", "cases.py")
+        os.path.isfile(cases) or sys.exit("REFUSED: LOOP_CASES_ONLY needs cases.py at %s. Fix: install workflow-docs beside workflow-regression." % cases)
+        named = subprocess.run([sys.executable, cases, "rows", root], cwd=root, capture_output=True, text=True, timeout=120)
+        named.returncode and sys.exit("REFUSED: cases.py rows failed: " + named.stderr.strip()[:300])
+        total, picked = len(picked), [row for row in picked if row["id"] in set(named.stdout.splitlines())]
+        print("CASES ONLY: kept %d of %d rows (rows naming a before-merge case; the rest are set aside under TEST-2)" % (len(picked), total))
     if args.target == "land" and args.reuse and args.tier and not ids:  # the goal lane leaves out what a PR shard leaves out: rows nightly in regression-limits.tsv (they still run nightly)
         nightly = completion.lane_left_out(root, print)  # not off_pr: the lane keeps every security or private row, armed table or not, from the base's or this branch's tags
         left = [row["id"] for row in picked if row["id"] in nightly]
@@ -252,6 +259,7 @@ def cmd_run(args):
     if args.tree or n > 1:
         tree = {r["id"] for r in picked if lanes.whole(root, r, {})}
         todo = [k for k in todo if (k in tree) == args.tree and (ids or k not in completion.off_pr(root))]  # an explicit id list names every row it wants (QUICK-5)
+        args.tree and not todo and print("TREE: no whole-tree row among the %d selected; nothing to run here" % len(picked))
     every, seen = todo, merged(path)
     todo.sort(key=lambda k: seen.get(k, [0, ""])[1] != "CUT")  # TD497
     if n > 1:

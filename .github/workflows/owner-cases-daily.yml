@@ -1,0 +1,68 @@
+# Written by workflow-regression. FEAT-4's daily cases; case 3's job joins later.
+name: owner-cases-daily
+on:
+  schedule:
+    - cron: "0 8 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  owner-cases-daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run the covered FEAT-4 rows
+        id: daily
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DAILY_RESULTS: ${{ runner.temp }}/owner-cases-results.tsv
+        run: |
+          python3 -I - <<'DAILY_PY_EOF'
+          import os
+          import re
+          import subprocess
+          import sys
+          import time
+
+          out, failed, seen = os.environ["DAILY_RESULTS"], 0, 0
+          open(out, "w").write("# started %d\n" % time.time())
+          for line in open(".loop/regression.tsv", encoding="utf-8"):
+              cells = line.rstrip("\n").split("\t") + [""] * 8
+              if line[0] == "#" or cells[1] != "covered" or not re.match(r"\[(FEAT-4|GOAL-2)\.c\d+\]", cells[5]):
+                  continue
+              seen += 1
+              done = subprocess.run(cells[2], shell=True, capture_output=True, text=True)
+              state = "PASS" if done.returncode == 0 else "FAIL"
+              failed += state == "FAIL"
+              print(state, cells[0])
+              open(out, "a").write("%s\t%s\n" % (cells[0], state))
+              if state == "FAIL":
+                  print((done.stdout + done.stderr)[-2000:])
+          print("owner-cases-daily: %d rows, %d failed" % (seen, failed))
+          sys.exit(1 if failed or not seen else 0)
+          DAILY_PY_EOF
+      - name: Keep the results for the Confidence figures
+        if: always() && steps.daily.outcome != 'skipped'
+        uses: actions/upload-artifact@v4
+        with:
+          name: results-owner-cases-daily
+          path: ${{ runner.temp }}/owner-cases-results.tsv
+          if-no-files-found: ignore
+          retention-days: 30
+  case-3-pr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Wait for the app token
+        run: |
+          echo "case-3-pr: waits for app setup Part 2; the app token is not placed"

@@ -1,0 +1,8 @@
+# The owner approves any change to these paths (FEAT-4).
+/.github/CODEOWNERS @jcl2018
+/docs/wiki/spec-*.md @jcl2018
+/docs/release-brief-*.md @jcl2018
+/.loop/case-runs.tsv @jcl2018
+/.loop/case-checkers.tsv @jcl2018
+/.loop/case-blocking.tsv @jcl2018
+/skills/workflow-docs/scripts/spec_data.tsv @jcl2018

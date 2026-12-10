@@ -3,8 +3,6 @@ name: regression
 on:
   push:
     branches: [main]
-  schedule:
-    - cron: "17 */4 * * *"
   workflow_dispatch:
     inputs:
       target:
@@ -49,14 +47,14 @@ jobs:
           EVENT: ${{ github.event_name }}
         run: |
           cron=$(python3 -c 'import json; print(json.load(open(".loop/config.json")).get("regression_cron") or "")' 2>/dev/null || true)
-          if [ "$cron" = off ] && [ "$EVENT" = schedule ]; then
+          if [ "$EVENT" = push ] || { [ "$cron" = off ] && [ "$EVENT" = schedule ]; }; then
             echo "on=false" >> "$GITHUB_OUTPUT"
-            echo "OFF: regression is off in .loop/config.json (regression_cron), so this run writes nothing." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "OFF: push runs are set aside, or regression is off in .loop/config.json (regression_cron), so this run writes nothing." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           echo "on=true" >> "$GITHUB_OUTPUT"
-          if [ -n "$cron" ] && [ "$cron" != "17 */4 * * *" ]; then
-            said="SCHEDULE: this workflow runs on '17 */4 * * *' but .loop/config.json says '$cron'. Fix: python3 skills/workflow-regression/scripts/regression.py workflow"
+          if [ -n "$cron" ] && [ "$cron" != "off" ]; then
+            said="SCHEDULE: this workflow runs on 'off' but .loop/config.json says '$cron'. Fix: python3 skills/workflow-regression/scripts/regression.py workflow"
             echo "::warning::$said"; echo "$said" >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: Run the rows, and keep one issue per failing row
@@ -507,10 +505,23 @@ jobs:
                       handle.write("# gh-failed\n")
 
 
+          def set_aside(rid, ids=[]):
+              """A row set aside by a .loop/retired.tsv row line runs on no path, whatever the target (console C5138); with no such file none is set aside."""
+              if not ids:
+                  try:
+                      with open(".loop/retired.tsv", encoding="utf-8") as handle:
+                          ids.append({line.split("\t")[1] for line in handle if line.startswith("row\t")})
+                  except OSError:
+                      ids.append(set())
+              return rid in ids[0]
+
+
           def l2_refuse(target, cleanup):
               """The refusal line for a target and cleanup that L2 does not take, else an empty string."""
               if target == "L2" and cleanup == "true":
                   return "REFUSED (L2_CLEANUP_EXCLUSIVE): cleanup runs no row and L2 runs every row. Fix: rerun with cleanup off, or with target nightly"
+              if set_aside(target):
+                  return "REFUSED (SET_ASIDE_ROW): %s is set aside by a .loop/retired.tsv row line, so it runs on no path. Fix: run land or nightly" % target
               return covered_by(target)
 
 
@@ -555,6 +566,8 @@ jobs:
           def level_pick(target, row, record=[]):
               """Does `row` run for the target? land, nightly and L2 as they always did; for L0 or L1 completion.at_level's rule from the committed levels record: L0 is the rows
               recorded L0; L1 is L0 and L1 and every security or private row; no entry is L1; drafts and covered rows never run."""
+              if set_aside(row[0]):
+                  return False
               if target in ("land", "nightly", "L2"):
                   return row[1] in ("land", "nightly" if target == "L2" else target)
               if row[1] not in ("land", "nightly"):
@@ -825,14 +838,14 @@ jobs:
           EVENT: ${{ github.event_name }}
         run: |
           cron=$(python3 -c 'import json; print(json.load(open(".loop/config.json")).get("regression_cron") or "")' 2>/dev/null || true)
-          if [ "$cron" = off ] && [ "$EVENT" = schedule ]; then
+          if [ "$EVENT" = push ] || { [ "$cron" = off ] && [ "$EVENT" = schedule ]; }; then
             echo "on=false" >> "$GITHUB_OUTPUT"
-            echo "OFF: regression is off in .loop/config.json (regression_cron), so this run writes nothing." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "OFF: push runs are set aside, or regression is off in .loop/config.json (regression_cron), so this run writes nothing." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           echo "on=true" >> "$GITHUB_OUTPUT"
-          if [ -n "$cron" ] && [ "$cron" != "17 */4 * * *" ]; then
-            said="SCHEDULE: this workflow runs on '17 */4 * * *' but .loop/config.json says '$cron'. Fix: python3 skills/workflow-regression/scripts/regression.py workflow"
+          if [ -n "$cron" ] && [ "$cron" != "off" ]; then
+            said="SCHEDULE: this workflow runs on 'off' but .loop/config.json says '$cron'. Fix: python3 skills/workflow-regression/scripts/regression.py workflow"
             echo "::warning::$said"; echo "$said" >> "$GITHUB_STEP_SUMMARY"
           fi
       - name: Download every shard's results
@@ -1269,10 +1282,23 @@ jobs:
                       handle.write("# gh-failed\n")
 
 
+          def set_aside(rid, ids=[]):
+              """A row set aside by a .loop/retired.tsv row line runs on no path, whatever the target (console C5138); with no such file none is set aside."""
+              if not ids:
+                  try:
+                      with open(".loop/retired.tsv", encoding="utf-8") as handle:
+                          ids.append({line.split("\t")[1] for line in handle if line.startswith("row\t")})
+                  except OSError:
+                      ids.append(set())
+              return rid in ids[0]
+
+
           def l2_refuse(target, cleanup):
               """The refusal line for a target and cleanup that L2 does not take, else an empty string."""
               if target == "L2" and cleanup == "true":
                   return "REFUSED (L2_CLEANUP_EXCLUSIVE): cleanup runs no row and L2 runs every row. Fix: rerun with cleanup off, or with target nightly"
+              if set_aside(target):
+                  return "REFUSED (SET_ASIDE_ROW): %s is set aside by a .loop/retired.tsv row line, so it runs on no path. Fix: run land or nightly" % target
               return covered_by(target)
 
 
@@ -1317,6 +1343,8 @@ jobs:
           def level_pick(target, row, record=[]):
               """Does `row` run for the target? land, nightly and L2 as they always did; for L0 or L1 completion.at_level's rule from the committed levels record: L0 is the rows
               recorded L0; L1 is L0 and L1 and every security or private row; no entry is L1; drafts and covered rows never run."""
+              if set_aside(row[0]):
+                  return False
               if target in ("land", "nightly", "L2"):
                   return row[1] in ("land", "nightly" if target == "L2" else target)
               if row[1] not in ("land", "nightly"):

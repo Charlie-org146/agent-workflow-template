@@ -53,21 +53,6 @@ Principle 4, Cheap · a draft from 12-02, not approved · 1 of 1 tools adopted, 
 
 | ID | Test |
 |---|---|
-| CDX-1 | A step not on the Claude-only list starts on Codex. |
-| CDX-1 | A step on the Claude-only list starts on Claude. |
-| CDX-1 | A Codex step that fails its checks twice moves to Claude. |
-| CDX-1 | With Codex not logged in, the step starts on Claude and records why. |
-| CDX-2 | With Codex's limit under `10%`, the step starts on Claude. |
-| CDX-2 | With the limit unreadable, the step starts on Codex, moves to Claude if Codex stops for its limit, and the check-in says the limit is unread. |
-| CDX-3 | A Codex step passes the same done-line checks as a Claude step on the same toy goal. |
-| CDX-3 | A Codex step that tries to push, merge or post is refused, and an open-sandbox profile is refused. |
-| CDX-3 | A Codex step can't read a made-up file outside its worktree, and its environment holds no store path or token. |
-| CDX-3 | A command in a Codex step that opens a network connection fails. |
-| CDX-4 | A repo not named in the setting never starts a Codex step. |
-| CDX-4 | A private repo added without my typed yes is refused. |
-| CDX-5 | A move to Claude without a recorded reason fails the check. |
-| CDX-5 | A move shows in the next check-in. |
-| CDX-6 | The check-in shows both limits and the Codex share, and no one types them. |
 
 ### Settings
 

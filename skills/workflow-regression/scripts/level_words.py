@@ -197,7 +197,7 @@ def old_workflow(repo):
     try:
         import completion
         import regression
-        rows = list(regression.read_rows(repo).values())
+        rows = list(regression.live_rows(repo).values())
         now = {r["id"] for r in completion.at_level(rows, "L1", completion.entries(repo))}
         before = {r["id"] for r in rows if r["level"] == "land"} if word == "land" else now  # an armed nightly run is already L1 (tiers.target)
         gone = sorted(before - now)

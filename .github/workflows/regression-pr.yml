@@ -31,7 +31,10 @@ jobs:
           path: all.tsv
           key: row-times-${{ github.sha }}
           restore-keys: row-times-
-      - run: |
+      - env:
+          LOOP_CASES_ONLY: "1"
+          LOOP_APP_LOGIN: ${{ vars.LOOP_APP_LOGIN }}
+        run: |
           S=${{ runner.temp }}/span.txt; echo "start $(date +%s)" > $S; export LOOP_FLAKY_FILE=${{ runner.temp }}/flaky.tsv; export REGRESSION_RUN_SKIPPED=package-rows-tracked  # C1975: skip-list rows are held on a pull request run; this one still runs here
           trap 'c=$?; echo "end $(date +%s) $c" >> "$S"' EXIT
           T=${{ runner.temp }}/t.tsv

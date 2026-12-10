@@ -54,20 +54,6 @@ Principle 9, Self-improving · text approved by you on 11-24, moved here from Se
 
 | ID | Test |
 |---|---|
-| RED-1 | A pass runs a real reviewer even when nothing on GitHub has changed. |
-| RED-1 | A red-team reviewer that tries to write is stopped. |
-| RED-2 | The top risk comes from a premortem, and names its likelihood, its impact and its owner. |
-| RED-2 | An assumption the plan rests on is checked against GitHub, and a failed one is listed. |
-| RED-2 | The issue that blocks most is the step holding the oldest items on the board. |
-| RED-2 | A dependency names what is waited for and who owns it. |
-| RED-3 | A principle whose measure misses its target gets a failing verdict, naming the goal or task behind it. |
-| RED-4 | Each suggestion is answered as taken or why not in the same pass, and both show on the board. |
-| RED-4 | A finding the check disproves is marked wrong, with the evidence. |
-| RED-5 | An unchanged item shows once, with how many passes it has stood. |
-| RED-6 | Given a goal whose plan is fixed after its red-team pass, when its build starts, then no second pass runs, and the build's review lists the fixes it checked. |
-| RED-6 | Given a goal with no red-team pass on the plan it is about to build, when its build starts, then the build gate refuses it and names the missing pass. |
-| RED-7 | Given three breaks, one that would turn a test red, one about wording and one that weakens a test, when the goal's plan is gated, then the first is fixed in the plan, the second becomes a deliver-first line, and the goal waits only on the third. |
-| RED-7 | Given a break about wording in a goal that touches a workflow file, when it is classified, then it isn't on the safety list, because the path alone doesn't make it a safety subject. |
 
 ### Settings
 

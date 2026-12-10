@@ -57,17 +57,6 @@ Principle 4, Cheap · approved by you on 11-24 · 1 of 2 tools adopted, 1 in use
 
 | ID | Test |
 |---|---|
-| BDGT-1 | A toy step that spends past its budget is flagged with both figures. |
-| BDGT-1 | A step with too few runs to have a usual uses its ceiling. |
-| BDGT-1 | A session past `2` times its role's usual tokens per hour is flagged with both figures and goes on. |
-| BDGT-2 | A release's budget on the board equals the sum of its tasks' limits. |
-| BDGT-3 | A step's tokens on the pull request match its sessions' usage reports. |
-| BDGT-3 | A session with an estimate and no report shows the figure, marked as an estimate. |
-| BDGT-4 | A wait for a pull request's checks spends no model tokens. |
-| BDGT-5 | A toy goal at its budget keeps working, and its log shows the overrun. |
-| BDGT-5 | A toy task at its limit starts no new goal and asks me one question. |
-| BDGT-6 | A toy governor at `510k` of context shows `snapshot and compact` on the check-in and the board, and its snapshot file is written. |
-| BDGT-7 | A toy weekly use ahead of its pace names the top three sessions with how each figure was measured, and none when it is not ahead. |
 
 ### Settings
 

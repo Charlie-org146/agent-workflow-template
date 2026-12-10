@@ -1,0 +1,3 @@
+value	meaning
+script	A test carries the case out, on GitHub Actions.
+owner	The owner checks the case by hand and writes the date of the latest check on its page.

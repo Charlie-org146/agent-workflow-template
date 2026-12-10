@@ -39,10 +39,23 @@ def gone():
             handle.write("# gh-failed\n")
 
 
+def set_aside(rid, ids=[]):
+    """A row set aside by a .loop/retired.tsv row line runs on no path, whatever the target (console C5138); with no such file none is set aside."""
+    if not ids:
+        try:
+            with open(".loop/retired.tsv", encoding="utf-8") as handle:
+                ids.append({line.split("\t")[1] for line in handle if line.startswith("row\t")})
+        except OSError:
+            ids.append(set())
+    return rid in ids[0]
+
+
 def l2_refuse(target, cleanup):
     """The refusal line for a target and cleanup that L2 does not take, else an empty string."""
     if target == "L2" and cleanup == "true":
         return "REFUSED (L2_CLEANUP_EXCLUSIVE): cleanup runs no row and L2 runs every row. Fix: rerun with cleanup off, or with target nightly"
+    if set_aside(target):
+        return "REFUSED (SET_ASIDE_ROW): %s is set aside by a .loop/retired.tsv row line, so it runs on no path. Fix: run land or nightly" % target
     return covered_by(target)
 
 
@@ -87,6 +100,8 @@ def level_names(table):
 def level_pick(target, row, record=[]):
     """Does `row` run for the target? land, nightly and L2 as they always did; for L0 or L1 completion.at_level's rule from the committed levels record: L0 is the rows
     recorded L0; L1 is L0 and L1 and every security or private row; no entry is L1; drafts and covered rows never run."""
+    if set_aside(row[0]):
+        return False
     if target in ("land", "nightly", "L2"):
         return row[1] in ("land", "nightly" if target == "L2" else target)
     if row[1] not in ("land", "nightly"):

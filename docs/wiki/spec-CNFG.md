@@ -49,14 +49,6 @@ Principle 7, Reproducible, portable and adoptable · approved by you on 11-24 ·
 
 | ID | Test |
 |---|---|
-| CNFG-1 | A repo's value overrides the template's default. |
-| CNFG-1 | A private setting never appears in a commit. |
-| CNFG-2 | A setting that isn't in the schema is refused by the quick checks. |
-| CNFG-2 | A setting with no description fails the schema check. |
-| CNFG-2 | A default written in code, and not in the schema, fails health. |
-| CNFG-3 | Two pull requests that each change one setting don't conflict in the entry page. |
-| CNFG-4 | Changing the factor changes every limit on the next run, with no code change. |
-| CNFG-4 | A requirement with a typed share fails the docs check. |
 
 ### Settings
 

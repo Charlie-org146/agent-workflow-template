@@ -1,0 +1,3 @@
+value	meaning
+before merge	The case's test runs in the required quick-checks check, on a goal's pull request and again in the merge queue.
+daily on main	The case's test runs once a day on main, in its own daily workflow.

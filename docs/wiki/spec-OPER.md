@@ -57,21 +57,6 @@ Principle 8, Autonomous and human-friendly · approved by you on 11-24 · 2 of 5
 
 | ID | Test |
 |---|---|
-| OPER-1 | An operation session that tries to merge or edit code is refused by the govern hook. |
-| OPER-2 | A relayed message carries my words unchanged. |
-| OPER-2 | A machine's message is never taken as my approval. |
-| OPER-3 | Each process choice has a number, and the list shows on the board. |
-| OPER-4 | A green pull request left unmerged is acted on at the next check. |
-| OPER-4 | Every wait on the board names its cause and its owner. |
-| OPER-5 | Turning a routine off in the settings stops its next run. |
-| OPER-5 | Publishing leaves a page it didn't write untouched. |
-| OPER-5 | A published change is undone by one command. |
-| OPER-6 | A session near its message cap batches its messages before the cap is reached. |
-| OPER-6 | A step that a guard refused is never sent through another session. |
-| OPER-7 | A goal silent past the limit is acted on, and the action is logged. |
-| OPER-7 | A stand-in guard refuses with "evidence". The goal goes on through the fallback, its record quotes the refusal, and one issue is opened. |
-| OPER-8 | A machine whose log is older than the limit fails health. |
-| OPER-8 | A decision to start a goal cites the log line it read. |
 
 ### Settings
 

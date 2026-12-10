@@ -50,13 +50,6 @@ Principle 3, Fast · approved by you on 11-24 · 0 of 2 tools adopted, 0 in use 
 
 | ID | Test |
 |---|---|
-| CLOCK-1 | Change a step's limit in settings: the new limit applies with no code change. |
-| CLOCK-1 | A step with no limit of its own uses `30 minutes`. |
-| CLOCK-2 | After a toy goal merges, the board shows its minutes for each step. |
-| CLOCK-3 | A step past its limit shows "missed (was …): cause". |
-| CLOCK-4 | A check past its limit shows its cause, and the goal's next step has already started. |
-| CLOCK-4 | A job in GitHub Actions carries its limit as its timeout. |
-| CLOCK-5 | With fewer than `20` runs of a step, its ceiling is its limit. |
 
 ### Settings
 

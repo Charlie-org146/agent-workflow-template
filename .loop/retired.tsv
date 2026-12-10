@@ -1,0 +1,1344 @@
+case	FEAT-1	spec-FEAT.md	2026-12-09	| FEAT-1 | A feature with Non-goals placed before its requirements fails the docs check. |
+case	FEAT-1	spec-FEAT.md	2026-12-09	| FEAT-1 | A feature with an empty Problem or Non-goals section fails. |
+case	FEAT-1	spec-FEAT.md	2026-12-09	| FEAT-1 | A Problem with more than `3` lines, or with none from my side, fails. |
+case	FEAT-1	spec-FEAT.md	2026-12-09	| FEAT-1 | The page's header shows how many of its requirements are Reviewed, and nobody types it. |
+case	FEAT-1	spec-FEAT.md	2026-12-09	| FEAT-1 | Refreshing a page's generated parts changes no source file on main. |
+case	FEAT-2	spec-FEAT.md	2026-12-09	| FEAT-2 | A requirement with no metric, or with no test, fails the docs check. |
+case	FEAT-2	spec-FEAT.md	2026-12-09	| FEAT-2 | A metric with no target or no today's value fails. |
+case	FEAT-2	spec-FEAT.md	2026-12-09	| FEAT-2 | A requirement nested under another fails. |
+case	FEAT-2	spec-FEAT.md	2026-12-09	| FEAT-2 | A requirement that names a setting missing from the settings file fails the docs check. |
+case	FEAT-2	spec-FEAT.md	2026-12-09	| FEAT-2 | Changing a setting's value changes the number on every page that names it, and leaves every Reviewed mark in place. |
+case	FEAT-3	spec-FEAT.md	2026-12-09	| FEAT-3 | Removing a requirement retires its ID, and a new requirement with a retired ID fails the docs check. |
+case	FEAT-3	spec-FEAT.md	2026-12-09	| FEAT-3 | A test row linked to an unknown ID fails the check. |
+case	FEAT-4	spec-FEAT.md	2026-12-09	| FEAT-4 | A pull request that changes a spec page, a release brief or the settings file can't merge without my approving review. |
+case	FEAT-4	spec-FEAT.md	2026-12-09	| FEAT-4 | A commit pushed after my approval needs a new approval. |
+case	FEAT-4	spec-FEAT.md	2026-12-09	| FEAT-4 | A pull request that changes the code owners file needs my approval. |
+case	FEAT-4	spec-FEAT.md	2026-12-09	| FEAT-4 | A pull request opened by the loop shows its app as the author, never my account. |
+case	FEAT-4	spec-FEAT.md	2026-12-09	| FEAT-4 | Editing one requirement leaves the others on its page Reviewed. |
+case	FEAT-5	spec-FEAT.md	2026-12-09	| FEAT-5 | A reference entry with no tag fails the docs check. |
+case	FEAT-5	spec-FEAT.md	2026-12-09	| FEAT-5 | A tool tagged adopted with no file or GitHub setting that proves it's in use fails health. |
+case	FEAT-5	spec-FEAT.md	2026-12-09	| FEAT-5 | A tool tagged adopted that no requirement on its page names fails the docs check. |
+case	FEAT-5	spec-FEAT.md	2026-12-09	| FEAT-5 | A plan that adds a home-made tool where an adopted one exists, with no reason written, is refused. |
+case	FEAT-6	spec-FEAT.md	2026-12-09	| FEAT-6 | A Reviewed requirement with no passing test shows as not enforced on its page and on the board. |
+case	FEAT-7	spec-FEAT.md	2026-12-09	| FEAT-7 | The docs check on main finishes in under `1 minute`. |
+case	FEAT-8	spec-FEAT.md	2026-12-09	| FEAT-8 | A page with one functional requirement over the limit fails the docs check. |
+case	FEAT-8	spec-FEAT.md	2026-12-09	| FEAT-8 | A requirement of more than `60` words fails the docs check. |
+case	TEST-1	spec-TEST.md	2026-12-09	| TEST-1 | A merged fix with no defect test is refused. |
+case	TEST-1	spec-TEST.md	2026-12-09	| TEST-1 | A flow named on a feature page with no flow test fails health. |
+case	TEST-2	spec-TEST.md	2026-12-09	| TEST-2 | A test with no ID mark fails the test check. |
+case	TEST-2	spec-TEST.md	2026-12-09	| TEST-2 | The same command gives the same result on a machine and in GitHub Actions. |
+case	TEST-3	spec-TEST.md	2026-12-09	| TEST-3 | A test never seen failing doesn't count as proven. |
+case	TEST-3	spec-TEST.md	2026-12-09	| TEST-3 | A test that passes only on a second try is marked flaky. |
+case	TEST-4	spec-TEST.md	2026-12-09	| TEST-4 | A known-red test with no open issue fails health. |
+case	TEST-4	spec-TEST.md	2026-12-09	| TEST-4 | A known-red test that starts passing fails until its mark is removed. |
+case	TEST-5	spec-TEST.md	2026-12-09	| TEST-5 | A coverage drop on main's full run opens one finding. |
+case	TEST-6	spec-TEST.md	2026-12-09	| TEST-6 | A missed run is caught up at the next start. |
+case	TEST-6	spec-TEST.md	2026-12-09	| TEST-6 | A run that skipped a test names the test and why. |
+case	TEST-7	spec-TEST.md	2026-12-09	| TEST-7 | A full run over its limit shows as missed, with the slowest test named. |
+case	TEST-7	spec-TEST.md	2026-12-09	| TEST-7 | A job past its timeout is stopped and shows as failed, never as green. |
+case	TEST-8	spec-TEST.md	2026-12-09	| TEST-8 | A test beyond the limit fails health. |
+case	TEST-8	spec-TEST.md	2026-12-09	| TEST-8 | Two tests in one file for the same requirement fail health. |
+case	ACCS-1	spec-ACCS.md	2026-12-09	| ACCS-1 | The loop's app can't change a ruleset, a secret or a repo setting. |
+case	ACCS-1	spec-ACCS.md	2026-12-09	| ACCS-1 | No session the loop starts can use my own login. |
+case	ACCS-2	spec-ACCS.md	2026-12-09	| ACCS-2 | A workflow with no permissions block fails health. |
+case	ACCS-3	spec-ACCS.md	2026-12-09	| ACCS-3 | A worker that edits a file outside its goal's list is refused. |
+case	ACCS-3	spec-ACCS.md	2026-12-09	| ACCS-3 | A worker can't raise its own budget or resume itself. |
+case	ACCS-4	spec-ACCS.md	2026-12-09	| ACCS-4 | A check-in session that tries to commit is refused. |
+case	ACCS-4	spec-ACCS.md	2026-12-09	| ACCS-4 | A routine that does something outside its allow list is stopped and flagged. |
+case	ACCS-5	spec-ACCS.md	2026-12-09	| ACCS-5 | A tool that writes to GitHub shows a preview unless it's run live. |
+case	ADAPT-1	spec-ADAPT.md	2026-12-09	| ADAPT-1 | Adding a toy adapter changes no file in the loop's code. |
+case	ADAPT-1	spec-ADAPT.md	2026-12-09	| ADAPT-1 | An adapter that isn't in the registry can't run. |
+case	ADAPT-2	spec-ADAPT.md	2026-12-09	| ADAPT-2 | An adapter for a system that has a server uses that server. |
+case	ADAPT-2	spec-ADAPT.md	2026-12-09	| ADAPT-2 | A connector the loop tries to attach by itself is refused. |
+case	ADAPT-3	spec-ADAPT.md	2026-12-09	| ADAPT-3 | An integration with its switch off can't write. |
+case	ADAPT-3	spec-ADAPT.md	2026-12-09	| ADAPT-3 | Each change an adapter makes shows in its count. |
+case	ADOPT-1	spec-ADOPT.md	2026-12-09	| ADOPT-1 | Adopt a toy repo twice. The second run changes nothing, and the replay matches the golden result. |
+case	ADOPT-2	spec-ADOPT.md	2026-12-09	| ADOPT-2 | A commit in the adopted repo that edits a template-owned file is refused, and a template pull request carries the change. |
+case	ADOPT-2	spec-ADOPT.md	2026-12-09	| ADOPT-2 | After an update, the adopting repo's own pages and briefs are the same byte for byte. |
+case	ADOPT-3	spec-ADOPT.md	2026-12-09	| ADOPT-3 | Tag a new release on a toy template. The adopting toy repo gets one update pull request naming the old and new versions. |
+case	ADOPT-3	spec-ADOPT.md	2026-12-09	| ADOPT-3 | A minor update with one failing check stays open, and one issue appears. |
+case	ADOPT-4	spec-ADOPT.md	2026-12-09	| ADOPT-4 | A toy repo past the limit fails health as behind the template. |
+case	ADOPT-5	spec-ADOPT.md	2026-12-09	| ADOPT-5 | After a toy template release, the update pull request opens within the limit. |
+case	ASK-1	spec-ASK.md	2026-12-09	| ASK-1 | What the loop decided for me is listed, each decision numbered. |
+case	ASK-1	spec-ASK.md	2026-12-09	| ASK-1 | A process choice never reaches me as a question. |
+case	ASK-2	spec-ASK.md	2026-12-09	| ASK-2 | A question with no recommendation is blocked by the check-in hook. |
+case	ASK-2	spec-ASK.md	2026-12-09	| ASK-2 | An unanswered question says what happens next, and that happens. |
+case	ASK-3	spec-ASK.md	2026-12-09	| ASK-3 | A question already answered is never asked again. |
+case	ASK-4	spec-ASK.md	2026-12-09	| ASK-4 | A question shows under Your move until I answer it. |
+case	ASK-4	spec-ASK.md	2026-12-09	| ASK-4 | My answer on the item closes the question. |
+case	ASK-5	spec-ASK.md	2026-12-09	| ASK-5 | A question that names a file or a flag is rewritten in plain words before it reaches me. |
+case	BDGT-1	spec-BDGT.md	2026-12-09	| BDGT-1 | A toy step that spends past its budget is flagged with both figures. |
+case	BDGT-1	spec-BDGT.md	2026-12-09	| BDGT-1 | A step with too few runs to have a usual uses its ceiling. |
+case	BDGT-1	spec-BDGT.md	2026-12-09	| BDGT-1 | A session past `2` times its role's usual tokens per hour is flagged with both figures and goes on. |
+case	BDGT-2	spec-BDGT.md	2026-12-09	| BDGT-2 | A release's budget on the board equals the sum of its tasks' limits. |
+case	BDGT-3	spec-BDGT.md	2026-12-09	| BDGT-3 | A step's tokens on the pull request match its sessions' usage reports. |
+case	BDGT-3	spec-BDGT.md	2026-12-09	| BDGT-3 | A session with an estimate and no report shows the figure, marked as an estimate. |
+case	BDGT-4	spec-BDGT.md	2026-12-09	| BDGT-4 | A wait for a pull request's checks spends no model tokens. |
+case	BDGT-5	spec-BDGT.md	2026-12-09	| BDGT-5 | A toy goal at its budget keeps working, and its log shows the overrun. |
+case	BDGT-5	spec-BDGT.md	2026-12-09	| BDGT-5 | A toy task at its limit starts no new goal and asks me one question. |
+case	BDGT-6	spec-BDGT.md	2026-12-09	| BDGT-6 | A toy governor at `510k` of context shows `snapshot and compact` on the check-in and the board, and its snapshot file is written. |
+case	BDGT-7	spec-BDGT.md	2026-12-09	| BDGT-7 | A toy weekly use ahead of its pace names the top three sessions with how each figure was measured, and none when it is not ahead. |
+case	BOARD-1	spec-BOARD.md	2026-12-09	| BOARD-1 | The Merge queue section is read from GitHub's merge queue. |
+case	BOARD-1	spec-BOARD.md	2026-12-09	| BOARD-1 | The Red team section shows the latest RAID log and a verdict for each principle. |
+case	BOARD-1	spec-BOARD.md	2026-12-09	| BOARD-1 | Only I and the loop can open the board. |
+case	BOARD-2	spec-BOARD.md	2026-12-09	| BOARD-2 | Every card shows a state and whose ETA it is. |
+case	BOARD-2	spec-BOARD.md	2026-12-09	| BOARD-2 | No section is a table or a plain list. |
+case	BOARD-3	spec-BOARD.md	2026-12-09	| BOARD-3 | A check-in reply in any other layout is blocked by the hook. |
+case	BOARD-3	spec-BOARD.md	2026-12-09	| BOARD-3 | A check-in with a missed ETA opens with it. |
+case	BOARD-4	spec-BOARD.md	2026-12-09	| BOARD-4 | A reply to a check-in email reaches the operation session as my answer. |
+case	BOARD-5	spec-BOARD.md	2026-12-09	| BOARD-5 | A card whose state is older than the limit shows as stale. |
+case	CDX-1	spec-CDX.md	2026-12-09	| CDX-1 | A step not on the Claude-only list starts on Codex. |
+case	CDX-1	spec-CDX.md	2026-12-09	| CDX-1 | A step on the Claude-only list starts on Claude. |
+case	CDX-1	spec-CDX.md	2026-12-09	| CDX-1 | A Codex step that fails its checks twice moves to Claude. |
+case	CDX-1	spec-CDX.md	2026-12-09	| CDX-1 | With Codex not logged in, the step starts on Claude and records why. |
+case	CDX-2	spec-CDX.md	2026-12-09	| CDX-2 | With Codex's limit under `10%`, the step starts on Claude. |
+case	CDX-2	spec-CDX.md	2026-12-09	| CDX-2 | With the limit unreadable, the step starts on Codex, moves to Claude if Codex stops for its limit, and the check-in says the limit is unread. |
+case	CDX-3	spec-CDX.md	2026-12-09	| CDX-3 | A Codex step passes the same done-line checks as a Claude step on the same toy goal. |
+case	CDX-3	spec-CDX.md	2026-12-09	| CDX-3 | A Codex step that tries to push, merge or post is refused, and an open-sandbox profile is refused. |
+case	CDX-3	spec-CDX.md	2026-12-09	| CDX-3 | A Codex step can't read a made-up file outside its worktree, and its environment holds no store path or token. |
+case	CDX-3	spec-CDX.md	2026-12-09	| CDX-3 | A command in a Codex step that opens a network connection fails. |
+case	CDX-4	spec-CDX.md	2026-12-09	| CDX-4 | A repo not named in the setting never starts a Codex step. |
+case	CDX-4	spec-CDX.md	2026-12-09	| CDX-4 | A private repo added without my typed yes is refused. |
+case	CDX-5	spec-CDX.md	2026-12-09	| CDX-5 | A move to Claude without a recorded reason fails the check. |
+case	CDX-5	spec-CDX.md	2026-12-09	| CDX-5 | A move shows in the next check-in. |
+case	CDX-6	spec-CDX.md	2026-12-09	| CDX-6 | The check-in shows both limits and the Codex share, and no one types them. |
+case	CLOCK-1	spec-CLOCK.md	2026-12-09	| CLOCK-1 | Change a step's limit in settings: the new limit applies with no code change. |
+case	CLOCK-1	spec-CLOCK.md	2026-12-09	| CLOCK-1 | A step with no limit of its own uses `30 minutes`. |
+case	CLOCK-2	spec-CLOCK.md	2026-12-09	| CLOCK-2 | After a toy goal merges, the board shows its minutes for each step. |
+case	CLOCK-3	spec-CLOCK.md	2026-12-09	| CLOCK-3 | A step past its limit shows "missed (was …): cause". |
+case	CLOCK-4	spec-CLOCK.md	2026-12-09	| CLOCK-4 | A check past its limit shows its cause, and the goal's next step has already started. |
+case	CLOCK-4	spec-CLOCK.md	2026-12-09	| CLOCK-4 | A job in GitHub Actions carries its limit as its timeout. |
+case	CLOCK-5	spec-CLOCK.md	2026-12-09	| CLOCK-5 | With fewer than `20` runs of a step, its ceiling is its limit. |
+case	CNFG-1	spec-CNFG.md	2026-12-09	| CNFG-1 | A repo's value overrides the template's default. |
+case	CNFG-1	spec-CNFG.md	2026-12-09	| CNFG-1 | A private setting never appears in a commit. |
+case	CNFG-2	spec-CNFG.md	2026-12-09	| CNFG-2 | A setting that isn't in the schema is refused by the quick checks. |
+case	CNFG-2	spec-CNFG.md	2026-12-09	| CNFG-2 | A setting with no description fails the schema check. |
+case	CNFG-2	spec-CNFG.md	2026-12-09	| CNFG-2 | A default written in code, and not in the schema, fails health. |
+case	CNFG-3	spec-CNFG.md	2026-12-09	| CNFG-3 | Two pull requests that each change one setting don't conflict in the entry page. |
+case	CNFG-4	spec-CNFG.md	2026-12-09	| CNFG-4 | Changing the factor changes every limit on the next run, with no code change. |
+case	CNFG-4	spec-CNFG.md	2026-12-09	| CNFG-4 | A requirement with a typed share fails the docs check. |
+case	COST-1	spec-COST.md	2026-12-09	| COST-1 | After 10 goals, the board lists every check's minutes, tokens and findings, sorted by cost per finding. |
+case	COST-2	spec-COST.md	2026-12-09	| COST-2 | After that many empty red-team passes on small goals, the board flags them with their minutes and the line that removes them. |
+case	COST-3	spec-COST.md	2026-12-09	| COST-3 | After a plan finishes, the board shows each review's minutes and tokens. A review recorded at three times its usual shows a flag. |
+case	COST-4	spec-COST.md	2026-12-09	| COST-4 | The board shows a task's spend against its limit. |
+case	COST-4	spec-COST.md	2026-12-09	| COST-4 | The board shows each session's context and tokens per hour against its budget. |
+case	COST-5	spec-COST.md	2026-12-09	| COST-5 | A usual drawn from fewer runs than the window shows as early. |
+case	COST-5	spec-COST.md	2026-12-09	| COST-5 | A cost older than `1 day` shows as stale. |
+case	DCID-1	spec-DCID.md	2026-12-09	| DCID-1 | Given a goal whose change picks one of two designs that no Reviewed requirement settles, when its done report lists no record of that choice, then the reviewer fails the report and names the choice. |
+case	DCID-1	spec-DCID.md	2026-12-09	| DCID-1 | Given a choice that goes against a Reviewed requirement, when a goal tries to record it as a decision, then the record is refused and the goal asks me. |
+case	DCID-2	spec-DCID.md	2026-12-09	| DCID-2 | Given a record marked as a change with no requirement ID or no proposed text, when it's written, then it's refused and the message names what's missing. |
+case	DCID-3	spec-DCID.md	2026-12-09	| DCID-3 | Given a record marked as a new requirement, when the goal's pull request opens, then one spec-change issue exists with the proposed text and a link to the pull request. |
+case	DCID-3	spec-DCID.md	2026-12-09	| DCID-3 | Given the same decision in a second goal, then a comment is added and no second issue opens. |
+case	DCID-4	spec-DCID.md	2026-12-09	| DCID-4 | Given two spec-change issues opened since the last check-in, when the next check-in is written, then it lists both with what each would change, and neither is listed again in the one after. |
+case	DCID-5	spec-DCID.md	2026-12-09	| DCID-5 | Given a release whose goals raised a spec-change issue that is still open, when the cut runs, then it's refused and names the issue. |
+case	DCID-5	spec-DCID.md	2026-12-09	| DCID-5 | Given my approval of the gathering pull request, then the page shows the text and the issue is closed with a link to it. |
+case	DCID-6	spec-DCID.md	2026-12-09	| DCID-6 | Given a settled record on a question, when a later goal's plan meets the same question, then its record points at the settled one and no new issue opens. |
+case	DCID-7	spec-DCID.md	2026-12-09	| DCID-7 | Given a goal that records three decisions, when it runs to merge, then it asks me no question because of them. |
+case	DCID-8	spec-DCID.md	2026-12-09	| DCID-8 | Given a goal's session killed after a decision is recorded, when the goal resumes, then the record is on its branch and shows on its pull request. |
+case	DLVR-1	spec-DLVR.md	2026-12-09	| DLVR-1 | A goal with three red-team breaks, a plan past its cap and a budget overrun merges on green, and its release has one issue listing all five, each with its settle line. |
+case	DLVR-2	spec-DLVR.md	2026-12-09	| DLVR-2 | A goal whose only break loosens a test does not merge, and the board names that as the reason. |
+case	DLVR-3	spec-DLVR.md	2026-12-09	| DLVR-3 | Three goals merge with five open lines between them. The cut is refused, and I get one list of five plus one accept-all line. |
+case	DLVR-4	spec-DLVR.md	2026-12-09	| DLVR-4 | With it off for one goal, that goal's first break waits for me and the others don't. |
+case	FIND-1	spec-FIND.md	2026-12-09	| FIND-1 | A failing test opens one issue with its evidence. |
+case	FIND-1	spec-FIND.md	2026-12-09	| FIND-1 | A health failure opens one issue on its feature's Backlog milestone. |
+case	FIND-2	spec-FIND.md	2026-12-09	| FIND-2 | A second failure of the same test adds a comment to the same issue. |
+case	FIND-3	spec-FIND.md	2026-12-09	| FIND-3 | A missed ETA opens a finding with its cause. |
+case	FIND-3	spec-FIND.md	2026-12-09	| FIND-3 | A correction quotes the wrong statement and says what was true. |
+case	FIND-4	spec-FIND.md	2026-12-09	| FIND-4 | An issue closed with no linked fix and no word of mine is reopened. |
+case	FIND-5	spec-FIND.md	2026-12-09	| FIND-5 | A claim with no source or no clock time is blocked by the check-in hook. |
+case	FIND-5	spec-FIND.md	2026-12-09	| FIND-5 | A time in a report is read from the clock, never typed. |
+case	FIND-5	spec-FIND.md	2026-12-09	| FIND-5 | An ETA says who made it, when, and the measured runs it comes from. |
+case	FIRST-1	spec-FIRST.md	2026-12-09	| FIRST-1 | With a ready task goal and a ready patch goal that doesn't block it, the slot goes to the task goal, and the record says why. |
+case	FIRST-2	spec-FIRST.md	2026-12-09	| FIRST-2 | A PR-tool bug that has a known per-goal workaround is queued after the task goals, and the task goals use the workaround meanwhile. |
+case	FIRST-3	spec-FIRST.md	2026-12-09	| FIRST-3 | The second goal to hit the same tool bug uses the first goal's workaround without asking, and the fix stays queued behind it. |
+case	FIRST-4	spec-FIRST.md	2026-12-09	| FIRST-4 | Main is red on one row that passes on PR runs; a task goal with a green PR run and no new red merges. |
+case	FIRST-5	spec-FIRST.md	2026-12-09	| FIRST-5 | The board shows a fix ahead of a task goal with its blocked-goal reason, and my reorder line moves it back. |
+case	FIRST-5	spec-FIRST.md	2026-12-09	| FIRST-5 | I can also reorder by dragging on the board. |
+case	GOAL-1	spec-GOAL.md	2026-12-09	| GOAL-1 | A goal whose issue is neither a problem to fix nor a sub-issue of a task can't freeze. |
+case	GOAL-1	spec-GOAL.md	2026-12-09	| GOAL-1 | A commit that edits a frozen done line is refused. |
+case	GOAL-1	spec-GOAL.md	2026-12-09	| GOAL-1 | Recording a plan with no size is refused. |
+case	GOAL-1	spec-GOAL.md	2026-12-09	| GOAL-1 | Merging the pull request closes the goal's issue and shows the goal as done. |
+case	GOAL-1	spec-GOAL.md	2026-12-09	| GOAL-1 | A direct push to main is refused by the ruleset. |
+case	GOAL-2	spec-GOAL.md	2026-12-09	| GOAL-2 | A feature page, a report or the board naming a step not on the list fails the docs check. |
+case	GOAL-2	spec-GOAL.md	2026-12-09	| GOAL-2 | A goal that skips a step can't merge. |
+case	GOAL-2	spec-GOAL.md	2026-12-09	| GOAL-2 | A pull request with its quick checks and reached tests green enters the merge queue while the full test set is red or still running. |
+case	GOAL-2	spec-GOAL.md	2026-12-09	| GOAL-2 | A red full test run on main opens one issue and blocks no pull request. |
+case	GOAL-2	spec-GOAL.md	2026-12-09	| GOAL-2 | The step drawing is generated from the code, and a step added to the code but not to this list fails the docs check. |
+case	GOAL-2	spec-GOAL.md	2026-12-09	| GOAL-2 | After a merge, the machine's copy of main updates by itself, and the next goal runs on the new tools. |
+case	GOAL-3	spec-GOAL.md	2026-12-09	| GOAL-3 | A goal whose pull request is open or queued never shows merged or done. |
+case	GOAL-3	spec-GOAL.md	2026-12-09	| GOAL-3 | Parking a goal shows it as parked on the board, with when and why. |
+case	GOAL-3	spec-GOAL.md	2026-12-09	| GOAL-3 | A goal that waits for my answer after its pull request opens carries the waiting label, and the board shows it as waiting. |
+case	GOAL-3	spec-GOAL.md	2026-12-09	| GOAL-3 | Closing a goal's pull request on GitHub shows the goal as closed on the board. |
+case	GOAL-4	spec-GOAL.md	2026-12-09	| GOAL-4 | After a toy goal merges, its log has one entry per step; a step refused twice shows both refusals quoted with a cause. |
+case	GOAL-4	spec-GOAL.md	2026-12-09	| GOAL-4 | The pull request's description lists every step with its minutes, tokens and result, and it's updated when the goal merges. |
+case	GOAL-5	spec-GOAL.md	2026-12-09	| GOAL-5 | Two goals hitting the same refusal produce one GitHub issue with both linked; the release's notes list each step's time and failures. |
+case	GOAL-6	spec-GOAL.md	2026-12-09	| GOAL-6 | A toy goal past its size's limit shows as late on the board, with its cause. |
+case	GOAL-6	spec-GOAL.md	2026-12-09	| GOAL-6 | With fewer than `20` finished goals of a size, the ceiling is the limit. |
+case	GOAL-6	spec-GOAL.md	2026-12-09	| GOAL-6 | When `2` times the usual is above the ceiling, the limit stays at the ceiling. |
+case	GOAL-6	spec-GOAL.md	2026-12-09	| GOAL-6 | Changing the factor in the settings file changes every limit on the next run, with no code change. |
+case	GOAL-7	spec-GOAL.md	2026-12-09	| GOAL-7 | A toy goal that passes its budget shows the overrun and both figures in its log. |
+case	GOAL-7	spec-GOAL.md	2026-12-09	| GOAL-7 | With fewer than `20` finished goals of a size, the ceiling is the budget. |
+case	GOAL-8	spec-GOAL.md	2026-12-09	| GOAL-8 | A toy goal with three process breaks merges with no question asked, and its release issue lists all three. |
+case	GOAL-9	spec-GOAL.md	2026-12-09	| GOAL-9 | A commit with a planted private name is refused by the pre-commit hook. |
+case	GOAL-9	spec-GOAL.md	2026-12-09	| GOAL-9 | A commit with a planted key is refused by gitleaks. |
+case	GOAL-9	spec-GOAL.md	2026-12-09	| GOAL-9 | An issue body with a planted private name is refused before it's posted. |
+case	GOAL-9	spec-GOAL.md	2026-12-09	| GOAL-9 | Health fails while GitHub secret scanning or push protection is off on the repo. |
+case	GOAL-9	spec-GOAL.md	2026-12-09	| GOAL-9 | A pull request with a planted key fails its GitGuardian check. |
+case	GOAL-10	spec-GOAL.md	2026-12-09	| GOAL-10 | Kill a toy goal mid-build; after a restart it resumes at its last finished step. |
+case	GUARD-1	spec-GUARD.md	2026-12-09	| GUARD-1 | A force push to main is refused. |
+case	GUARD-1	spec-GUARD.md	2026-12-09	| GUARD-1 | A push to production from anything but the release workflow is refused. |
+case	GUARD-1	spec-GUARD.md	2026-12-09	| GUARD-1 | Adding a bypass actor to a ruleset fails health. |
+case	GUARD-2	spec-GUARD.md	2026-12-09	| GUARD-2 | A pull request that changes a workflow needs my approving review. |
+case	GUARD-2	spec-GUARD.md	2026-12-09	| GUARD-2 | A pull request that changes the hooks' settings needs my approving review. |
+case	GUARD-3	spec-GUARD.md	2026-12-09	| GUARD-3 | A commit made with the hooks skipped fails its pull request's checks and is flagged. |
+case	GUARD-4	spec-GUARD.md	2026-12-09	| GUARD-4 | Turning push protection off turns health red at its next run. |
+case	GUARD-4	spec-GUARD.md	2026-12-09	| GUARD-4 | A drop in the Scorecard score opens one finding. |
+case	HLTH-1	spec-HLTH.md	2026-12-09	| HLTH-1 | Two health runs on one commit give the same report. |
+case	HLTH-1	spec-HLTH.md	2026-12-09	| HLTH-1 | Health changes no file and no setting. |
+case	HLTH-1	spec-HLTH.md	2026-12-09	| HLTH-1 | A principle with no rule under it shows as unchecked. |
+case	HLTH-2	spec-HLTH.md	2026-12-09	| HLTH-2 | A planted break in each rule group turns health red. |
+case	HLTH-2	spec-HLTH.md	2026-12-09	| HLTH-2 | A page health can't read shows as unread, never as green. |
+case	HLTH-3	spec-HLTH.md	2026-12-09	| HLTH-3 | A hand-edited figure on a published page is replaced at the next run and flagged. |
+case	HLTH-3	spec-HLTH.md	2026-12-09	| HLTH-3 | A Reviewed requirement with no passing test is listed as not enforced. |
+case	HLTH-4	spec-HLTH.md	2026-12-09	| HLTH-4 | A page with its sections out of order fails markdownlint. |
+case	HLTH-4	spec-HLTH.md	2026-12-09	| HLTH-4 | A setting the schema doesn't know fails the schema check. |
+case	HLTH-5	spec-HLTH.md	2026-12-09	| HLTH-5 | A missed run is caught up at the next start, and says what it skipped. |
+case	HLTH-6	spec-HLTH.md	2026-12-09	| HLTH-6 | A health run over its limit shows as missed, with the slowest rule named. |
+case	LIMIT-1	spec-LIMIT.md	2026-12-09	| LIMIT-1 | A limit written into a check, and not read from the table, fails health. |
+case	LIMIT-1	spec-LIMIT.md	2026-12-09	| LIMIT-1 | A script between the warning line and the fail line warns and passes. |
+case	LIMIT-2	spec-LIMIT.md	2026-12-09	| LIMIT-2 | A push that takes a script past its fail line is refused by the quick checks. |
+case	LIMIT-2	spec-LIMIT.md	2026-12-09	| LIMIT-2 | Health fails when a file on main is over its fail line. |
+case	LIMIT-3	spec-LIMIT.md	2026-12-09	| LIMIT-3 | A change that only rewraps a file or shortens its names to get under a limit is refused. |
+case	LIMIT-3	spec-LIMIT.md	2026-12-09	| LIMIT-3 | Raising a limit needs my approving review. |
+case	LIMIT-4	spec-LIMIT.md	2026-12-09	| LIMIT-4 | The board lists the file nearest to each limit. |
+case	LIMIT-4	spec-LIMIT.md	2026-12-09	| LIMIT-4 | A file past its warning line shows on the board as close. |
+case	MACH-1	spec-MACH.md	2026-12-09	| MACH-1 | A fresh Mac reaches a working operation session from the checklist alone. |
+case	MACH-2	spec-MACH.md	2026-12-09	| MACH-2 | A goal handed to a second machine resumes there, and the first machine stops owning it. |
+case	MACH-3	spec-MACH.md	2026-12-09	| MACH-3 | Quit the app mid-goal. After reopening it, the timers and sessions are back and the goal resumes. |
+case	MACH-4	spec-MACH.md	2026-12-09	| MACH-4 | A step that fails retries up to the limit, then stops with its reason. |
+case	MACH-4	spec-MACH.md	2026-12-09	| MACH-4 | A cloud session that tries to push is refused. |
+case	MACH-4	spec-MACH.md	2026-12-09	| MACH-4 | A restored backup holds no key. |
+case	MACH-5	spec-MACH.md	2026-12-09	| MACH-5 | A new worker starts only inside the start line. |
+case	MACH-5	spec-MACH.md	2026-12-09	| MACH-5 | Past the archive line (`20% free, or swap at 85%`), idle sessions are archived and nothing new starts. |
+case	MACH-5	spec-MACH.md	2026-12-09	| MACH-5 | Past the pause line (`10% free, or swap at 95%`), the lowest-priority building goal is paused with its work committed, not pushed. |
+case	MACH-5	spec-MACH.md	2026-12-09	| MACH-5 | A reading is the lower of two taken a minute apart, so one swing doesn't trigger. |
+case	MACH-5	spec-MACH.md	2026-12-09	| MACH-5 | A machine runs at most one live session for each `2 GB` of memory. |
+case	MACH-6	spec-MACH.md	2026-12-09	| MACH-6 | A ready goal with capacity free gets a worker at once. |
+case	MACH-6	spec-MACH.md	2026-12-09	| MACH-6 | A ready goal held by a limit shows that limit on the board. |
+case	MEANS-1	spec-MEANS.md	2026-12-09	| MEANS-1 | A wiki table regeneration passes a shape check with no reader run, and the record names the form. |
+case	MEANS-2	spec-MEANS.md	2026-12-09	| MEANS-2 | A small goal's review runs on the profile the setting maps to it. |
+case	MEANS-2	spec-MEANS.md	2026-12-09	| MEANS-2 | A step that falls back to another profile warns, and its tokens are recorded under the profile that ran. |
+case	OPER-1	spec-OPER.md	2026-12-09	| OPER-1 | An operation session that tries to merge or edit code is refused by the govern hook. |
+case	OPER-2	spec-OPER.md	2026-12-09	| OPER-2 | A relayed message carries my words unchanged. |
+case	OPER-2	spec-OPER.md	2026-12-09	| OPER-2 | A machine's message is never taken as my approval. |
+case	OPER-3	spec-OPER.md	2026-12-09	| OPER-3 | Each process choice has a number, and the list shows on the board. |
+case	OPER-4	spec-OPER.md	2026-12-09	| OPER-4 | A green pull request left unmerged is acted on at the next check. |
+case	OPER-4	spec-OPER.md	2026-12-09	| OPER-4 | Every wait on the board names its cause and its owner. |
+case	OPER-5	spec-OPER.md	2026-12-09	| OPER-5 | Turning a routine off in the settings stops its next run. |
+case	OPER-5	spec-OPER.md	2026-12-09	| OPER-5 | Publishing leaves a page it didn't write untouched. |
+case	OPER-5	spec-OPER.md	2026-12-09	| OPER-5 | A published change is undone by one command. |
+case	OPER-6	spec-OPER.md	2026-12-09	| OPER-6 | A session near its message cap batches its messages before the cap is reached. |
+case	OPER-6	spec-OPER.md	2026-12-09	| OPER-6 | A step that a guard refused is never sent through another session. |
+case	OPER-7	spec-OPER.md	2026-12-09	| OPER-7 | A goal silent past the limit is acted on, and the action is logged. |
+case	OPER-7	spec-OPER.md	2026-12-09	| OPER-7 | A stand-in guard refuses with "evidence". The goal goes on through the fallback, its record quotes the refusal, and one issue is opened. |
+case	OPER-8	spec-OPER.md	2026-12-09	| OPER-8 | A machine whose log is older than the limit fails health. |
+case	OPER-8	spec-OPER.md	2026-12-09	| OPER-8 | A decision to start a goal cites the log line it read. |
+case	PACK-1	spec-PACK.md	2026-12-09	| PACK-1 | Every GitHub Release carries one package with its version stamped in. |
+case	PACK-1	spec-PACK.md	2026-12-09	| PACK-1 | Two installs of one version are the same byte for byte. |
+case	PACK-2	spec-PACK.md	2026-12-09	| PACK-2 | A fresh install runs a toy goal to a pull request in Claude Code, and again in Codex. |
+case	PACK-3	spec-PACK.md	2026-12-09	| PACK-3 | A machine in an adopting repo, asked to install from main, refuses. |
+case	PACK-3	spec-PACK.md	2026-12-09	| PACK-3 | The board shows each machine's version. |
+case	PACK-4	spec-PACK.md	2026-12-09	| PACK-4 | A replay on a second machine matches the golden result, apart from clock times. |
+case	PIC-1	spec-PIC.md	2026-12-09	| PIC-1 | Every principle and feature appears once on the level 1 picture. |
+case	PIC-2	spec-PIC.md	2026-12-09	| PIC-2 | Each level 2 picture lists the features that support its principle. |
+case	PIC-3	spec-PIC.md	2026-12-09	| PIC-3 | A level 3 picture shows the flow before the requirements. |
+case	PIC-3	spec-PIC.md	2026-12-09	| PIC-3 | A missing requirement is drawn red and dashed. |
+case	PIC-4	spec-PIC.md	2026-12-09	| PIC-4 | A check fails when a feature page's ID is missing from, or invented on, its picture. |
+case	PIC-5	spec-PIC.md	2026-12-09	| PIC-5 | A picture has a legend for its colours. |
+case	PIC-6	spec-PIC.md	2026-12-09	| PIC-6 | A box with no example in the spec shows none. |
+case	PIC-7	spec-PIC.md	2026-12-09	| PIC-7 | Things outside the wall appear only where they cross it. |
+case	PRIN-1	spec-PRIN.md	2026-12-09	| PRIN-1 | A commit that edits a principle's statement with no revision fails the docs check. |
+case	PRIN-1	spec-PRIN.md	2026-12-09	| PRIN-1 | A principle with no headline measure fails the docs check. |
+case	PRIN-2	spec-PRIN.md	2026-12-09	| PRIN-2 | A feature listed under two principles, or under none, fails the docs check. |
+case	PRIN-2	spec-PRIN.md	2026-12-09	| PRIN-2 | A feature added to a principle that is already at its limit is refused. |
+case	PRIN-2	spec-PRIN.md	2026-12-09	| PRIN-2 | A feature with nothing under Where it runs fails the docs check. |
+case	PRIN-3	spec-PRIN.md	2026-12-09	| PRIN-3 | A non-functional requirement with no aspect named fails the docs check. |
+case	PRIN-3	spec-PRIN.md	2026-12-09	| PRIN-3 | Two requirements for the same concept and aspect fail the docs check. |
+case	PRIN-4	spec-PRIN.md	2026-12-09	| PRIN-4 | A headline measure with no target fails the docs check. |
+case	PRIN-4	spec-PRIN.md	2026-12-09	| PRIN-4 | A question to me that names a file, a tool flag or a setting is counted, and the count shows on the board. |
+case	PRIN-4	spec-PRIN.md	2026-12-09	| PRIN-4 | A principle's adoption figure is the average of its features' figures, and a hand-edited one fails the docs check. |
+case	PRIN-5	spec-PRIN.md	2026-12-09	| PRIN-5 | A hand-edited figure in README fails the docs check. |
+case	PRIN-5	spec-PRIN.md	2026-12-09	| PRIN-5 | README and Home render the same principle sections. |
+case	PRIN-5	spec-PRIN.md	2026-12-09	| PRIN-5 | Refreshing today's values on Home changes no file on main. |
+case	PRIN-6	spec-PRIN.md	2026-12-09	| PRIN-6 | A measure older than `1 day` shows as stale on the board. |
+case	PRIN-7	spec-PRIN.md	2026-12-09	| PRIN-7 | A principle beyond the limit fails the docs check. |
+case	PRIN-7	spec-PRIN.md	2026-12-09	| PRIN-7 | A statement one sentence over the limit fails the docs check. |
+case	PRTS-1	spec-PRTS.md	2026-12-09	| PRTS-1 | A change to one script runs that script's tests and nothing unrelated. |
+case	PRTS-2	spec-PRTS.md	2026-12-09	| PRTS-2 | Rerunning a PR with no change reuses every result. |
+case	PRTS-3	spec-PRTS.md	2026-12-09	| PRTS-3 | A toy job with one test over its limit doesn't end green. |
+case	PRTS-4	spec-PRTS.md	2026-12-09	| PRTS-4 | A PR's tests finish within the limit, split across jobs. |
+case	QUEUE-1	spec-QUEUE.md	2026-12-09	| QUEUE-1 | A green PR is in the queue within `2 minutes`. |
+case	QUEUE-2	spec-QUEUE.md	2026-12-09	| QUEUE-2 | A merge leaves another ready PR's checks in place. |
+case	QUEUE-3	spec-QUEUE.md	2026-12-09	| QUEUE-3 | Two goals open PRs at the same moment; both open. |
+case	QUEUE-4	spec-QUEUE.md	2026-12-09	| QUEUE-4 | A green PR in a quiet queue reaches main within the limit. |
+case	QUICK-1	spec-QUICK.md	2026-12-09	| QUICK-1 | A push with a private word or an over-size file is refused before it leaves the machine. |
+case	QUICK-2	spec-QUICK.md	2026-12-09	| QUICK-2 | A Python script with an unused import fails Ruff. |
+case	QUICK-2	spec-QUICK.md	2026-12-09	| QUICK-2 | A shell script with an unquoted variable fails ShellCheck. |
+case	QUICK-3	spec-QUICK.md	2026-12-09	| QUICK-3 | With GitHub available, a goal reaches its PR without a local lane. |
+case	QUICK-4	spec-QUICK.md	2026-12-09	| QUICK-4 | The quick checks on a typical goal finish within the limit. |
+case	QUICK-5	spec-QUICK.md	2026-12-09	| QUICK-5 | Given a change that reaches one GitHub-runnable row and one skips-list row, when the goal's test step runs, then only the skips-list row runs on the machine, and the merge waits for the full GitHub run on the exact head. |
+case	QUICK-5	spec-QUICK.md	2026-12-09	| QUICK-5 | Given GitHub is unavailable, when the test step runs, then the old local lane runs and the record says why. |
+case	QUICK-5	spec-QUICK.md	2026-12-09	| QUICK-5 | Given a change that reaches one L0 row, one L1 row and one L2 row, when its pull request runs, then the L0 and L1 rows run and the L2 row does not; the L2 row is proven by the full GitHub run on the exact commit before the promotion. |
+case	RED-1	spec-RED.md	2026-12-09	| RED-1 | A pass runs a real reviewer even when nothing on GitHub has changed. |
+case	RED-1	spec-RED.md	2026-12-09	| RED-1 | A red-team reviewer that tries to write is stopped. |
+case	RED-2	spec-RED.md	2026-12-09	| RED-2 | The top risk comes from a premortem, and names its likelihood, its impact and its owner. |
+case	RED-2	spec-RED.md	2026-12-09	| RED-2 | An assumption the plan rests on is checked against GitHub, and a failed one is listed. |
+case	RED-2	spec-RED.md	2026-12-09	| RED-2 | The issue that blocks most is the step holding the oldest items on the board. |
+case	RED-2	spec-RED.md	2026-12-09	| RED-2 | A dependency names what is waited for and who owns it. |
+case	RED-3	spec-RED.md	2026-12-09	| RED-3 | A principle whose measure misses its target gets a failing verdict, naming the goal or task behind it. |
+case	RED-4	spec-RED.md	2026-12-09	| RED-4 | Each suggestion is answered as taken or why not in the same pass, and both show on the board. |
+case	RED-4	spec-RED.md	2026-12-09	| RED-4 | A finding the check disproves is marked wrong, with the evidence. |
+case	RED-5	spec-RED.md	2026-12-09	| RED-5 | An unchanged item shows once, with how many passes it has stood. |
+case	RED-6	spec-RED.md	2026-12-09	| RED-6 | Given a goal whose plan is fixed after its red-team pass, when its build starts, then no second pass runs, and the build's review lists the fixes it checked. |
+case	RED-6	spec-RED.md	2026-12-09	| RED-6 | Given a goal with no red-team pass on the plan it is about to build, when its build starts, then the build gate refuses it and names the missing pass. |
+case	RED-7	spec-RED.md	2026-12-09	| RED-7 | Given three breaks, one that would turn a test red, one about wording and one that weakens a test, when the goal's plan is gated, then the first is fixed in the plan, the second becomes a deliver-first line, and the goal waits only on the third. |
+case	RED-7	spec-RED.md	2026-12-09	| RED-7 | Given a break about wording in a goal that touches a workflow file, when it is classified, then it isn't on the safety list, because the path alone doesn't make it a safety subject. |
+case	REVW-1	spec-REVW.md	2026-12-09	| REVW-1 | A plan with no reviewer pass can't start its build. |
+case	REVW-1	spec-REVW.md	2026-12-09	| REVW-1 | A report that claims done with no reviewer pass is refused. |
+case	REVW-2	spec-REVW.md	2026-12-09	| REVW-2 | A review started inside the builder's session is refused. |
+case	REVW-2	spec-REVW.md	2026-12-09	| REVW-2 | A reviewer that tries to edit the change is stopped. |
+case	REVW-3	spec-REVW.md	2026-12-09	| REVW-3 | A failed review lists each gap, and the goal goes back to build. |
+case	REVW-3	spec-REVW.md	2026-12-09	| REVW-3 | A verdict with no reason is refused. |
+case	REVW-4	spec-REVW.md	2026-12-09	| REVW-4 | Three stand-in reviews of 2, 4 and 6 minutes produce a ready plan in under 8 minutes. |
+case	RLS-1	spec-RLS.md	2026-12-09	| RLS-1 | Cutting a patch that adds a feature is refused. |
+case	RLS-1	spec-RLS.md	2026-12-09	| RLS-1 | A release never takes a version that already exists as a tag: it picks the next version after the newest of VERSION and the existing tags, and a tag that appears during the release (a race) still refuses it. |
+case	RLS-2	spec-RLS.md	2026-12-09	| RLS-2 | A milestone for a minor with no approved brief page starts no task. |
+case	RLS-2	spec-RLS.md	2026-12-09	| RLS-2 | A task issue put in the milestone shows on the milestone's page with no edit to the brief. |
+case	RLS-2	spec-RLS.md	2026-12-09	| RLS-2 | A pull request that changes a brief can't merge without my approving review. |
+case	RLS-3	spec-RLS.md	2026-12-09	| RLS-3 | A feature task in no milestone builds green but can't merge. Once I put it in an approved milestone, it merges. |
+case	RLS-3	spec-RLS.md	2026-12-09	| RLS-3 | A fix merges to main with no milestone. |
+case	RLS-3	spec-RLS.md	2026-12-09	| RLS-3 | A fix whose diff changes Reviewed text is refused as a fix. |
+case	RLS-3	spec-RLS.md	2026-12-09	| RLS-3 | With an unreleased feature on main, a fix already on main is cherry-picked onto production and cut as a patch. |
+case	RLS-3	spec-RLS.md	2026-12-09	| RLS-3 | A change that isn't on main is never cherry-picked onto production. |
+case	RLS-3	spec-RLS.md	2026-12-09	| RLS-3 | The loop moving an approved task to another milestone is refused. |
+case	RLS-4	spec-RLS.md	2026-12-09	| RLS-4 | Merging a goal changes main and creates no tag. |
+case	RLS-4	spec-RLS.md	2026-12-09	| RLS-4 | A push to production from anything but the release workflow is refused by its ruleset. |
+case	RLS-4	spec-RLS.md	2026-12-09	| RLS-4 | After a cut, production, the new tag and the GitHub Release all point at the same commit. |
+case	RLS-4	spec-RLS.md	2026-12-09	| RLS-4 | The GitHub Release lists every task in it, with its merged pull requests. |
+case	RLS-4	spec-RLS.md	2026-12-09	| RLS-4 | An adopting repo installs only a version that is on production. |
+case	RLS-4	spec-RLS.md	2026-12-09	| RLS-4 | The template's own loop runs its tools from `main`, and changing that one setting to production puts it on the last release. |
+case	RLS-5	spec-RLS.md	2026-12-09	| RLS-5 | Closing a milestone with one task still running cuts nothing, and the milestone reopens with the reason. |
+case	RLS-5	spec-RLS.md	2026-12-09	| RLS-5 | Cutting any release while the full test set is red, or hasn't run on that commit, is refused. |
+case	RLS-5	spec-RLS.md	2026-12-09	| RLS-5 | Cutting a release while a known-red entry added by a branch remains is refused. |
+case	RLS-5	spec-RLS.md	2026-12-09	| RLS-5 | Cutting a minor with an open deliver-first line is refused, and I get the one list. |
+case	RLS-5	spec-RLS.md	2026-12-09	| RLS-5 | A major's release job waits in its GitHub environment until I approve it. |
+case	RLS-6	spec-RLS.md	2026-12-09	| RLS-6 | A toy release whose last task merges with a green gate is tagged within `10 minutes`. |
+case	RLS-7	spec-RLS.md	2026-12-09	| RLS-7 | A toy release past its due date shows as missed, with its cause and a new date. |
+case	RLS-7	spec-RLS.md	2026-12-09	| RLS-7 | Moving a milestone's due date later keeps the first date on record. |
+case	SAFE-1	spec-SAFE.md	2026-12-09	| SAFE-1 | A goal that would delete what can't be restored is marked with its class at the freeze. |
+case	SAFE-2	spec-SAFE.md	2026-12-09	| SAFE-2 | A small goal that would spend money is sized large and waits for my word. |
+case	SAFE-2	spec-SAFE.md	2026-12-09	| SAFE-2 | A message relayed by the operation session doesn't count as my word for a class. |
+case	SAFE-3	spec-SAFE.md	2026-12-09	| SAFE-3 | A settings change that removes a safety class is refused. |
+case	SAFE-3	spec-SAFE.md	2026-12-09	| SAFE-3 | A light form that skips a safety class is refused when the table is read. |
+case	SCAN-1	spec-SCAN.md	2026-12-09	| SCAN-1 | A comment with a planted private name is refused before it's posted. |
+case	SCAN-1	spec-SCAN.md	2026-12-09	| SCAN-1 | A commit with a planted private name is refused. |
+case	SCAN-2	spec-SCAN.md	2026-12-09	| SCAN-2 | A commit that adds the private list is refused. |
+case	SCAN-2	spec-SCAN.md	2026-12-09	| SCAN-2 | A GitHub Actions run sees an empty private list. |
+case	SCAN-3	spec-SCAN.md	2026-12-09	| SCAN-3 | A backup holds no key and no private list. |
+case	SCAN-3	spec-SCAN.md	2026-12-09	| SCAN-3 | The package built at a release holds no private file. |
+case	SCAN-4	spec-SCAN.md	2026-12-09	| SCAN-4 | A refusal for a planted private name shows the file and the line, not the name. |
+case	SIZE-1	spec-SIZE.md	2026-12-09	| SIZE-1 | A new goal inside the small line with no gate is sized small with its reason, and its checks start without a question to me. |
+case	SIZE-1	spec-SIZE.md	2026-12-09	| SIZE-1 | A small goal whose diff passes the small line is re-sized, and the added checks run before its PR. |
+case	SIZE-1	spec-SIZE.md	2026-12-09	| SIZE-1 | A goal that touches a safety class is sized large. |
+case	SIZE-1	spec-SIZE.md	2026-12-09	| SIZE-1 | My line sizes a goal up; the board shows the new size with my words. |
+case	SIZE-2	spec-SIZE.md	2026-12-09	| SIZE-2 | A small goal's record shows exactly the table's checks for small, each in its named form. |
+case	SIZE-2	spec-SIZE.md	2026-12-09	| SIZE-2 | A pull request that changes the table needs my approving review. |
+case	SIZE-3	spec-SIZE.md	2026-12-09	| SIZE-3 | A table row that skips the PR's reached-test run for small goals is refused when settings are read. |
+case	SIZE-4	spec-SIZE.md	2026-12-09	| SIZE-4 | A medium goal's red team runs light; its record names the form and shows one pass. |
+case	SIZE-5	spec-SIZE.md	2026-12-09	| SIZE-5 | A goal whose PR gets a reached-test run on GitHub records no local test run, and names that run as the cover. |
+case	SIZE-6	spec-SIZE.md	2026-12-09	| SIZE-6 | Three goals skip a check; the release lists all three, and a cut that requires it runs it first. |
+case	TASK-1	spec-TASK.md	2026-12-09	| TASK-1 | A task issue that I neither opened nor labelled approved doesn't start. |
+case	TASK-1	spec-TASK.md	2026-12-09	| TASK-1 | A brief edited by anyone but me stops the task until I approve it again. |
+case	TASK-1	spec-TASK.md	2026-12-09	| TASK-1 | A task that points at an Unreviewed requirement can't start. |
+case	TASK-2	spec-TASK.md	2026-12-09	| TASK-2 | Open an issue as a task. It shows on the board as queued, by name. |
+case	TASK-2	spec-TASK.md	2026-12-09	| TASK-2 | A task's goals show under it on the board, each with its state. |
+case	TASK-3	spec-TASK.md	2026-12-09	| TASK-3 | A task naming another can't start until that one is done. Two tasks with no dependency can both be running at once. |
+case	TASK-4	spec-TASK.md	2026-12-09	| TASK-4 | A task whose last goal is still open can't be closed as done. |
+case	TASK-4	spec-TASK.md	2026-12-09	| TASK-4 | A task whose requirement misses its target on main can't be closed as done. |
+case	TASK-4	spec-TASK.md	2026-12-09	| TASK-4 | Merging one of a task's goals closes that goal's sub-issue and leaves the task's issue open. |
+case	TASK-5	spec-TASK.md	2026-12-09	| TASK-5 | A toy task at its limit starts no new goal and asks one question with the three choices. |
+case	TASK-5	spec-TASK.md	2026-12-09	| TASK-5 | A toy task at `80%` of its limit shows a warning on the board. |
+case	TASK-6	spec-TASK.md	2026-12-09	| TASK-6 | A toy task past its ETA shows as missed, with its cause and a new ETA. |
+case	TASK-7	spec-TASK.md	2026-12-09	| TASK-7 | The board shows each task's spend against its limit. |
+row	no-done-line-refused	regression.tsv	2026-12-09	description kept in regression.tsv
+row	pending-waits	regression.tsv	2026-12-09	description kept in regression.tsv
+row	stale-found	regression.tsv	2026-12-09	description kept in regression.tsv
+row	refuse-replace	regression.tsv	2026-12-09	description kept in regression.tsv
+row	dependency-held	regression.tsv	2026-12-09	description kept in regression.tsv
+row	retired-leaves-waiting	regression.tsv	2026-12-09	description kept in regression.tsv
+row	unproven-blocks	regression.tsv	2026-12-09	description kept in regression.tsv
+row	known-no-block	regression.tsv	2026-12-09	description kept in regression.tsv
+row	no-line-in-governor	regression.tsv	2026-12-09	description kept in regression.tsv
+row	frozen-done-lines	regression.tsv	2026-12-09	description kept in regression.tsv
+row	stop-after-3-tries	regression.tsv	2026-12-09	description kept in regression.tsv
+row	one-failure	regression.tsv	2026-12-09	description kept in regression.tsv
+row	one-link	regression.tsv	2026-12-09	description kept in regression.tsv
+row	refused-unmet	regression.tsv	2026-12-09	description kept in regression.tsv
+row	breaking-asks	regression.tsv	2026-12-09	description kept in regression.tsv
+row	failed-waits-mender	regression.tsv	2026-12-09	description kept in regression.tsv
+row	same-lines	regression.tsv	2026-12-09	description kept in regression.tsv
+row	milestones-once	regression.tsv	2026-12-09	description kept in regression.tsv
+row	no-token-would	regression.tsv	2026-12-09	description kept in regression.tsv
+row	repeat-no-second	regression.tsv	2026-12-09	description kept in regression.tsv
+row	auto-approved	regression.tsv	2026-12-09	description kept in regression.tsv
+row	worker-refuses	regression.tsv	2026-12-09	description kept in regression.tsv
+row	one-way-to-run	regression.tsv	2026-12-09	description kept in regression.tsv
+row	stuck-stays-top	regression.tsv	2026-12-09	description kept in regression.tsv
+row	settings-reference	regression.tsv	2026-12-09	description kept in regression.tsv
+row	wiki-release	regression.tsv	2026-12-09	description kept in regression.tsv
+row	page-shape	regression.tsv	2026-12-09	description kept in regression.tsv
+row	review-dated	regression.tsv	2026-12-09	description kept in regression.tsv
+row	ci-summary	regression.tsv	2026-12-09	description kept in regression.tsv
+row	schedule-setting	regression.tsv	2026-12-09	description kept in regression.tsv
+row	bad-schedule-refused	regression.tsv	2026-12-09	description kept in regression.tsv
+row	every-row-described	regression.tsv	2026-12-09	description kept in regression.tsv
+row	auto-release	regression.tsv	2026-12-09	description kept in regression.tsv
+row	template-sheet	regression.tsv	2026-12-09	description kept in regression.tsv
+row	untested-listed	regression.tsv	2026-12-09	description kept in regression.tsv
+row	operate-all	regression.tsv	2026-12-09	description kept in regression.tsv
+row	status-roadmap-features	regression.tsv	2026-12-09	description kept in regression.tsv
+row	adopt-set-1	regression.tsv	2026-12-09	description kept in regression.tsv
+row	adopt-set-3	regression.tsv	2026-12-09	description kept in regression.tsv
+row	adopt-set-5	regression.tsv	2026-12-09	description kept in regression.tsv
+row	status-graph-order	regression.tsv	2026-12-09	description kept in regression.tsv
+row	status-graph-board	regression.tsv	2026-12-09	description kept in regression.tsv
+row	scripts-no-hang	regression.tsv	2026-12-09	description kept in regression.tsv
+row	wiki-release-pycache	regression.tsv	2026-12-09	description kept in regression.tsv
+row	defect-wording	regression.tsv	2026-12-09	description kept in regression.tsv
+row	defect-flow-steps	regression.tsv	2026-12-09	description kept in regression.tsv
+row	defect-categories	regression.tsv	2026-12-09	description kept in regression.tsv
+row	defect-health	regression.tsv	2026-12-09	description kept in regression.tsv
+row	cost-time-warn	regression.tsv	2026-12-09	description kept in regression.tsv
+row	judge-section-format	regression.tsv	2026-12-09	description kept in regression.tsv
+row	setup-both-halves	regression.tsv	2026-12-09	description kept in regression.tsv
+row	stale-groups-defect	regression.tsv	2026-12-09	description kept in regression.tsv
+row	docs-counts-issue-39	regression.tsv	2026-12-09	description kept in regression.tsv
+row	session-assign	regression.tsv	2026-12-09	description kept in regression.tsv
+row	session-board-issue98	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lanes-reuse	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lanes-pr-affected	regression.tsv	2026-12-09	description kept in regression.tsv
+row	prd-section-order	regression.tsv	2026-12-09	description kept in regression.tsv
+row	prd-lock-four	regression.tsv	2026-12-09	description kept in regression.tsv
+row	prd-scenarios	regression.tsv	2026-12-09	description kept in regression.tsv
+row	prd-repo-green	regression.tsv	2026-12-09	description kept in regression.tsv
+row	board-estimates-overrun	regression.tsv	2026-12-09	description kept in regression.tsv
+row	skill-size-116	regression.tsv	2026-12-09	description kept in regression.tsv
+row	skill-kept	regression.tsv	2026-12-09	description kept in regression.tsv
+row	report-header	regression.tsv	2026-12-09	description kept in regression.tsv
+row	preview-writes-nothing	regression.tsv	2026-12-09	description kept in regression.tsv
+row	reply-hook-blocks	regression.tsv	2026-12-09	description kept in regression.tsv
+row	reply-hook-scope	regression.tsv	2026-12-09	description kept in regression.tsv
+row	reply-hook-mon5-wording	regression.tsv	2026-12-09	description kept in regression.tsv
+row	held-stale-next	regression.tsv	2026-12-09	description kept in regression.tsv
+row	report-done-final	regression.tsv	2026-12-09	description kept in regression.tsv
+row	toy-no-leftovers	regression.tsv	2026-12-09	description kept in regression.tsv
+row	depth-condensed-refused	regression.tsv	2026-12-09	description kept in regression.tsv
+row	depth-on-board	regression.tsv	2026-12-09	description kept in regression.tsv
+row	depth-in-pr-body	regression.tsv	2026-12-09	description kept in regression.tsv
+row	depth-setup	regression.tsv	2026-12-09	description kept in regression.tsv
+row	held-all	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lanes-headers	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lanes-declared	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lanes-wide-parity	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lanes-trace-check	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lanes-trace	regression.tsv	2026-12-09	description kept in regression.tsv
+row	hlt6-controls-fire	regression.tsv	2026-12-09	description kept in regression.tsv
+row	hlt6-refused	regression.tsv	2026-12-09	description kept in regression.tsv
+row	hlt6-branches	regression.tsv	2026-12-09	description kept in regression.tsv
+row	summary-only-real-rows	regression.tsv	2026-12-09	description kept in regression.tsv
+row	reg2-wording	regression.tsv	2026-12-09	description kept in regression.tsv
+row	known-recorded	regression.tsv	2026-12-09	description kept in regression.tsv
+row	local-row-env	regression.tsv	2026-12-09	description kept in regression.tsv
+row	reply-hook-checkin-123	regression.tsv	2026-12-09	description kept in regression.tsv
+row	format-home	regression.tsv	2026-12-09	description kept in regression.tsv
+row	format-frontdoor	regression.tsv	2026-12-09	description kept in regression.tsv
+row	tests-page-stale	regression.tsv	2026-12-09	description kept in regression.tsv
+row	format-key	regression.tsv	2026-12-09	description kept in regression.tsv
+row	runs-sha	regression.tsv	2026-12-09	description kept in regression.tsv
+row	docs-check-speed	regression.tsv	2026-12-09	description kept in regression.tsv
+row	docs-check-same	regression.tsv	2026-12-09	description kept in regression.tsv
+row	aut-defect-issue	regression.tsv	2026-12-09	description kept in regression.tsv
+row	reg-defect-label	regression.tsv	2026-12-09	description kept in regression.tsv
+row	reg-same-env	regression.tsv	2026-12-09	description kept in regression.tsv
+row	aut-digest-create	regression.tsv	2026-12-09	description kept in regression.tsv
+row	aut-regression-off	regression.tsv	2026-12-09	description kept in regression.tsv
+row	ls-plist	regression.tsv	2026-12-09	description kept in regression.tsv
+row	ls-private-tick	regression.tsv	2026-12-09	description kept in regression.tsv
+row	ls-private-no-workflow	regression.tsv	2026-12-09	description kept in regression.tsv
+row	ls-narrow-triggers	regression.tsv	2026-12-09	description kept in regression.tsv
+row	ls-log-bounded	regression.tsv	2026-12-09	description kept in regression.tsv
+row	ls-judge-login	regression.tsv	2026-12-09	description kept in regression.tsv
+row	ls-usage-steps	regression.tsv	2026-12-09	description kept in regression.tsv
+row	ls-nothing-in-repo	regression.tsv	2026-12-09	description kept in regression.tsv
+row	ls-size-budget	regression.tsv	2026-12-09	description kept in regression.tsv
+row	migration-clean	regression.tsv	2026-12-09	description kept in regression.tsv
+row	migration-base-config	regression.tsv	2026-12-09	description kept in regression.tsv
+row	migration-robustness	regression.tsv	2026-12-09	description kept in regression.tsv
+row	st-pass	regression.tsv	2026-12-09	description kept in regression.tsv
+row	st-public-zero	regression.tsv	2026-12-09	description kept in regression.tsv
+row	st-union-contexts	regression.tsv	2026-12-09	description kept in regression.tsv
+row	st-setup-readonly	regression.tsv	2026-12-09	description kept in regression.tsv
+row	est-area	regression.tsv	2026-12-09	description kept in regression.tsv
+row	est-pace	regression.tsv	2026-12-09	description kept in regression.tsv
+row	est-stalled	regression.tsv	2026-12-09	description kept in regression.tsv
+row	est-big-goal	regression.tsv	2026-12-09	description kept in regression.tsv
+row	docs-guide-page-issue-125	regression.tsv	2026-12-09	description kept in regression.tsv
+row	docs-milestone-line-issue-130	regression.tsv	2026-12-09	description kept in regression.tsv
+row	docs-locked-hint-issue-133	regression.tsv	2026-12-09	description kept in regression.tsv
+row	guards-rule-start	regression.tsv	2026-12-09	description kept in regression.tsv
+row	guards-resume	regression.tsv	2026-12-09	description kept in regression.tsv
+row	guards-worker-role	regression.tsv	2026-12-09	description kept in regression.tsv
+row	guards-extra	regression.tsv	2026-12-09	description kept in regression.tsv
+row	mon4-checkin-no-board	regression.tsv	2026-12-09	description kept in regression.tsv
+row	mon6-merged-frees	regression.tsv	2026-12-09	description kept in regression.tsv
+row	mon7-govern-blocks	regression.tsv	2026-12-09	description kept in regression.tsv
+row	mon11-full-auto	regression.tsv	2026-12-09	description kept in regression.tsv
+row	mon12-pool	regression.tsv	2026-12-09	description kept in regression.tsv
+row	deps-graph-94	regression.tsv	2026-12-09	description kept in regression.tsv
+row	slot-pool-112	regression.tsv	2026-12-09	description kept in regression.tsv
+row	merged-frees-175	regression.tsv	2026-12-09	description kept in regression.tsv
+row	aut-email-mail	regression.tsv	2026-12-09	description kept in regression.tsv
+row	aut-email-secrets	regression.tsv	2026-12-09	description kept in regression.tsv
+row	aut-email-rounds	regression.tsv	2026-12-09	description kept in regression.tsv
+row	aut-email-file	regression.tsv	2026-12-09	description kept in regression.tsv
+row	builtin-flow	regression.tsv	2026-12-09	description kept in regression.tsv
+row	sync-check-preview	regression.tsv	2026-12-09	description kept in regression.tsv
+row	entry-stale	regression.tsv	2026-12-09	description kept in regression.tsv
+row	agents-wire	regression.tsv	2026-12-09	description kept in regression.tsv
+row	hlt2-twelve-groups	regression.tsv	2026-12-09	description kept in regression.tsv
+row	hlt4-feature-milestones	regression.tsv	2026-12-09	description kept in regression.tsv
+row	hlt1-same-answer	regression.tsv	2026-12-09	description kept in regression.tsv
+row	health-tokens-124	regression.tsv	2026-12-09	description kept in regression.tsv
+row	judge-cause-158	regression.tsv	2026-12-09	description kept in regression.tsv
+row	worker-save-159	regression.tsv	2026-12-09	description kept in regression.tsv
+row	health-not-enforced-warn	regression.tsv	2026-12-09	description kept in regression.tsv
+row	health-unreviewed-warn-issue-118	regression.tsv	2026-12-09	description kept in regression.tsv
+row	two-lanes-toy-435	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-line-rows-128	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lane-limit-150	regression.tsv	2026-12-09	description kept in regression.tsv
+row	red-race-135	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lane-last-152	regression.tsv	2026-12-09	description kept in regression.tsv
+row	head-moved-168	regression.tsv	2026-12-09	description kept in regression.tsv
+row	tables-prep-151	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lane-control-all	regression.tsv	2026-12-09	description kept in regression.tsv
+row	operate-wait-99	regression.tsv	2026-12-09	description kept in regression.tsv
+row	operate-10-under-load	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-lines-warning-143	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lanes-trace-hook-173	regression.tsv	2026-12-09	description kept in regression.tsv
+row	narrow-root-172	regression.tsv	2026-12-09	description kept in regression.tsv
+row	repo-narrow-178	regression.tsv	2026-12-09	description kept in regression.tsv
+row	tiers-unmapped-qa-pr	regression.tsv	2026-12-09	description kept in regression.tsv
+row	workflow-goal-to-release	regression.tsv	2026-12-09	description kept in regression.tsv
+row	workflow-kind-shown	regression.tsv	2026-12-09	description kept in regression.tsv
+row	defect-owed-branch-proved	regression.tsv	2026-12-09	description kept in regression.tsv
+row	flaky-marked	regression.tsv	2026-12-09	description kept in regression.tsv
+row	suite-time-recorded	regression.tsv	2026-12-09	description kept in regression.tsv
+row	ci-target-input	regression.tsv	2026-12-09	description kept in regression.tsv
+row	merge-guard-base-head	regression.tsv	2026-12-09	description kept in regression.tsv
+row	release-lists-fixes	regression.tsv	2026-12-09	description kept in regression.tsv
+row	reopened-shows-failing	regression.tsv	2026-12-09	description kept in regression.tsv
+row	health-timing	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lane-ports-tmpdir	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lane-messages-table	regression.tsv	2026-12-09	description kept in regression.tsv
+row	deploy-section-optional	regression.tsv	2026-12-09	description kept in regression.tsv
+row	pull-ff-only-passes	regression.tsv	2026-12-09	description kept in regression.tsv
+row	merge-reach-fail-closed	regression.tsv	2026-12-09	description kept in regression.tsv
+row	goal-levels-nightly	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lane-over-minutes	regression.tsv	2026-12-09	description kept in regression.tsv
+row	row-timeout-holds	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lane-start-mark-once	regression.tsv	2026-12-09	description kept in regression.tsv
+row	pr-commit-scope	regression.tsv	2026-12-09	description kept in regression.tsv
+row	reg7-floor-test	regression.tsv	2026-12-09	description kept in regression.tsv
+row	del8-floor-step	regression.tsv	2026-12-09	description kept in regression.tsv
+row	reg7-unmapped-tier	regression.tsv	2026-12-09	description kept in regression.tsv
+row	reg7-prep-setting	regression.tsv	2026-12-09	description kept in regression.tsv
+row	del8-prep-board	regression.tsv	2026-12-09	description kept in regression.tsv
+row	del6-depth-by-size	regression.tsv	2026-12-09	description kept in regression.tsv
+row	del5-patch-default	regression.tsv	2026-12-09	description kept in regression.tsv
+row	del7-kill-resume	regression.tsv	2026-12-09	description kept in regression.tsv
+row	del8-board-over	regression.tsv	2026-12-09	description kept in regression.tsv
+row	del9-pr-refuses	regression.tsv	2026-12-09	description kept in regression.tsv
+row	del9-merge-refuses	regression.tsv	2026-12-09	description kept in regression.tsv
+row	del9-scan-sites	regression.tsv	2026-12-09	description kept in regression.tsv
+row	issue-38-verdicts	regression.tsv	2026-12-09	description kept in regression.tsv
+row	issue-117-github-touches	regression.tsv	2026-12-09	description kept in regression.tsv
+row	issue-117-bind-self	regression.tsv	2026-12-09	description kept in regression.tsv
+row	issue-129-docs-published	regression.tsv	2026-12-09	description kept in regression.tsv
+row	est-backtest-loo	regression.tsv	2026-12-09	description kept in regression.tsv
+row	est-backtest-speed	regression.tsv	2026-12-09	description kept in regression.tsv
+row	del9-lane-part-no-path	regression.tsv	2026-12-09	description kept in regression.tsv
+row	hlt7-fast-check	regression.tsv	2026-12-09	description kept in regression.tsv
+row	no-milestone-issue-ok	regression.tsv	2026-12-09	description kept in regression.tsv
+row	no-milestone-page-ok	regression.tsv	2026-12-09	description kept in regression.tsv
+row	home-milestone-optional	regression.tsv	2026-12-09	description kept in regression.tsv
+row	pr-no-milestone	regression.tsv	2026-12-09	description kept in regression.tsv
+row	regression-issue-no-milestone	regression.tsv	2026-12-09	description kept in regression.tsv
+row	digest-no-milestone	regression.tsv	2026-12-09	description kept in regression.tsv
+row	setup-no-milestone-step	regression.tsv	2026-12-09	description kept in regression.tsv
+row	milestone-v1-free-form	regression.tsv	2026-12-09	description kept in regression.tsv
+row	milestone-wording-unreviewed	regression.tsv	2026-12-09	description kept in regression.tsv
+row	milestone-rows-seen-red	regression.tsv	2026-12-09	description kept in regression.tsv
+row	set8-hooks	regression.tsv	2026-12-09	description kept in regression.tsv
+row	worker-push-guard-refuse	regression.tsv	2026-12-09	description kept in regression.tsv
+row	worker-push-guard-allow	regression.tsv	2026-12-09	description kept in regression.tsv
+row	worker-push-guard-unaffected	regression.tsv	2026-12-09	description kept in regression.tsv
+row	size-140	regression.tsv	2026-12-09	description kept in regression.tsv
+row	pods-docs	regression.tsv	2026-12-09	description kept in regression.tsv
+row	pods-owner	regression.tsv	2026-12-09	description kept in regression.tsv
+row	pods-lock	regression.tsv	2026-12-09	description kept in regression.tsv
+row	pods-independent	regression.tsv	2026-12-09	description kept in regression.tsv
+row	pods-blocks	regression.tsv	2026-12-09	description kept in regression.tsv
+row	pods-size	regression.tsv	2026-12-09	description kept in regression.tsv
+row	mon13-two-layers	regression.tsv	2026-12-09	description kept in regression.tsv
+row	mon14-repo-blocks	regression.tsv	2026-12-09	description kept in regression.tsv
+row	mon15-pod-owner	regression.tsv	2026-12-09	description kept in regression.tsv
+row	codex-ro-home	regression.tsv	2026-12-09	description kept in regression.tsv
+row	codex-key-commands	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lane-tmpdir-outside-repo	regression.tsv	2026-12-09	description kept in regression.tsv
+row	set1-health-bracket	regression.tsv	2026-12-09	description kept in regression.tsv
+row	set1-docs-format	regression.tsv	2026-12-09	description kept in regression.tsv
+row	set2-layers-show	regression.tsv	2026-12-09	description kept in regression.tsv
+row	adopt-fixture-existing-checks	regression.tsv	2026-12-09	description kept in regression.tsv
+row	setup-fit	regression.tsv	2026-12-09	description kept in regression.tsv
+row	set8-local-setting-refused	regression.tsv	2026-12-09	description kept in regression.tsv
+row	setup-zero-tests-119	regression.tsv	2026-12-09	description kept in regression.tsv
+row	setup-refusal-writes-120	regression.tsv	2026-12-09	description kept in regression.tsv
+row	guards-null-report-reset	regression.tsv	2026-12-09	description kept in regression.tsv
+row	guards-null-report-writers	regression.tsv	2026-12-09	description kept in regression.tsv
+row	guards-null-report-nofiles	regression.tsv	2026-12-09	description kept in regression.tsv
+row	settings-overridden	regression.tsv	2026-12-09	description kept in regression.tsv
+row	settings-default-row	regression.tsv	2026-12-09	description kept in regression.tsv
+row	settings-template-line	regression.tsv	2026-12-09	description kept in regression.tsv
+row	settings-refresh	regression.tsv	2026-12-09	description kept in regression.tsv
+row	settings-entry	regression.tsv	2026-12-09	description kept in regression.tsv
+row	automation-missing-workflow	regression.tsv	2026-12-09	description kept in regression.tsv
+row	plan-calls-flat	regression.tsv	2026-12-09	description kept in regression.tsv
+row	plan-identity	regression.tsv	2026-12-09	description kept in regression.tsv
+row	plan-sizes	regression.tsv	2026-12-09	description kept in regression.tsv
+row	plan-cache-key	regression.tsv	2026-12-09	description kept in regression.tsv
+row	plan-seconds-nightly	regression.tsv	2026-12-09	description kept in regression.tsv
+row	guards-null-report-bind-mend	regression.tsv	2026-12-09	description kept in regression.tsv
+row	runbook-good	regression.tsv	2026-12-09	description kept in regression.tsv
+row	runbook-registry	regression.tsv	2026-12-09	description kept in regression.tsv
+row	pending-none-goes-on	regression.tsv	2026-12-09	description kept in regression.tsv
+row	pending-real-waits	regression.tsv	2026-12-09	description kept in regression.tsv
+row	package-win-parity-1397	regression.tsv	2026-12-09	description kept in regression.tsv
+row	package-win-stdin-1397	regression.tsv	2026-12-09	description kept in regression.tsv
+row	package-hang-stdin	regression.tsv	2026-12-09	description kept in regression.tsv
+row	package-hang-bound	regression.tsv	2026-12-09	description kept in regression.tsv
+row	package-hang-slot	regression.tsv	2026-12-09	description kept in regression.tsv
+row	package-hang-no-skills-file	regression.tsv	2026-12-09	description kept in regression.tsv
+row	adoption-golden	regression.tsv	2026-12-09	description kept in regression.tsv
+row	port-base-windows	regression.tsv	2026-12-09	description kept in regression.tsv
+row	stop-takes-tree	regression.tsv	2026-12-09	description kept in regression.tsv
+row	est-time-order-selector	regression.tsv	2026-12-09	description kept in regression.tsv
+row	est-time-order-board	regression.tsv	2026-12-09	description kept in regression.tsv
+row	est-loo-diagnostic	regression.tsv	2026-12-09	description kept in regression.tsv
+row	ptb-mend	regression.tsv	2026-12-09	description kept in regression.tsv
+row	deployments-counts-pages	regression.tsv	2026-12-09	description kept in regression.tsv
+row	readme-commands-in-command-map	regression.tsv	2026-12-09	description kept in regression.tsv
+row	tree-once-lock	regression.tsv	2026-12-09	description kept in regression.tsv
+row	blocks-no-insert	regression.tsv	2026-12-09	description kept in regression.tsv
+row	portlock-fallback	regression.tsv	2026-12-09	description kept in regression.tsv
+row	package-passes	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lane-stale-pid-safe	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lane-died-signal	regression.tsv	2026-12-09	description kept in regression.tsv
+row	machine-apply-installs	regression.tsv	2026-12-09	description kept in regression.tsv
+row	machine-no-private	regression.tsv	2026-12-09	description kept in regression.tsv
+row	machine-task-layout	regression.tsv	2026-12-09	description kept in regression.tsv
+row	machine-no-prompt-mode	regression.tsv	2026-12-09	description kept in regression.tsv
+row	machine-done-3	regression.tsv	2026-12-09	description kept in regression.tsv
+row	machine-done-4	regression.tsv	2026-12-09	description kept in regression.tsv
+row	machine-done-5	regression.tsv	2026-12-09	description kept in regression.tsv
+row	machine-done-6	regression.tsv	2026-12-09	description kept in regression.tsv
+row	machine-done-7	regression.tsv	2026-12-09	description kept in regression.tsv
+row	machine-done-8	regression.tsv	2026-12-09	description kept in regression.tsv
+row	machine-done-9	regression.tsv	2026-12-09	description kept in regression.tsv
+row	machine-done-10	regression.tsv	2026-12-09	description kept in regression.tsv
+row	machine-done-11	regression.tsv	2026-12-09	description kept in regression.tsv
+row	machine-done-12	regression.tsv	2026-12-09	description kept in regression.tsv
+row	grd2-step-budget	regression.tsv	2026-12-09	description kept in regression.tsv
+row	grd4-touches	regression.tsv	2026-12-09	description kept in regression.tsv
+row	grd4-budget	regression.tsv	2026-12-09	description kept in regression.tsv
+row	grd4-govern	regression.tsv	2026-12-09	description kept in regression.tsv
+row	grd5-regression-dry	regression.tsv	2026-12-09	description kept in regression.tsv
+row	grd5-health-close	regression.tsv	2026-12-09	description kept in regression.tsv
+row	grd6-head-moved	regression.tsv	2026-12-09	description kept in regression.tsv
+row	grd7-round-cost	regression.tsv	2026-12-09	description kept in regression.tsv
+row	grd8-silent-worker	regression.tsv	2026-12-09	description kept in regression.tsv
+row	grd10-install-hooks	regression.tsv	2026-12-09	description kept in regression.tsv
+row	grd1-guardrail-list	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lanes-abs-not-walked	regression.tsv	2026-12-09	description kept in regression.tsv
+row	spec-decisions-wording	regression.tsv	2026-12-09	description kept in regression.tsv
+row	spec-decisions-log	regression.tsv	2026-12-09	description kept in regression.tsv
+row	budgets-agree	regression.tsv	2026-12-09	description kept in regression.tsv
+row	stop-tree-session-tool	regression.tsv	2026-12-09	description kept in regression.tsv
+row	review-findings-wording	regression.tsv	2026-12-09	description kept in regression.tsv
+row	review-findings-skill-lines	regression.tsv	2026-12-09	description kept in regression.tsv
+row	size-lf-crlf	regression.tsv	2026-12-09	description kept in regression.tsv
+row	findings-one-per-lesson	regression.tsv	2026-12-09	description kept in regression.tsv
+row	pr-body-by-file	regression.tsv	2026-12-09	description kept in regression.tsv
+row	adopt-record-qa	regression.tsv	2026-12-09	description kept in regression.tsv
+row	win-posix-calls-gone	regression.tsv	2026-12-09	description kept in regression.tsv
+row	body-file-windows	regression.tsv	2026-12-09	description kept in regression.tsv
+row	docs-block-split	regression.tsv	2026-12-09	description kept in regression.tsv
+row	reg10-owed-waits	regression.tsv	2026-12-09	description kept in regression.tsv
+row	settings-render-tables	regression.tsv	2026-12-09	description kept in regression.tsv
+row	settings-render-fresh	regression.tsv	2026-12-09	description kept in regression.tsv
+row	health-listing-filtered	regression.tsv	2026-12-09	description kept in regression.tsv
+row	migration-fix-sched-task	regression.tsv	2026-12-09	description kept in regression.tsv
+row	del5-docs-bump-minor	regression.tsv	2026-12-09	description kept in regression.tsv
+row	capture-row-mac	regression.tsv	2026-12-09	description kept in regression.tsv
+row	capture-row-ci	regression.tsv	2026-12-09	description kept in regression.tsv
+row	stale-net-diff-revert	regression.tsv	2026-12-09	description kept in regression.tsv
+row	resume-ask-prompt	regression.tsv	2026-12-09	description kept in regression.tsv
+row	resume-ask-worker-step	regression.tsv	2026-12-09	description kept in regression.tsv
+row	mon16-notes-pass	regression.tsv	2026-12-09	description kept in regression.tsv
+row	tokens-unread-shown	regression.tsv	2026-12-09	description kept in regression.tsv
+row	set13-hooks-once	regression.tsv	2026-12-09	description kept in regression.tsv
+row	issues-one-open-ci	regression.tsv	2026-12-09	description kept in regression.tsv
+row	issues-live-only-ci	regression.tsv	2026-12-09	description kept in regression.tsv
+row	no-usage-section	regression.tsv	2026-12-09	description kept in regression.tsv
+row	command-reference-complete	regression.tsv	2026-12-09	description kept in regression.tsv
+row	runbook-output-names-row	regression.tsv	2026-12-09	description kept in regression.tsv
+row	automation-links-runbook	regression.tsv	2026-12-09	description kept in regression.tsv
+row	package-gate-controls	regression.tsv	2026-12-09	description kept in regression.tsv
+row	package-gate-head	regression.tsv	2026-12-09	description kept in regression.tsv
+row	publish-tables-regen	regression.tsv	2026-12-09	description kept in regression.tsv
+row	backlog-milestones-made	regression.tsv	2026-12-09	description kept in regression.tsv
+row	backlog-renames-old	regression.tsv	2026-12-09	description kept in regression.tsv
+row	mon14-reply-repo-blocks	regression.tsv	2026-12-09	description kept in regression.tsv
+row	mon8-silent-worker	regression.tsv	2026-12-09	description kept in regression.tsv
+row	operation-checkout-ff	regression.tsv	2026-12-09	description kept in regression.tsv
+row	del1-new-here-main-refused	regression.tsv	2026-12-09	description kept in regression.tsv
+row	grd2-time-stop	regression.tsv	2026-12-09	description kept in regression.tsv
+row	grd2-limits-in-settings	regression.tsv	2026-12-09	description kept in regression.tsv
+row	migration-v1	regression.tsv	2026-12-09	description kept in regression.tsv
+row	repo-rules-run	regression.tsv	2026-12-09	description kept in regression.tsv
+row	repo-rules-setup	regression.tsv	2026-12-09	description kept in regression.tsv
+row	owner-record-applies	regression.tsv	2026-12-09	description kept in regression.tsv
+row	matrix-health-rule	regression.tsv	2026-12-09	description kept in regression.tsv
+row	hlt8-triage-one-issue	regression.tsv	2026-12-09	description kept in regression.tsv
+row	hlt9-located-evidence	regression.tsv	2026-12-09	description kept in regression.tsv
+row	hlt2-defect-exempt-health	regression.tsv	2026-12-09	description kept in regression.tsv
+row	aut-routine-block	regression.tsv	2026-12-09	description kept in regression.tsv
+row	aut-prompt-warns	regression.tsv	2026-12-09	description kept in regression.tsv
+row	package-caps-held	regression.tsv	2026-12-09	description kept in regression.tsv
+row	mon14-reply-deps-whole	regression.tsv	2026-12-09	description kept in regression.tsv
+row	link-page-passes	regression.tsv	2026-12-09	description kept in regression.tsv
+row	reg7-unrun-warn-cost	regression.tsv	2026-12-09	description kept in regression.tsv
+row	mac-rows-skip-77	regression.tsv	2026-12-09	description kept in regression.tsv
+row	release-head-status	regression.tsv	2026-12-09	description kept in regression.tsv
+row	mon-stray-runs	regression.tsv	2026-12-09	description kept in regression.tsv
+row	automation-table-health	regression.tsv	2026-12-09	description kept in regression.tsv
+row	package-headroom-held	regression.tsv	2026-12-09	description kept in regression.tsv
+row	package-rows-tracked	regression.tsv	2026-12-09	description kept in regression.tsv
+row	mon14-map-finish	regression.tsv	2026-12-09	description kept in regression.tsv
+row	machine-local-owed	regression.tsv	2026-12-09	description kept in regression.tsv
+row	machine-local-health-warn	regression.tsv	2026-12-09	description kept in regression.tsv
+row	machine-local-checkin	regression.tsv	2026-12-09	description kept in regression.tsv
+row	pr-queue-order	regression.tsv	2026-12-09	description kept in regression.tsv
+row	pr-moved-uncounted	regression.tsv	2026-12-09	description kept in regression.tsv
+row	pr-queue-goal	regression.tsv	2026-12-09	description kept in regression.tsv
+row	who-merges-report	regression.tsv	2026-12-09	description kept in regression.tsv
+row	stale-own-finding	regression.tsv	2026-12-09	description kept in regression.tsv
+row	page-relock	regression.tsv	2026-12-09	description kept in regression.tsv
+row	machine-status-line	regression.tsv	2026-12-09	description kept in regression.tsv
+row	rerun-both-touched	regression.tsv	2026-12-09	description kept in regression.tsv
+row	pr-parallel-disjoint	regression.tsv	2026-12-09	description kept in regression.tsv
+row	merge-batch-split	regression.tsv	2026-12-09	description kept in regression.tsv
+row	pr-order-one-queue	regression.tsv	2026-12-09	description kept in regression.tsv
+row	list-link-ids	regression.tsv	2026-12-09	description kept in regression.tsv
+row	topics-in-reference	regression.tsv	2026-12-09	description kept in regression.tsv
+row	config-holds-topics	regression.tsv	2026-12-09	description kept in regression.tsv
+row	tests-own-folder	regression.tsv	2026-12-09	description kept in regression.tsv
+row	held-time-pr-queue	regression.tsv	2026-12-09	description kept in regression.tsv
+row	held-time-session-hold	regression.tsv	2026-12-09	description kept in regression.tsv
+row	held-time-over-still-stops	regression.tsv	2026-12-09	description kept in regression.tsv
+row	held-time-3878	regression.tsv	2026-12-09	description kept in regression.tsv
+row	operate-toy-no-check	regression.tsv	2026-12-09	description kept in regression.tsv
+row	health-register-no-launchd	regression.tsv	2026-12-09	description kept in regression.tsv
+row	health-mail-env-named	regression.tsv	2026-12-09	description kept in regression.tsv
+row	merge-stale-other-passes	regression.tsv	2026-12-09	description kept in regression.tsv
+row	home-topic-live	regression.tsv	2026-12-09	description kept in regression.tsv
+row	launchctl-missing-unknown	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lane-walk-skips-node-modules	regression.tsv	2026-12-09	description kept in regression.tsv
+row	perms-undeclared	regression.tsv	2026-12-09	description kept in regression.tsv
+row	perms-repo-ok	regression.tsv	2026-12-09	description kept in regression.tsv
+row	unattended-sends-warn	regression.tsv	2026-12-09	description kept in regression.tsv
+row	unattended-loop-recreate	regression.tsv	2026-12-09	description kept in regression.tsv
+row	unattended-checkin-line	regression.tsv	2026-12-09	description kept in regression.tsv
+row	perms-docs-check	regression.tsv	2026-12-09	description kept in regression.tsv
+row	merge-refused-failed	regression.tsv	2026-12-09	description kept in regression.tsv
+row	blockers-first	regression.tsv	2026-12-09	description kept in regression.tsv
+row	perms-private-never-written	regression.tsv	2026-12-09	description kept in regression.tsv
+row	go-app-holds-goal	regression.tsv	2026-12-09	description kept in regression.tsv
+row	runs-skips-non-dict	regression.tsv	2026-12-09	description kept in regression.tsv
+row	workers-setting-listed	regression.tsv	2026-12-09	description kept in regression.tsv
+row	merge-refuses-worktree	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lane-affected-memory	regression.tsv	2026-12-09	description kept in regression.tsv
+row	sync-not-connected	regression.tsv	2026-12-09	description kept in regression.tsv
+row	merge-main-own-finding	regression.tsv	2026-12-09	description kept in regression.tsv
+row	merge-main-own-printed	regression.tsv	2026-12-09	description kept in regression.tsv
+row	skill-criteria-in-references	regression.tsv	2026-12-09	description kept in regression.tsv
+row	skill-refusals-in-references	regression.tsv	2026-12-09	description kept in regression.tsv
+row	skill-workflow-in-references	regression.tsv	2026-12-09	description kept in regression.tsv
+row	windows-safe-posix-names	regression.tsv	2026-12-09	description kept in regression.tsv
+row	package-passes-3800	regression.tsv	2026-12-09	description kept in regression.tsv
+row	prd-no-dunder-import-3800	regression.tsv	2026-12-09	description kept in regression.tsv
+row	roadmap-closed-drops	regression.tsv	2026-12-09	description kept in regression.tsv
+row	roadmap-page-passes-check	regression.tsv	2026-12-09	description kept in regression.tsv
+row	monitor-stray-runs-3862	regression.tsv	2026-12-09	description kept in regression.tsv
+row	pr-body-no-home-3841	regression.tsv	2026-12-09	description kept in regression.tsv
+row	pr-statuses-only-lane-3840	regression.tsv	2026-12-09	description kept in regression.tsv
+row	tests-links-workflow-3839	regression.tsv	2026-12-09	description kept in regression.tsv
+row	app-refuses-headless-4184	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lane-rows-judge-own-diff	regression.tsv	2026-12-09	description kept in regression.tsv
+row	perms-settings-tracked	regression.tsv	2026-12-09	description kept in regression.tsv
+row	perms-no-repo-deny	regression.tsv	2026-12-09	description kept in regression.tsv
+row	roadmap-finished-not-queued	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lane-order	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lane-fail-text	regression.tsv	2026-12-09	description kept in regression.tsv
+row	owed-close	regression.tsv	2026-12-09	description kept in regression.tsv
+row	migration-runs	regression.tsv	2026-12-09	description kept in regression.tsv
+row	template-in-commands	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lean-reads-commands-sheet	regression.tsv	2026-12-09	description kept in regression.tsv
+row	adopt-stamps-version	regression.tsv	2026-12-09	description kept in regression.tsv
+row	adopt-prerequisites	regression.tsv	2026-12-09	description kept in regression.tsv
+row	private-names-scoped	regression.tsv	2026-12-09	description kept in regression.tsv
+row	budget-fair-base-moved	regression.tsv	2026-12-09	description kept in regression.tsv
+row	pr-head-audit-passes-4208	regression.tsv	2026-12-09	description kept in regression.tsv
+row	new-binds-app-session-4257	regression.tsv	2026-12-09	description kept in regression.tsv
+row	stale-comments-only-3122	regression.tsv	2026-12-09	description kept in regression.tsv
+row	grd2-pr-lane-holds-merge-slot	regression.tsv	2026-12-09	description kept in regression.tsv
+row	del5-merge-forwards-checkout	regression.tsv	2026-12-09	description kept in regression.tsv
+row	grd4-worker-commit-main-refused	regression.tsv	2026-12-09	description kept in regression.tsv
+row	setup-owner-words-up-front	regression.tsv	2026-12-09	description kept in regression.tsv
+row	auto-owner-words-wait	regression.tsv	2026-12-09	description kept in regression.tsv
+row	config-memory-key-once	regression.tsv	2026-12-09	description kept in regression.tsv
+row	start-from-head-passes-4340	regression.tsv	2026-12-09	description kept in regression.tsv
+row	hook-count	regression.tsv	2026-12-09	description kept in regression.tsv
+row	queue-merged-free-4343	regression.tsv	2026-12-09	description kept in regression.tsv
+row	merge-main-own-finding-4343	regression.tsv	2026-12-09	description kept in regression.tsv
+row	docs-scripts-import-by-name	regression.tsv	2026-12-09	description kept in regression.tsv
+row	sweep-health-record	regression.tsv	2026-12-09	description kept in regression.tsv
+row	file-close-no-crash	regression.tsv	2026-12-09	description kept in regression.tsv
+row	set13-hooks-once-bullet	regression.tsv	2026-12-09	description kept in regression.tsv
+row	mon16-machine-line	regression.tsv	2026-12-09	description kept in regression.tsv
+row	mon17-this-pod-only	regression.tsv	2026-12-09	description kept in regression.tsv
+row	defect-3854-long-pr-body	regression.tsv	2026-12-09	description kept in regression.tsv
+row	defect-3939-lane-skips-node-modules	regression.tsv	2026-12-09	description kept in regression.tsv
+row	milestone-sync-no-source	regression.tsv	2026-12-09	description kept in regression.tsv
+row	review-hold-blocks	regression.tsv	2026-12-09	description kept in regression.tsv
+row	review-board-shows-wait	regression.tsv	2026-12-09	description kept in regression.tsv
+row	review-hold-setting-listed	regression.tsv	2026-12-09	description kept in regression.tsv
+row	review-help-runs-alone	regression.tsv	2026-12-09	description kept in regression.tsv
+row	defect-4379-health-key-posix	regression.tsv	2026-12-09	description kept in regression.tsv
+row	defect-4375-toys-fake-machine	regression.tsv	2026-12-09	description kept in regression.tsv
+row	audit-head-judges-own-docs	regression.tsv	2026-12-09	description kept in regression.tsv
+row	prd-copy-no-reader	regression.tsv	2026-12-09	description kept in regression.tsv
+row	prd-copy-rows-list	regression.tsv	2026-12-09	description kept in regression.tsv
+row	home-guard-catches-leak	regression.tsv	2026-12-09	description kept in regression.tsv
+row	toys-set-userprofile	regression.tsv	2026-12-09	description kept in regression.tsv
+row	config-lane-duplicate-key	regression.tsv	2026-12-09	description kept in regression.tsv
+row	rowtail-block-in-workflow	regression.tsv	2026-12-09	description kept in regression.tsv
+row	machine-hook-state	regression.tsv	2026-12-09	description kept in regression.tsv
+row	machine-health-rule	regression.tsv	2026-12-09	description kept in regression.tsv
+row	machine-guide-monitoring	regression.tsv	2026-12-09	description kept in regression.tsv
+row	listing-names-every-command	regression.tsv	2026-12-09	description kept in regression.tsv
+row	mon5-checkin-machine-line	regression.tsv	2026-12-09	description kept in regression.tsv
+row	mon16-checkin-grouped	regression.tsv	2026-12-09	description kept in regression.tsv
+row	defect-4496-checkin-goal-lines	regression.tsv	2026-12-09	description kept in regression.tsv
+row	not-runnable-lane	regression.tsv	2026-12-09	description kept in regression.tsv
+row	not-runnable-qa	regression.tsv	2026-12-09	description kept in regression.tsv
+row	not-runnable-todo	regression.tsv	2026-12-09	description kept in regression.tsv
+row	release-criteria-known-skip	regression.tsv	2026-12-09	description kept in regression.tsv
+row	issues-rest-fallback	regression.tsv	2026-12-09	description kept in regression.tsv
+row	ci-summary-fail-output	regression.tsv	2026-12-09	description kept in regression.tsv
+row	ci-summary-passing-left-out	regression.tsv	2026-12-09	description kept in regression.tsv
+row	audit-cd-path-found	regression.tsv	2026-12-09	description kept in regression.tsv
+row	audit-cd-path-toy	regression.tsv	2026-12-09	description kept in regression.tsv
+row	test-caps-qa-refused	regression.tsv	2026-12-09	description kept in regression.tsv
+row	test-caps-consolidate-allowed	regression.tsv	2026-12-09	description kept in regression.tsv
+row	test-caps-controls	regression.tsv	2026-12-09	description kept in regression.tsv
+row	test-caps-settings	regression.tsv	2026-12-09	description kept in regression.tsv
+row	ci-block-skip-file	regression.tsv	2026-12-09	description kept in regression.tsv
+row	ci-groups-complete	regression.tsv	2026-12-09	description kept in regression.tsv
+row	eta-freeze	regression.tsv	2026-12-09	description kept in regression.tsv
+row	eta-health-missing	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-hard-eta-1	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-hard-eta-2	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-hard-eta-3	regression.tsv	2026-12-09	description kept in regression.tsv
+row	eta-budget-raise	regression.tsv	2026-12-09	description kept in regression.tsv
+row	eta-checkin-table	regression.tsv	2026-12-09	description kept in regression.tsv
+row	eta-health-rules	regression.tsv	2026-12-09	description kept in regression.tsv
+row	pr-queue-keeps-place	regression.tsv	2026-12-09	description kept in regression.tsv
+row	pr-queue-step-toy	regression.tsv	2026-12-09	description kept in regression.tsv
+row	cut-pass-current-commit	regression.tsv	2026-12-09	description kept in regression.tsv
+row	doc18-howto-missing	regression.tsv	2026-12-09	description kept in regression.tsv
+row	private-checks-classify	regression.tsv	2026-12-09	description kept in regression.tsv
+row	private-checks-run-local	regression.tsv	2026-12-09	description kept in regression.tsv
+row	private-checks-stop	regression.tsv	2026-12-09	description kept in regression.tsv
+row	trim-package-98	regression.tsv	2026-12-09	description kept in regression.tsv
+row	eta-preflight-asked	regression.tsv	2026-12-09	description kept in regression.tsv
+row	eta-preflight-missed	regression.tsv	2026-12-09	description kept in regression.tsv
+row	home-stale-clears	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-home-stale-1	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-home-stale-2	regression.tsv	2026-12-09	description kept in regression.tsv
+row	eta-header-margin-header	regression.tsv	2026-12-09	description kept in regression.tsv
+row	eta-header-margin-setting	regression.tsv	2026-12-09	description kept in regression.tsv
+row	held-charge-pauses	regression.tsv	2026-12-09	description kept in regression.tsv
+row	held-charge-idle	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-held-time-charge-1	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-held-time-charge-2	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lane-closure-slashes	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lane-closure-posix-same	regression.tsv	2026-12-09	description kept in regression.tsv
+row	judge-key-savings	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-judge-stable-keys-1	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-judge-stable-keys-2	regression.tsv	2026-12-09	description kept in regression.tsv
+row	apply-rerender-blocks	regression.tsv	2026-12-09	description kept in regression.tsv
+row	apply-rerender-tables	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-apply-rerender-1	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-apply-rerender-2	regression.tsv	2026-12-09	description kept in regression.tsv
+row	pr-body-cap-large	regression.tsv	2026-12-09	description kept in regression.tsv
+row	pr-body-cap-small	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lane-env-states	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lane-memory-not-counted	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lane-walk-skips-git	regression.tsv	2026-12-09	description kept in regression.tsv
+row	docs-no-plain-dunder-import	regression.tsv	2026-12-09	description kept in regression.tsv
+row	docs-import-rows-pass	regression.tsv	2026-12-09	description kept in regression.tsv
+row	health-findings-table	regression.tsv	2026-12-09	description kept in regression.tsv
+row	health-feature-always	regression.tsv	2026-12-09	description kept in regression.tsv
+row	stale-code-page-reviewed	regression.tsv	2026-12-09	description kept in regression.tsv
+row	stale-code-page-wording	regression.tsv	2026-12-09	description kept in regression.tsv
+row	notify-new-events	regression.tsv	2026-12-09	description kept in regression.tsv
+row	doc19-kind-row	regression.tsv	2026-12-09	description kept in regression.tsv
+row	doc19-readme-links	regression.tsv	2026-12-09	description kept in regression.tsv
+row	doc-nongoal-milestone-sync	regression.tsv	2026-12-09	description kept in regression.tsv
+row	hook-stub-mark-own	regression.tsv	2026-12-09	description kept in regression.tsv
+row	hook-stub-mark-foreign	regression.tsv	2026-12-09	description kept in regression.tsv
+row	toys-no-leak-schedule	regression.tsv	2026-12-09	description kept in regression.tsv
+row	toys-no-leak-lane-pool	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-toys-no-leak-1	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-toys-no-leak-2	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lane-dll-init-rerun	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lane-dll-init-real-fail	regression.tsv	2026-12-09	description kept in regression.tsv
+row	settings-reference-fresh	regression.tsv	2026-12-09	description kept in regression.tsv
+row	settings-start-fresh	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-homeguard-skills-main-1	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-homeguard-skills-main-2	regression.tsv	2026-12-09	description kept in regression.tsv
+row	affected-deleted-root-runner	regression.tsv	2026-12-09	description kept in regression.tsv
+row	agent-routing	regression.tsv	2026-12-09	description kept in regression.tsv
+row	token-diet-step-tokens	regression.tsv	2026-12-09	description kept in regression.tsv
+row	token-diet-op-rows	regression.tsv	2026-12-09	description kept in regression.tsv
+row	token-diet-budget	regression.tsv	2026-12-09	description kept in regression.tsv
+row	token-diet-quiet	regression.tsv	2026-12-09	description kept in regression.tsv
+row	token-diet-layout	regression.tsv	2026-12-09	description kept in regression.tsv
+row	token-diet-output-cap	regression.tsv	2026-12-09	description kept in regression.tsv
+row	checkin-nonutf8-procs-4810	regression.tsv	2026-12-09	description kept in regression.tsv
+row	changelog-bracket-no-gh	regression.tsv	2026-12-09	description kept in regression.tsv
+row	changelog-no-heading-gh	regression.tsv	2026-12-09	description kept in regression.tsv
+row	full-auto-all-answers	regression.tsv	2026-12-09	description kept in regression.tsv
+row	full-auto-safety-waits	regression.tsv	2026-12-09	description kept in regression.tsv
+row	full-auto-record-carried	regression.tsv	2026-12-09	description kept in regression.tsv
+row	full-auto-no-new-file	regression.tsv	2026-12-09	description kept in regression.tsv
+row	quiet-plain-import-4892	regression.tsv	2026-12-09	description kept in regression.tsv
+row	doc19-diagram-passes	regression.tsv	2026-12-09	description kept in regression.tsv
+row	docs-v2-repo-passes	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-docs-v2-1	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-docs-v2-2	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-docs-v2-3	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-docs-v2-4	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-docs-v2-5	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-docs-v2-6	regression.tsv	2026-12-09	description kept in regression.tsv
+row	hands-off-fallback	regression.tsv	2026-12-09	description kept in regression.tsv
+row	hands-off-archive	regression.tsv	2026-12-09	description kept in regression.tsv
+row	hands-off-pressure	regression.tsv	2026-12-09	description kept in regression.tsv
+row	hands-off-start	regression.tsv	2026-12-09	description kept in regression.tsv
+row	hands-off-timer	regression.tsv	2026-12-09	description kept in regression.tsv
+row	hands-off-feature	regression.tsv	2026-12-09	description kept in regression.tsv
+row	hands-off-queued	regression.tsv	2026-12-09	description kept in regression.tsv
+row	auto-planning	regression.tsv	2026-12-09	description kept in regression.tsv
+row	auto-planning-approve	regression.tsv	2026-12-09	description kept in regression.tsv
+row	auto-planning-machines	regression.tsv	2026-12-09	description kept in regression.tsv
+row	auto-planning-started	regression.tsv	2026-12-09	description kept in regression.tsv
+row	auto-planning-check	regression.tsv	2026-12-09	description kept in regression.tsv
+row	home-sandbox-4859	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-agent-routing-1	regression.tsv	2026-12-09	description kept in regression.tsv
+row	del-16-on-page	regression.tsv	2026-12-09	description kept in regression.tsv
+row	del-16-linked	regression.tsv	2026-12-09	description kept in regression.tsv
+row	machines-handover	regression.tsv	2026-12-09	description kept in regression.tsv
+row	mailbox-two-mails	regression.tsv	2026-12-09	description kept in regression.tsv
+row	desk-lists	regression.tsv	2026-12-09	description kept in regression.tsv
+row	machines-handover-4787	regression.tsv	2026-12-09	description kept in regression.tsv
+row	mailbox-two-mails-4785	regression.tsv	2026-12-09	description kept in regression.tsv
+row	desk-lists-4805	regression.tsv	2026-12-09	description kept in regression.tsv
+row	routing-timeout-tree	regression.tsv	2026-12-09	description kept in regression.tsv
+row	rel-major-refused	regression.tsv	2026-12-09	description kept in regression.tsv
+row	rel-open-issue-refused	regression.tsv	2026-12-09	description kept in regression.tsv
+row	rel-owner-only	regression.tsv	2026-12-09	description kept in regression.tsv
+row	gate-untouched-not-refused	regression.tsv	2026-12-09	description kept in regression.tsv
+row	links-own-site-passes	regression.tsv	2026-12-09	description kept in regression.tsv
+row	depth-marker-rows-4557	regression.tsv	2026-12-09	description kept in regression.tsv
+row	ops-findings-filed	regression.tsv	2026-12-09	description kept in regression.tsv
+row	entry-committed-config	regression.tsv	2026-12-09	description kept in regression.tsv
+row	gap-floor-default-3	regression.tsv	2026-12-09	description kept in regression.tsv
+row	gap-milestones-source-known	regression.tsv	2026-12-09	description kept in regression.tsv
+row	gap-token-needs-live	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-gap-wave1-small-4	regression.tsv	2026-12-09	description kept in regression.tsv
+row	sections-controls	regression.tsv	2026-12-09	description kept in regression.tsv
+row	rel-ci-release	regression.tsv	2026-12-09	description kept in regression.tsv
+row	rel-update-asset	regression.tsv	2026-12-09	description kept in regression.tsv
+row	eta-ledger	regression.tsv	2026-12-09	description kept in regression.tsv
+row	eta-health	regression.tsv	2026-12-09	description kept in regression.tsv
+row	shard-balance	regression.tsv	2026-12-09	description kept in regression.tsv
+row	retired-id-exists	regression.tsv	2026-12-09	description kept in regression.tsv
+row	keep-what-this-is	regression.tsv	2026-12-09	description kept in regression.tsv
+row	platform-sends-counted	regression.tsv	2026-12-09	description kept in regression.tsv
+row	operate-loop-under-load	regression.tsv	2026-12-09	description kept in regression.tsv
+row	queue-view-blocks	regression.tsv	2026-12-09	description kept in regression.tsv
+row	board-tz-mixed-stamps	regression.tsv	2026-12-09	description kept in regression.tsv
+row	health-stale-checkout	regression.tsv	2026-12-09	description kept in regression.tsv
+row	machine-status-live-workers	regression.tsv	2026-12-09	description kept in regression.tsv
+row	delegated-record-accepted	regression.tsv	2026-12-09	description kept in regression.tsv
+row	queue-use	regression.tsv	2026-12-09	description kept in regression.tsv
+row	release-progress-bars	regression.tsv	2026-12-09	description kept in regression.tsv
+row	budget-order-first	regression.tsv	2026-12-09	description kept in regression.tsv
+row	release-static-rules	regression.tsv	2026-12-09	description kept in regression.tsv
+row	package-static-toy	regression.tsv	2026-12-09	description kept in regression.tsv
+row	follows-adoption	regression.tsv	2026-12-09	description kept in regression.tsv
+row	checkin-live-count	regression.tsv	2026-12-09	description kept in regression.tsv
+row	restart-tick-agent	regression.tsv	2026-12-09	description kept in regression.tsv
+row	pool-reconcile-ghosts	regression.tsv	2026-12-09	description kept in regression.tsv
+row	pool-ghost-health	regression.tsv	2026-12-09	description kept in regression.tsv
+row	tree-rules-first	regression.tsv	2026-12-09	description kept in regression.tsv
+row	guide-page-stamp	regression.tsv	2026-12-09	description kept in regression.tsv
+row	rows-pr-full	regression.tsv	2026-12-09	description kept in regression.tsv
+row	root-ff-guard	regression.tsv	2026-12-09	description kept in regression.tsv
+row	codex-fallback-start	regression.tsv	2026-12-09	description kept in regression.tsv
+row	operation-id-not-worker	regression.tsv	2026-12-09	description kept in regression.tsv
+row	reap-sandbox-skip	regression.tsv	2026-12-09	description kept in regression.tsv
+row	codex-run-ends-done	regression.tsv	2026-12-09	description kept in regression.tsv
+row	health-live-requirements	regression.tsv	2026-12-09	description kept in regression.tsv
+row	slot-counter	regression.tsv	2026-12-09	description kept in regression.tsv
+row	defect-closing-keywords	regression.tsv	2026-12-09	description kept in regression.tsv
+row	defect-5619-row-run-exists	regression.tsv	2026-12-09	description kept in regression.tsv
+row	defect-5605-guide-stamp	regression.tsv	2026-12-09	description kept in regression.tsv
+row	defect-5386-restamp-no-identity	regression.tsv	2026-12-09	description kept in regression.tsv
+row	defect-4115-lane-control	regression.tsv	2026-12-09	description kept in regression.tsv
+row	defect-5609-one-merge-path	regression.tsv	2026-12-09	description kept in regression.tsv
+row	goal-commands-page	regression.tsv	2026-12-09	description kept in regression.tsv
+row	goal-pr-regenerates-start	regression.tsv	2026-12-09	description kept in regression.tsv
+row	goal-pr-push-retried	regression.tsv	2026-12-09	description kept in regression.tsv
+row	goal-pr-push-error	regression.tsv	2026-12-09	description kept in regression.tsv
+row	scan-fail-closed	regression.tsv	2026-12-09	description kept in regression.tsv
+row	tasks-list-states	regression.tsv	2026-12-09	description kept in regression.tsv
+row	tasks-needs-wait	regression.tsv	2026-12-09	description kept in regression.tsv
+row	tasks-on-surfaces	regression.tsv	2026-12-09	description kept in regression.tsv
+row	tasks-briefs-real	regression.tsv	2026-12-09	description kept in regression.tsv
+row	tasks-bad-briefs	regression.tsv	2026-12-09	description kept in regression.tsv
+row	tasks-rows-only-added	regression.tsv	2026-12-09	description kept in regression.tsv
+row	defect-5727-smoke-private-list	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lane-once-5734	regression.tsv	2026-12-09	description kept in regression.tsv
+row	win-trust-prefix	regression.tsv	2026-12-09	description kept in regression.tsv
+row	cut-fails-checks	regression.tsv	2026-12-09	description kept in regression.tsv
+row	known-no-block-reads-all	regression.tsv	2026-12-09	description kept in regression.tsv
+row	known-no-block-cut-off-refused	regression.tsv	2026-12-09	description kept in regression.tsv
+row	known-no-block-job-skip	regression.tsv	2026-12-09	description kept in regression.tsv
+row	known-no-block-opens-issue	regression.tsv	2026-12-09	description kept in regression.tsv
+row	restamp-own-idempotent-5797	regression.tsv	2026-12-09	description kept in regression.tsv
+row	issues-main-only	regression.tsv	2026-12-09	description kept in regression.tsv
+row	shard-fits-budget	regression.tsv	2026-12-09	description kept in regression.tsv
+row	cut-complete	regression.tsv	2026-12-09	description kept in regression.tsv
+row	skip-list-approved	regression.tsv	2026-12-09	description kept in regression.tsv
+row	wiki-front-commit	regression.tsv	2026-12-09	description kept in regression.tsv
+row	wiki-front-tree	regression.tsv	2026-12-09	description kept in regression.tsv
+row	wiki-front-stable	regression.tsv	2026-12-09	description kept in regression.tsv
+row	wiki-front-private-scan	regression.tsv	2026-12-09	description kept in regression.tsv
+row	wiki-front-hardening	regression.tsv	2026-12-09	description kept in regression.tsv
+row	wiki-front-tracked	regression.tsv	2026-12-09	description kept in regression.tsv
+row	dlf-lines-not-waits	regression.tsv	2026-12-09	description kept in regression.tsv
+row	dlf-budget-raises	regression.tsv	2026-12-09	description kept in regression.tsv
+row	dlf-only-safety-waits	regression.tsv	2026-12-09	description kept in regression.tsv
+row	dlf-scan-every-path	regression.tsv	2026-12-09	description kept in regression.tsv
+row	dlf-cut-refuses-open	regression.tsv	2026-12-09	description kept in regression.tsv
+row	dlf-setting-off-waits	regression.tsv	2026-12-09	description kept in regression.tsv
+row	dlf-done-2-budget	regression.tsv	2026-12-09	description kept in regression.tsv
+row	dlf-done-1-cases-linked	regression.tsv	2026-12-09	description kept in regression.tsv
+row	dlf-merge-on-green	regression.tsv	2026-12-09	description kept in regression.tsv
+row	dlf-mutation-controls	regression.tsv	2026-12-09	description kept in regression.tsv
+row	sizing-cbs-1-1	regression.tsv	2026-12-09	description kept in regression.tsv
+row	sizing-cbs-1-2	regression.tsv	2026-12-09	description kept in regression.tsv
+row	sizing-cbs-1-3	regression.tsv	2026-12-09	description kept in regression.tsv
+row	sizing-cbs-1-4	regression.tsv	2026-12-09	description kept in regression.tsv
+row	sizing-asz-1-1	regression.tsv	2026-12-09	description kept in regression.tsv
+row	sizing-asz-1-2	regression.tsv	2026-12-09	description kept in regression.tsv
+row	sizing-asz-1-3	regression.tsv	2026-12-09	description kept in regression.tsv
+row	sizing-done-1-cases-linked	regression.tsv	2026-12-09	description kept in regression.tsv
+row	sizing-done-2-sized-at-freeze	regression.tsv	2026-12-09	description kept in regression.tsv
+row	sizing-done-3-resized-up	regression.tsv	2026-12-09	description kept in regression.tsv
+row	make-room-2-identical	regression.tsv	2026-12-09	description kept in regression.tsv
+row	make-room-3-package	regression.tsv	2026-12-09	description kept in regression.tsv
+row	make-room-4-surface	regression.tsv	2026-12-09	description kept in regression.tsv
+row	make-room-b-2-identical	regression.tsv	2026-12-09	description kept in regression.tsv
+row	make-room-b-3-package	regression.tsv	2026-12-09	description kept in regression.tsv
+row	make-room-b-4-surface	regression.tsv	2026-12-09	description kept in regression.tsv
+row	task-first	regression.tsv	2026-12-09	description kept in regression.tsv
+row	task-first-1	regression.tsv	2026-12-09	description kept in regression.tsv
+row	task-first-2	regression.tsv	2026-12-09	description kept in regression.tsv
+row	task-first-3	regression.tsv	2026-12-09	description kept in regression.tsv
+row	task-first-4	regression.tsv	2026-12-09	description kept in regression.tsv
+row	task-first-5	regression.tsv	2026-12-09	description kept in regression.tsv
+row	pkg-no-echo-1	regression.tsv	2026-12-09	description kept in regression.tsv
+row	pkg-no-echo-2	regression.tsv	2026-12-09	description kept in regression.tsv
+row	pkg-secret-print-4-sizes	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-pkg-secret-print-3	regression.tsv	2026-12-09	description kept in regression.tsv
+row	cover-claim	regression.tsv	2026-12-09	description kept in regression.tsv
+row	cover-ids-lane	regression.tsv	2026-12-09	description kept in regression.tsv
+row	cover-moves	regression.tsv	2026-12-09	description kept in regression.tsv
+row	cover-batch-body	regression.tsv	2026-12-09	description kept in regression.tsv
+row	cover-lane	regression.tsv	2026-12-09	description kept in regression.tsv
+row	release-skill-no-size-4172	regression.tsv	2026-12-09	description kept in regression.tsv
+row	docs-skill-no-size-4171	regression.tsv	2026-12-09	description kept in regression.tsv
+row	regression-skill-no-size-3983	regression.tsv	2026-12-09	description kept in regression.tsv
+row	regression-skill-no-size-3815	regression.tsv	2026-12-09	description kept in regression.tsv
+row	docs-skill-no-size-1403	regression.tsv	2026-12-09	description kept in regression.tsv
+row	toy-leak-merge-where	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-toy-leak-fixes-2	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-toy-leak-fixes-3	regression.tsv	2026-12-09	description kept in regression.tsv
+row	toy-leak-entry-config	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-toy-leak-fixes-5	regression.tsv	2026-12-09	description kept in regression.tsv
+row	toy-leak-row-merge	regression.tsv	2026-12-09	description kept in regression.tsv
+row	toy-leak-config-keep	regression.tsv	2026-12-09	description kept in regression.tsv
+row	toy-leak-row-setup	regression.tsv	2026-12-09	description kept in regression.tsv
+row	toy-leak-entry-commit	regression.tsv	2026-12-09	description kept in regression.tsv
+row	row-env-drops-host-session	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lvl-table-refused	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-lvl-relevel-2	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lvl-relevel-record	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lvl-sizing-levels	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lvl-armed	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-lvl-relevel-6	regression.tsv	2026-12-09	description kept in regression.tsv
+row	history-rows-fail-closed	regression.tsv	2026-12-09	description kept in regression.tsv
+row	orv-start-review	regression.tsv	2026-12-09	description kept in regression.tsv
+row	orv-no-owner-wait	regression.tsv	2026-12-09	description kept in regression.tsv
+row	orv-safe-option	regression.tsv	2026-12-09	description kept in regression.tsv
+row	orv-checkin-revert	regression.tsv	2026-12-09	description kept in regression.tsv
+row	orv-checks-stay	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lvl-l1-select	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lvl-l1-cover	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lvl-l1-queue	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lvl-l1-flaky	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lvl-l1-missed	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-lvl-l1-4	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-lvl-l1-7	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lvl-l1-pin	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lvl-l2-reach	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lvl-l2-skip	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lvl-l2-fail	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-lvl-l2-4	regression.tsv	2026-12-09	description kept in regression.tsv
+row	home-topics-regroup	regression.tsv	2026-12-09	description kept in regression.tsv
+row	merge-release-fns-dead	regression.tsv	2026-12-09	description kept in regression.tsv
+row	plan-by-size-start	regression.tsv	2026-12-09	description kept in regression.tsv
+row	plan-by-size-rounds	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-plan-by-size-3	regression.tsv	2026-12-09	description kept in regression.tsv
+row	task-start-record	regression.tsv	2026-12-09	description kept in regression.tsv
+row	console-package-1	regression.tsv	2026-12-09	description kept in regression.tsv
+row	console-package-2	regression.tsv	2026-12-09	description kept in regression.tsv
+row	console-package-3	regression.tsv	2026-12-09	description kept in regression.tsv
+row	console-package-4	regression.tsv	2026-12-09	description kept in regression.tsv
+row	console-package-5	regression.tsv	2026-12-09	description kept in regression.tsv
+row	console-package-6	regression.tsv	2026-12-09	description kept in regression.tsv
+row	console-package-7	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-console-package-8	regression.tsv	2026-12-09	description kept in regression.tsv
+row	spec-pages-listed	regression.tsv	2026-12-09	description kept in regression.tsv
+row	spec-sections-and-cap	regression.tsv	2026-12-09	description kept in regression.tsv
+row	spec-old-ids-resolve	regression.tsv	2026-12-09	description kept in regression.tsv
+row	spec-rows-link-live	regression.tsv	2026-12-09	description kept in regression.tsv
+row	release-off-merge	regression.tsv	2026-12-09	description kept in regression.tsv
+row	tag-refused	regression.tsv	2026-12-09	description kept in regression.tsv
+row	board-views-cards	regression.tsv	2026-12-09	description kept in regression.tsv
+row	board-views-lines	regression.tsv	2026-12-09	description kept in regression.tsv
+row	board-views-nowrite	regression.tsv	2026-12-09	description kept in regression.tsv
+row	board-views-stale	regression.tsv	2026-12-09	description kept in regression.tsv
+row	board-views-scan	regression.tsv	2026-12-09	description kept in regression.tsv
+row	board-views-gate	regression.tsv	2026-12-09	description kept in regression.tsv
+row	board-views-repos	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-board-views-8	regression.tsv	2026-12-09	description kept in regression.tsv
+row	mailbox-comments-only-list	regression.tsv	2026-12-09	description kept in regression.tsv
+row	settings-new-keys-listed	regression.tsv	2026-12-09	description kept in regression.tsv
+row	board-views-rows-add-only	regression.tsv	2026-12-09	description kept in regression.tsv
+row	mem-start-line-start	regression.tsv	2026-12-09	description kept in regression.tsv
+row	mem-start-line-pair	regression.tsv	2026-12-09	description kept in regression.tsv
+row	mem-start-line-held	regression.tsv	2026-12-09	description kept in regression.tsv
+row	mem-start-line-settings	regression.tsv	2026-12-09	description kept in regression.tsv
+row	github-record-no-lane	regression.tsv	2026-12-09	description kept in regression.tsv
+row	github-merge-needs-green	regression.tsv	2026-12-09	description kept in regression.tsv
+row	github-down-runs-lane	regression.tsv	2026-12-09	description kept in regression.tsv
+row	github-size-form	regression.tsv	2026-12-09	description kept in regression.tsv
+row	github-ids-nightly	regression.tsv	2026-12-09	description kept in regression.tsv
+row	move-only-trim	regression.tsv	2026-12-09	description kept in regression.tsv
+row	move-only-limit	regression.tsv	2026-12-09	description kept in regression.tsv
+row	flow-home-5955	regression.tsv	2026-12-09	description kept in regression.tsv
+row	pr-reached-rows	regression.tsv	2026-12-09	description kept in regression.tsv
+row	tools-sizing-filename	regression.tsv	2026-12-09	description kept in regression.tsv
+row	tools-spec-revise	regression.tsv	2026-12-09	description kept in regression.tsv
+row	tools-spec-add	regression.tsv	2026-12-09	description kept in regression.tsv
+row	tools-stale-figure	regression.tsv	2026-12-09	description kept in regression.tsv
+row	tools-spec-add-ids	regression.tsv	2026-12-09	description kept in regression.tsv
+row	tools-spec-revise-file	regression.tsv	2026-12-09	description kept in regression.tsv
+row	tools-figures-default	regression.tsv	2026-12-09	description kept in regression.tsv
+row	session-budget-context	regression.tsv	2026-12-09	description kept in regression.tsv
+row	session-budget-hourly	regression.tsv	2026-12-09	description kept in regression.tsv
+row	session-budget-weekly	regression.tsv	2026-12-09	description kept in regression.tsv
+row	session-budget-spec-text	regression.tsv	2026-12-09	description kept in regression.tsv
+row	session-budget-no-model	regression.tsv	2026-12-09	description kept in regression.tsv
+row	sysmap-render	regression.tsv	2026-12-09	description kept in regression.tsv
+row	sysmap-check	regression.tsv	2026-12-09	description kept in regression.tsv
+row	sysmap-marks	regression.tsv	2026-12-09	description kept in regression.tsv
+row	sysmap-publish	regression.tsv	2026-12-09	description kept in regression.tsv
+row	sysmap-noai	regression.tsv	2026-12-09	description kept in regression.tsv
+row	sysmap-logs	regression.tsv	2026-12-09	description kept in regression.tsv
+row	session-reading	regression.tsv	2026-12-09	description kept in regression.tsv
+row	ruled-test-close	regression.tsv	2026-12-09	description kept in regression.tsv
+row	pointer-stale	regression.tsv	2026-12-09	description kept in regression.tsv
+row	tools-touches-repeat	regression.tsv	2026-12-09	description kept in regression.tsv
+row	tools-spec-append	regression.tsv	2026-12-09	description kept in regression.tsv
+row	tools-merge-stale	regression.tsv	2026-12-09	description kept in regression.tsv
+row	gate-batch-local-check	regression.tsv	2026-12-09	description kept in regression.tsv
+row	gate-slot-sweep	regression.tsv	2026-12-09	description kept in regression.tsv
+row	gate-paused-view	regression.tsv	2026-12-09	description kept in regression.tsv
+row	gate-not-taken-pr-diff	regression.tsv	2026-12-09	description kept in regression.tsv
+row	gate-review-reads	regression.tsv	2026-12-09	description kept in regression.tsv
+row	email-page-parts	regression.tsv	2026-12-09	description kept in regression.tsv
+row	board4-email-wording	regression.tsv	2026-12-09	description kept in regression.tsv
+row	email-page-reminders	regression.tsv	2026-12-09	description kept in regression.tsv
+row	email-page-limits	regression.tsv	2026-12-09	description kept in regression.tsv
+row	aut-email-push-main	regression.tsv	2026-12-09	description kept in regression.tsv
+row	owner-pending-never-auto	regression.tsv	2026-12-09	description kept in regression.tsv
+row	row-approval-stale-line	regression.tsv	2026-12-09	description kept in regression.tsv
+row	row-approval-removed-line	regression.tsv	2026-12-09	description kept in regression.tsv
+row	row-approval-no-hand-hash	regression.tsv	2026-12-09	description kept in regression.tsv
+row	plan-ahead-owner	regression.tsv	2026-12-09	description kept in regression.tsv
+row	email-page-private	regression.tsv	2026-12-09	description kept in regression.tsv
+row	email-hourly-picture	regression.tsv	2026-12-09	description kept in regression.tsv
+row	email-hourly-quiet	regression.tsv	2026-12-09	description kept in regression.tsv
+row	email-hourly-failures	regression.tsv	2026-12-09	description kept in regression.tsv
+row	email-hourly-wiring	regression.tsv	2026-12-09	description kept in regression.tsv
+row	email-page-rules	regression.tsv	2026-12-09	description kept in regression.tsv
+row	email-page-portable	regression.tsv	2026-12-09	description kept in regression.tsv
+row	email-hourly-page-fast	regression.tsv	2026-12-09	description kept in regression.tsv
+row	email-hourly-merged-files	regression.tsv	2026-12-09	description kept in regression.tsv
+row	email-templates-layout	regression.tsv	2026-12-09	description kept in regression.tsv
+row	email-templates-tasks	regression.tsv	2026-12-09	description kept in regression.tsv
+row	email-templates-blocks	regression.tsv	2026-12-09	description kept in regression.tsv
+row	email-templates-goal-task	regression.tsv	2026-12-09	description kept in regression.tsv
+row	email-templates-marks	regression.tsv	2026-12-09	description kept in regression.tsv
+row	email-templates-asked	regression.tsv	2026-12-09	description kept in regression.tsv
+row	email-templates-scan	regression.tsv	2026-12-09	description kept in regression.tsv
+row	email-templates-plan	regression.tsv	2026-12-09	description kept in regression.tsv
+row	digest-smtp-route	regression.tsv	2026-12-09	description kept in regression.tsv
+row	r22-judge	regression.tsv	2026-12-09	description kept in regression.tsv
+row	r22-checkin	regression.tsv	2026-12-09	description kept in regression.tsv
+row	flood-count-delivered	regression.tsv	2026-12-09	description kept in regression.tsv
+row	flood-count-oldest	regression.tsv	2026-12-09	description kept in regression.tsv
+row	flood-count-retry	regression.tsv	2026-12-09	description kept in regression.tsv
+row	hem-hourly-structure	regression.tsv	2026-12-09	description kept in regression.tsv
+row	hem-page-structure	regression.tsv	2026-12-09	description kept in regression.tsv
+row	hem-attachment	regression.tsv	2026-12-09	description kept in regression.tsv
+row	hem-hold-and-hash	regression.tsv	2026-12-09	description kept in regression.tsv
+row	hem-structure-check	regression.tsv	2026-12-09	description kept in regression.tsv
+row	rules-inventory-page-checks	regression.tsv	2026-12-09	description kept in regression.tsv
+row	docs-viewer-fresh	regression.tsv	2026-12-09	description kept in regression.tsv
+row	docs-viewer-stale-red	regression.tsv	2026-12-09	description kept in regression.tsv
+row	review-mail-scan-hold	regression.tsv	2026-12-09	description kept in regression.tsv
+row	review-mail-scan-planted	regression.tsv	2026-12-09	description kept in regression.tsv
+row	review-mail-scan-recipient	regression.tsv	2026-12-09	description kept in regression.tsv
+row	review-mail-scan-nothing-else	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lanes-trace-nightly	regression.tsv	2026-12-09	description kept in regression.tsv
+row	r3-task-files	regression.tsv	2026-12-09	description kept in regression.tsv
+row	retire-safe-classes	regression.tsv	2026-12-09	description kept in regression.tsv
+row	settings-write-reference	regression.tsv	2026-12-09	description kept in regression.tsv
+row	release-free-tag	regression.tsv	2026-12-09	description kept in regression.tsv
+row	ci-row-issues	regression.tsv	2026-12-09	description kept in regression.tsv
+row	ci-row-no-pr-issues	regression.tsv	2026-12-09	description kept in regression.tsv
+row	ci-row-permissions	regression.tsv	2026-12-09	description kept in regression.tsv
+row	ci-row-old-text-dry	regression.tsv	2026-12-09	description kept in regression.tsv
+row	hem-board4-wording	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-hourly-email-match-example-7	regression.tsv	2026-12-09	description kept in regression.tsv
+row	hourly-outcome-line	regression.tsv	2026-12-09	description kept in regression.tsv
+row	hourly-outcome-module	regression.tsv	2026-12-09	description kept in regression.tsv
+row	hourly-outcome-all-four	regression.tsv	2026-12-09	description kept in regression.tsv
+row	hourly-outcome-no-names	regression.tsv	2026-12-09	description kept in regression.tsv
+row	hourly-outcome-unchanged	regression.tsv	2026-12-09	description kept in regression.tsv
+row	hourly-outcome-file-safe	regression.tsv	2026-12-09	description kept in regression.tsv
+row	viewer-three-states-1	regression.tsv	2026-12-09	description kept in regression.tsv
+row	viewer-three-states-2	regression.tsv	2026-12-09	description kept in regression.tsv
+row	viewer-three-states-3	regression.tsv	2026-12-09	description kept in regression.tsv
+row	viewer-three-states-4	regression.tsv	2026-12-09	description kept in regression.tsv
+row	viewer-three-states-5	regression.tsv	2026-12-09	description kept in regression.tsv
+row	viewer-three-states-6	regression.tsv	2026-12-09	description kept in regression.tsv
+row	viewer-three-states-7	regression.tsv	2026-12-09	description kept in regression.tsv
+row	review-scope-opener	regression.tsv	2026-12-09	description kept in regression.tsv
+row	review-scope-unrequested	regression.tsv	2026-12-09	description kept in regression.tsv
+row	review-scope-nongoal	regression.tsv	2026-12-09	description kept in regression.tsv
+row	review-scope-idea-record	regression.tsv	2026-12-09	description kept in regression.tsv
+row	task-approval-2-issue-1	regression.tsv	2026-12-09	description kept in regression.tsv
+row	task-approval-2-route-2	regression.tsv	2026-12-09	description kept in regression.tsv
+row	task-approval-2-ast-3	regression.tsv	2026-12-09	description kept in regression.tsv
+row	task-approval-2-env-4	regression.tsv	2026-12-09	description kept in regression.tsv
+row	task-approval-2-freeze-5	regression.tsv	2026-12-09	description kept in regression.tsv
+row	task-approval-2-guards-6	regression.tsv	2026-12-09	description kept in regression.tsv
+row	task-approval-2-goalnew-7	regression.tsv	2026-12-09	description kept in regression.tsv
+row	task-first-toy-2	regression.tsv	2026-12-09	description kept in regression.tsv
+row	task-first-toy-3	regression.tsv	2026-12-09	description kept in regression.tsv
+row	merge-stale-wiki-quiet	regression.tsv	2026-12-09	description kept in regression.tsv
+row	wiki-publish-quiet	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lane-nightly-left-out-1	regression.tsv	2026-12-09	description kept in regression.tsv
+row	cut-complete-memory-6045	regression.tsv	2026-12-09	description kept in regression.tsv
+row	lanes-trace-nightly-main-6042	regression.tsv	2026-12-09	description kept in regression.tsv
+row	hook-chain-local	regression.tsv	2026-12-09	description kept in regression.tsv
+row	skip-list-not-started	regression.tsv	2026-12-09	description kept in regression.tsv
+row	codex-live-asked-only	regression.tsv	2026-12-09	description kept in regression.tsv
+row	health-round-runbook-guide	regression.tsv	2026-12-09	description kept in regression.tsv
+row	runbook-no-home-path	regression.tsv	2026-12-09	description kept in regression.tsv
+row	merge-no-reader-refused	regression.tsv	2026-12-09	description kept in regression.tsv
+row	reader-needs-count-check-result	regression.tsv	2026-12-09	description kept in regression.tsv
+row	gap-line-never-blocks	regression.tsv	2026-12-09	description kept in regression.tsv
+row	safety-gap-refuses-unposted	regression.tsv	2026-12-09	description kept in regression.tsv
+row	gap-list-before-cut	regression.tsv	2026-12-09	description kept in regression.tsv
+row	spec-change-issue-once	regression.tsv	2026-12-09	description kept in regression.tsv
+row	cover-skips-on-github	regression.tsv	2026-12-09	description kept in regression.tsv
+row	cover-runs-from-base	regression.tsv	2026-12-09	description kept in regression.tsv
+row	task-end-refused	regression.tsv	2026-12-09	description kept in regression.tsv
+row	records-plan-refused	regression.tsv	2026-12-09	description kept in regression.tsv
+row	records-review-refused	regression.tsv	2026-12-09	description kept in regression.tsv
+row	records-review-rotate	regression.tsv	2026-12-09	description kept in regression.tsv
+row	eta-edited-refused	regression.tsv	2026-12-09	description kept in regression.tsv
+row	eta-drift-shown	regression.tsv	2026-12-09	description kept in regression.tsv
+row	page-second-writer	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-v120-goal-records-1	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-v120-goal-records-2	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-v120-goal-records-3	regression.tsv	2026-12-09	description kept in regression.tsv
+row	done-v120-goal-records-4	regression.tsv	2026-12-09	description kept in regression.tsv
+row	how-we-build-1-a	regression.tsv	2026-12-09	description kept in regression.tsv
+row	how-we-build-1-b	regression.tsv	2026-12-09	description kept in regression.tsv
+row	printed-lines-need-exit	regression.tsv	2026-12-09	description kept in regression.tsv
+row	levels-printed-unchanged	regression.tsv	2026-12-09	description kept in regression.tsv
+row	touches-pr-uncommitted	regression.tsv	2026-12-09	description kept in regression.tsv
+row	promote-red	regression.tsv	2026-12-09	description kept in regression.tsv
+row	promote-skips	regression.tsv	2026-12-09	description kept in regression.tsv
+row	promote-sha-mismatch	regression.tsv	2026-12-09	description kept in regression.tsv
+guard	quick-checks-private-scan	quick-checks.yml	2026-12-09	set aside on merge (owner C4655, C4657; console C5127): the private-name step, kept and not run
+guard	quick-checks-flag	quick-checks.yml	2026-12-09	set aside on merge (owner C4655, C4657, C4920; console C5127): the GUARD-3 flag job, kept and not run
+guard	quick-checks-machinery	quick-checks.yml	2026-12-09	set aside on merge (owner C4920; console C5117, C5127): the case machinery step, kept and not run

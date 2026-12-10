@@ -26,7 +26,7 @@ PLAN = r"""
 import json, sys
 sys.path.insert(0, sys.argv[1]); sys.dont_write_bytecode = True
 import regression, tiers, lanes, runs, levels_gate, completion
-root = regression.top(); levels_gate.check_read(root); rows = regression.read_rows(root)
+root = regression.top(); levels_gate.check_read(root); rows = regression.live_rows(root)
 def planned(word, record=0, drop=()):
     class A: tier, target, kind, reuse = "goal", word, None, True
     picked = [r for r in tiers.kinds(regression.chosen(rows, tiers.target(root, A)), None) if r["level"] not in ("draft", "covered") and r["id"] not in drop]

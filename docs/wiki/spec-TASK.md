@@ -54,19 +54,6 @@ Principle 1, Guided · approved by you on 11-24 · 3 of 5 tools adopted
 
 | ID | Test |
 |---|---|
-| TASK-1 | A task issue that I neither opened nor labelled approved doesn't start. |
-| TASK-1 | A brief edited by anyone but me stops the task until I approve it again. |
-| TASK-1 | A task that points at an Unreviewed requirement can't start. |
-| TASK-2 | Open an issue as a task. It shows on the board as queued, by name. |
-| TASK-2 | A task's goals show under it on the board, each with its state. |
-| TASK-3 | A task naming another can't start until that one is done. Two tasks with no dependency can both be running at once. |
-| TASK-4 | A task whose last goal is still open can't be closed as done. |
-| TASK-4 | A task whose requirement misses its target on main can't be closed as done. |
-| TASK-4 | Merging one of a task's goals closes that goal's sub-issue and leaves the task's issue open. |
-| TASK-5 | A toy task at its limit starts no new goal and asks one question with the three choices. |
-| TASK-5 | A toy task at `80%` of its limit shows a warning on the board. |
-| TASK-6 | A toy task past its ETA shows as missed, with its cause and a new ETA. |
-| TASK-7 | The board shows each task's spend against its limit. |
 
 ### Settings
 

@@ -47,12 +47,6 @@ Principle 7, Reproducible, portable and adoptable · approved by you on 11-24 ·
 
 | ID | Test |
 |---|---|
-| PACK-1 | Every GitHub Release carries one package with its version stamped in. |
-| PACK-1 | Two installs of one version are the same byte for byte. |
-| PACK-2 | A fresh install runs a toy goal to a pull request in Claude Code, and again in Codex. |
-| PACK-3 | A machine in an adopting repo, asked to install from main, refuses. |
-| PACK-3 | The board shows each machine's version. |
-| PACK-4 | A replay on a second machine matches the golden result, apart from clock times. |
 
 ### Settings
 

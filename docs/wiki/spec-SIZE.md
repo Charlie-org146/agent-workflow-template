@@ -23,11 +23,11 @@ Principle 3, Fast · approved by you on 11-24 · 1 of 3 tools adopted, 1 in use 
 
 - **SIZE-1** (Changed) The loop sizes each goal at the freeze from its plan. Small is at most `3 files and 150 lines` with no gate; medium is at most `10 files`; anything else, and any goal touching a safety class, is large. A label on the goal's GitHub issue shows the size. It only goes up during a goal, and I can change it.
   - *What changed:* Your ASZ-1.1 to ASZ-1.3 in one statement, with the size lines moved to settings. Adds that the size shows as a label on the goal's GitHub issue.
-- **SIZE-2** (Changed) One settings table lists, for small, medium and large goals, which checks run and in which named form, from the plan's reviews to the PR's tests. The template ships defaults, and a change to the table is a pull request I approve.
+- **SIZE-2** (Changed) One settings table lists, for small, medium and large goals, which checks run and in which named form, from the plan's reviews to my before-merge cases. The template ships defaults, and a change to the table is a pull request I approve.
   - *What changed:* Your CBS-1.1. "Only my words change the table" becomes a pull request I approve. The table also says how deep the plan goes, which was DEL-22's plan level, so a goal has one size.
-- **SIZE-3** (Reviewed) Some checks are in every row and can't be lightened: the build gate, the PR's reached-test run before merge, two leak readers on hand-written text before any push, and every safety class.
+- **SIZE-3** (Reviewed) Some checks are in every row and can't be lightened: the build gate, my before-merge cases, two leak readers on hand-written text before any push, and every safety class.
 - **SIZE-4** (Reviewed) Each lighter form is defined in advance and says what it still covers, such as one review round, or one red-team pass with no reruns. A goal never improvises a lighter check.
-- **SIZE-5** (Reviewed) Each check names the later check that covers the same risk. When that later check is certain to run on the same change, the earlier one is skipped, and the record names the cover. One example: the local test run, when the PR's reached-test run on GitHub is the merge evidence.
+- **SIZE-5** (Reviewed) Each check names the later check that covers the same risk. When that later check is certain to run on the same change, the earlier one is skipped, and the record names the cover. One example: the local test run, when my before-merge cases on GitHub are the merge evidence.
 
 ### Non-functional requirements
 
@@ -35,7 +35,7 @@ Principle 3, Fast · approved by you on 11-24 · 1 of 3 tools adopted, 1 in use 
 
 ### Non-goals
 
-- It doesn't make any check faster or cheaper (Quick checks, Pull request tests and Cheapest means do).
+- It doesn't make any check faster or cheaper (Quick checks and Cheapest means do).
 - It never sizes a safety-class goal below large.
 - It never skips a check on the fixed list.
 - It doesn't say what a merge waits for (GOAL-2 does).
@@ -55,16 +55,6 @@ Principle 3, Fast · approved by you on 11-24 · 1 of 3 tools adopted, 1 in use 
 
 | ID | Test |
 |---|---|
-| SIZE-1 | A new goal inside the small line with no gate is sized small with its reason, and its checks start without a question to me. |
-| SIZE-1 | A small goal whose diff passes the small line is re-sized, and the added checks run before its PR. |
-| SIZE-1 | A goal that touches a safety class is sized large. |
-| SIZE-1 | My line sizes a goal up; the board shows the new size with my words. |
-| SIZE-2 | A small goal's record shows exactly the table's checks for small, each in its named form. |
-| SIZE-2 | A pull request that changes the table needs my approving review. |
-| SIZE-3 | A table row that skips the PR's reached-test run for small goals is refused when settings are read. |
-| SIZE-4 | A medium goal's red team runs light; its record names the form and shows one pass. |
-| SIZE-5 | A goal whose PR gets a reached-test run on GitHub records no local test run, and names that run as the cover. |
-| SIZE-6 | Three goals skip a check; the release lists all three, and a cut that requires it runs it first. |
 
 ### Settings
 

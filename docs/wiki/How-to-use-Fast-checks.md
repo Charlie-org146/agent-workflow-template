@@ -23,6 +23,8 @@ Legend: a box is Kind, Component and where it runs; --text--> a flow of data or 
 
 Nothing is built yet, so there is nothing to say or run. Goal v110-skp-1 builds SKP-1; until it merges, this page and the feature page [Fast-checks](Fast-checks) hold the whole description.
 
+With `LOOP_CASES_ONLY` set, `cases.py rows` prints only the rows whose description starts with an owner case such as `[FEAT-2.c1]` whose When is before merge, and `regression.py run` runs only those rows. `regression-pr.yml` sets it on a pull request's shards; the scheduled run on main runs every row. The tree shard says plainly when no whole-tree row was selected: `TREE: no whole-tree row among the N selected; nothing to run here`. Three FEAT-4 rows are covered and excused in `levels.py` by console C4907, run only in `owner-cases-daily.yml`, and an excuse is never a pass.
+
 Each requirement and how it is delivered:
 
 - SKP-1: Fast checks: skip what a later check covers, and time-limit the rest. Written, not built; goal v110-skp-1 builds it.

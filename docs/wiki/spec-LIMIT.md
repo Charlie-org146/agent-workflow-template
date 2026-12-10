@@ -3,7 +3,7 @@ Principle: 5 Small
 
 Principle 5, Small · approved by you on 11-24 · 2 of 3 tools adopted, 1 in use today
 
-*What it is:* A rule in the settings, run inside the quick checks and health.
+*What it is:* A rule in the settings, run by health.
 
 ### Problem
 
@@ -14,14 +14,13 @@ Principle 5, Small · approved by you on 11-24 · 2 of 3 tools adopted, 1 in use
 
 | Where | What happens there |
 |---|---|
-| In a goal's quick checks | pre-commit's file-size hook refuses a file over its fail line before the push. |
 | In health, on the schedule | Health checks main again, and warns on a file past its warning line. |
 | On the board | Each limit shows the file nearest to it. |
 
 ### Functional requirements
 
 - **LIMIT-1** (New) One table in the settings holds every size limit: scripts, skills, pages, requirements per page, words per requirement, tests and files in the package. A script warns at `19,000 bytes` and fails at `20,480 bytes`, which is the Agensi packaging rule, kept as it is. A skill file holds at most `150 lines`.
-- **LIMIT-2** (New) Nothing on main is over its fail line. The quick checks refuse a push that takes a file over it, through pre-commit's own file-size hook, and health checks main again.
+- **LIMIT-2** (New) Nothing on main is over its fail line; health checks main.
 - **LIMIT-3** (New) Growth is paid for, never hidden. Reformatting a file only to fit a limit is refused. A file that must grow past its limit is split, or the limit is raised by a pull request I approve.
 
 ### Non-functional requirements
@@ -47,14 +46,6 @@ Principle 5, Small · approved by you on 11-24 · 2 of 3 tools adopted, 1 in use
 
 | ID | Test |
 |---|---|
-| LIMIT-1 | A limit written into a check, and not read from the table, fails health. |
-| LIMIT-1 | A script between the warning line and the fail line warns and passes. |
-| LIMIT-2 | A push that takes a script past its fail line is refused by the quick checks. |
-| LIMIT-2 | Health fails when a file on main is over its fail line. |
-| LIMIT-3 | A change that only rewraps a file or shortens its names to get under a limit is refused. |
-| LIMIT-3 | Raising a limit needs my approving review. |
-| LIMIT-4 | The board lists the file nearest to each limit. |
-| LIMIT-4 | A file past its warning line shows on the board as close. |
 
 ### Settings
 

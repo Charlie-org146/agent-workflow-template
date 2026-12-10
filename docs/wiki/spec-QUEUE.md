@@ -32,7 +32,7 @@ Principle 3, Fast · approved by you on 11-24 · 1 of 1 tools adopted, 1 in use 
 
 ### Non-goals
 
-- It doesn't decide what a merge waits for: GOAL-2 does, and the full test set never blocks it.
+- It doesn't decide what a merge waits for: GOAL-2 does.
 - It doesn't cut a release (Releases does).
 - It doesn't let anything into main another way (Guards).
 
@@ -49,10 +49,6 @@ Principle 3, Fast · approved by you on 11-24 · 1 of 1 tools adopted, 1 in use 
 
 | ID | Test |
 |---|---|
-| QUEUE-1 | A green PR is in the queue within `2 minutes`. |
-| QUEUE-2 | A merge leaves another ready PR's checks in place. |
-| QUEUE-3 | Two goals open PRs at the same moment; both open. |
-| QUEUE-4 | A green PR in a quiet queue reaches main within the limit. |
 
 ### Settings
 

@@ -15,7 +15,7 @@ import tempfile
 
 ROOT = sys.argv[1] if len(sys.argv) > 1 else os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 WANT = [("FEAT-3", "New", "Every requirement has a permanent ID that's never reused or renumbered. Tests, issues and pull requests point at that ID."),
-        ("FEAT-4", "Changed", "Only my approval makes a requirement Reviewed, given as a GitHub review. I'm the code owner of what I write (the spec pages, the release briefs and the settings file), so a pull request that changes any of it merges only after I approve its latest commit. The loop works as its own GitHub App and can't approve."),
+        ("FEAT-4", "Changed", "Only my approval makes a requirement or a test case Reviewed, given as a GitHub review. I'm the code owner of the spec pages with their test cases, the release briefs and the settings file, so a change to any of them merges only after I approve its latest commit. The loop is its own GitHub App and can't approve."),
         ("PRIN-1", "New", "There is one fixed list of principles, in a fixed order. Each has a number, a name, a short statement and one headline measure, and it's written, reviewed and revised by the same rules as a requirement.")]
 
 

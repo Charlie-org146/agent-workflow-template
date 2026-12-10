@@ -1,4 +1,6 @@
 # Pull request tests: only what the change reaches, in parallel, on GitHub
+*Set aside 2026-12-09 by my two test points: no pull request runs these tests now; my before-merge cases run in quick-checks instead.*
+
 Principle: 3 Fast
 
 Principle 3, Fast · approved by you on 11-24 · 2 of 4 tools adopted, 2 in use today
@@ -47,10 +49,6 @@ Principle 3, Fast · approved by you on 11-24 · 2 of 4 tools adopted, 2 in use 
 
 | ID | Test |
 |---|---|
-| PRTS-1 | A change to one script runs that script's tests and nothing unrelated. |
-| PRTS-2 | Rerunning a PR with no change reuses every result. |
-| PRTS-3 | A toy job with one test over its limit doesn't end green. |
-| PRTS-4 | A PR's tests finish within the limit, split across jobs. |
 
 ### Settings
 

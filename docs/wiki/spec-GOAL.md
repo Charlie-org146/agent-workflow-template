@@ -20,8 +20,8 @@ Principle 1, Guided · approved by you on 11-24 · 10 of 14 tools adopted
 
 - **GOAL-1** (Changed) A goal is one change: one GitHub issue and one pull request that closes it. It's done when that pull request merges, and a GitHub ruleset lets main change no other way. Its goal file holds its size, what it touches and its done lines (each "Given … when … then …"), which are frozen at the first commit.
   - *What changed:* Names the GitHub issue, the pull request, the ruleset and the goal file. Says when a goal is done: at its merge. Adds the size. Drops "its release", which a goal takes from its task. That the issue is a problem to fix or a sub-issue of a task is now its first test, and is written in TASK-4 and RLS-3.
-- **GOAL-2** (Changed) Every goal runs one list of steps: freeze, plan, build, PR, merge, after the merge. Each step's checks come from one table, by the goal's size. Quick checks run through pre-commit, PR checks in GitHub Actions. The merge goes through GitHub's merge queue on the quick checks and the tests the change reaches; the full test set never blocks it.
-  - *What changed:* Says what a merge waits for, in the words of your DEL-27.3: the quick checks and the tests the change reaches, never the full test set. Names pre-commit, GitHub Actions and the merge queue. "Quick checks" and "tests" become checks inside build and PR. "Release" moves to Releases. Adds PR. "No step is skipped" and "every feature, report and the board use this list" move to the tests.
+- **GOAL-2** (Changed) Every goal runs one list of steps: freeze, plan, build, PR, merge, after the merge. Each step's checks come from one table, by the goal's size. My test cases run only at the moments in .loop/case-runs.tsv (before merge, daily on main), are checked as .loop/case-checkers.tsv says (script or me), and stop a merge only as .loop/case-blocking.tsv says (yes or no). A pull request's one required check is quick-checks, which runs my before-merge cases. The merge goes through GitHub's merge queue on that same check, and only a failing case marked as blocking stops it.
+  - *What changed:* A merge now waits only for quick-checks, which runs my before-merge cases (my two test points, 2026-12-09). The tests the change reaches and the full test set no longer run.
 - **GOAL-3** (New) A goal is in exactly one state, held on GitHub. Before its pull request opens, its issue's status on the board, a GitHub Project, says queued, running (with its step), waiting (with what it waits for), parked or stopped (with the reason). Then the pull request says it: open, labelled waiting or parked, in the merge queue, merged or closed.
 - **GOAL-4** (Changed) Every step is logged: start, end, minutes, tokens and result. When a step goes wrong (refused, failed, over its time limit or redone), the log says what happened and why, in plain words. The goal's pull request shows the log.
   - *What changed:* Adds the last sentence. The rest is your Reviewed text.
@@ -59,39 +59,10 @@ Principle 1, Guided · approved by you on 11-24 · 10 of 14 tools adopted
 
 ### Tests
 
-| ID | Test |
-|---|---|
-| GOAL-1 | A goal whose issue is neither a problem to fix nor a sub-issue of a task can't freeze. |
-| GOAL-1 | A commit that edits a frozen done line is refused. |
-| GOAL-1 | Recording a plan with no size is refused. |
-| GOAL-1 | Merging the pull request closes the goal's issue and shows the goal as done. |
-| GOAL-1 | A direct push to main is refused by the ruleset. |
-| GOAL-2 | A feature page, a report or the board naming a step not on the list fails the docs check. |
-| GOAL-2 | A goal that skips a step can't merge. |
-| GOAL-2 | A pull request with its quick checks and reached tests green enters the merge queue while the full test set is red or still running. |
-| GOAL-2 | A red full test run on main opens one issue and blocks no pull request. |
-| GOAL-2 | The step drawing is generated from the code, and a step added to the code but not to this list fails the docs check. |
-| GOAL-2 | After a merge, the machine's copy of main updates by itself, and the next goal runs on the new tools. |
-| GOAL-3 | A goal whose pull request is open or queued never shows merged or done. |
-| GOAL-3 | Parking a goal shows it as parked on the board, with when and why. |
-| GOAL-3 | A goal that waits for my answer after its pull request opens carries the waiting label, and the board shows it as waiting. |
-| GOAL-3 | Closing a goal's pull request on GitHub shows the goal as closed on the board. |
-| GOAL-4 | After a toy goal merges, its log has one entry per step; a step refused twice shows both refusals quoted with a cause. |
-| GOAL-4 | The pull request's description lists every step with its minutes, tokens and result, and it's updated when the goal merges. |
-| GOAL-5 | Two goals hitting the same refusal produce one GitHub issue with both linked; the release's notes list each step's time and failures. |
-| GOAL-6 | A toy goal past its size's limit shows as late on the board, with its cause. |
-| GOAL-6 | With fewer than `20` finished goals of a size, the ceiling is the limit. |
-| GOAL-6 | When `2` times the usual is above the ceiling, the limit stays at the ceiling. |
-| GOAL-6 | Changing the factor in the settings file changes every limit on the next run, with no code change. |
-| GOAL-7 | A toy goal that passes its budget shows the overrun and both figures in its log. |
-| GOAL-7 | With fewer than `20` finished goals of a size, the ceiling is the budget. |
-| GOAL-8 | A toy goal with three process breaks merges with no question asked, and its release issue lists all three. |
-| GOAL-9 | A commit with a planted private name is refused by the pre-commit hook. |
-| GOAL-9 | A commit with a planted key is refused by gitleaks. |
-| GOAL-9 | An issue body with a planted private name is refused before it's posted. |
-| GOAL-9 | Health fails while GitHub secret scanning or push protection is off on the repo. |
-| GOAL-9 | A pull request with a planted key fails its GitGuardian check. |
-| GOAL-10 | Kill a toy goal mid-build; after a restart it resumes at its last finished step. |
+| ID | Test | Checked on |
+|---|---|---|
+| GOAL-2 | **GOAL-2 case 1** (one required check)<br>Given: main's merge rules on GitHub<br>When: daily on main<br>Then: when they are read, the only required check is quick-checks, and merges go through the merge queue<br>Checked by: script<br>Blocking: yes | |
+| GOAL-2 | **GOAL-2 case 2** (the tables decide)<br>Given: a test case whose "When" value is "daily on main"<br>When: before merge<br>Then: when quick-checks runs on a pull request, that case's test is not run<br>Checked by: script<br>Blocking: yes | |
 
 ### Settings
 

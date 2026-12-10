@@ -128,14 +128,46 @@ def _latest_full(slug, ids):
             rows = [x.split("\t") for d, _, fs in os.walk(tmp) for f in fs for x in open(os.path.join(d, f), encoding="utf-8").read().splitlines() if x[:1] != "#"]
         results = {x[0]: x[1] for x in rows if len(x) > 1}
         if len(set(results) & set(ids)) * 5 >= len(ids) * 4:
-            return results
+            return _daily(slug, results)
     return None
+
+
+def daily_overlay(results, lines, ran_at, now, covered):
+    """C4897: the results with the covered rows read from the daily run's lines ((row id, state); None: no run read). A line for a row not covered is ignored; a run over 48 hours old, or none, leaves no covered row a result, never a pass."""
+    import datetime
+    out = {k: v for k, v in results.items() if k not in covered}
+    if lines is not None and now - ran_at <= datetime.timedelta(hours=48):
+        out.update({k: v for k, v in lines if k in covered})
+    return out
+
+
+def _daily(slug, results, root=None, strict=False):
+    """The latest ended owner-cases-daily run on main (read by workflow-release's gh_runs), laid over `results` by daily_overlay for the covered rows of ROOT's table (None: the working folder). A read error raises RuntimeError when strict; else no covered row gets a result."""
+    import datetime, importlib.util
+    import cases
+    try:
+        with open(os.path.join(cases.where(root), ".loop", "regression.tsv"), encoding="utf-8") as table:
+            covered = {c[0] for c in (x.split("\t") for x in table) if c[1:2] == ["covered"]}
+    except OSError:
+        covered = set()
+    now, lines, ran_at = datetime.datetime.now(datetime.timezone.utc), None, None
+    try:  # gh_runs sits beside this skill, loaded by its path (the route regression.py takes to cases.py), never imported at the top
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "workflow-release", "scripts", "gh_runs.py")
+        spec = importlib.util.spec_from_file_location("gh_runs", path)
+        reader = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(reader)
+        ran_at, lines = reader.daily_results(slug) or (None, None)
+    except (RuntimeError, OSError) as err:
+        if strict:
+            raise RuntimeError(str(err))
+    return daily_overlay(results, lines, ran_at or now, now, covered)
 
 
 def confidence(row, tests, runs):
     """DEL-21: the share of the requirement's tests (rows of .loop/regression.tsv naming it or an ID it absorbs) that PASS on the latest run; not measured with none."""
     ids = re.findall(r"\b[A-Z]{2,5}-\d+\b", (re.match(r"\[([^\]]*)\]", row) or [0, ""])[1])
-    ran = [runs.get(t[0]) for t in tests if len(t) > 3 and t[3] in ids]
+    import cases
+    ran = [runs.get(t[0]) for t in tests if len(t) > 3 and t[3] in ids and (cases.counts(t) or not cases.on())]
     ran = [r for r in ran if r in ("PASS", "FAIL")]
     return "%d%% (%d of %d)" % (round(100 * ran.count("PASS") / len(ran)), ran.count("PASS"), len(ran)) if ran else UNDATA
 
