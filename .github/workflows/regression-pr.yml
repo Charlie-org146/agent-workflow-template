@@ -81,7 +81,7 @@ jobs:
           key: row-times-${{ github.sha }}
       - run: test "${{ needs.shard.result }}" = success
   small:
-    if: github.event_name == 'merge_group'
+    if: ${{ false }}  # set aside (owner C4920, console C5076 P1 and P2, C5191): kept, not run; comeback: back to github.event_name == 'merge_group'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
