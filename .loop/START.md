@@ -105,7 +105,7 @@ Every repo setting, its value and its one-line explanation is in the Settings ta
 | `merge_batch` | true | true lets merge.py --batch merge 2-3 green goals as one. |
 | `merge_queue` | false | true: GitHub's merge queue checks a moved base; merge.py waits for MERGED. |
 | `milestones_source` | (empty) | Opt-in: url:<link> or mcp:<server>:<id> (mcp:notion: plus 32 hex), an outside Milestones page docs sync follows. |
-| `min_free_memory_gb` | 3.0 | Free GB below which no lane or goal starts; 0 off. |
+| `min_free_memory_gb` | 2.0 | Free GB below which no lane or goal starts; 0 off. |
 | `one_review` | true | true: a task asks the owner once, at its start, and its goals start by themselves (DLF-1.3). Read from committed config. false: later stops wait again; open findings stay. |
 | `parallel` | 0 | Workers running at once; 0 means unlimited. |
 | `plan_fix_reads` | 2 | Most fix reads a plan gets after its reviews, on the changes only; wording findings are build notes. |
