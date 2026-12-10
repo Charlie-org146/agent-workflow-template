@@ -45,8 +45,9 @@ Part 3: `docs/wiki/How-to-use-Delivery.md`.
 - Checks on an app-opened pull request: one opened with the job's own token does not trigger them, one opened with an installation token does. The proof is the first app-opened pull request.
 - With the variable set and the secret missing, each goal.py pr waits the full 120 seconds before the fallback; the NOTE says so. Nothing can see the secret, by rule.
 - The body goes to the workflow as an input (about 65,535 characters in all); it is cut as above.
-- Anyone with write access can dispatch the workflow from a branch of their own; the in-job `loop/` check limits what it opens. Whether to restrict LOOP_APP_KEY to a GitHub environment is the owner's decision (it adds a step to done line 5's list) and is left as a PENDING.
+- Anyone with write access can dispatch the workflow from a branch of their own; the in-job `loop/` check only guards against a mistaken dispatch, not against a writer, who can edit the workflow on their own branch; only an environment restriction on the secret binds a writer. Whether to restrict LOOP_APP_KEY to a GitHub environment is the owner's decision (it adds a step to done line 5's list) and is left as a PENDING.
 - No test file is in Touches, so the pr_open fallback and poll have no test in this goal; whether to widen Touches for one is the owner's decision and is left as a PENDING. Existing tests that compare pr_body text, if any, run in quick-checks and regression-pr on the pull request.
+- Build notes from the reads (wording and order, no change of scope): the body cut finds the owner-steps block by a fixed marker line, because pr_text appends the record lines after what pr_body builds; an unreadable variable list gets its own NOTE wording ("could not read repository variables"), separate from "not set up" and from "dispatched, nothing appeared"; with the variable set and the secret missing, each goal.py pr also leaves one red workflow run besides the wait, and the NOTE says so; the build looks for existing tests that compare pr_body text before it writes the block, not at review.
 - The build waits for the owner's start word.
 
 ## Tests
