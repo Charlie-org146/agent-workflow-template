@@ -1,0 +1,67 @@
+name: open-pr
+
+# Opens a goal's pull request as the loop's GitHub App. goal.py pr dispatches it
+# only when the repository variable LOOP_APP_ID exists; the app's token is minted
+# inside this run from the Actions secret LOOP_APP_KEY and is never stored.
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: the goal's branch (must start with loop/)
+        required: true
+        type: string
+      base:
+        description: the base branch
+        required: true
+        type: string
+      title:
+        description: the pull request title
+        required: true
+        type: string
+      body:
+        description: the pull request body
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  open:
+    runs-on: ubuntu-latest
+    if: ${{ vars.LOOP_APP_ID != '' }}
+    steps:
+      - name: Only a loop branch
+        env:
+          BRANCH: ${{ inputs.branch }}
+        run: |
+          case "$BRANCH" in
+            loop/*) ;;
+            *) echo "REFUSED: the branch must start with loop/"; exit 1 ;;
+          esac
+      - name: Mint the app's installation token
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.LOOP_APP_ID }}
+          private-key: ${{ secrets.LOOP_APP_KEY }}
+          permission-pull-requests: write
+          permission-contents: read
+      - name: Open the pull request
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ inputs.branch }}
+          BASE: ${{ inputs.base }}
+          TITLE: ${{ inputs.title }}
+          BODY: ${{ inputs.body }}
+        run: |
+          set -eu
+          found="$(gh pr list --repo "$GH_REPO" --head "$BRANCH" --state open --json url --jq '.[0].url // empty')"
+          if [ -n "$found" ]; then
+            echo "$found"
+            exit 0
+          fi
+          printf '%s' "$BODY" > "$RUNNER_TEMP/body.md"
+          gh pr create --repo "$GH_REPO" --base "$BASE" --head "$BRANCH" --title "$TITLE" --body-file "$RUNNER_TEMP/body.md"

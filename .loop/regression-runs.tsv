@@ -261,6 +261,15 @@ eta-preflight-asked	PASS	2026-11-27
 eta-preflight-missed	PASS	2026-11-27	
 every-row-described	PASS	2026-12-01			e404ecb45c6c
 failed-waits-mender	PASS	2026-11-28			8d40fa0bbeba
+feat-2-c1	PASS	2026-12-10			61eb19b0bd7a
+feat-2-c2	PASS	2026-12-10			61eb19b0bd7a
+feat-2-c3	PASS	2026-12-10			61eb19b0bd7a
+feat-2-c4	PASS	2026-12-10			61eb19b0bd7a
+feat-2-c5	PASS	2026-12-10			61eb19b0bd7a
+feat-2-c6	PASS	2026-12-10			61eb19b0bd7a
+feat-4-c3	PASS	2026-12-10			61eb19b0bd7a
+feat-6-c1	PASS	2026-12-10			61eb19b0bd7a
+feat-6-c2	PASS	2026-12-10			61eb19b0bd7a
 file-close-no-crash	PASS	2026-11-27	
 findings-one-per-lesson	PASS	2026-11-27	
 flaky-marked	PASS	2026-12-01			4d0b660b3a74
@@ -286,6 +295,7 @@ gate-review-reads	PASS	2026-11-30			f1e924dce43c
 gate-slot-sweep	PASS	2026-11-30			f1e924dce43c
 gate-untouched-not-refused	PASS	2026-11-27	
 go-app-holds-goal	PASS	2026-11-27	
+goal-2-c2	PASS	2026-12-10			61eb19b0bd7a
 goal-commands-page	PASS	2026-11-25	
 goal-levels-nightly	PASS	2026-11-30			beaf0ea1a8ba
 goal-pr-push-error	PASS	2026-11-25	
@@ -670,7 +680,9 @@ private-checks-classify	PASS	2026-11-27
 private-checks-run-local	PASS	2026-11-27	
 private-checks-stop	PASS	2026-11-27	
 private-names-scoped	PASS	2026-11-27	
-promote-openissue	PASS	2026-11-30			d1c6c68bae2d
+promote-not-main	PASS	2026-12-10			61eb19b0bd7a
+promote-ok	PASS	2026-12-10			61eb19b0bd7a
+promote-openissue	PASS	2026-12-10			61eb19b0bd7a
 ptb-mend	PASS	2026-11-27		76fb682cf8ac
 publish-tables-handwritten	PASS	2026-11-13	
 publish-tables-regen	PASS	2026-11-27	
@@ -738,6 +750,7 @@ review-findings-wording	PASS	2026-11-28			fd5599b01a7c
 review-help-runs-alone	PASS	2026-11-27	
 review-hold-blocks	PASS	2026-11-27			4495d93d3902
 review-hold-setting-listed	PASS	2026-11-27	
+rls-5-c1	PASS	2026-12-10			61eb19b0bd7a
 roadmap-closed-drops	PASS	2026-11-27	
 roadmap-finished-not-queued	PASS	2026-11-27	
 roadmap-page-passes-check	PASS	2026-11-27	
@@ -889,6 +902,10 @@ tasks-on-surfaces	PASS	2026-12-01			e404ecb45c6c
 tasks-rows-only-added	PASS	2026-12-01			e404ecb45c6c
 template-in-commands	PASS	2026-11-27	
 template-sheet	PASS	2026-11-30			1b7209625efa
+test-2-c1	PASS	2026-12-10			61eb19b0bd7a
+test-2-c2	PASS	2026-12-10			61eb19b0bd7a
+test-2-c3	PASS	2026-12-10			61eb19b0bd7a
+test-6-c1	PASS	2026-12-10			61eb19b0bd7a
 test-caps-consolidate-allowed	PASS	2026-11-27	
 test-caps-controls	PASS	2026-11-27	
 test-caps-health	PASS	2026-11-16	
